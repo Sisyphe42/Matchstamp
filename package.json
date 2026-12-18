@@ -1,0 +1,31 @@
+{
+  "name": "ink-archive",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "tsx --test tests/*.test.ts",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.562.0",
+    "immer": "^11.0.0",
+    "idb-keyval": "^6.2.2"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/node": "^24",
+    "vite": "^7.2.0",
+    "@vitejs/plugin-react": "^5.1.0",
+    "vite-plugin-singlefile": "^2.3.0",
+    "tsx": "^4.21.0",
+    "@playwright/test": "^1.57.0",
+    "prettier": "^3.7.0"
+  }
+}
