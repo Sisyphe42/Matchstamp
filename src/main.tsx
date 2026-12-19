@@ -1,3 +1,4 @@
+import { ArtCredits } from "./InkArt";
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import type { Actions, Profile, Page, Battle } from "./model";
 import type { Scope } from "./core";
@@ -44,7 +45,11 @@ import {
   Database,
   ShieldCheck,
 } from "lucide-react";
+import { Generic, GenericEditor } from "./Generic";
+import { GameButton, GamePicker, ThemeSwitch, builtin } from "./GamePicker";
+import { activate, gameId, profilesFor, renameGame, gamesIn } from "./games";
 import "./app.css";
+import "./themes.css";
 
 const icons = {
   home: LayoutDashboard,
@@ -174,6 +179,18 @@ function App({ initial }: { initial: Vault }) {
       time?: number;
       token: number;
     }>();
+  const [gameOpen, setGameOpen] = useState(false);
+  const [rich, setRich] = useState(
+    () => localStorage.getItem("ink-theme") !== "simple",
+  );
+  function toggle(value: boolean) {
+    setRich(value);
+    try {
+      localStorage.setItem("ink-theme", value ? "game" : "simple");
+    } catch {
+      notify("无法记住外观偏好");
+    }
+  }
   const [sw, swOpen] = useState(false);
   const [undo, setUndo] = useState<Scope>();
   const sorted = useMemo(() => sortRows(p.battles), [p.battles]);
@@ -190,8 +207,15 @@ function App({ initial }: { initial: Vault }) {
     [sorted, scope, sessions, drilled, page],
   );
   const rows = useMemo(
-    () => (page === "battles" ? hits : hits.filter(eligible)),
-    [hits, page],
+    () =>
+      p.game
+        ? drilled
+          ? hits
+          : sorted
+        : page === "battles"
+          ? hits
+          : hits.filter(eligible),
+    [hits, page, p.game, drilled, sorted],
   );
   const views = (p.prefs.views as Saved[]) || [];
   const focused = sorted.find((b) => b.id === focus);
@@ -200,6 +224,7 @@ function App({ initial }: { initial: Vault }) {
     focusSet(undefined);
     searchOpen(false);
     swOpen(false);
+    setGameOpen(false);
     filters(false);
   }
   function setQ(q: Scope) {
@@ -224,8 +249,7 @@ function App({ initial }: { initial: Vault }) {
   }
   function switchTo(next: Profile, add = false) {
     mutate((d) => {
-      if (add) d.profiles.push(next);
-      d.current = next.id;
+      activate(d, next, add);
     });
     go((next.prefs.start as Page) || "home");
     scopeSet(
@@ -237,8 +261,8 @@ function App({ initial }: { initial: Vault }) {
     searching("");
   }
   function personal() {
-    const next = db.profiles.find((x) => !x.demo);
-    switchTo(next || blank("我的档案"), !next);
+    const next = profilesFor(db, gameId(p)).find((x) => !x.demo);
+    switchTo(next || { ...blank("我的档案"), game: p.game }, !next);
   }
   function drill(list: Battle[], label: string) {
     dismiss();
@@ -275,11 +299,12 @@ function App({ initial }: { initial: Vault }) {
     goto: go,
     openMedia,
   };
-  const isData = ["home", "analysis", "battles"].includes(page);
+  const isData =
+    (!p.game || !!drilled) && ["home", "analysis", "battles"].includes(page);
   const f = scope.fields || {};
   const term = search.trim().toLowerCase();
   const searched = find
-    ? sorted.filter((b) => searchText(b).includes(term))
+    ? sorted.filter((b) => searchText(b, !!p.game).includes(term))
     : [];
   const mediaHits = find
     ? p.media.filter((m) =>
@@ -336,7 +361,8 @@ function App({ initial }: { initial: Vault }) {
                 download("未保存-" + profile.id + ".json", backup(profile))
               }
             >
-              备份 {profile.name} · {profile.battles.length} 局
+              备份 {profile.name} · {profile.game?.name || builtin} ·{" "}
+              {profile.battles.length} 局
             </button>
           ))}
           <button
@@ -349,7 +375,12 @@ function App({ initial }: { initial: Vault }) {
       </main>
     );
   return (
-    <div className="shell">
+    <div
+      className={
+        "shell " + (rich ? (p.game ? "game-mode" : "ink-mode") : "simple")
+      }
+      data-skin={p.game?.style || "ink"}
+    >
       <aside className="rail">
         <div className="logo">
           <svg width="39" height="39" viewBox="0 0 40 40">
@@ -366,6 +397,7 @@ function App({ initial }: { initial: Vault }) {
           </svg>
           战局切片
         </div>
+        <GameButton p={p} show={() => setGameOpen(true)} />
         <nav>
           {(Object.keys(pages) as Page[]).map((pg) => {
             const Icon = icons[pg];
@@ -414,14 +446,19 @@ function App({ initial }: { initial: Vault }) {
             <Search size={16} />
             <span>搜索对局、素材</span>
           </button>
-          <button className="btn" onClick={() => edit()}>
+          <button
+            className={p.game ? "btn primary" : "btn"}
+            onClick={() => edit()}
+          >
             <FilePlus2 size={16} />
             手记一局
           </button>
-          <button className="btn primary" onClick={doImport}>
-            <Upload size={16} />
-            导入
-          </button>
+          {!p.game && (
+            <button className="btn primary" onClick={doImport}>
+              <Upload size={16} />
+              导入
+            </button>
+          )}
           <button className="compactSwitch" onClick={() => swOpen(true)}>
             档案
           </button>
@@ -692,8 +729,11 @@ function App({ initial }: { initial: Vault }) {
             </div>
           ))}
         <div key={p.id}>
+          {p.game && page !== "media" && page !== "settings" && (
+            <Generic key={drilled ? "drill" : "full"} {...a} page={page} />
+          )}
           {isData && !rows.length && page !== "battles" && (
-            <section className="panel empty">
+            <section className="panel empty inkStart">
               <Database size={44} />
               <h2>
                 {sorted.length
@@ -718,10 +758,10 @@ function App({ initial }: { initial: Vault }) {
               </div>
             </section>
           )}
-          {page === "home" && !!rows.length && (
+          {!p.game && page === "home" && !!rows.length && (
             <Home a={a} masked={f.result?.length === 1} />
           )}
-          {page === "battles" && (
+          {!p.game && page === "battles" && (
             <Battles
               a={a}
               rows={rows}
@@ -734,20 +774,22 @@ function App({ initial }: { initial: Vault }) {
               }}
             />
           )}
-          {page === "analysis" && !!rows.length && (
+          {!p.game && page === "analysis" && !!rows.length && (
             <Analysis {...a} compare={compare} />
           )}
           {page === "media" && <MediaLibrary {...a} target={target} />}
-          {page === "notes" && (
+          {!p.game && page === "notes" && (
             <div className="stack">
-              <section className="panel">
-                <h2>笔记与收藏</h2>
-                <p className="muted">
-                  从对局详情写下观察，或在媒体中记录带时间的书签。
-                </p>
-                <button className="btn" onClick={() => go("battles")}>
-                  选择对局
-                </button>
+              <section className="panel notePaper">
+                <div className="lockerHead">
+                  <h2>笔记与收藏</h2>
+                  <p className="muted">
+                    从对局详情写下观察，或在媒体中记录带时间的书签。
+                  </p>
+                  <button className="btn" onClick={() => go("battles")}>
+                    选择对局
+                  </button>
+                </div>
                 {sorted
                   .filter((b) => b.favorite || b.notes || b.tags?.length)
                   .map((b) => (
@@ -758,7 +800,8 @@ function App({ initial }: { initial: Vault }) {
                     >
                       <b>
                         {b.favorite ? "★ " : ""}
-                        {b.title || modeName(b.mode) + " · " + b.stage}　
+                        {b.title || modeName(b.mode) + " · " + b.stage}
+                        {" · "}
                         {day(b.time)}
                       </b>
                       {b.notes}
@@ -788,7 +831,9 @@ function App({ initial }: { initial: Vault }) {
           {page === "settings" && (
             <div className="stack">
               <section className="panel">
-                <h2>{p.name}</h2>
+                <h2>
+                  {p.game?.name || builtin} · {p.name}
+                </h2>
                 <div className="row wrap">
                   <button className="btn" onClick={() => swOpen(true)}>
                     管理档案
@@ -805,23 +850,27 @@ function App({ initial }: { initial: Vault }) {
                   >
                     重命名
                   </button>
-                  <button
-                    className="btn"
-                    onClick={() => open({ mode: "history" })}
-                  >
-                    批次与修订
-                  </button>
-                  <button
-                    className="btn"
-                    onClick={() =>
-                      drill(
-                        sorted.filter((b) => !eligible(b)),
-                        "未纳入常规统计",
-                      )
-                    }
-                  >
-                    待核对 {sorted.filter((b) => !eligible(b)).length} 局
-                  </button>
+                  {!p.game && (
+                    <>
+                      <button
+                        className="btn"
+                        onClick={() => open({ mode: "history" })}
+                      >
+                        批次与修订
+                      </button>
+                      <button
+                        className="btn"
+                        onClick={() =>
+                          drill(
+                            sorted.filter((b) => !eligible(b)),
+                            "未纳入常规统计",
+                          )
+                        }
+                      >
+                        待核对 {sorted.filter((b) => !eligible(b)).length} 局
+                      </button>
+                    </>
+                  )}
                 </div>
               </section>
               <section className="panel">
@@ -898,9 +947,16 @@ function App({ initial }: { initial: Vault }) {
                         if (!file) return;
                         try {
                           const next = restore(await file.text());
+                          const target =
+                            gamesIn(db).find((g) => g.id === next.game?.id)
+                              ?.name ||
+                            next.game?.name ||
+                            builtin;
                           if (
                             confirm(
-                              "确认恢复至新档案？共 " +
+                              "确认恢复至「" +
+                                target +
+                                "」的新档案？共 " +
                                 next.battles.length +
                                 " 条对局、" +
                                 next.media.length +
@@ -918,6 +974,7 @@ function App({ initial }: { initial: Vault }) {
               </section>
               <section className="panel">
                 <h2>显示偏好</h2>
+                <ThemeSwitch rich={rich} toggle={toggle} />
                 <div className="row wrap">
                   <label>
                     启动页{" "}
@@ -941,89 +998,157 @@ function App({ initial }: { initial: Vault }) {
                       ))}
                     </select>
                   </label>
-                  <label>
-                    自动分组间隔{" "}
-                    <select
-                      value={Number(p.prefs.gap || 30)}
-                      onChange={(e) =>
-                        update((d) => {
-                          d.prefs.gap = Number(e.target.value);
-                        })
-                      }
-                    >
-                      {[10, 20, 30, 45, 60, 90].map((n) => (
-                        <option key={n} value={n}>
-                          {n} 分钟
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  {!p.game && (
+                    <label>
+                      自动分组间隔{" "}
+                      <select
+                        value={Number(p.prefs.gap || 30)}
+                        onChange={(e) =>
+                          update((d) => {
+                            d.prefs.gap = Number(e.target.value);
+                          })
+                        }
+                      >
+                        {[10, 20, 30, 45, 60, 90].map((n) => (
+                          <option key={n} value={n}>
+                            {n} 分钟
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
-                <h3>总览显示</h3>
-                <div className="row wrap">
-                  {Object.entries({
-                    weapons: "常用武器",
-                    chart: "逐局表现",
-                    coverage: "录像覆盖",
-                  }).map(([k, v]) => {
-                    const hidden = (p.prefs.hidden as string[]) || [];
-                    return (
-                      <label key={k}>
-                        <input
-                          type="checkbox"
-                          checked={!hidden.includes(k)}
-                          onChange={() =>
+                {!p.game && (
+                  <>
+                    <h3>总览显示</h3>
+                    <div className="row wrap">
+                      {Object.entries({
+                        weapons: "常用武器",
+                        chart: "逐局表现",
+                        coverage: "录像覆盖",
+                      }).map(([k, v]) => {
+                        const hidden = (p.prefs.hidden as string[]) || [];
+                        return (
+                          <label key={k}>
+                            <input
+                              type="checkbox"
+                              checked={!hidden.includes(k)}
+                              onChange={() =>
+                                update((d) => {
+                                  d.prefs.hidden = hidden.includes(k)
+                                    ? hidden.filter((x) => x !== k)
+                                    : [...hidden, k];
+                                })
+                              }
+                            />
+                            {v}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <h3>我的视图</h3>
+                    {!views.length && (
+                      <p>在范围栏点保存图标，新建动态筛选视图。</p>
+                    )}
+                    {views.map((v, i) => (
+                      <div key={i} className="row wrap">
+                        <b>{v.name}</b>
+                        <button
+                          onClick={() =>
                             update((d) => {
-                              d.prefs.hidden = hidden.includes(k)
-                                ? hidden.filter((x) => x !== k)
-                                : [...hidden, k];
+                              d.prefs.views = [
+                                v,
+                                ...views.filter((x) => x !== v),
+                              ];
+                              d.prefs.scope = v.q;
+                              d.prefs.start =
+                                v.q.kind === "archive" ? "battles" : "home";
                             })
                           }
-                        />
-                        {v}
-                      </label>
-                    );
-                  })}
-                </div>
-                <h3>我的视图</h3>
-                {!views.length && <p>在范围栏点保存图标，新建动态筛选视图。</p>}
-                {views.map((v, i) => (
-                  <div key={i} className="row wrap">
-                    <b>{v.name}</b>
-                    <button
-                      onClick={() =>
-                        update((d) => {
-                          d.prefs.views = [v, ...views.filter((x) => x !== v)];
-                          d.prefs.scope = v.q;
-                          d.prefs.start =
-                            v.q.kind === "archive" ? "battles" : "home";
-                        })
-                      }
-                    >
-                      设为默认
-                    </button>
-                    <button
-                      onClick={() =>
-                        update((d) => {
-                          d.prefs.views = views.filter((x) => x !== v);
-                          if (
-                            JSON.stringify(v.q) ===
-                            JSON.stringify(d.prefs.scope)
-                          )
-                            delete d.prefs.scope;
-                        })
-                      }
-                    >
-                      删除
-                    </button>
-                  </div>
-                ))}
+                        >
+                          设为默认
+                        </button>
+                        <button
+                          onClick={() =>
+                            update((d) => {
+                              d.prefs.views = views.filter((x) => x !== v);
+                              if (
+                                JSON.stringify(v.q) ===
+                                JSON.stringify(d.prefs.scope)
+                              )
+                                delete d.prefs.scope;
+                            })
+                          }
+                        >
+                          删除
+                        </button>
+                      </div>
+                    ))}
+                  </>
+                )}
               </section>
+              <ArtCredits />
             </div>
           )}
         </div>
       </main>
-      {focused && (
+      {gameOpen && (
+        <GamePicker
+          p={p}
+          db={db}
+          close={dismiss}
+          choose={switchTo}
+          rich={rich}
+          toggle={toggle}
+          change={(g) => {
+            mutate((d) => renameGame(d, g.id, g.name, g.style));
+            dismiss();
+          }}
+          remove={(g, list) => {
+            if (
+              gameId(p) === g.id ||
+              !confirm(
+                "永久删除「" +
+                  list[0].game!.name +
+                  "」及其 " +
+                  list.length +
+                  " 个档案、" +
+                  list.reduce((n, x) => n + x.battles.length, 0) +
+                  " 场对局、" +
+                  list.reduce((n, x) => n + x.media.length, 0) +
+                  " 项素材关联及全部笔记？原始文件保留。",
+              )
+            )
+              return;
+            mutate(
+              (d) => {
+                d.profiles = d.profiles.filter((x) => gameId(x) !== g.id);
+                if (d.lastProfiles) delete d.lastProfiles[g.id];
+              },
+              () => {
+                list.forEach((x) =>
+                  x.media.forEach(
+                    (m) =>
+                      void forgetMedia(x.id, m.id).catch(() =>
+                        notify("文件授权缓存未清理"),
+                      ),
+                  ),
+                );
+              },
+            );
+            dismiss();
+          }}
+        />
+      )}
+      {p.game && (focused || tool?.mode === "edit") && (
+        <GenericEditor
+          key={focused?.id || tool?.battle?.id || "new"}
+          {...a}
+          battle={focused || tool?.battle}
+          close={dismiss}
+        />
+      )}
+      {!p.game && focused && (
         <Detail
           a={a}
           key={focused.id}
@@ -1044,13 +1169,19 @@ function App({ initial }: { initial: Vault }) {
           }
         />
       )}
-      {tool && <DataTools {...a} {...tool} close={() => open(undefined)} />}
+      {!p.game && tool && (
+        <DataTools {...a} {...tool} close={() => open(undefined)} />
+      )}
       {find && (
         <Modal title="搜索当前档案" close={() => searchOpen(false)}>
           <input
             autoFocus
             value={search}
-            placeholder="日期、武器、地图、笔记或回放码"
+            placeholder={
+              p.game
+                ? "日期、角色、场地、笔记或回放码"
+                : "日期、武器、地图、笔记或回放码"
+            }
             onChange={(e) => searching(e.target.value)}
           />
           <h3>素材与书签 · {mediaHits.length + markHits.length}</h3>
@@ -1083,7 +1214,8 @@ function App({ initial }: { initial: Vault }) {
       )}
       {sw && (
         <Modal title="本地档案" close={() => swOpen(false)}>
-          {db.profiles.map((x) => (
+          <h3>{p.game?.name || builtin}</h3>
+          {profilesFor(db, gameId(p)).map((x) => (
             <div key={x.id} className="row between">
               <button className="btn" onClick={() => switchTo(x)}>
                 {x.name} · {x.battles.length} 场 {x.id === p.id ? "✓" : ""}
@@ -1127,7 +1259,11 @@ function App({ initial }: { initial: Vault }) {
             className="btn primary"
             onClick={() => {
               const n = prompt("新档案名称")?.trim();
-              if (n) switchTo(blank(n), true);
+              if (n)
+                switchTo(
+                  p.game ? { ...blank(n), game: p.game } : blank(n),
+                  true,
+                );
             }}
           >
             创建档案

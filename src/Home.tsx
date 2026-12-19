@@ -1,3 +1,5 @@
+import { InkArt } from "./InkArt";
+import { StatSticker, WeaponSticker } from "./Stickers";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -116,7 +118,10 @@ export function Recent({ a, list }: { a: Actions; list: Battle[] }) {
                   {modeName(b.mode)} · {b.stage || "未知"}
                 </button>
               </td>
-              <td>{b.weapon || "—"}</td>
+              <td>
+                <WeaponSticker name={b.weapon} inline />
+                {b.weapon || "—"}
+              </td>
               <td>{duration(b.duration)}</td>
               <td>
                 {[b.kills, b.assists, b.deaths]
@@ -180,6 +185,7 @@ export function Home({ a, masked }: { a: Actions; masked?: boolean }) {
   return (
     <div className="homeGrid">
       <section className="hero">
+        <InkArt className="poster" />
         <svg
           className="heroArt"
           viewBox="0 0 640 300"
@@ -289,7 +295,7 @@ export function Home({ a, masked }: { a: Actions; masked?: boolean }) {
         </div>
       </section>
       <div className="panel totals">
-        {performanceKeys.map((k) => {
+        {performanceKeys.map((k, index) => {
           const m = measure(rows, k);
           return (
             <button
@@ -301,6 +307,7 @@ export function Home({ a, masked }: { a: Actions; masked?: boolean }) {
                 if (hidden.includes("chart")) setInspect(true);
               }}
             >
+              <StatSticker index={index} />
               <span>{names[k]} / 分</span>
               <strong>{m.text}</strong>
             </button>
@@ -388,7 +395,10 @@ export function Home({ a, masked }: { a: Actions; masked?: boolean }) {
                 onClick={() => drill(list, "武器 · " + k)}
               >
                 <span className="row between">
-                  <b>{k}</b>
+                  <b>
+                    <WeaponSticker name={k} />
+                    {k}
+                  </b>
                   <span>{list.length} 局</span>
                 </span>
                 <span className="gauge">

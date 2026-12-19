@@ -1,0 +1,967 @@
+@font-face {
+  font-family: "Archivo Black";
+  font-display: swap;
+  src: url("@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2")
+    format("woff2");
+  font-weight: 400;
+}
+[data-skin="ink"] {
+  --night: #25185c;
+  --game: #6445ea;
+  --flash: #d6fa34;
+}
+[data-skin="racing"] {
+  --night: #340f20;
+  --game: #c43615;
+  --flash: #ffc843;
+}
+[data-skin="arena"] {
+  --night: #250e3b;
+  --game: #902582;
+  --flash: #ff9ede;
+}
+[data-skin="tactics"] {
+  --night: #122e2a;
+  --game: #287257;
+  --flash: #dbfa77;
+}
+[data-skin="arcade"] {
+  --night: #0c2043;
+  --game: #285bc2;
+  --flash: #6cfadb;
+}
+.simple {
+  --night: #272250;
+  --game: var(--accent);
+  --flash: #d3fff5;
+}
+.simple .ga-banner .ga-art {
+  display: none;
+}
+.simple .ga .ga-banner {
+  background: var(--night);
+  min-height: 0;
+}
+.simple .ga-caption {
+  width: 100%;
+}
+.simple .ga-caption h2,
+.simple .ga-record b {
+  font-weight: 700;
+  line-height: 1.3;
+  font-family: inherit;
+  font-style: normal;
+  font-size: 26px;
+  text-shadow: none;
+}
+@media (min-width: 1061px) {
+  .shell {
+    grid-template-columns: 223px minmax(0, 1fr);
+  }
+  .rail nav {
+    margin: 22px 0;
+  }
+}
+.gameButton {
+  margin-top: 28px;
+  border: 1px solid #dedfeb;
+  padding: 10px;
+  gap: 9px;
+  flex-shrink: 0;
+  background: #f8f8fc;
+  border-radius: 13px;
+}
+.gameButton i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  color: var(--flash);
+  background:
+    repeating-linear-gradient(125deg, transparent 0 22px, #ffffff19 22px 26px),
+    linear-gradient(135deg, var(--game), var(--night));
+  border-radius: 10px;
+}
+.gameButton i svg {
+  transform: rotate(-10deg);
+}
+.gameButton span,
+.gameInfo {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+.gameButton b,
+.gameButton small,
+.gameInfo b,
+.gameInfo small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gameButton small,
+.gameInfo small,
+.themeSwitch small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.gameButton > svg {
+  color: var(--muted);
+}
+.gameCard,
+.loadGame,
+.addGame {
+  position: relative;
+  border-radius: 13px;
+  min-width: 0;
+}
+.shelf,
+.gameStyles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.loadGame,
+.gameStyles button {
+  width: 100%;
+  padding: 0;
+  border: 2px solid var(--line);
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  text-align: left;
+  align-items: stretch;
+}
+.loadGame[aria-pressed="true"],
+.gameStyles button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px #6741ed25;
+}
+.cover {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 2.25;
+  background:
+    radial-gradient(#ffffff1c 1px, transparent 1.5px) 0 0/7px 7px,
+    var(--night);
+}
+.cover svg {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 100%;
+  transform: translateY(-50%);
+}
+.gameCard[data-skin="ink"] .cover {
+  background: #38267e url("./art/fes-pc-hero-bg.png") center 20% / cover;
+}
+.shelfLeap {
+  position: absolute;
+  width: 80%;
+  height: 132%;
+  object-fit: contain;
+  right: 6%;
+  top: -9%;
+}
+.ink-mode .poster {
+  mask-image: linear-gradient(#000 0 94%, transparent 104%);
+}
+.ink-mode .poster img {
+  position: absolute;
+  pointer-events: none;
+}
+.ink-mode .cityStrip {
+  width: 109%;
+  height: 130%;
+  object-fit: cover;
+  right: -3%;
+  top: -10%;
+  transform: rotate(-7deg);
+  mask-image: linear-gradient(90deg, transparent, black 28%);
+  opacity: 0.86;
+}
+.ink-mode .splashPrint {
+  width: 68%;
+  height: 168%;
+  object-fit: contain;
+  right: 7%;
+  top: -35%;
+  transform: rotate(-20deg);
+}
+.ink-mode .cast {
+  height: 133%;
+  width: 93%;
+  object-fit: contain;
+  top: -10%;
+  right: 3%;
+  filter: drop-shadow(4px 5px 0 #12012580);
+}
+.ink-mode .quickStats {
+  position: relative;
+  overflow: hidden;
+}
+.ink-mode .quickStats:before {
+  content: "";
+  background: var(--collage) center / cover;
+  position: absolute;
+  inset: 0;
+  opacity: 0.48;
+}
+.ink-mode .quickStats > div {
+  z-index: 1;
+}
+.ink-mode .notePaper h2:before {
+  content: "";
+  display: inline-block;
+  width: 39px;
+  height: 39px;
+  background: url("./art/online-pc-decoration13.png") center/contain no-repeat;
+  vertical-align: middle;
+  margin-right: 10px;
+}
+.ink-mode .inkStart > svg {
+  display: none;
+}
+.ink-mode .inkStart:before {
+  content: "";
+  width: 100%;
+  height: 150px;
+  background: url("./art/index-pc-battle-img_1.png") center/contain no-repeat;
+}
+.ink-mode .weaponPanel > h2 {
+  position: relative;
+  min-height: 38px;
+}
+.ink-mode .weaponPanel > h2:after {
+  content: "";
+  position: absolute;
+  top: -14px;
+  right: -7px;
+  width: 78px;
+  height: 60px;
+  background: url("./art/customize-pc-buki-img_1.png") center 12% / cover
+    no-repeat;
+  mask-image: linear-gradient(black 76%, transparent);
+}
+@container (max-width:670px) {
+  .ink-mode .cast {
+    height: 120%;
+    top: 0;
+    width: 100%;
+  }
+  .ink-mode .cityStrip {
+    height: 105%;
+    top: 5%;
+  }
+}
+@container (max-width:465px) {
+  .ink-mode .poster .cast {
+    top: 5%;
+    height: 105%;
+    right: 3%;
+  }
+}
+
+.gameInfo {
+  padding: 10px 42px 11px 12px;
+}
+.gameInfo b {
+  font-size: 15px;
+}
+.selectedGame {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 12px;
+  background: white;
+  color: #472bc2;
+  border-radius: 5px;
+  padding: 3px 6px;
+}
+.editGame {
+  position: absolute;
+  bottom: 14px;
+  right: 9px;
+  padding: 8px;
+}
+.addGame {
+  flex-direction: column;
+  color: #5343b4;
+  background: #f6f5ff;
+  border: 1.5px dashed #bbb1f0;
+  min-height: 111px;
+  font-weight: 700;
+}
+.shelfNote {
+  font-size: 13px;
+  margin: 17px 0;
+}
+.themeSwitch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-weight: 600;
+  cursor: pointer;
+}
+.themeSwitch small {
+  font-weight: 400;
+  margin-left: 6px;
+}
+.gameForm {
+  display: grid;
+  gap: 14px;
+}
+.gameForm input {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+}
+.gameStyles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.gameStyles button {
+  padding-bottom: 6px;
+  text-align: center;
+  gap: 5px;
+  font-weight: 600;
+}
+.gameStyles .cover {
+  aspect-ratio: 1.42;
+}
+.gameStyles .cover svg {
+  width: 123%;
+}
+@media (max-width: 1060px) {
+  .rail {
+    display: grid;
+    grid-template-columns: auto minmax(0, 240px) 1fr;
+    align-items: center;
+    gap: 8px 24px;
+  }
+  .rail nav {
+    grid-column: 1/-1;
+    overflow: auto;
+    margin: 0;
+  }
+  .gameButton {
+    margin: 0;
+    padding: 5px 9px;
+  }
+  .gameButton i {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+  .compactSwitch {
+    position: absolute;
+    top: 19px;
+    right: 18px;
+    color: #5032c4;
+    font-weight: 700;
+    background: #efedfc;
+    padding: 6px 13px;
+  }
+}
+@media (max-width: 580px) {
+  .rail {
+    grid-template-columns: auto minmax(0, 1fr) 48px;
+    gap: 6px 11px;
+  }
+  .rail .logo {
+    padding: 0;
+    gap: 4px;
+    font-size: 16px;
+  }
+  .logo svg {
+    width: 30px;
+  }
+  .compactSwitch {
+    top: 18px;
+    right: 10px;
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  .gameButton {
+    gap: 4px;
+    padding: 4px 6px;
+    font-size: 13px;
+  }
+  .gameButton i {
+    width: 24px;
+    height: 27px;
+  }
+  .gameButton i svg {
+    width: 17px;
+  }
+  .gameButton small {
+    font-size: 11px;
+  }
+  .shelf,
+  .gameStyles {
+    gap: 9px;
+  }
+  .gameInfo {
+    padding: 7px;
+  }
+  .gameCard[data-skin]:not([data-skin="ink"]) b {
+    padding-right: 28px;
+  }
+  .editGame {
+    right: 4px;
+    bottom: 27px;
+    padding: 5px;
+  }
+  .gameInfo b {
+    font-size: 13px;
+  }
+  .selectedGame {
+    font-size: 10px;
+    top: 4px;
+    left: 4px;
+  }
+  .gameStyles button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .gameButton i {
+    display: none;
+  }
+  .gameStyles {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.shell > .desk {
+  margin-block: 0;
+}
+.poster,
+.statSticker,
+.weaponSticker,
+.ink-mode .heroArt {
+  display: none;
+}
+.ink-mode {
+  --collage: url("./art/online-pc-decoration_top.png");
+  --tee: url("./art/world-pc-mylocker_obj2.png");
+  --kits: url("./art/index-pc-style-img_buki1.png");
+  --win: #6941ed;
+  --lose: #f05767;
+}
+.ink-mode .homeGrid {
+  container-type: inline-size;
+}
+.ink-mode .hero {
+  background:
+    radial-gradient(ellipse at 76% 40%, #8157fc 3%, transparent 57%),
+    linear-gradient(116deg, #201349 0%, #4023a6 43%, #3d21b5 73%, #231555 100%);
+  padding: 24px 31px 15px;
+}
+.ink-mode .hero:before,
+.ink-mode .hero:after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  pointer-events: none;
+  inset: 0;
+}
+.ink-mode .hero:before {
+  background: radial-gradient(#ffffff2b 1.4px, transparent 1.5px) 0 0 / 8px 8px;
+  mask-image: linear-gradient(
+    122deg,
+    black,
+    transparent 27%,
+    #000 67%,
+    transparent
+  );
+}
+.ink-mode .hero:after {
+  background:
+    repeating-linear-gradient(
+      118deg,
+      transparent 0 15px,
+      #21105b35 15px 19px,
+      transparent 19px 26px
+    ),
+    #10062730;
+  clip-path: polygon(
+    48% 0,
+    75% 0,
+    60% 79%,
+    100% 62%,
+    100% 100%,
+    0 100%,
+    0 67%,
+    31% 72%
+  );
+}
+.ink-mode .poster {
+  display: block;
+  position: absolute;
+  width: min(55%, 640px);
+  height: 70%;
+  right: 0;
+  top: 33%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: -1;
+}
+.ink-mode .heroHead {
+  position: relative;
+  align-items: flex-end;
+  gap: clamp(14px, 2.7cqi, 37px);
+  min-height: 146px;
+  margin-bottom: 23px;
+}
+.ink-mode .heroTag {
+  width: max-content;
+  transform: rotate(-3deg) skewX(-8deg);
+  background: #d6fa34;
+  color: #211047;
+  font-size: 15px;
+  padding: 3px 16px;
+  font-weight: 1000;
+  box-shadow: 3px 4px #170c35;
+  margin-left: 6px;
+}
+.ink-mode .winBig {
+  font:
+    400 clamp(58px, 9.4cqi, 103px)/1 "Archivo Black",
+    "Microsoft YaHei UI",
+    sans-serif;
+  letter-spacing: -0.08em;
+  transform: skewX(-10deg);
+  text-shadow: 3px 5px #170b3e;
+  margin: 8px 0 0;
+}
+.ink-mode .winBig small {
+  font-size: 0.48em;
+  letter-spacing: -0.04em;
+}
+.ink-mode .breakdown {
+  margin: 0 0 5px;
+  padding-left: clamp(12px, 2cqi, 25px);
+  border-left: 2px solid #ffffff5c;
+}
+.ink-mode .breakdown > div {
+  font:
+    italic 800 clamp(18px, 2.5cqi, 28px)/1.25 "Archivo Black",
+    "Microsoft YaHei UI",
+    sans-serif;
+  white-space: nowrap;
+}
+.ink-mode .breakdown > div button:first-child {
+  color: #d6fa34;
+}
+.ink-mode .breakdown > div button:last-child {
+  color: #ff9daa;
+}
+.ink-mode .breakdown button {
+  padding: 3px 4px;
+}
+.ink-mode .breakdown > button {
+  font-size: 14px;
+  color: white;
+}
+.ink-mode .sourceBtn {
+  margin: 0;
+  position: absolute;
+  top: 6px;
+  right: 0;
+  background: #1e134acc;
+  border: 1px solid #ffffff4a;
+  backdrop-filter: blur(5px);
+}
+.ink-mode .timeline {
+  padding: 6px;
+  margin: -6px;
+  gap: 6px;
+}
+.ink-mode .timeline button {
+  transform: skewX(-9deg);
+  font-size: 14px;
+  box-shadow: 2px 3px #1c0a45;
+  border-radius: 5px;
+  border: 0;
+  font-weight: 900;
+}
+.ink-mode .timeline button.win {
+  background: #d6fa34;
+  color: #271652;
+}
+.ink-mode .timeline button.lose {
+  background: #ff8295;
+  color: #400e32;
+}
+.ink-mode .timeline button:hover {
+  background: white;
+  transform: translateY(-3px) skewX(-9deg);
+}
+.ink-mode .timelineCaption {
+  color: white;
+  font-weight: 600;
+  margin-top: 12px;
+}
+.ink-mode .totals button {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  gap: 1px 12px;
+  text-align: left;
+}
+.ink-mode .statSticker {
+  display: block;
+  grid-row: 1/3;
+  align-self: center;
+  width: 46px;
+  height: 38px;
+  object-fit: contain;
+}
+.statSticker,
+.weaponSticker,
+.inlineWeapon,
+.gameButton i img {
+  image-rendering: pixelated;
+}
+.inlineWeapon {
+  display: none;
+}
+.ink-mode .inlineWeapon {
+  display: inline-block;
+  width: 30px;
+  height: 27px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.ink-mode .weaponItem:not(:has(.weaponSticker)) {
+  padding-left: 0;
+}
+.ink-mode .weaponSticker {
+  height: 47px;
+  object-fit: contain;
+}
+.gameButton i img {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+}
+.credits a {
+  display: inline-block;
+  padding-inline: 3px;
+}
+.ink-mode .totals span {
+  font-weight: 600;
+}
+.ink-mode .totals strong,
+.ink-mode .quickStats strong {
+  font:
+    400 24px/1.3 "Archivo Black",
+    sans-serif;
+  letter-spacing: -1px;
+}
+.ink-mode .totals .chosen:after {
+  left: 25%;
+  width: 50%;
+  height: 4px;
+}
+.ink-mode .weaponItem {
+  padding-left: 58px;
+  position: relative;
+}
+.ink-mode .weaponSticker {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 48px;
+}
+.ink-mode .weaponItem b {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ink-mode .weaponItem .row span {
+  white-space: nowrap;
+}
+.ink-mode .gauge {
+  height: 8px;
+  transform: skewX(-10deg);
+  border-radius: 2px;
+}
+.ink-mode .chartPanel h2,
+.ink-mode .weaponPanel h2,
+.ink-mode .ia-panel h2,
+.ink-mode .homeGrid .full h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ink-mode :is(.chartPanel, .weaponPanel, .ia-panel, .homeGrid .full) h2:before {
+  content: "";
+  display: inline-block;
+  background: var(--win);
+  height: 17px;
+  width: 6px;
+  transform: skewX(-18deg);
+  box-shadow: 3px 2px #d6fa34;
+}
+.ink-mode .barChart button i.lose {
+  background-color: #d53a55;
+}
+.ink-mode .barChart button i {
+  border-radius: 4px 4px 0 0;
+  background-image: repeating-linear-gradient(
+    125deg,
+    transparent 0 6px,
+    #ffffff17 6px 9px
+  );
+}
+.ink-mode .outcome {
+  display: inline-block;
+  transform: skewX(-9deg);
+  border-radius: 4px;
+  font-weight: 900;
+}
+.ink-mode .outcome.win {
+  background: #d6fa34;
+  color: #24154c;
+}
+.ink-mode .outcome.lose {
+  background: #ff93a6;
+  color: #4e0a2b;
+}
+.ink-mode .quickStats {
+  color: white;
+  background:
+    radial-gradient(#ffffff1a 1px, transparent 1.5px) 0 0 / 7px 7px,
+    linear-gradient(120deg, #211249, #5331c0);
+}
+.ink-mode .quickStats .statSticker {
+  margin: 0 auto 4px;
+  width: 39px;
+}
+.ink-mode .quickStats strong {
+  font-size: 20px;
+}
+.ink-mode .ia-analysis .ia-sections nav button[aria-pressed="true"] {
+  background: #2c1d60;
+  border-radius: 5px;
+  color: white;
+  padding: 8px 12px;
+  border-bottom-color: #c7eb37;
+}
+@container (max-width:850px) {
+  .ink-mode .heroHead {
+    min-height: 116px;
+  }
+  .ink-mode .poster {
+    width: 52%;
+    right: 0;
+  }
+  .ink-mode .totals button {
+    column-gap: 6px;
+  }
+  .ink-mode .statSticker {
+    width: 35px;
+  }
+  .ink-mode .totals strong {
+    font-size: 21px;
+  }
+  .ink-mode .breakdown > button {
+    font-size: 12px;
+  }
+}
+@container (max-width:670px) {
+  .ink-mode .hero {
+    padding: 17px 16px 12px;
+  }
+  .ink-mode .heroHead {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 13px;
+  }
+  .ink-mode .heroTag {
+    font-size: 12px;
+    padding: 2px 10px;
+  }
+  .ink-mode .poster {
+    right: -2%;
+    top: 34%;
+    width: 65%;
+  }
+  .ink-mode .sourceBtn {
+    font-size: 11px;
+    top: 0;
+    padding: 3px 7px;
+  }
+  .ink-mode .breakdown {
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+  .ink-mode .breakdown > div {
+    font-size: 17px;
+  }
+  .ink-mode .breakdown button {
+    padding: 1px 3px;
+  }
+  .ink-mode .totals button {
+    display: flex;
+    text-align: center;
+  }
+  .ink-mode .statSticker {
+    width: 32px;
+  }
+  .ink-mode .totals strong {
+    font-size: clamp(14px, 4.2cqi, 20px);
+  }
+  .ink-mode .timeline button {
+    min-width: 27px;
+    height: 31px;
+  }
+  .ink-mode .timelineCaption {
+    font-size: 11px;
+  }
+}
+@container (max-width:465px) {
+  .ink-mode .poster {
+    width: 59%;
+    right: -4%;
+    top: 38%;
+    height: 52%;
+  }
+  .ink-mode .winBig {
+    font-size: clamp(34px, 12cqi, 52px);
+  }
+  .ink-mode .heroHead {
+    min-height: 135px;
+  }
+  .ink-mode .totals span {
+    font-size: 10px;
+  }
+}
+
+@container (max-width:360px) {
+  .ink-mode .totals span {
+    font-size: 10px;
+    letter-spacing: -0.65px;
+    white-space: nowrap;
+  }
+  .ink-mode .poster {
+    top: 39%;
+    width: 57%;
+  }
+  .ink-mode .breakdown > button {
+    font-size: 11px;
+  }
+}
+@container (min-width:671px) {
+  .ink-mode .sourceBtn {
+    left: clamp(160px, 19cqi, 224px);
+    right: auto;
+  }
+  .ink-mode .heroTag {
+    max-width: clamp(150px, 18cqi, 205px);
+    white-space: nowrap;
+    font-size: clamp(12px, 1.4cqi, 15px);
+  }
+}
+
+.lockerHead {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ink-mode .lockerHead,
+.ink-mode .ia-analysis .armory {
+  --note: #f1edff;
+  border-radius: 12px;
+  color: white;
+  padding: 20px 24px;
+  background: #24194d;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.ink-mode .lockerHead:before,
+.ink-mode .ia-analysis .armory:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--collage) 35% 50% / cover;
+  opacity: 0.42;
+  z-index: -2;
+}
+.ink-mode .lockerHead:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    url("./art/world-pc-mylocker_obj1.png") 65% 25% / auto 110% no-repeat,
+    var(--tee) 82% 18% / auto 135% no-repeat,
+    url("./art/world-pc-mylocker_obj3.png") 98% 80% / auto 135% no-repeat,
+    url("./art/online-pc-decoration15.png") 78% 50% / auto 200% no-repeat;
+}
+.ink-mode .lockerHead button {
+  align-self: flex-start;
+  color: #191239;
+  background: var(--flash);
+  border: none;
+}
+.ink-mode .lockerHead p {
+  color: white;
+  max-width: 53%;
+}
+.ink-mode .ia-analysis .armory {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.ink-mode .ia-analysis .armory:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    var(--kits) 62% 50%/28% auto no-repeat,
+    url("./art/index-pc-style-img_buki2.png") 98% 50%/24% auto no-repeat;
+  transform: rotate(-2deg);
+  transform-origin: 72% center;
+}
+.ink-mode .ia-analysis .armory span {
+  max-width: 46%;
+}
+.ink-mode .ia-analysis .ia-stats button {
+  font-family: "Archivo Black", "Microsoft YaHei UI", sans-serif;
+  font-weight: 400;
+}
+.ink-mode .quickStats > div {
+  text-shadow: 0 1px 3px #160c38;
+}
+.ink-mode .weaponSticker,
+.ink-mode .inlineWeapon {
+  filter: drop-shadow(0 1px 1px #110b3766);
+}
+@media (max-width: 760px) {
+  .ink-mode .lockerHead:after {
+    background: var(--tee) 100% 18%/40% auto no-repeat;
+  }
+  .ink-mode .ia-analysis .armory:after {
+    background: var(--kits) right center/46% auto no-repeat;
+  }
+  .ink-mode .lockerHead,
+  .ink-mode .ia-analysis .armory {
+    padding: 14px;
+  }
+}

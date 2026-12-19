@@ -11,6 +11,8 @@ function notices() {
     "lucide-react",
     "immer",
     "idb-keyval",
+    "@fontsource/archivo-black",
+    "@hacceuee/s3-pixel-icons",
   ]
     .map((name) => {
       const dir = "node_modules/" + name + "/";

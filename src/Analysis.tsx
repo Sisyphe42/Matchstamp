@@ -1,3 +1,4 @@
+import { WeaponSticker } from "./Stickers";
 import {
   createContext,
   useContext,
@@ -767,7 +768,7 @@ function Weapons() {
   return (
     <>
       <section className="panel ia-panel">
-        <header>
+        <header className="armory">
           <h3>武器使用情况</h3>
           <span className="muted">
             武器已知 {known.length} / {rows.length} 局 · 数据单位为{s.unit}
@@ -803,6 +804,7 @@ function Weapons() {
                         aria-pressed={current[0] === name}
                         onClick={() => change({ weapon: name })}
                       >
+                        <WeaponSticker name={list[0].weapon} inline />
                         {name}
                       </button>
                     </td>

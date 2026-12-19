@@ -1,3 +1,4 @@
+import { StatSticker, WeaponSticker } from "./Stickers";
 import { applyChanges, changes, type BulkChange } from "./bulk";
 import { useState, useMemo } from "react";
 import {
@@ -84,8 +85,9 @@ export function Detail({
           ["阵亡", b.deaths],
           ["特殊", b.specials],
           ["涂地", b.ink],
-        ].map(([k, v]) => (
+        ].map(([k, v], index) => (
           <div key={k}>
+            <StatSticker index={index} />
             {k}
             <strong>{v ?? "—"}</strong>
           </div>
@@ -125,7 +127,10 @@ export function Detail({
                       {x.me ? "我" : x.name || "匿名"}
                       {x.disconnected ? " · 掉线" : ""}
                     </td>
-                    <td>{x.weapon}</td>
+                    <td>
+                      <WeaponSticker name={x.weapon} inline />
+                      {x.weapon}
+                    </td>
                     {[x.kills, x.assists, x.deaths, x.specials, x.ink].map(
                       (v, k) => (
                         <td key={k}>{v ?? "—"}</td>
@@ -533,6 +538,11 @@ export function Battles({
                   <td key={k}>
                     {k === "result" ? (
                       <Result b={b} />
+                    ) : k === "weapon" ? (
+                      <>
+                        <WeaponSticker name={b.weapon} inline />
+                        {b.weapon || "—"}
+                      </>
                     ) : k === "mode" ? (
                       modeName(b.mode)
                     ) : k === "stage" ? (

@@ -141,7 +141,7 @@ export function value(b: Battle, k: string, s: Map<string, string>) {
   if (k === "status") return eligible(b) ? "有效" : b.issue || "待确认";
   return String(b[k as keyof Battle] ?? "");
 }
-export function searchText(b: Battle) {
+export function searchText(b: Battle, generic = false) {
   return [
     b.title,
     day(b.time),
@@ -149,8 +149,8 @@ export function searchText(b: Battle) {
     b.weapon,
     b.mode,
     b.lobby,
-    modeName(b.mode),
-    lobbyName(b.lobby),
+    generic ? "" : modeName(b.mode),
+    generic ? "" : lobbyName(b.lobby),
     b.notes,
     ...(b.tags || []),
     ...(b.aliases || []),

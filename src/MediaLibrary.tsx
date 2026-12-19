@@ -55,11 +55,11 @@ const kindOf = (file: File): Media["kind"] | undefined =>
         /\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(file.name)
       ? "image"
       : undefined;
-const label = (b: Battle) =>
+const label = (b: Battle, generic = false) =>
   [
     b.favorite ? "★" : "",
     b.title || b.stage,
-    b.mode && modeName(b.mode),
+    generic ? b.mode : b.mode && modeName(b.mode),
     b.weapon,
     b.time ? new Date(b.time).toLocaleString("zh-CN") : "",
     b.id.slice(-5),
@@ -299,7 +299,9 @@ function Library(props: Props) {
       ...m.marks.flatMap((a) => [a.title, a.notes, ...(a.tags ?? [])]),
       ...m.links.map((l) => {
         const b = byId.get(l.battleId);
-        return b ? [label(b), b.mode, ...(b.aliases ?? [])].join(" ") : "";
+        return b
+          ? [label(b, !!p.game), b.mode, ...(b.aliases ?? [])].join(" ")
+          : "";
       }),
     ]
       .join(" ")
@@ -339,7 +341,9 @@ function Library(props: Props) {
       <div className="ml-actions">
         <input
           type="search"
-          placeholder="查找素材、标签、武器或笔记"
+          placeholder={
+            p.game ? "查找素材、标签、角色或笔记" : "查找素材、标签、武器或笔记"
+          }
           aria-label="搜索素材"
           value={search}
           onChange={(e) => filter(e.target.value)}
@@ -813,7 +817,7 @@ function Editor({
     for (const b of p.battles) {
       if (
         b.id !== link.battleId &&
-        (!search || label(b).toLowerCase().includes(search))
+        (!search || label(b, !!p.game).toLowerCase().includes(search))
       )
         rows.push(b);
       if (rows.length >= 100) break;
@@ -1303,7 +1307,7 @@ function Editor({
                 <option value="">新建待确认对局</option>
                 {filteredBattles.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {label(b)}
+                    {label(b, !!p.game)}
                   </option>
                 ))}
               </select>
@@ -1434,7 +1438,7 @@ function Editor({
                   disabled={!b}
                   onClick={() => detail(l.battleId)}
                 >
-                  {b ? label(b) : "关联记录已移除"}
+                  {b ? label(b, !!p.game) : "关联记录已移除"}
                 </button>
                 {ready && l.offset != null && (
                   <button className="btn" onClick={() => jumpGame(l.battleId)}>
