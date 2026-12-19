@@ -1,4 +1,5 @@
 import type { Profile } from "./model";
+import { isCustomGame } from "./games";
 
 // Only versioned project backups are accepted here. External records have
 // separate adapters and must not be cast to internal profile objects.
@@ -183,6 +184,7 @@ function validProfile(value: unknown): value is Profile {
       id,
       name: string,
       demo: maybe(flag),
+      game: maybe(isCustomGame),
       prefs: preferences,
       battles: unique(battle, battles),
       media: unique(media),

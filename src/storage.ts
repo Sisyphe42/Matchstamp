@@ -3,6 +3,7 @@ import type { Profile } from "./model";
 export type Vault = {
   profiles: Profile[];
   current: string;
+  lastProfiles?: Record<string, string>;
   rev: number;
   commit?: string;
 };

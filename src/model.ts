@@ -83,7 +83,13 @@ export type Batch = {
   count: number;
   message?: string;
 };
+export type Game = {
+  id: string;
+  name: string;
+  style: "arcade" | "racing" | "arena" | "tactics";
+};
 export type Profile = {
+  game?: Game;
   id: string;
   name: string;
   demo?: boolean;
