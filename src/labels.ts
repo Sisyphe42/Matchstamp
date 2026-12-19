@@ -16,8 +16,10 @@ export const lobbies: Record<string, string> = {
   event: "活动比赛",
   private: "私人比赛",
 };
-export const modeName = (key: string) => modes[key] || key || "未知";
-export const lobbyName = (key: string) => lobbies[key] || key || "未知";
+export const modeName = (key: string) =>
+  (Object.hasOwn(modes, key) ? modes[key] : key) || "未知";
+export const lobbyName = (key: string) =>
+  (Object.hasOwn(lobbies, key) ? lobbies[key] : key) || "未知";
 export function duration(sec?: number) {
   if (sec == null) return "—";
   const n = Math.floor(sec);

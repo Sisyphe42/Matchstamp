@@ -1,0 +1,602 @@
+import { applyChanges, changes, type BulkChange } from "./bulk";
+import { useState, useMemo } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ArrowDownUp,
+  Trash2,
+  Pencil,
+  Star,
+  Video,
+  Settings2,
+} from "lucide-react";
+import type { Actions, Battle } from "./model";
+import { lobbyName, modeName, day, clock, duration } from "./labels";
+import { exportRows, eligible } from "./core";
+import { Modal, Fav, Result } from "./Home";
+
+export function Detail({
+  a,
+  b,
+  close,
+  step,
+  facet,
+}: {
+  a: Actions;
+  b: Battle;
+  close: () => void;
+  step: (n: number) => void;
+  facet: (k: string, v: string) => void;
+}) {
+  const [note, setNote] = useState(b.notes || ""),
+    [tags, setTags] = useState(b.tags?.join(" ") || "");
+  const media = a.profile.media.filter((m) =>
+    m.links.some((l) => l.battleId === b.id),
+  );
+  const dirty = note !== (b.notes || "") || tags !== (b.tags?.join(" ") || "");
+  const leave = () => !dirty || confirm("要放弃未保存的笔记修改吗？");
+  return (
+    <Modal
+      wide
+      title={b.title || modeName(b.mode) + " · " + (b.stage || "场地待补")}
+      close={() => {
+        if (leave()) close();
+      }}
+    >
+      <div className="row wrap">
+        <Result b={b} />
+        <b>
+          {day(b.time)} {clock(b.time)}
+        </b>
+        <span>{duration(b.duration)}</span>
+        <span>
+          {lobbyName(b.lobby)} · {b.version || "未知版本"}
+        </span>
+        {b.ko != null && <b>{b.ko ? "KO" : "非 KO"}</b>}
+        <Fav a={a} b={b} />
+        <div className="spacer" />
+        <button title="上一局" onClick={() => leave() && step(-1)}>
+          <ChevronLeft />
+        </button>
+        <button title="下一局" onClick={() => leave() && step(1)}>
+          <ChevronRight />
+        </button>
+      </div>
+      {b.issue && <div className="notice">未纳入常规统计 · {b.issue}</div>}
+      <div className="row wrap">
+        {(["mode", "stage", "weapon"] as const).map(
+          (k) =>
+            b[k] && (
+              <button
+                className="btn"
+                key={k}
+                onClick={() => leave() && facet(k, b[k])}
+              >
+                {k === "mode" ? modeName(b.mode) : b[k]} ↗
+              </button>
+            ),
+        )}
+      </div>
+      <div className="quickStats">
+        {[
+          ["纯击倒", b.kills],
+          ["助攻", b.assists],
+          ["阵亡", b.deaths],
+          ["特殊", b.specials],
+          ["涂地", b.ink],
+        ].map(([k, v]) => (
+          <div key={k}>
+            {k}
+            <strong>{v ?? "—"}</strong>
+          </div>
+        ))}
+      </div>
+      <h3>
+        双方结算　{b.ours ?? "—"}
+        {b.scoreUnit}　/　{b.theirs ?? "—"}
+        {b.scoreUnit}
+      </h3>
+      {b.totalKills != null && <small>含助攻击倒 {b.totalKills}</small>}
+      {b.players?.length ? (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                {[
+                  "队伍",
+                  "玩家",
+                  "武器",
+                  "纯击倒",
+                  "助攻",
+                  "阵亡",
+                  "特殊",
+                  "涂地",
+                ].map((k) => (
+                  <th key={k}>{k}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {b.players.map((team, i) =>
+                team.map((x, j) => (
+                  <tr key={i + "-" + j} className={x.me ? "mine" : ""}>
+                    <td>{["我方", "对方", "第三队"][i]}</td>
+                    <td>
+                      {x.me ? "我" : x.name || "匿名"}
+                      {x.disconnected ? " · 掉线" : ""}
+                    </td>
+                    <td>{x.weapon}</td>
+                    {[x.kills, x.assists, x.deaths, x.specials, x.ink].map(
+                      (v, k) => (
+                        <td key={k}>{v ?? "—"}</td>
+                      ),
+                    )}
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="muted">没有完整的成员记录</p>
+      )}
+      <div className="row wrap">
+        <b>关联素材</b>
+        {media.length ? (
+          media.map((m) => (
+            <button
+              key={m.id}
+              className="btn"
+              onClick={() =>
+                leave() &&
+                a.openMedia(
+                  m.id,
+                  m.links.find((l) => l.battleId === b.id)?.start,
+                )
+              }
+            >
+              {m.name}
+            </button>
+          ))
+        ) : (
+          <button className="textBtn" onClick={() => leave() && a.openMedia()}>
+            去媒体库关联
+          </button>
+        )}
+      </div>
+      <h3>复盘笔记</h3>
+      <textarea
+        rows={3}
+        placeholder="这局有哪些值得回看的地方？"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      <div className="row">
+        <input
+          className="grow"
+          value={tags}
+          placeholder="标签，用空格分隔"
+          onChange={(e) => setTags(e.target.value)}
+        />
+        <button
+          className="btn primary"
+          disabled={!dirty}
+          onClick={() => {
+            a.update((p) => {
+              const row = p.battles.find((x) => x.id === b.id)!;
+              row.notes = note;
+              row.tags = tags.split(/[，,\s]+/).filter(Boolean);
+            });
+            setTags(
+              tags
+                .split(/[，,\s]+/)
+                .filter(Boolean)
+                .join(" "),
+            );
+            a.notify("笔记已更新");
+          }}
+        >
+          保存笔记
+        </button>
+      </div>
+      <details>
+        <summary>
+          数据来源 · {b.source}　{b.sourceId}
+        </summary>
+        {Object.entries(b.extra || {}).map(([k, v]) => (
+          <p key={k}>
+            {k}　{String(v)}
+          </p>
+        ))}
+        {a.profile.history
+          .filter((r) => r.after?.id === b.id)
+          .map((h) => (
+            <p key={h.id}>
+              {day(h.time)} {h.label}
+            </p>
+          ))}
+      </details>
+      <div className="row between">
+        <button
+          className="btn danger"
+          onClick={() => {
+            if (
+              !confirm(
+                "移除此局和笔记、修订记录，并解除 " +
+                  media.length +
+                  " 个素材关联？原始文件不受影响。",
+              )
+            )
+              return;
+            a.update((p) => {
+              p.battles = p.battles.filter((x) => x.id !== b.id);
+              p.history = p.history.filter(
+                (h) => h.after?.id !== b.id && h.before?.id !== b.id,
+              );
+              for (const m of p.media)
+                m.links = m.links.filter((l) => l.battleId !== b.id);
+            });
+            close();
+          }}
+        >
+          <Trash2 size={15} />
+          移除对局
+        </button>
+        <button className="btn" onClick={() => leave() && a.edit(b)}>
+          <Pencil size={15} />
+          修订对局
+        </button>
+      </div>
+    </Modal>
+  );
+}
+const fields = {
+  result: "结果",
+  time: "时间",
+  mode: "规则",
+  stage: "场地",
+  weapon: "武器",
+  duration: "局时",
+  ko: "KO",
+  kills: "击倒",
+  assists: "助攻",
+  deaths: "阵亡",
+  specials: "特殊",
+  ink: "涂地",
+  lobby: "队列",
+  version: "版本",
+  session: "场次",
+  issue: "状态",
+  source: "来源",
+  title: "标题",
+};
+type Key = keyof typeof fields;
+const keys = Object.keys(fields) as Key[];
+export function Battles({
+  a,
+  rows,
+  sessions,
+  compare,
+  notes = false,
+}: {
+  a: Actions;
+  rows: Battle[];
+  sessions: Map<string, string>;
+  compare: (x: string[], y: string[]) => void;
+  notes?: boolean;
+}) {
+  const { profile: p } = a;
+  const [offset, move] = useState(0),
+    [selected, select] = useState<string[]>([]),
+    [group, setGroup] = useState<string[]>([]),
+    [sort, setSort] = useState<[Key, number][]>([["time", -1]]);
+  const [undo, history] = useState<BulkChange[]>([]);
+  const hidden = (p.prefs.columns as string[]) || [
+    "version",
+    "lobby",
+    "session",
+    "source",
+    "title",
+  ];
+  const cols = keys.filter((k) => !hidden.includes(k));
+  const sorted = useMemo(
+    () =>
+      [...rows].sort((a, b) => {
+        for (const [k, s] of sort) {
+          const l = k === "session" ? sessions.get(a.id) : a[k],
+            r = k === "session" ? sessions.get(b.id) : b[k];
+          if (l === r) continue;
+          if (l == null || r == null) return l == null ? 1 : -1;
+          return (
+            s *
+            (typeof l === "number"
+              ? l - Number(r)
+              : String(l).localeCompare(String(r), "zh"))
+          );
+        }
+        return 0;
+      }),
+    [rows, sort, sessions],
+  );
+  const start = Math.max(
+    0,
+    Math.min(offset, Math.floor((rows.length - 1) / 50) * 50),
+  );
+  const page = sorted.slice(start, start + 50),
+    sel = new Set(selected),
+    picked = sorted.filter((b) => sel.has(b.id));
+  const linked = new Set(
+    p.media.flatMap((m) => m.links.map((l) => l.battleId)),
+  );
+  function bulk(key: "tags" | "session" | "favorite") {
+    const val =
+      key === "favorite"
+        ? "yes"
+        : prompt(
+            key === "tags"
+              ? "要添加的标签，用空格分隔"
+              : "输入场次名称，选择部分对局可拆分或合并场次。留空恢复自动分组。",
+          )?.trim();
+    if (
+      val == null ||
+      !confirm("将修改 " + picked.length + " 场对局，可在当前页面撤销。")
+    )
+      return;
+    const batch = changes(picked, key, val);
+    history(batch);
+    a.update((d) => applyChanges(d.battles, batch));
+    select([]);
+  }
+  return (
+    <section className="panel">
+      <div className="row wrap">
+        <h2>
+          {notes ? "复盘手记" : "对局记录"} · {rows.length}
+        </h2>
+        <div className="spacer" />
+        <button
+          className="btn"
+          disabled={!rows.length}
+          onClick={() => exportRows(picked.length ? picked : sorted, "csv")}
+        >
+          导出 CSV
+        </button>
+        <button
+          className="btn"
+          disabled={!rows.length}
+          onClick={() => exportRows(picked.length ? picked : sorted, "json")}
+        >
+          导出 JSON
+        </button>
+        <button
+          className="btn"
+          onClick={() =>
+            a.update((d) => {
+              d.prefs.dense = !d.prefs.dense;
+            })
+          }
+        >
+          {p.prefs.dense ? "舒展" : "紧凑"}
+        </button>
+      </div>
+      <details>
+        <summary>显示列与排序　·　点击列名排序，按住 Shift 追加</summary>
+        <div className="row wrap">
+          {keys.map((k) => (
+            <label key={k}>
+              <input
+                type="checkbox"
+                checked={cols.includes(k)}
+                disabled={cols.length === 1 && cols.includes(k)}
+                onChange={() =>
+                  a.update((d) => {
+                    d.prefs.columns = cols.includes(k)
+                      ? [...hidden, k]
+                      : hidden.filter((h) => h !== k);
+                  })
+                }
+              />
+              {fields[k]}
+            </label>
+          ))}
+        </div>
+      </details>
+      {Boolean(undo.length || picked.length || group.length) && (
+        <div className="row wrap notice">
+          <b>已选 {picked.length} 局</b>
+          {!!picked.length && (
+            <>
+              <button className="btn" onClick={() => bulk("favorite")}>
+                收藏
+              </button>
+              <button className="btn" onClick={() => bulk("tags")}>
+                加标签
+              </button>
+              <button className="btn" onClick={() => bulk("session")}>
+                分配场次
+              </button>
+              <button
+                className="btn"
+                onClick={() => {
+                  setGroup(picked.map((b) => b.id));
+                  select([]);
+                }}
+              >
+                作为 A 组
+              </button>
+              {!!group.length && (
+                <button
+                  className="btn primary"
+                  onClick={() =>
+                    compare(
+                      group,
+                      picked.map((b) => b.id),
+                    )
+                  }
+                >
+                  与 A 组 {group.length} 局比较
+                </button>
+              )}
+            </>
+          )}
+          <button
+            onClick={() => {
+              select([]);
+              setGroup([]);
+            }}
+          >
+            清空选择
+          </button>
+          {!!undo.length && (
+            <button
+              className="btn"
+              onClick={() => {
+                a.update((d) => applyChanges(d.battles, undo, true));
+                history([]);
+              }}
+            >
+              撤销批量修改
+            </button>
+          )}
+        </div>
+      )}
+      <div className="scroll">
+        <table className={p.prefs.dense ? "dense" : ""}>
+          <thead>
+            <tr>
+              <th>
+                <input
+                  type="checkbox"
+                  aria-label="全选此页"
+                  checked={!!page.length && page.every((b) => sel.has(b.id))}
+                  onChange={(e) => {
+                    page.forEach((b) =>
+                      e.target.checked ? sel.add(b.id) : sel.delete(b.id),
+                    );
+                    select([...sel]);
+                  }}
+                />
+              </th>
+              <th>详情</th>
+              {cols.map((k) => (
+                <th key={k}>
+                  <button
+                    onClick={(e) => {
+                      const pair: [Key, number] = [
+                        k,
+                        sort.find((s) => s[0] === k)?.[1] === -1 ? 1 : -1,
+                      ];
+                      setSort(
+                        e.shiftKey
+                          ? [...sort.filter((s) => s[0] !== k), pair]
+                          : [pair],
+                      );
+                      move(0);
+                    }}
+                  >
+                    {fields[k]}
+                    {sort.find((s) => s[0] === k)?.[1] === -1
+                      ? " ↓"
+                      : sort.some((s) => s[0] === k)
+                        ? " ↑"
+                        : ""}
+                  </button>
+                </th>
+              ))}
+              <th>收藏</th>
+            </tr>
+          </thead>
+          <tbody>
+            {page.map((b) => (
+              <tr
+                key={b.id}
+                className={sel.has(b.id) ? "mine" : ""}
+                onDoubleClick={() => a.detail(b.id)}
+              >
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={"选择 " + b.id}
+                    checked={sel.has(b.id)}
+                    onChange={(e) => {
+                      e.target.checked ? sel.add(b.id) : sel.delete(b.id);
+                      select([...sel]);
+                    }}
+                  />
+                </td>
+                <td>
+                  <button className="deepLink" onClick={() => a.detail(b.id)}>
+                    {linked.has(b.id) && <Video size={13} />}查看
+                  </button>
+                </td>
+                {cols.map((k) => (
+                  <td key={k}>
+                    {k === "result" ? (
+                      <Result b={b} />
+                    ) : k === "mode" ? (
+                      modeName(b.mode)
+                    ) : k === "stage" ? (
+                      <button
+                        className="deepLink"
+                        onClick={() => a.detail(b.id)}
+                      >
+                        {b.stage || b.title || "未命名"}
+                      </button>
+                    ) : k === "time" ? (
+                      day(b.time) + " " + clock(b.time)
+                    ) : k === "ko" ? (
+                      b.ko == null ? (
+                        "—"
+                      ) : b.ko ? (
+                        "是"
+                      ) : (
+                        "否"
+                      )
+                    ) : k === "session" ? (
+                      sessions.get(b.id) || "—"
+                    ) : k === "lobby" ? (
+                      lobbyName(b.lobby)
+                    ) : k === "duration" ? (
+                      duration(b.duration)
+                    ) : k === "issue" ? (
+                      b.issue || (eligible(b) ? "有效" : "待确认")
+                    ) : (
+                      (b[k] ?? "—")
+                    )}
+                  </td>
+                ))}
+                <td>
+                  <Fav a={a} b={b} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!rows.length && (
+        <p className="muted">没有匹配的对局。调整筛选或手记一局。</p>
+      )}
+      <div className="row between">
+        <span className="muted">
+          {rows.length ? start + 1 : 0} – {start + page.length} / {rows.length}
+        </span>
+        <div className="row">
+          <button
+            className="btn"
+            disabled={!start}
+            onClick={() => move(start - 50)}
+          >
+            上一页
+          </button>
+          <button
+            className="btn"
+            disabled={start + 50 >= rows.length}
+            onClick={() => move(start + 50)}
+          >
+            下一页
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}

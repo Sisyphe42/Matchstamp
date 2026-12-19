@@ -1,0 +1,555 @@
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import {
+  X,
+  Star,
+  ArrowUpRight,
+  ChevronRight,
+  ChartNoAxesCombined,
+} from "lucide-react";
+import { day, clock, duration, lobbyName, modeName } from "./labels";
+import type { Actions, Battle } from "./model";
+import {
+  measure,
+  grouped,
+  wins,
+  knowsKO,
+  performanceKeys,
+  names,
+  wilson,
+} from "./metrics";
+import { mediaStatus } from "./mediaCore";
+
+export function Modal({
+  title,
+  children,
+  close,
+  wide = false,
+}: {
+  title: string;
+  children: ReactNode;
+  close: () => void;
+  wide?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current!;
+    d.showModal();
+    return () => d.close();
+  }, []);
+  return (
+    <dialog
+      className={"sheet " + (wide ? "wide" : "")}
+      ref={ref}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <div>
+        <div className="row between sheetTitle">
+          <h2>{title}</h2>
+          <button aria-label="关闭" onClick={close}>
+            <X />
+          </button>
+        </div>
+        <div className="sheetBody">{children}</div>
+      </div>
+    </dialog>
+  );
+}
+export function Result({ b }: { b: Battle }) {
+  return (
+    <span className={"outcome " + b.result}>
+      {b.result === "win" ? "胜" : b.result === "lose" ? "负" : "—"}
+    </span>
+  );
+}
+export function Fav({ a, b }: { a: Actions; b: Battle }) {
+  return (
+    <button
+      title={b.favorite ? "取消收藏" : "收藏"}
+      className={b.favorite ? "gold" : ""}
+      onClick={() =>
+        a.update((p) => {
+          const t = p.battles.find((x) => x.id === b.id)!;
+          t.favorite = !t.favorite;
+        })
+      }
+    >
+      <Star size={16} fill={b.favorite ? "currentColor" : "none"} />
+    </button>
+  );
+}
+export function Recent({ a, list }: { a: Actions; list: Battle[] }) {
+  return (
+    <div className="scroll">
+      <table className="recent">
+        <thead>
+          <tr>
+            {[
+              "结果",
+              "时间",
+              "规则 / 场地",
+              "武器",
+              "局时",
+              "击倒 / 助攻 / 阵亡",
+              "特殊",
+              "涂地",
+              "",
+            ].map((t) => (
+              <th key={t}>{t}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {list.map((b) => (
+            <tr key={b.id}>
+              <td>
+                <Result b={b} />
+              </td>
+              <td>
+                {day(b.time).slice(5)} {clock(b.time)}
+              </td>
+              <td>
+                <button className="deepLink" onClick={() => a.detail(b.id)}>
+                  {modeName(b.mode)} · {b.stage || "未知"}
+                </button>
+              </td>
+              <td>{b.weapon || "—"}</td>
+              <td>{duration(b.duration)}</td>
+              <td>
+                {[b.kills, b.assists, b.deaths]
+                  .map((v) => v ?? "—")
+                  .join(" / ")}
+              </td>
+              <td>{b.specials ?? "—"}</td>
+              <td>{b.ink ?? "—"}</td>
+              <td>
+                <Fav a={a} b={b} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+export function Home({ a, masked }: { a: Actions; masked?: boolean }) {
+  const { rows, drill, detail, profile } = a;
+  const w = wins(rows),
+    pct = ((w * 100) / rows.length).toFixed(1);
+  const [select, setSelect] =
+    useState<(typeof performanceKeys)[number]>("kills");
+  const [inspect, setInspect] = useState(false);
+  const accessible = (b: Battle) =>
+    day(b.time) +
+    " " +
+    clock(b.time) +
+    " · " +
+    modeName(b.mode) +
+    " · " +
+    b.stage +
+    " · " +
+    (b.result === "win" ? "胜" : "负");
+  const chart = rows.slice(0, 30).reverse();
+  const ceiling =
+    2 * Math.ceil(Math.max(4, ...chart.map((b) => b[select] || 0)) / 2);
+  const linked = profile.media.filter((m) => m.kind === "video");
+  const links = linked.flatMap((m) => m.links.map((l) => ({ ...l, m })));
+  const groups = [
+    ["关联录像", links],
+    [
+      "本次可播放",
+      links.filter((l) => mediaStatus(profile.id, l.m.id) === "ready"),
+    ],
+    ["已校时", links.filter((l) => l.offset != null)],
+    [
+      "含标记",
+      links.filter((l) =>
+        l.m.marks.some(
+          (k) => k.time >= l.start && k.time < (l.end ?? Infinity),
+        ),
+      ),
+    ],
+  ] as const;
+  const hidden = Array.isArray(profile.prefs.hidden)
+    ? profile.prefs.hidden
+    : [];
+  const alltime = rows.reduce((s, b) => s + (b.duration || 0), 0);
+  return (
+    <div className="homeGrid">
+      <section className="hero">
+        <svg
+          className="heroArt"
+          viewBox="0 0 640 300"
+          preserveAspectRatio="xMaxYMid slice"
+          aria-hidden="true"
+        >
+          <defs>
+            <pattern
+              id="dots"
+              width="9"
+              height="9"
+              patternUnits="userSpaceOnUse"
+            >
+              <circle cx="4" cy="4" r="1.7" fill="white" opacity=".23" />
+            </pattern>
+          </defs>
+          <path
+            fill="#4630b9"
+            d="M180 340Q560 60 378 106T270 54L570 -80H700V340Z"
+          />
+          <path
+            d="M420 -60Q330 10 470 23T458 90T520 134T574 210T700 200V-50"
+            fill="#9987ff"
+          />
+          <path fill="url(#dots)" d="M290 0H650V300H160Z" />
+          <path
+            fill="#aff5e7"
+            d="M620 -30C510 5 461 69 535 54S527 88 553 107S610 102 600 135S695 220 690 58V-30Z"
+          />
+          <circle cx="511" cy="81" r="7" fill="#aff5e7" />
+          <circle cx="578" cy="144" r="11" fill="#aff5e7" />
+        </svg>
+        <div className="heroHead">
+          <div>
+            <div className="heroTag">
+              {masked ? "已筛选结果" : "胜率"} · {rows.length} 局
+            </div>
+            <button
+              className="winBig"
+              onClick={() => setInspect(true)}
+              title="查看统计口径"
+            >
+              {masked ? rows.length : parseFloat(pct)}
+              <small>{masked ? " 局" : "%"}</small>
+            </button>
+          </div>
+          <div className="breakdown">
+            <div>
+              <button
+                onClick={() =>
+                  drill(
+                    rows.filter((b) => b.result === "win"),
+                    "胜局",
+                  )
+                }
+              >
+                {w} 胜
+              </button>
+              <i>/</i>
+              <button
+                onClick={() =>
+                  drill(
+                    rows.filter((b) => b.result === "lose"),
+                    "败局",
+                  )
+                }
+              >
+                {rows.length - w} 负
+              </button>
+            </div>
+            <button onClick={() => setInspect(true)}>
+              对战时长　{alltime ? duration(alltime) : "—"}
+            </button>
+          </div>
+          <button className="sourceBtn" onClick={() => setInspect(true)}>
+            统计口径 <ArrowUpRight size={14} />
+          </button>
+        </div>
+        <div className="timeline">
+          {chart.map((b) => (
+            <button
+              key={b.id}
+              className={b.result}
+              aria-label={accessible(b)}
+              onClick={() => detail(b.id)}
+              title={
+                day(b.time) +
+                " " +
+                clock(b.time) +
+                " · " +
+                modeName(b.mode) +
+                " · " +
+                b.stage
+              }
+            >
+              {b.result === "win" ? "胜" : "负"}
+            </button>
+          ))}
+        </div>
+        <div className="row between timelineCaption">
+          <span>
+            逐局结果　{rows.length > 30 ? "最近 30 场 · " : ""}从早到晚
+          </span>
+          <button onClick={() => drill(rows, "当前范围")}>
+            查看 {rows.length} 局 <ChevronRight size={15} />
+          </button>
+        </div>
+      </section>
+      <div className="panel totals">
+        {performanceKeys.map((k) => {
+          const m = measure(rows, k);
+          return (
+            <button
+              key={k}
+              title={m.calculation + " · " + m.used.length + " 局"}
+              className={select === k ? "chosen" : ""}
+              onClick={() => {
+                setSelect(k);
+                if (hidden.includes("chart")) setInspect(true);
+              }}
+            >
+              <span>{names[k]} / 分</span>
+              <strong>{m.text}</strong>
+            </button>
+          );
+        })}
+      </div>
+      {!hidden.includes("chart") && (
+        <section className="panel chartPanel">
+          <div className="between row">
+            <h2>逐局{names[select]}</h2>
+            <span className="muted">最近 {chart.length} 局 · 原值</span>
+          </div>
+          <div className="barArea">
+            <div className="yAxis">
+              {[1, 0.5, 0].map((f) => (
+                <span key={f}>{Math.round(ceiling * f)}</span>
+              ))}
+            </div>
+            <div className="barChart">
+              {chart.map((b, i) => (
+                <button
+                  key={b.id}
+                  onClick={() => detail(b.id)}
+                  aria-label={
+                    accessible(b) +
+                    " · " +
+                    names[select] +
+                    " " +
+                    (b[select] ?? "—")
+                  }
+                  title={
+                    accessible(b) +
+                    " · " +
+                    names[select] +
+                    " " +
+                    (b[select] ?? "—")
+                  }
+                >
+                  <i
+                    className={b.result}
+                    style={{ height: ((b[select] || 0) / ceiling) * 100 + "%" }}
+                  >
+                    <b>{b[select] ?? "—"}</b>
+                    <span
+                      className="barResult"
+                      hidden={(b[select] || 0) / ceiling < 0.15}
+                    >
+                      {b.result === "win" ? "胜" : "负"}
+                    </span>
+                  </i>
+                  <small>
+                    {i === 0 ||
+                    i === chart.length - 1 ||
+                    ((i + 1) % 5 === 0 && i < chart.length - 2)
+                      ? i + 1
+                      : ""}
+                  </small>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="row between">
+            <div className="legend">
+              <i />胜 <i />负
+            </div>
+            <button className="textBtn" onClick={() => a.goto("analysis")}>
+              专题分析 <ChartNoAxesCombined size={15} />
+            </button>
+          </div>
+          <details>
+            <summary>逐局数据表</summary>
+            <Recent a={a} list={chart} />
+          </details>
+        </section>
+      )}
+      {!hidden.includes("weapons") && (
+        <section className="panel weaponPanel">
+          <h2>常用武器</h2>
+          {grouped(rows, (b) => b.weapon || "未知")
+            .slice(0, 5)
+            .map(([k, list]) => (
+              <button
+                key={k}
+                className="weaponItem"
+                onClick={() => drill(list, "武器 · " + k)}
+              >
+                <span className="row between">
+                  <b>{k}</b>
+                  <span>{list.length} 局</span>
+                </span>
+                <span className="gauge">
+                  <i
+                    style={{ width: (wins(list) * 100) / rows.length + "%" }}
+                  />
+                  <i
+                    style={{
+                      width:
+                        ((list.length - wins(list)) * 100) / rows.length + "%",
+                    }}
+                  />
+                </span>
+                <span className="muted">
+                  {wins(list)} 胜 {list.length - wins(list)} 负
+                </span>
+              </button>
+            ))}
+        </section>
+      )}
+      <section className="panel full">
+        <div className="row between">
+          <h2>最近对局</h2>
+          <button className="textBtn" onClick={() => drill(rows, "当前范围")}>
+            全部对局 <ChevronRight size={16} />
+          </button>
+        </div>
+        <Recent a={a} list={rows.slice(0, 5)} />
+      </section>
+      <section className="panel full">
+        <div className="row between">
+          <h2>规则与结束方式</h2>
+          <span className="muted">选择数字查看对局</span>
+        </div>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                {[
+                  "规则",
+                  "全部",
+                  "KO 胜",
+                  "KO 负",
+                  "非 KO 胜",
+                  "非 KO 负",
+                  "未知 / 不适用",
+                ].map((t) => (
+                  <th key={t}>{t}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {grouped(rows, (b) => b.mode).map(([key, list]) => (
+                <tr key={key}>
+                  <td>{modeName(key)}</td>
+                  {[
+                    list,
+                    ...[true, false].flatMap((ko) =>
+                      ["win", "lose"].map((r) =>
+                        list.filter(
+                          (b) => knowsKO(b) && b.ko === ko && b.result === r,
+                        ),
+                      ),
+                    ),
+                    list.filter((b) => !knowsKO(b)),
+                  ].map((v, i) => (
+                    <td key={i}>
+                      {v.length ? (
+                        <button
+                          className="deepLink"
+                          onClick={() =>
+                            drill(
+                              v,
+                              modeName(key) +
+                                " · " +
+                                [
+                                  "全部",
+                                  "KO 胜",
+                                  "KO 负",
+                                  "非 KO 胜",
+                                  "非 KO 负",
+                                  "未知",
+                                ][i],
+                            )
+                          }
+                        >
+                          {v.length}
+                        </button>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {!hidden.includes("coverage") && (
+        <section className="panel full">
+          <h2>录像覆盖</h2>
+          <div className="row wrap">
+            {groups.map(([label, g]) => {
+              const ids = new Set(g.map((l) => l.battleId)),
+                list = rows.filter((b) => ids.has(b.id));
+              return (
+                <button
+                  key={label}
+                  className="btn"
+                  onClick={() => drill(list, label)}
+                >
+                  {label} {list.length} / {rows.length}
+                </button>
+              );
+            })}
+            <button
+              className="textBtn"
+              onClick={() =>
+                drill(
+                  rows.filter((b) => !links.some((l) => l.battleId === b.id)),
+                  "无录像",
+                )
+              }
+            >
+              查看未关联对局
+            </button>
+          </div>
+        </section>
+      )}
+      {inspect && (
+        <Modal title="当前范围 · 指标口径" close={() => setInspect(false)}>
+          <p>
+            胜率 95% Wilson 区间　{wilson(w, rows.length)}。缺失数据逐项排除。
+          </p>
+          {(["win", "duration", "ko", ...performanceKeys] as const).map((k) => {
+            const m = measure(rows, k);
+            return (
+              <div className="statRow" key={k}>
+                <b>
+                  {m.label}　{m.text}
+                </b>
+                <span>{m.calculation}</span>
+                <div className="row">
+                  {[m.used, m.excluded].map((v, i) => (
+                    <button
+                      key={i}
+                      className="textBtn"
+                      onClick={() =>
+                        drill(v, m.label + (i ? " · 缺失" : " · 有效"))
+                      }
+                    >
+                      {i ? "排除" : "纳入"} {v.length}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </Modal>
+      )}
+    </div>
+  );
+}

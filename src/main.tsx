@@ -1,3 +1,1153 @@
-import React from "react";
+import { useState, useMemo, useRef, useCallback, useEffect } from "react";
+import type { Actions, Profile, Page, Battle } from "./model";
+import type { Scope } from "./core";
+import {
+  filterRows,
+  sortRows,
+  sessionIndex,
+  pages,
+  blank,
+  backup,
+  restore,
+  download,
+  eligible,
+  value,
+  searchText,
+  example,
+} from "./core";
+import { day, clock, modeName, lobbyName, duration } from "./labels";
+import { Home, Modal } from "./Home";
+import { Battles, Detail } from "./Battles";
+import { Analysis } from "./Analysis";
+import { DataTools } from "./DataTools";
+import { MediaLibrary } from "./MediaLibrary";
+import { forgetMedia } from "./mediaCore";
+import { produce } from "immer";
+import { get } from "idb-keyval";
+import { Writer, storeKey, type Vault } from "./storage";
 import { createRoot } from "react-dom/client";
-createRoot(document.getElementById("root")!).render(<main>战局切片</main>);
+import {
+  LayoutDashboard,
+  Layers3,
+  ChartSpline,
+  Film,
+  BookOpen,
+  Settings2,
+  FilePlus2,
+  Search,
+  Upload,
+  ChevronDown,
+  SlidersHorizontal,
+  ArrowLeft,
+  Undo2,
+  Save,
+  Database,
+  ShieldCheck,
+} from "lucide-react";
+import "./app.css";
+
+const icons = {
+  home: LayoutDashboard,
+  battles: Layers3,
+  analysis: ChartSpline,
+  media: Film,
+  notes: BookOpen,
+  settings: Settings2,
+};
+
+type Compare = { a: string[]; b: string[]; token: number };
+
+const root = createRoot(document.getElementById("root")!);
+function newVault() {
+  const demo = example();
+  return { profiles: [blank("我的档案"), demo], current: demo.id, rev: 0 };
+}
+const fields: Record<string, string> = {
+  mode: "规则",
+  stage: "场地",
+  weapon: "武器",
+  lobby: "队列",
+  version: "版本",
+  result: "结果",
+  ko: "结束方式",
+  tags: "标签",
+  source: "来源",
+  status: "状态",
+  session: "场次",
+};
+type Saved = { name: string; q: Scope };
+const def: Scope = { period: "latest", kind: "standard" };
+const display = (k: string, v: string) =>
+  k === "mode"
+    ? modeName(v)
+    : k === "lobby"
+      ? lobbyName(v)
+      : k === "result"
+        ? v === "win"
+          ? "胜"
+          : v === "lose"
+            ? "负"
+            : "其他"
+        : v || "未知";
+function App({ initial }: { initial: Vault }) {
+  const [db, setDb] = useState(initial),
+    current = useRef(initial);
+  const p = db.profiles.find((x) => x.id === db.current)!;
+  const [saveState, saving] = useState("本地存储"),
+    [error, fail] = useState("");
+  const [toast, show] = useState(
+    sessionStorage.getItem("ink-import-pending")
+      ? "上次导入可能中断，请检查批次后再导入"
+      : "",
+  );
+  const timeout = useRef(0);
+  const notify = useCallback((s: string) => {
+    show(s);
+    window.clearTimeout(timeout.current);
+    timeout.current = window.setTimeout(() => show(""), 4200);
+  }, []);
+  const [writer] = useState(() => new Writer());
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (writer.pending) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [writer]);
+  function mutate(f: (draft: Vault) => void, afterSave?: () => void) {
+    if (writer.stopped) return;
+    const parent = current.current;
+    const next = produce(parent, (d) => {
+      f(d);
+      d.rev++;
+      d.commit = crypto.randomUUID();
+    });
+    current.current = next;
+    setDb(next);
+    saving("保存中…");
+    writer.enqueue(
+      parent,
+      next,
+      () => {
+        if (next === current.current) saving("已保存到本地");
+        afterSave?.();
+      },
+      (e) => {
+        fail(e.message);
+        saving("写入失败");
+      },
+    );
+  }
+  const update = useCallback<Actions["update"]>(
+    (fn, afterSave) =>
+      mutate((d) => {
+        const profile = d.profiles.find((x) => x.id === p.id);
+        if (profile) fn(profile);
+      }, afterSave),
+    [p.id],
+  );
+  const [page, setPage] = useState<Page>((p.prefs.start as Page) || "home");
+  const [scope, scopeSet] = useState<Scope>(
+    (p.prefs.scope as Scope) ||
+      (page === "battles" ? { kind: "archive" } : def),
+  );
+  const [drilled, drilling] = useState<{
+    list: Set<string>;
+    label: string;
+    scroll: number;
+    page: Page;
+  }>();
+  const [focus, focusSet] = useState<string>(),
+    [filter, filters] = useState(false),
+    [search, searching] = useState(""),
+    [find, searchOpen] = useState(false);
+  const [tool, open] = useState<{
+    mode: "edit" | "history" | "import";
+    battle?: Battle;
+  }>();
+  const [compare, comparing] = useState<Compare>(),
+    [target, targeting] = useState<{
+      id: string;
+      time?: number;
+      token: number;
+    }>();
+  const [sw, swOpen] = useState(false);
+  const [undo, setUndo] = useState<Scope>();
+  const sorted = useMemo(() => sortRows(p.battles), [p.battles]);
+  const sessions = useMemo(
+    () => sessionIndex(sorted, Number(p.prefs.gap) || 30),
+    [sorted, p.prefs.gap],
+  );
+
+  const hits = useMemo(
+    () =>
+      drilled
+        ? sorted.filter((b) => drilled.list.has(b.id))
+        : filterRows(sorted, scope, sessions),
+    [sorted, scope, sessions, drilled, page],
+  );
+  const rows = useMemo(
+    () => (page === "battles" ? hits : hits.filter(eligible)),
+    [hits, page],
+  );
+  const views = (p.prefs.views as Saved[]) || [];
+  const focused = sorted.find((b) => b.id === focus);
+  function dismiss() {
+    open(undefined);
+    focusSet(undefined);
+    searchOpen(false);
+    swOpen(false);
+    filters(false);
+  }
+  function setQ(q: Scope) {
+    setUndo(scope);
+    scopeSet(q);
+    drilling(undefined);
+  }
+  function go(pg: Page) {
+    dismiss();
+    targeting(undefined);
+    drilling(undefined);
+    setPage(pg);
+    window.scrollTo(0, 0);
+    if (pg === "battles" && page !== "battles") {
+      scopeSet({ kind: "archive" });
+      setUndo(undefined);
+    }
+    if (pg !== "battles" && scope.kind === "archive") {
+      scopeSet({ ...scope, kind: "standard" });
+      setUndo(undefined);
+    }
+  }
+  function switchTo(next: Profile, add = false) {
+    mutate((d) => {
+      if (add) d.profiles.push(next);
+      d.current = next.id;
+    });
+    go((next.prefs.start as Page) || "home");
+    scopeSet(
+      (next.prefs.scope as Scope) ||
+        (next.prefs.start === "battles" ? { kind: "archive" } : def),
+    );
+    setUndo(undefined);
+    comparing(undefined);
+    searching("");
+  }
+  function personal() {
+    const next = db.profiles.find((x) => !x.demo);
+    switchTo(next || blank("我的档案"), !next);
+  }
+  function drill(list: Battle[], label: string) {
+    dismiss();
+    drilling({
+      list: new Set(list.map((b) => b.id)),
+      label,
+      scroll: drilled?.scroll ?? window.scrollY,
+      page: drilled?.page ?? page,
+    });
+    setPage("battles");
+    window.scrollTo(0, 0);
+  }
+  function detail(id: string) {
+    searchOpen(false);
+    focusSet(id);
+  }
+  function edit(b?: Battle) {
+    dismiss();
+    if (!b && p.demo) personal();
+    open({ mode: "edit", battle: b });
+  }
+  function openMedia(id?: string, time?: number) {
+    go("media");
+    if (id) targeting({ id, time, token: Date.now() });
+  }
+  const a: Actions = {
+    profile: p,
+    rows,
+    update,
+    notify,
+    detail,
+    edit,
+    drill,
+    goto: go,
+    openMedia,
+  };
+  const isData = ["home", "analysis", "battles"].includes(page);
+  const f = scope.fields || {};
+  const term = search.trim().toLowerCase();
+  const searched = find
+    ? sorted.filter((b) => searchText(b).includes(term))
+    : [];
+  const mediaHits = find
+    ? p.media.filter((m) =>
+        [m.name, m.notes, m.code].join(" ").toLowerCase().includes(term),
+      )
+    : [];
+  const markHits = find
+    ? p.media.flatMap((m) =>
+        m.marks
+          .filter((k) =>
+            [k.title, k.notes, ...(k.tags || [])]
+              .join(" ")
+              .toLowerCase()
+              .includes(term),
+          )
+          .map((k) => ({ m, k })),
+      )
+    : [];
+  function doImport() {
+    if (p.demo) personal();
+    open({ mode: "import" });
+  }
+  function saveView() {
+    const name = prompt("给筛选视图命名，同名将更新")?.trim();
+    if (!name) return;
+    update((d) => {
+      d.prefs.views = [
+        { name, q: scope },
+        ...views.filter((v) => v.name !== name),
+      ];
+    });
+    notify("视图已保存");
+  }
+  const changed =
+    Object.values(f).flat().length +
+    Number(!!scope.fav) +
+    Number(!!scope.from || !!scope.to) +
+    Number(!!scope.query);
+  const qperiod = scope.limit ? "n" + scope.limit : scope.period || "all";
+  if (error)
+    return (
+      <main className="desk">
+        <div role="alert" className="panel">
+          <h1>本次变更未保存</h1>
+          <p>{error}</p>
+          <p>
+            为防止覆盖其他窗口的修改，本窗口已暂停编辑。可先下载要保留的档案副本，再重新载入已保存的版本。
+          </p>
+          {db.profiles.map((profile) => (
+            <button
+              key={profile.id}
+              className="btn"
+              onClick={() =>
+                download("未保存-" + profile.id + ".json", backup(profile))
+              }
+            >
+              备份 {profile.name} · {profile.battles.length} 局
+            </button>
+          ))}
+          <button
+            className="btn primary"
+            onClick={() => window.location.reload()}
+          >
+            重新载入已保存版本
+          </button>
+        </div>
+      </main>
+    );
+  return (
+    <div className="shell">
+      <aside className="rail">
+        <div className="logo">
+          <svg width="39" height="39" viewBox="0 0 40 40">
+            <g transform="skewX(-12) translate(5,0)">
+              <rect x="1" width="32" y="4" height="32" rx="9" fill="#6042df" />
+              <path
+                d="M7 21L24 9h5L12 21h15L10 32H6l15-11Z"
+                fill="white"
+                stroke="white"
+                strokeWidth="2"
+              />
+              <circle cx="34" cy="5" r="4" fill="#ef624a" />
+            </g>
+          </svg>
+          战局切片
+        </div>
+        <nav>
+          {(Object.keys(pages) as Page[]).map((pg) => {
+            const Icon = icons[pg];
+            return (
+              <button
+                key={pg}
+                aria-current={page === pg ? "page" : undefined}
+                onClick={() => go(pg)}
+              >
+                <Icon size={19} />
+                {pages[pg]}
+              </button>
+            );
+          })}
+        </nav>
+        <div className="railBottom">
+          <div className="local">
+            <ShieldCheck size={16} />
+            {saveState}
+          </div>
+          <button className="profile" onClick={() => swOpen(true)}>
+            <i>{p.name[0]}</i>
+            <span>
+              {p.name}
+              <small>{sorted.length} 条记录</small>
+            </span>
+            <ChevronDown size={16} />
+          </button>
+        </div>
+      </aside>
+      <main className="desk">
+        <header className="row toolbar">
+          <h1>{pages[page]}</h1>
+          {p.demo && (
+            <button className="demo" onClick={personal}>
+              退出演示
+            </button>
+          )}
+          <div className="spacer" />
+          <button
+            title="全局搜索"
+            aria-label="搜索对局和素材"
+            className="btn search"
+            onClick={() => searchOpen(true)}
+          >
+            <Search size={16} />
+            <span>搜索对局、素材</span>
+          </button>
+          <button className="btn" onClick={() => edit()}>
+            <FilePlus2 size={16} />
+            手记一局
+          </button>
+          <button className="btn primary" onClick={doImport}>
+            <Upload size={16} />
+            导入
+          </button>
+          <button className="compactSwitch" onClick={() => swOpen(true)}>
+            档案
+          </button>
+        </header>
+
+        {p.demo && page !== "home" && (
+          <div className="notice">
+            正在使用独立演示档案。保存自己的记录前请先退出演示。
+          </div>
+        )}
+        {isData &&
+          (drilled ? (
+            <div className="row scopeBar">
+              <button
+                className="btn"
+                onClick={() => {
+                  setPage(drilled.page);
+                  drilling(undefined);
+                  requestAnimationFrame(() =>
+                    window.scrollTo(0, drilled.scroll),
+                  );
+                }}
+              >
+                <ArrowLeft size={16} />
+                返回{pages[drilled.page]}
+              </button>
+              <b>
+                {drilled.label} · {rows.length} 局
+              </b>
+              <button
+                className="textBtn"
+                onClick={() => setQ({ kind: "archive" })}
+              >
+                全部记录
+              </button>
+            </div>
+          ) : (
+            <div className="scopeBar">
+              <div className="row wrap">
+                <select
+                  aria-label="时间范围"
+                  value={qperiod}
+                  onChange={(e) => {
+                    const period = e.target.value;
+                    setQ({
+                      ...scope,
+                      period,
+                      from: "",
+                      to: "",
+                      limit: period.startsWith("n")
+                        ? Number(period.slice(1))
+                        : undefined,
+                    });
+                  }}
+                >
+                  <option value="latest">最近活跃日</option>
+                  <option value="today">今天</option>
+                  <option value="session">最近一组</option>
+                  <option value="n20">最近 20 局</option>
+                  <option value="n50">最近 50 局</option>
+                  <option value="all">全部日期</option>
+                </select>
+                <select
+                  aria-label="样本范围"
+                  value={scope.kind || "standard"}
+                  onChange={(e) =>
+                    setQ({ ...scope, kind: e.target.value as Scope["kind"] })
+                  }
+                >
+                  <option value="standard">标准队列</option>
+                  <option value="valid">全部双队</option>
+                  {page === "battles" && (
+                    <option value="archive">全部记录</option>
+                  )}
+                </select>
+                <button
+                  className={"btn " + (changed || filter ? "active" : "")}
+                  onClick={() => filters(!filter)}
+                >
+                  <SlidersHorizontal size={15} />
+                  筛选{changed ? " " + changed : ""}
+                </button>
+                {views.length > 0 && (
+                  <select
+                    aria-label="我的视图"
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value !== "") {
+                        const q = views[Number(e.target.value)].q;
+                        if (q.kind === "archive") setPage("battles");
+                        setQ(q);
+                      }
+                    }}
+                  >
+                    <option value="">我的视图</option>
+                    {views.map((v, i) => (
+                      <option key={i} value={i}>
+                        {v.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button title="保存视图" onClick={saveView}>
+                  <Save size={16} />
+                </button>
+                {undo && (
+                  <button
+                    title="撤销筛选"
+                    onClick={() => {
+                      if (undo.kind === "archive") setPage("battles");
+                      scopeSet(undo);
+                      setUndo(undefined);
+                    }}
+                  >
+                    <Undo2 size={16} />
+                  </button>
+                )}
+                <div className="spacer" />
+                <span className="muted">
+                  {scope.period === "latest" && rows[0]?.time
+                    ? day(rows[0].time) + " · "
+                    : ""}
+                  {rows.length} / {sorted.length} 局
+                </span>
+                <button
+                  className="textBtn"
+                  onClick={() =>
+                    setQ({ kind: page === "battles" ? "archive" : "standard" })
+                  }
+                >
+                  重置
+                </button>
+              </div>
+              {!!changed && (
+                <div className="row wrap">
+                  {Object.entries(f).flatMap(([k, values]) =>
+                    values.map((v) => (
+                      <button
+                        key={k + v}
+                        className="chip"
+                        onClick={() =>
+                          setQ({
+                            ...scope,
+                            fields: {
+                              ...f,
+                              [k]: values.filter((x) => x !== v),
+                            },
+                          })
+                        }
+                      >
+                        {display(k, v)} ×
+                      </button>
+                    )),
+                  )}
+                  {scope.query && (
+                    <button
+                      className="chip"
+                      onClick={() => setQ({ ...scope, query: "" })}
+                    >
+                      {scope.query} ×
+                    </button>
+                  )}
+                  {scope.fav && (
+                    <button
+                      className="chip"
+                      onClick={() => setQ({ ...scope, fav: false })}
+                    >
+                      收藏 ×
+                    </button>
+                  )}
+                  {(scope.from || scope.to) && (
+                    <span>
+                      {scope.from} 至 {scope.to}
+                    </span>
+                  )}
+                </div>
+              )}
+              {filter && (
+                <div className="panel filters">
+                  <div className="row wrap">
+                    <input
+                      placeholder="筛选标题、日期、武器、笔记"
+                      value={scope.query || ""}
+                      onChange={(e) =>
+                        setQ({ ...scope, query: e.target.value })
+                      }
+                    />
+                    <input
+                      type="date"
+                      value={scope.from || ""}
+                      onChange={(e) =>
+                        setQ({
+                          ...scope,
+                          from: e.target.value,
+                          period: "all",
+                          limit: undefined,
+                        })
+                      }
+                    />
+                    至
+                    <input
+                      type="date"
+                      value={scope.to || ""}
+                      onChange={(e) =>
+                        setQ({
+                          ...scope,
+                          to: e.target.value,
+                          period: "all",
+                          limit: undefined,
+                        })
+                      }
+                    />
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={!!scope.fav}
+                        onChange={(e) =>
+                          setQ({ ...scope, fav: e.target.checked })
+                        }
+                      />
+                      仅收藏
+                    </label>
+                  </div>
+                  {Object.entries(fields).map(([k, label]) => {
+                    const options = [
+                      ...new Set(
+                        sorted.flatMap((b) =>
+                          k === "tags" ? b.tags || [] : [value(b, k, sessions)],
+                        ),
+                      ),
+                    ];
+                    const chosen = f[k] || [];
+                    return options.length ? (
+                      <div key={k} className="row filterRow">
+                        <b>{label}</b>
+                        <div>
+                          {options.map((v) => (
+                            <button
+                              key={v}
+                              className={chosen.includes(v) ? "chip" : ""}
+                              onClick={() =>
+                                setQ({
+                                  ...scope,
+                                  fields: {
+                                    ...f,
+                                    [k]: chosen.includes(v)
+                                      ? chosen.filter((x) => x !== v)
+                                      : [...chosen, v],
+                                  },
+                                })
+                              }
+                            >
+                              {display(k, v)}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null;
+                  })}
+                  <button
+                    className="btn primary"
+                    onClick={() => filters(false)}
+                  >
+                    查看 {rows.length} 局
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        <div key={p.id}>
+          {isData && !rows.length && page !== "battles" && (
+            <section className="panel empty">
+              <Database size={44} />
+              <h2>
+                {sorted.length
+                  ? "当前范围没有匹配的有效对局"
+                  : "建立自己的战绩库"}
+              </h2>
+              <p>
+                {sorted.length
+                  ? "检查队列、时间范围或未纳入统计的原因。"
+                  : "导入 stat.ink 个人列表 JSON，或从一条手记开始。"}
+              </p>
+              <div className="row wrap">
+                <button className="btn primary" onClick={doImport}>
+                  导入战绩
+                </button>
+                <button className="btn" onClick={() => go("battles")}>
+                  查看全部记录
+                </button>
+                <button className="btn" onClick={() => openMedia()}>
+                  打开录像
+                </button>
+              </div>
+            </section>
+          )}
+          {page === "home" && !!rows.length && (
+            <Home a={a} masked={f.result?.length === 1} />
+          )}
+          {page === "battles" && (
+            <Battles
+              a={a}
+              rows={rows}
+              sessions={sessions}
+              compare={(x, y) => {
+                go("analysis");
+                setQ({ kind: "valid", period: "all" });
+                setUndo(undefined);
+                comparing({ a: x, b: y, token: Date.now() });
+              }}
+            />
+          )}
+          {page === "analysis" && !!rows.length && (
+            <Analysis {...a} compare={compare} />
+          )}
+          {page === "media" && <MediaLibrary {...a} target={target} />}
+          {page === "notes" && (
+            <div className="stack">
+              <section className="panel">
+                <h2>笔记与收藏</h2>
+                <p className="muted">
+                  从对局详情写下观察，或在媒体中记录带时间的书签。
+                </p>
+                <button className="btn" onClick={() => go("battles")}>
+                  选择对局
+                </button>
+                {sorted
+                  .filter((b) => b.favorite || b.notes || b.tags?.length)
+                  .map((b) => (
+                    <button
+                      className="item"
+                      key={b.id}
+                      onClick={() => detail(b.id)}
+                    >
+                      <b>
+                        {b.favorite ? "★ " : ""}
+                        {b.title || modeName(b.mode) + " · " + b.stage}　
+                        {day(b.time)}
+                      </b>
+                      {b.notes}
+                      <span className="muted">{b.tags?.join(" · ")}</span>
+                    </button>
+                  ))}
+              </section>
+              <section className="panel">
+                <h2>片段书签</h2>
+                {p.media.flatMap((m) =>
+                  m.marks.map((k) => (
+                    <button
+                      className="item"
+                      key={k.id}
+                      onClick={() => openMedia(m.id, k.time)}
+                    >
+                      {m.name}　{duration(k.time)}　{k.title}　{k.notes}
+                    </button>
+                  )),
+                )}
+                <button className="btn" onClick={() => go("media")}>
+                  打开媒体库
+                </button>
+              </section>
+            </div>
+          )}
+          {page === "settings" && (
+            <div className="stack">
+              <section className="panel">
+                <h2>{p.name}</h2>
+                <div className="row wrap">
+                  <button className="btn" onClick={() => swOpen(true)}>
+                    管理档案
+                  </button>
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      const name = prompt("修改档案名称", p.name)?.trim();
+                      if (name)
+                        update((d) => {
+                          d.name = name;
+                        });
+                    }}
+                  >
+                    重命名
+                  </button>
+                  <button
+                    className="btn"
+                    onClick={() => open({ mode: "history" })}
+                  >
+                    批次与修订
+                  </button>
+                  <button
+                    className="btn"
+                    onClick={() =>
+                      drill(
+                        sorted.filter((b) => !eligible(b)),
+                        "未纳入常规统计",
+                      )
+                    }
+                  >
+                    待核对 {sorted.filter((b) => !eligible(b)).length} 局
+                  </button>
+                </div>
+              </section>
+              <section className="panel">
+                <h2>本机媒体引用</h2>
+                <p>
+                  清除当前档案中缓存的本机文件引用和访问句柄。录像、图片、关联和书签仍然保留，下次使用时需要重新选择文件。
+                </p>
+                <div>
+                  <button
+                    className="btn"
+                    disabled={!p.media.some((m) => m.kind !== "code")}
+                    onClick={async () => {
+                      const assets = p.media.filter((m) => m.kind !== "code");
+                      if (
+                        !confirm(
+                          "清除 " +
+                            assets.length +
+                            " 个本机媒体引用缓存？将需要手动重连。",
+                        )
+                      )
+                        return;
+                      const results = await Promise.allSettled(
+                        assets.map((m) => forgetMedia(p.id, m.id)),
+                      );
+                      notify(
+                        results.some((x) => x.status === "rejected")
+                          ? "部分引用未清除，请重试"
+                          : "已清除媒体引用缓存",
+                      );
+                    }}
+                  >
+                    清除媒体引用缓存
+                  </button>
+                </div>
+              </section>
+              <section className="panel">
+                <h2>项目备份与恢复</h2>
+                <p>
+                  仅保存在当前浏览器的本地存储中。清理浏览器数据、切换浏览器或移动应用前请备份。
+                </p>
+                <p>
+                  项目备份含私密笔记、回放码和成员信息，不包含原始媒体。恢复后会创建独立档案，需重新连接本地文件。对外分享请选择对局页的脱敏明细。
+                </p>
+                <div className="row wrap">
+                  <button
+                    className="btn primary"
+                    onClick={() =>
+                      download(
+                        "InkArchive-" + day(Date.now()) + ".json",
+                        backup(p),
+                      )
+                    }
+                  >
+                    备份当前档案
+                  </button>
+                  <label
+                    className="btn"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        e.currentTarget.querySelector("input")?.click();
+                      }
+                    }}
+                  >
+                    从备份恢复
+                    <input
+                      hidden
+                      type="file"
+                      accept=".json"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        try {
+                          const next = restore(await file.text());
+                          if (
+                            confirm(
+                              "确认恢复至新档案？共 " +
+                                next.battles.length +
+                                " 条对局、" +
+                                next.media.length +
+                                " 项素材",
+                            )
+                          )
+                            switchTo(next, true);
+                        } catch {
+                          notify("备份文件无效，未写入数据");
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+              </section>
+              <section className="panel">
+                <h2>显示偏好</h2>
+                <div className="row wrap">
+                  <label>
+                    启动页{" "}
+                    <select
+                      value={String(p.prefs.start || "home")}
+                      onChange={(e) =>
+                        update((d) => {
+                          d.prefs.start = e.target.value;
+                          if (
+                            e.target.value !== "battles" &&
+                            (d.prefs.scope as Scope)?.kind === "archive"
+                          )
+                            delete d.prefs.scope;
+                        })
+                      }
+                    >
+                      {Object.entries(pages).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    自动分组间隔{" "}
+                    <select
+                      value={Number(p.prefs.gap || 30)}
+                      onChange={(e) =>
+                        update((d) => {
+                          d.prefs.gap = Number(e.target.value);
+                        })
+                      }
+                    >
+                      {[10, 20, 30, 45, 60, 90].map((n) => (
+                        <option key={n} value={n}>
+                          {n} 分钟
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <h3>总览显示</h3>
+                <div className="row wrap">
+                  {Object.entries({
+                    weapons: "常用武器",
+                    chart: "逐局表现",
+                    coverage: "录像覆盖",
+                  }).map(([k, v]) => {
+                    const hidden = (p.prefs.hidden as string[]) || [];
+                    return (
+                      <label key={k}>
+                        <input
+                          type="checkbox"
+                          checked={!hidden.includes(k)}
+                          onChange={() =>
+                            update((d) => {
+                              d.prefs.hidden = hidden.includes(k)
+                                ? hidden.filter((x) => x !== k)
+                                : [...hidden, k];
+                            })
+                          }
+                        />
+                        {v}
+                      </label>
+                    );
+                  })}
+                </div>
+                <h3>我的视图</h3>
+                {!views.length && <p>在范围栏点保存图标，新建动态筛选视图。</p>}
+                {views.map((v, i) => (
+                  <div key={i} className="row wrap">
+                    <b>{v.name}</b>
+                    <button
+                      onClick={() =>
+                        update((d) => {
+                          d.prefs.views = [v, ...views.filter((x) => x !== v)];
+                          d.prefs.scope = v.q;
+                          d.prefs.start =
+                            v.q.kind === "archive" ? "battles" : "home";
+                        })
+                      }
+                    >
+                      设为默认
+                    </button>
+                    <button
+                      onClick={() =>
+                        update((d) => {
+                          d.prefs.views = views.filter((x) => x !== v);
+                          if (
+                            JSON.stringify(v.q) ===
+                            JSON.stringify(d.prefs.scope)
+                          )
+                            delete d.prefs.scope;
+                        })
+                      }
+                    >
+                      删除
+                    </button>
+                  </div>
+                ))}
+              </section>
+            </div>
+          )}
+        </div>
+      </main>
+      {focused && (
+        <Detail
+          a={a}
+          key={focused.id}
+          b={focused}
+          close={() => focusSet(undefined)}
+          step={(n) => {
+            const index = rows.indexOf(focused);
+            if (index >= 0 && rows[index + n]) detail(rows[index + n].id);
+            else notify("已到范围边界");
+          }}
+          facet={(k, v) =>
+            drill(
+              (rows.includes(focused) ? rows : sorted).filter(
+                (b) => value(b, k, sessions) === v,
+              ),
+              display(k, v),
+            )
+          }
+        />
+      )}
+      {tool && <DataTools {...a} {...tool} close={() => open(undefined)} />}
+      {find && (
+        <Modal title="搜索当前档案" close={() => searchOpen(false)}>
+          <input
+            autoFocus
+            value={search}
+            placeholder="日期、武器、地图、笔记或回放码"
+            onChange={(e) => searching(e.target.value)}
+          />
+          <h3>素材与书签 · {mediaHits.length + markHits.length}</h3>
+          {mediaHits.slice(0, 20).map((m) => (
+            <button key={m.id} className="item" onClick={() => openMedia(m.id)}>
+              {m.name}
+            </button>
+          ))}
+          {markHits.slice(0, 20).map(({ m, k }) => (
+            <button
+              key={k.id}
+              className="item"
+              onClick={() => openMedia(m.id, k.time)}
+            >
+              {m.name}　{duration(k.time)}　{k.title}
+            </button>
+          ))}
+          <button
+            className="textBtn"
+            onClick={() => drill(searched, "搜索结果")}
+          >
+            全部 {searched.length} 场对局
+          </button>
+          {searched.slice(0, 40).map((b) => (
+            <button key={b.id} className="item" onClick={() => detail(b.id)}>
+              {day(b.time)} {clock(b.time)} · {b.title || b.stage} · {b.weapon}
+            </button>
+          ))}
+        </Modal>
+      )}
+      {sw && (
+        <Modal title="本地档案" close={() => swOpen(false)}>
+          {db.profiles.map((x) => (
+            <div key={x.id} className="row between">
+              <button className="btn" onClick={() => switchTo(x)}>
+                {x.name} · {x.battles.length} 场 {x.id === p.id ? "✓" : ""}
+              </button>
+              {x.id !== p.id && !x.demo && (
+                <button
+                  className="danger"
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "永久删除档案 " +
+                          x.name +
+                          " 的 " +
+                          x.battles.length +
+                          " 局、" +
+                          x.media.length +
+                          " 条素材关联及全部修订？原片不会删除。",
+                      )
+                    ) {
+                      mutate(
+                        (d) => {
+                          d.profiles = d.profiles.filter((i) => i.id !== x.id);
+                        },
+                        () =>
+                          x.media.forEach(
+                            (m) =>
+                              void forgetMedia(x.id, m.id).catch(() =>
+                                notify("文件授权缓存未清理"),
+                              ),
+                          ),
+                      );
+                    }
+                  }}
+                >
+                  删除
+                </button>
+              )}
+            </div>
+          ))}
+          <button
+            className="btn primary"
+            onClick={() => {
+              const n = prompt("新档案名称")?.trim();
+              if (n) switchTo(blank(n), true);
+            }}
+          >
+            创建档案
+          </button>
+        </Modal>
+      )}
+      {toast && (
+        <button className="toast" role="status" onClick={() => show("")}>
+          {toast}
+        </button>
+      )}
+    </div>
+  );
+}
+get<Vault>(storeKey)
+  .then((v) => root.render(<App initial={v || newVault()} />))
+  .catch(() =>
+    root.render(
+      <p>
+        无法读取本地存储。请在允许本地存储的 Edge 或 Chrome 普通窗口中打开。
+      </p>,
+    ),
+  );

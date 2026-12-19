@@ -1,0 +1,233 @@
+import type { Profile } from "./model";
+
+// Only versioned project backups are accepted here. External records have
+// separate adapters and must not be cast to internal profile objects.
+type Check = (value: unknown) => boolean;
+type Obj = Record<string, unknown>;
+const string = (v: unknown): v is string => typeof v === "string";
+const flag: Check = (v) => typeof v === "boolean";
+const number = (v: unknown): v is number =>
+  typeof v === "number" &&
+  Number.isFinite(v) &&
+  v >= 0 &&
+  v <= Number.MAX_SAFE_INTEGER;
+const integer: Check = (v) => number(v) && Number.isInteger(v);
+const time: Check = (v) =>
+  typeof v === "number" && Number.isSafeInteger(v) && Math.abs(v) < 8.64e15;
+const record = (v: unknown): v is Obj =>
+  v !== null && typeof v === "object" && !Array.isArray(v);
+const cleanKey = (k: string) =>
+  k !== "prototype" && !Object.hasOwn(Object.prototype, k);
+const id = (v: unknown): v is string =>
+  string(v) && !!v.trim() && cleanKey(v) && !/[\u0000-\u001f]/.test(v);
+const oneOf =
+  (...values: string[]): Check =>
+  (v) =>
+    string(v) && values.includes(v);
+const maybe =
+  (check: Check): Check =>
+  (v) =>
+    v === undefined || check(v);
+const list =
+  (check: Check): Check =>
+  (v) =>
+    Array.isArray(v) && v.every(check);
+const strings = list(string);
+const mapping =
+  (check: Check): Check =>
+  (v) =>
+    record(v) && Object.entries(v).every(([k, x]) => cleanKey(k) && check(x));
+function shape(fields: Record<string, Check>): Check {
+  const keys = Object.keys(fields);
+  return (value) =>
+    record(value) &&
+    Object.keys(value).every((k) => Object.hasOwn(fields, k)) &&
+    keys.every((k) => fields[k](value[k]));
+}
+function unique(check: Check, ids = new Set<string>()): Check {
+  return list((v) => {
+    if (!record(v) || !id(v.id) || ids.has(v.id) || !check(v)) return false;
+    ids.add(v.id);
+    return true;
+  });
+}
+const filterKeys = oneOf(
+  "mode",
+  "stage",
+  "weapon",
+  "lobby",
+  "version",
+  "result",
+  "ko",
+  "tags",
+  "source",
+  "status",
+  "session",
+);
+const scope = shape({
+  kind: maybe(oneOf("standard", "valid", "archive")),
+  period: maybe(oneOf("latest", "today", "session", "n20", "n50", "all")),
+  from: maybe(string),
+  to: maybe(string),
+  query: maybe(string),
+  fav: maybe(flag),
+  fields: maybe(
+    (v) => mapping(strings)(v) && record(v) && Object.keys(v).every(filterKeys),
+  ),
+  limit: maybe((v) => integer(v) && v !== 0),
+});
+const preferences = shape({
+  start: maybe(
+    oneOf("home", "battles", "analysis", "media", "notes", "settings"),
+  ),
+  scope: maybe(scope),
+  views: maybe(list(shape({ name: string, q: scope }))),
+  hidden: maybe(strings),
+  columns: maybe(strings),
+  dense: maybe(flag),
+  gap: maybe((v) => integer(v) && v !== 0),
+});
+const stats = {
+  kills: maybe(integer),
+  totalKills: maybe(integer),
+  assists: maybe(integer),
+  deaths: maybe(integer),
+  specials: maybe(integer),
+  ink: maybe(integer),
+};
+const player = shape({
+  name: string,
+  weapon: string,
+  me: maybe(flag),
+  disconnected: maybe(flag),
+  ...stats,
+});
+const battle = shape({
+  id,
+  title: maybe(string),
+  time: maybe(time),
+  duration: maybe(number),
+  mode: string,
+  lobby: string,
+  stage: string,
+  weapon: string,
+  version: string,
+  result: oneOf("win", "lose", "other"),
+  ko: maybe(flag),
+  ...stats,
+  ours: maybe(number),
+  theirs: maybe(number),
+  scoreUnit: maybe(string),
+  players: maybe(list(list(player))),
+  source: string,
+  sourceId: maybe(string),
+  account: maybe(string),
+  batch: maybe(id),
+  issue: maybe(string),
+  favorite: maybe(flag),
+  notes: maybe(string),
+  tags: maybe(strings),
+  session: maybe(string),
+  aliases: maybe(strings),
+  extra: maybe(mapping(string)),
+});
+const batch = shape({
+  id,
+  time,
+  name: string,
+  count: integer,
+  message: maybe(string),
+});
+const revision = shape({
+  id,
+  time,
+  label: string,
+  before: maybe(battle),
+  after: maybe(battle),
+});
+const mark = shape({
+  id,
+  time: number,
+  end: maybe(number),
+  title: string,
+  notes: maybe(string),
+  tags: maybe(strings),
+});
+const link = shape({
+  battleId: id,
+  start: number,
+  end: maybe(number),
+  offset: maybe(number),
+});
+const media = shape({
+  id,
+  kind: oneOf("image", "video", "code"),
+  name: string,
+  notes: maybe(string),
+  code: maybe(string),
+  fingerprint: maybe(string),
+  duration: maybe(number),
+  position: maybe(number),
+  links: list(link),
+  marks: list(mark),
+});
+
+function validProfile(value: unknown): value is Profile {
+  const battles = new Set<string>(),
+    batches = new Set<string>(),
+    marks = new Set<string>();
+  // Allocate fresh uniqueness sets per backup. A backup may be restored twice
+  // into distinct local profiles without changing its internal references.
+  if (
+    !shape({
+      id,
+      name: string,
+      demo: maybe(flag),
+      prefs: preferences,
+      battles: unique(battle, battles),
+      media: unique(media),
+      history: unique(revision),
+      batches: unique(batch, batches),
+    })(value)
+  )
+    return false;
+  const p = value as Profile;
+  if (!p.name.trim()) return false;
+  for (const b of p.battles) if (b.batch && !batches.has(b.batch)) return false;
+  for (const r of p.history) {
+    const key = r.after?.id ?? r.before?.id;
+    if (!key || !battles.has(key) || (r.before && r.before.id !== key))
+      return false;
+  }
+  for (const m of p.media) {
+    // Video segments use half-open ranges. Adjacent segments are fine,
+    // but an overlap would silently send seeks to a different match.
+    if (m.kind === "video") {
+      const segments = [...m.links].sort((a, b) => a.start - b.start);
+      for (let i = 1; i < segments.length; i++) {
+        if (segments[i].start < (segments[i - 1].end ?? Infinity)) return false;
+      }
+    }
+    for (const l of m.links) {
+      if (!battles.has(l.battleId) || (l.end !== undefined && l.end <= l.start))
+        return false;
+    }
+    for (const a of m.marks) {
+      if (marks.has(a.id) || (a.end !== undefined && a.end <= a.time))
+        return false;
+      marks.add(a.id);
+    }
+  }
+  return true;
+}
+export function validateBackup(json: string): Profile {
+  const data: unknown = JSON.parse(json);
+  if (
+    !record(data) ||
+    data.type !== "ink-archive" ||
+    data.version !== 1 ||
+    !validProfile(data.profile)
+  )
+    throw Error("备份结构或引用无效，未写入任何数据");
+  return data.profile;
+}

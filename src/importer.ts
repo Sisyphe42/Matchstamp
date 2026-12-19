@@ -1,0 +1,645 @@
+import type { Battle, Player, Profile, Revision } from "./model";
+
+type Fields = Record<string, unknown>;
+const obj = (x: unknown): Fields =>
+  typeof x === "object" && x !== null && !Array.isArray(x) ? (x as Fields) : {};
+const text = (x: unknown) => (typeof x === "string" ? x.trim() : "");
+const key = (x: unknown) => text(obj(x).key);
+const ident = (x: unknown) =>
+  typeof x === "number" && Number.isSafeInteger(x) ? String(x) : text(x);
+const number = (x: unknown) =>
+  typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : undefined;
+function amount(x: unknown, label: string) {
+  if (x == null) return;
+  if (number(x) === undefined || !Number.isSafeInteger(x))
+    throw Error(label + "应为非负整数");
+  return x as number;
+}
+function readable(x: unknown) {
+  const n = obj(obj(x).name);
+  return (
+    text(n.zh_CN) || text(n.zh_TW) || text(n.en_US) || text(n.ja_JP) || key(x)
+  );
+}
+const uid = () => crypto.randomUUID();
+const same = (a: unknown, b: unknown) =>
+  a === b || JSON.stringify(a) === JSON.stringify(b);
+function stats(d: Fields) {
+  const assists = amount(d.assist, "助攻"),
+    totalKills = amount(d.kill_or_assist, "击倒合计");
+  let kills = amount(d.kill, "纯击倒");
+  if (totalKills !== undefined && assists !== undefined) {
+    if (
+      totalKills < assists ||
+      (kills !== undefined && kills + assists !== totalKills)
+    )
+      throw Error("纯击倒、助攻与合计冲突");
+    kills = totalKills - assists;
+  }
+  return {
+    kills,
+    assists,
+    totalKills,
+    deaths: amount(d.death, "阵亡"),
+    specials: amount(d.special, "特殊武器次数"),
+    ink: amount(d.inked, "涂地量"),
+  };
+}
+function team(raw: unknown): Player[] {
+  if (raw == null) return [];
+  if (!Array.isArray(raw) || raw.length > 8)
+    throw Error("队伍成员列表格式错误");
+  return raw.map((x) => {
+    const p = obj(x);
+    return {
+      name: text(p.name),
+      me: p.me === true,
+      weapon: readable(p.weapon),
+      ...stats(p),
+      disconnected:
+        typeof p.disconnected === "boolean" ? p.disconnected : undefined,
+    };
+  });
+}
+
+const pendingConfirmation = "待确认双队完整且无掉线";
+export function validity(b: Battle, confirmed = true): string | undefined {
+  if (b.mode === "tricolor" || (b.players?.length ?? 0) > 2) return "三队比赛";
+  if (b.result === "other") return "非常规胜负或胜负未知";
+  if (!b.lobby || !b.mode) return "缺少规则或队列";
+  if (b.players?.some((t) => t.some((p) => p.disconnected))) return "存在掉线";
+  if (
+    b.players &&
+    (b.players.length !== 2 || b.players.some((t) => t.length !== 4))
+  )
+    return "成员不齐";
+  if (b.players?.some((t) => t.some((p) => p.disconnected === undefined)))
+    return "成员状态未知";
+  if (!confirmed) return pendingConfirmation;
+}
+function parseRow(raw: unknown): Battle {
+  const d = obj(raw),
+    sourceId = ident(d.id),
+    account = ident(obj(d.user).id) || text(obj(d.user).screen_name);
+  const lobby = key(d.lobby),
+    mode = key(d.rule);
+  if (
+    !sourceId ||
+    !account ||
+    !lobby ||
+    !mode ||
+    !text(d.result) ||
+    !("our_team_members" in d) ||
+    !("their_team_members" in d)
+  )
+    throw Error("缺少 stat.ink 个人战绩字段或账号与对局 ID");
+  const players = [team(d.our_team_members), team(d.their_team_members)],
+    third = team(d.third_team_members);
+  if (third.length) players.push(third);
+  const start = number(obj(d.start_at).time),
+    end = number(obj(d.end_at).time);
+  const time =
+    start !== undefined && start < 8.64e12 ? start * 1000 : undefined;
+  const turf = mode === "nawabari" || mode === "tricolor";
+  const extra: Record<string, string> = {};
+  for (const [label, value] of Object.entries({
+    地图键: key(d.stage),
+    武器键: key(d.weapon),
+    原始结果: text(d.result),
+    赛前段位: key(d.rank_before),
+    赛后段位: key(d.rank_after),
+    "X 赛前": d.x_power_before,
+    "X 赛后": d.x_power_after,
+    段位分变化: d.rank_exp_change,
+    开放分: d.bankara_power_after,
+    活动分: d.event_power,
+    祭典分: d.fest_power,
+  }))
+    if ((typeof value === "string" && value) || typeof value === "number")
+      extra[label] = String(value);
+  const aliases = [d.stage, d.weapon]
+    .flatMap((x) => [
+      key(x),
+      ...Object.values(obj(obj(x).name)),
+      ...(Array.isArray(obj(x).aliases) ? (obj(x).aliases as unknown[]) : []),
+    ])
+    .map(text)
+    .filter(Boolean);
+  const b: Battle = {
+    id: uid(),
+    source: "stat.ink",
+    sourceId,
+    account,
+    mode,
+    lobby,
+    players,
+    time,
+    duration:
+      time !== undefined &&
+      end !== undefined &&
+      end > time / 1000 &&
+      end < 8.64e12
+        ? end - time / 1000
+        : undefined,
+    stage: readable(d.stage),
+    weapon: readable(d.weapon),
+    version: text(obj(d.game_version).tag),
+    result: d.result === "win" || d.result === "lose" ? d.result : "other",
+    ko: !turf && typeof d.knockout === "boolean" ? d.knockout : undefined,
+    scoreUnit: turf ? "%" : "分",
+    ours: number(turf ? d.our_team_percent : d.our_team_count),
+    theirs: number(turf ? d.their_team_percent : d.their_team_count),
+    ...stats(d),
+    extra,
+    aliases: [...new Set(aliases)],
+  };
+  b.issue = validity(b);
+  return b;
+}
+
+export const template = {
+  format: "ink-archive/manual-1",
+  battles: [
+    {
+      id: "match-001",
+      title: "第一次练习",
+      time: "2026-01-02T20:00:00+08:00",
+      duration: 300,
+      lobby: "bankara_open",
+      mode: "area",
+      stage: "地图名",
+      weapon: "武器名",
+      version: "",
+      result: "win",
+      confirmed: true,
+      ko: false,
+      kills: 4,
+      assists: 2,
+      deaths: 3,
+      specials: 2,
+      ink: 870,
+      ours: 80,
+      theirs: 60,
+    },
+  ],
+};
+function manualRow(raw: unknown): Battle {
+  const d = obj(raw),
+    sourceId = ident(d.id);
+  if (!sourceId || (!text(d.title) && !text(d.stage) && !text(d.weapon)))
+    throw Error("需要唯一 id，并填写标题、地图或武器其中一项");
+  const time = d.time ? Date.parse(text(d.time)) : undefined;
+  if (time !== undefined && !Number.isFinite(time))
+    throw Error("请用 ISO 日期格式填写时间");
+  if (d.result != null && !["win", "lose", "other"].includes(text(d.result)))
+    throw Error("result 应为 win、lose 或 other");
+  if (d.ko != null && typeof d.ko !== "boolean")
+    throw Error("ko 应为 true 或 false");
+  for (const score of [d.ours, d.theirs]) {
+    if (
+      score != null &&
+      (number(score) === undefined || (score as number) > 100)
+    )
+      throw Error("比分应为 0 至 100 的数字");
+  }
+  const turf = d.mode === "nawabari" || d.mode === "tricolor";
+  const b: Battle = {
+    id: uid(),
+    source: "手录模板",
+    sourceId,
+    title: text(d.title),
+    time,
+    duration: amount(d.duration, "时长") || undefined,
+    lobby: text(d.lobby),
+    mode: text(d.mode),
+    version: text(d.version),
+    stage: text(d.stage),
+    weapon: text(d.weapon),
+    result: d.result === "win" || d.result === "lose" ? d.result : "other",
+    ko: !turf && typeof d.ko === "boolean" ? d.ko : undefined,
+    scoreUnit: turf ? "%" : "分",
+    ours: number(d.ours),
+    theirs: number(d.theirs),
+    ...stats({
+      kill: d.kills,
+      kill_or_assist: d.totalKills,
+      assist: d.assists,
+      death: d.deaths,
+      special: d.specials,
+      inked: d.ink,
+    }),
+  };
+  b.issue = validity(b, d.confirmed === true);
+  return b;
+}
+
+export type Parsed = { rows: Battle[]; errors: string[] };
+function parseList(input: unknown, parse: (v: unknown) => Battle): Parsed {
+  const rows: Battle[] = [],
+    errors: string[] = [];
+  if (!Array.isArray(input) || !input.length)
+    return { rows, errors: ["需要非空的个人战绩 JSON 数组或手录模板"] };
+  for (const [i, raw] of input.entries()) {
+    try {
+      rows.push(parse(raw));
+    } catch (e) {
+      errors.push(
+        "第 " +
+          (i + 1) +
+          " 条 · " +
+          (e instanceof Error ? e.message : "格式未知"),
+      );
+    }
+  }
+  return { rows, errors };
+}
+export function parseStatInk(input: unknown) {
+  return parseList(input, parseRow);
+}
+export function parseInput(input: unknown) {
+  return obj(input).format === template.format
+    ? parseList(obj(input).battles, manualRow)
+    : parseStatInk(input);
+}
+
+const keyOf = (b: Battle) => JSON.stringify([b.source, b.account, b.sourceId]);
+const missing = (v: unknown) => v == null || v === "";
+const importKeys = [
+  "time",
+  "duration",
+  "stage",
+  "weapon",
+  "mode",
+  "lobby",
+  "result",
+  "ko",
+  "kills",
+  "totalKills",
+  "assists",
+  "deaths",
+  "specials",
+  "ink",
+  "ours",
+  "theirs",
+  "scoreUnit",
+  "version",
+  "players",
+] as const;
+export type PlanItem = {
+  type: "new" | "update" | "repeat" | "conflict" | "candidate";
+  row: Battle;
+  target?: Battle;
+  fields?: string[];
+  line: number;
+};
+export type Choice = "merge" | "separate";
+function signature(b: Battle) {
+  return b.time && b.stage && b.weapon && b.mode
+    ? JSON.stringify([b.stage, b.weapon, b.mode])
+    : "";
+}
+// Only fill unknown connection states if the two rosters otherwise agree,
+// including team order and seat positions. Never infer identity by name.
+function fillConnections(current: Player[][], incoming: Player[][]) {
+  if (current.length !== incoming.length) return;
+  const next: Player[][] = [];
+  for (const [t, team] of current.entries()) {
+    if (team.length !== incoming[t].length) return;
+    const players: Player[] = [];
+    for (const [i, old] of team.entries()) {
+      const fresh = incoming[t][i];
+      if (
+        !same(
+          { ...old, disconnected: undefined },
+          { ...fresh, disconnected: undefined },
+        )
+      )
+        return;
+      if (
+        old.disconnected != null &&
+        fresh.disconnected != null &&
+        old.disconnected !== fresh.disconnected
+      )
+        return;
+      players.push({
+        ...old,
+        disconnected: old.disconnected ?? fresh.disconnected,
+      });
+    }
+    next.push(players);
+  }
+  return next;
+}
+function combine(old: Battle, row: Battle, merge: boolean) {
+  const next = { ...old };
+  const fields: string[] = [],
+    conflicts: string[] = [];
+  const manual = new Set(old.extra?.["手改字段"]?.split(","));
+  for (const key of importKeys) {
+    if (missing(row[key])) continue;
+    if (missing(old[key])) {
+      if (manual.has(key)) continue;
+      Object.assign(next, { [key]: row[key] });
+      fields.push(key);
+    } else if (!same(old[key], row[key])) {
+      const players =
+        key === "players" &&
+        !merge &&
+        old.players &&
+        row.players &&
+        !manual.has("players")
+          ? fillConnections(old.players, row.players)
+          : undefined;
+      if (!players) conflicts.push(key);
+      else if (!same(old.players, players)) {
+        next.players = players;
+        fields.push(key);
+      }
+    }
+  }
+  if (merge) {
+    next.extra = { ...row.extra, ...old.extra };
+    next.aliases = Array.from(
+      new Set([...(old.aliases ?? []), ...(row.aliases ?? [])]),
+    );
+
+    next.extra["关联来源"] = JSON.stringify([...linked(old), keyOf(row)]);
+  }
+  if (
+    next.kills != null &&
+    next.totalKills != null &&
+    next.assists != null &&
+    next.kills + next.assists !== next.totalKills
+  ) {
+    conflicts.push("totalKills");
+    // Never combine data from two different kill-count conventions.
+    if (merge)
+      for (const k of ["kills", "totalKills", "assists"] as const)
+        next[k] = old[k];
+  }
+  const confirmed =
+    old.source === "手录模板" &&
+    row.source === old.source &&
+    old.issue === pendingConfirmation &&
+    !row.issue &&
+    !manual.has("issue");
+  if (fields.length || merge || confirmed) {
+    // Preserve an explicit local refusal of confirmation even when unrelated
+    // missing fields are filled by a subsequent file.
+    next.issue = validity(
+      next,
+      !old.issue || (!manual.has("issue") && !row.issue),
+    );
+    if (next.issue !== old.issue) fields.push("issue");
+  }
+  return { next, fields, conflicts };
+}
+function linked(b: Battle): string[] {
+  try {
+    const v = JSON.parse(b.extra?.["关联来源"] || "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+// Profiles may also contain stat.ink battles merged into manual records.
+// Their linked identities must constrain subsequent imports in exactly the
+// same way as primary source IDs.
+function checkAccounts(existing: Battle[], rows: Battle[]) {
+  const incoming = new Set(
+    rows.filter((b) => b.source === "stat.ink").map((b) => b.account),
+  );
+  if (!incoming.size) return;
+  if (incoming.size > 1)
+    throw Error("文件包含多个 stat.ink 账号，请按账号拆分并分别导入独立档案。");
+  const check = (id: unknown) => {
+    if (typeof id !== "string" || !incoming.has(id))
+      throw Error(
+        "stat.ink 账号与当前档案不一致。请先切换或创建独立档案，未写入任何记录。",
+      );
+  };
+  for (const b of existing) {
+    if (b.source === "stat.ink") check(b.account);
+    for (const key of linked(b)) {
+      let identity: unknown;
+      try {
+        identity = JSON.parse(key);
+      } catch {
+        continue;
+      }
+      if (Array.isArray(identity) && identity[0] === "stat.ink")
+        check(identity[1]);
+    }
+  }
+}
+export function planImport(existing: Battle[], rows: Battle[]): PlanItem[] {
+  checkAccounts(existing, rows);
+  const byId = new Map<string, Battle>(),
+    byMatch = new Map<string, Battle[]>();
+  for (const b of existing) {
+    if (b.sourceId) byId.set(keyOf(b), b);
+    for (const k of linked(b)) byId.set(k, b);
+    const sig = signature(b);
+    if (sig) {
+      if (!byMatch.has(sig)) byMatch.set(sig, []);
+      byMatch.get(sig)!.push(b);
+    }
+  }
+  const seen = new Map<string, Battle>();
+  return rows.map((row, i) => {
+    const k = keyOf(row),
+      target = byId.get(k),
+      line = i + 1;
+    if (seen.has(k)) {
+      const prev = seen.get(k)!;
+      const fields = importKeys.filter((key) => !same(prev[key], row[key]));
+      return {
+        row,
+        line,
+        type: fields.length ? "conflict" : "repeat",
+        fields,
+        target: prev,
+      };
+    }
+    seen.set(k, row);
+    if (target) {
+      if (linked(target).includes(k))
+        return { type: "repeat", target, row, line };
+      const { fields, conflicts } = combine(target, row, false);
+      if (conflicts.length)
+        return { type: "conflict", target, row, line, fields: conflicts };
+      return {
+        type: fields.length ? "update" : "repeat",
+        target,
+        row,
+        line,
+        fields,
+      };
+    }
+    const candidates = byMatch
+      .get(signature(row))
+      ?.filter(
+        (b) =>
+          b.source !== row.source &&
+          Math.abs(b.time! - row.time!) <= 60000 &&
+          (!b.duration ||
+            !row.duration ||
+            Math.abs(b.duration - row.duration) <= 5),
+      );
+    if (candidates?.length) {
+      const target = candidates.length === 1 ? candidates[0] : undefined;
+      return {
+        type: "candidate",
+        row,
+        target,
+        line,
+        fields: target ? combine(target, row, true).conflicts : [],
+      };
+    }
+    return { type: "new", row, line };
+  });
+}
+export function revision(
+  profile: Profile,
+  label: string,
+  before?: Battle,
+  after?: Battle,
+  prefix = "",
+) {
+  profile.history.push({
+    id: prefix + uid(),
+    label,
+    time: Date.now(),
+    before,
+    after,
+  });
+}
+
+export function commitImport(
+  p: Profile,
+  plan: PlanItem[],
+  name: string,
+  choices: Record<number, Choice>,
+  message: string,
+) {
+  checkAccounts(
+    p.battles,
+    plan.map((i) => i.row),
+  );
+  const batch = uid();
+  const index = new Map(p.battles.map((b, i) => [b.id, i]));
+  let count = 0;
+  for (const item of plan) {
+    const { type, row, line, target } = item;
+    if (
+      type === "new" ||
+      (type === "candidate" && choices[line] === "separate")
+    ) {
+      const added = { ...row, batch };
+      p.battles.push(added);
+      revision(p, "导入新增", undefined, added, batch + ":");
+      count++;
+    } else if (
+      target &&
+      (type === "update" || (type === "candidate" && choices[line] === "merge"))
+    ) {
+      const ix = index.get(target.id);
+      if (ix === undefined) continue;
+      const before = p.battles[ix];
+      const { next } = combine(before, row, type === "candidate");
+      p.battles[ix] = next;
+      revision(
+        p,
+        type === "candidate" ? "确认合并" : "补全字段",
+        before,
+        next,
+        batch + ":",
+      );
+      count++;
+    }
+  }
+  p.batches.unshift({ id: batch, time: Date.now(), name, count, message });
+  return batch;
+}
+export function updateBattle(p: Profile, b: Battle, label = "手动修订") {
+  const i = p.battles.findIndex((x) => x.id === b.id);
+  if (i === -1) {
+    p.battles.unshift(b);
+    revision(p, "手录新增", undefined, b);
+  } else {
+    revision(p, label, p.battles[i], b);
+    p.battles[i] = b;
+  }
+}
+function revert(current: Battle, rev: Revision): Battle {
+  const next = { ...current };
+  if (!rev.after || !rev.before) return next;
+  for (const k of Object.keys({
+    ...rev.after,
+    ...rev.before,
+  }) as (keyof Battle)[]) {
+    if (!same(rev.before[k], rev.after[k]) && same(current[k], rev.after[k]))
+      Object.assign(next, { [k]: rev.before[k] });
+  }
+  return next;
+}
+// A revision can outlive an import, and restoring it must not resurrect a
+// withdrawn source ID or destroy unrelated annotations added afterwards.
+export function restoreRevision(current: Battle, rev: Revision): Battle {
+  const original = rev.before;
+  if (!original || original.id !== current.id) return current;
+  const detached = original.batch !== current.batch;
+  return {
+    ...original,
+    id: current.id,
+    batch: current.batch,
+    account: current.account,
+    source: current.source,
+    sourceId: current.sourceId,
+    issue: detached ? "来源已撤销，待确认" : original.issue,
+    extra: detached ? current.extra : original.extra,
+    notes: current.notes,
+    tags: current.tags,
+    favorite: current.favorite,
+    session: current.session,
+  };
+}
+export function undoBatch(p: Profile, batch: string) {
+  const record = p.batches.find((b) => b.id === batch);
+  if (!record || record.message?.startsWith("已撤销")) return;
+  const revisions = p.history
+    .filter((r) => r.id.startsWith(batch + ":"))
+    .reverse();
+  const indices = new Map(p.battles.map((b, i) => [b.id, i]));
+  const removed = new Set<string>();
+  const linkedIds = new Set(
+    p.media.flatMap((m) => m.links.map((l) => l.battleId)),
+  );
+  for (const r of revisions) {
+    if (!r.after) continue;
+    const i = indices.get(r.after.id);
+    if (i === undefined) continue;
+    const current = p.battles[i];
+    if (r.before) {
+      p.battles[i] = revert(current, r);
+    } else if (same(current, r.after) && !linkedIds.has(current.id)) {
+      removed.add(current.id);
+    } else {
+      p.battles[i] = {
+        ...current,
+        sourceId: undefined,
+        account: undefined,
+        batch: undefined,
+        source: "手录",
+        issue: "导入已撤销，保留关联或修订，待确认",
+      };
+    }
+  }
+  p.battles = p.battles.filter((b) => !removed.has(b.id));
+  p.history = p.history.filter(
+    (r) =>
+      !r.id.startsWith(batch + ":") &&
+      !removed.has(r.after?.id ?? r.before?.id ?? ""),
+  );
+  record.message = "已撤销 · " + (record.message || "");
+}

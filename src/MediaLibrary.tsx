@@ -1,0 +1,1492 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Film,
+  Image,
+  Ticket,
+  FolderOpen,
+  BookmarkPlus,
+  Link2,
+  Plus,
+  Unlink,
+  Repeat,
+  Download,
+  Trash2,
+  Pencil,
+  X,
+} from "lucide-react";
+import type { Actions, Media, Link, Mark, Battle } from "./model";
+import {
+  clock,
+  parseClock,
+  gameTimeAt,
+  videoTimes,
+  segmentError,
+  clipError,
+  clipList,
+  createMark,
+  suggestClip,
+  fingerprint,
+  storedHandle,
+  storeFile,
+  localFiles,
+  forgetMedia,
+  mediaKey,
+  markStatus,
+  mediaStatus,
+  type LocalHandle,
+} from "./mediaCore";
+import { modeName } from "./labels";
+import "./media.css";
+
+type Props = Actions & {
+  target?: { id: string; time?: number; token: number };
+};
+type Selection = { file: File; handle?: LocalHandle };
+type Picker = (options: {
+  multiple: boolean;
+  types: { description: string; accept: Record<string, string[]> }[];
+}) => Promise<LocalHandle[]>;
+const uuid = () => crypto.randomUUID();
+const icons = { video: Film, image: Image, code: Ticket };
+const kindOf = (file: File): Media["kind"] | undefined =>
+  file.type.startsWith("video/") || /\.(mp4|m4v|webm|mov|mkv)$/i.test(file.name)
+    ? "video"
+    : /^image\/(png|jpeg|webp|gif|avif|bmp)$/.test(file.type) ||
+        /\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(file.name)
+      ? "image"
+      : undefined;
+const label = (b: Battle) =>
+  [
+    b.favorite ? "★" : "",
+    b.title || b.stage,
+    b.mode && modeName(b.mode),
+    b.weapon,
+    b.time ? new Date(b.time).toLocaleString("zh-CN") : "",
+    b.id.slice(-5),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+const blankLink = {
+  battleId: "",
+  title: "",
+  start: "00:00",
+  end: "",
+  offset: "",
+  index: -1,
+};
+const blankMark = {
+  id: "",
+  title: "",
+  start: "00:00",
+  end: "",
+  notes: "",
+  tags: "",
+};
+
+export function MediaLibrary(props: Props) {
+  return <Library key={props.profile.id} {...props} />;
+}
+function Library(props: Props) {
+  const { profile: p, notify, update, target } = props;
+  const [selected, select] = useState<string | undefined>(
+    target?.id ?? p.media[0]?.id,
+  );
+  const [search, filter] = useState("");
+  const [kind, setKind] = useState("all");
+  const [code, setCode] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [revision, refresh] = useState(0);
+  const active = useRef(true);
+  const picker = useRef<HTMLInputElement>(null);
+  const reconnect = useRef<Media | undefined>(undefined);
+  const media = p.media.find((m) => m.id === selected);
+  const key = media && mediaKey(p.id, media.id);
+  const [permission, setPermission] = useState<{
+    key: string;
+    handle: LocalHandle;
+  }>();
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (target) {
+      select(target.id);
+      filter("");
+      setKind("all");
+    }
+  }, [target?.token]);
+  useEffect(() => {
+    if (!media || media.kind === "code" || !key || localFiles.has(key)) return;
+    let current = true;
+    const restore = async () => {
+      const h = await storedHandle(key);
+      if (!h || !current) return;
+      if ((await h.queryPermission()) !== "granted") {
+        if (current) setPermission({ key, handle: h });
+        return;
+      }
+      const file = await h.getFile();
+      const fp = await fingerprint(file);
+      if (!current || localFiles.has(key)) return;
+      if (fp !== media.fingerprint) {
+        notify("原文件内容变化，请手动重连并核对时间轴");
+        return;
+      }
+      localFiles.set(key, file);
+      refresh((x) => x + 1);
+    };
+    void restore().catch(() => {
+      if (current) notify("未找到原文件，请手动重连");
+    });
+    return () => {
+      current = false;
+    };
+  }, [key, media?.fingerprint, revision]);
+
+  async function attach(items: Selection[], old?: Media) {
+    if (!active.current || busy || !items.length) return;
+    setBusy(true);
+    try {
+      const additions: Media[] = [];
+      let first = "",
+        skipped = 0,
+        persistent = true;
+      for (const { file, handle } of items) {
+        const kind = kindOf(file);
+        if (!kind || (old && kind !== old.kind)) {
+          skipped++;
+          continue;
+        }
+        let fp: string;
+        try {
+          fp = await fingerprint(file);
+        } catch {
+          skipped++;
+          continue;
+        }
+        if (!active.current) return;
+        const match =
+          old ||
+          [...p.media, ...additions].find(
+            (m) => m.fingerprint === fp && m.kind === kind,
+          );
+        const id = match?.id ?? uuid();
+        const changed = old && old.fingerprint !== fp;
+        if (
+          changed &&
+          !confirm(
+            "文件大小或抽样指纹不同。继续会替换原文件引用并取消手动校时，保留书签与对局区间。请逐段核查。",
+          )
+        )
+          return;
+        if (!match)
+          additions.push({
+            id,
+            kind,
+            name: file.name,
+            fingerprint: fp,
+            links: [],
+            marks: [],
+          });
+        if (!(await storeFile(mediaKey(p.id, id), file, handle)))
+          persistent = false;
+        if (!active.current) {
+          if (!match) await forgetMedia(p.id, id).catch(() => undefined);
+          return;
+        }
+        if (changed)
+          update((d) => {
+            const m = d.media.find((x) => x.id === id);
+            if (m) {
+              m.fingerprint = fp;
+              m.name = file.name;
+              m.duration = undefined;
+              m.position = 0;
+              m.links.forEach((l) => {
+                l.offset = undefined;
+              });
+            }
+          });
+        first ||= id;
+      }
+      if (additions.length)
+        update((d) => {
+          d.media.unshift(...additions);
+        });
+      if (first) {
+        select(first);
+        filter("");
+        setKind("all");
+        refresh((x) => x + 1);
+      }
+      notify(
+        (first
+          ? (additions.length
+              ? "新增 " + additions.length + " 份素材"
+              : "已重新连接") + (persistent ? "" : "。下次打开可能需要重选文件")
+          : "") +
+          (skipped ? " 已跳过 " + skipped + " 个格式不符或无法读取的文件" : ""),
+      );
+    } catch {
+      notify("读取失败，请检查文件是否可访问，再重试");
+    } finally {
+      if (active.current) setBusy(false);
+    }
+  }
+  async function choose(old?: Media) {
+    reconnect.current = old;
+    const open = (window as Window & { showOpenFilePicker?: Picker })
+      .showOpenFilePicker;
+    if (picker.current) picker.current.multiple = !old;
+    if (!open) {
+      picker.current?.click();
+      return;
+    }
+    try {
+      const handles = await open.call(window, {
+        multiple: !old,
+        types: [
+          {
+            description: "录像与截图",
+            accept: {
+              "video/*": [".mp4", ".m4v", ".mov", ".webm", ".mkv"],
+              "image/*": [
+                ".jpg",
+                ".jpeg",
+                ".png",
+                ".webp",
+                ".gif",
+                ".avif",
+                ".bmp",
+              ],
+            },
+          },
+        ],
+      });
+      const items = await Promise.all(
+        handles.map(async (handle) => ({
+          handle,
+          file: await handle.getFile(),
+        })),
+      );
+      if (active.current) await attach(items, old);
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") picker.current?.click();
+    }
+  }
+  const byId = useMemo(
+    () => new Map(p.battles.map((b) => [b.id, b])),
+    [p.battles],
+  );
+  const visible = p.media.filter((m) => {
+    if (
+      kind !== "all" &&
+      (kind === "loose"
+        ? m.links.length
+        : kind === "offline"
+          ? m.kind === "code" || localFiles.has(mediaKey(p.id, m.id))
+          : m.kind !== kind)
+    )
+      return false;
+    if (!search.trim()) return true;
+    return [
+      m.name,
+      m.code,
+      m.notes,
+      ...m.marks.flatMap((a) => [a.title, a.notes, ...(a.tags ?? [])]),
+      ...m.links.map((l) => {
+        const b = byId.get(l.battleId);
+        return b ? [label(b), b.mode, ...(b.aliases ?? [])].join(" ") : "";
+      }),
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase());
+  });
+  const [limit, more] = useState(60);
+  const handle = permission?.key === key ? permission?.handle : undefined;
+  return (
+    <div
+      className="ml"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        if (!busy)
+          void attach(Array.from(e.dataTransfer.files, (file) => ({ file })));
+      }}
+    >
+      <input
+        hidden
+        ref={picker}
+        type="file"
+        multiple
+        accept="video/*,image/*"
+        onChange={(e) => {
+          const items = Array.from(e.currentTarget.files || [], (file) => ({
+            file,
+          }));
+          e.currentTarget.value = "";
+          if (items.length)
+            void attach(
+              reconnect.current ? items.slice(0, 1) : items,
+              reconnect.current,
+            );
+        }}
+      />
+      <div className="ml-actions">
+        <input
+          type="search"
+          placeholder="查找素材、标签、武器或笔记"
+          aria-label="搜索素材"
+          value={search}
+          onChange={(e) => filter(e.target.value)}
+        />
+        <select
+          aria-label="筛选媒体"
+          value={kind}
+          onChange={(e) => setKind(e.target.value)}
+        >
+          <option value="all">全部素材 · {p.media.length}</option>
+          <option value="video">录像</option>
+          <option value="image">截图</option>
+          <option value="code">回放码</option>
+          <option value="loose">待关联</option>
+          <option value="offline">未连接</option>
+        </select>
+        <button className="btn" onClick={() => setCode("")}>
+          <Ticket /> 记回放码
+        </button>
+        <button
+          className="btn primary"
+          disabled={busy}
+          onClick={() => choose()}
+        >
+          <FolderOpen /> {busy ? "正在读取…" : "打开录像或截图"}
+        </button>
+      </div>
+      {code !== null && (
+        <form
+          className="panel ml-actions"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const v = code.trim().toUpperCase();
+            if (!v) return;
+            const match = p.media.find((m) => m.code === v),
+              id = match?.id ?? uuid();
+            if (!match)
+              update((d) => {
+                d.media.unshift({
+                  id,
+                  kind: "code",
+                  code: v,
+                  name: "主机回放 " + v.slice(-4),
+                  marks: [],
+                  links: [],
+                });
+              });
+            select(id);
+            setCode(null);
+            filter("");
+            setKind("all");
+          }}
+        >
+          <input
+            autoFocus
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            aria-label="回放码"
+            placeholder="输入回放码，在主机内查看"
+            maxLength={80}
+          />
+          <button className="btn primary" disabled={!code.trim()}>
+            保存回放码
+          </button>
+          <button type="button" className="btn" onClick={() => setCode(null)}>
+            取消
+          </button>
+        </form>
+      )}
+      {p.media.length === 0 ? (
+        <div className="panel ml-empty">
+          <Film size={38} />
+          <h3>把录像或截图拖到这里</h3>
+          <p>无需战绩也能打点、写笔记、回看关键片段。</p>
+          <p className="muted">仅在本机引用原文件，推荐 MP4 / H.264。</p>
+        </div>
+      ) : (
+        <div className="ml-grid">
+          <nav className="panel ml-list" aria-label="素材列表">
+            {!visible.length && <p>没有匹配的素材</p>}
+            {visible.slice(0, limit).map((m) => {
+              const Icon = icons[m.kind];
+              return (
+                <button
+                  key={m.id}
+                  aria-current={m.id === selected}
+                  onClick={() => select(m.id)}
+                >
+                  <Icon />
+                  <span>
+                    {m.name}
+                    <small>
+                      {m.kind === "code"
+                        ? "仅索引"
+                        : mediaStatus(p.id, m.id) === "error"
+                          ? "读取失败"
+                          : localFiles.has(mediaKey(p.id, m.id))
+                            ? m.duration
+                              ? clock(m.duration)
+                              : "已连接"
+                            : "未连接"}{" "}
+                      · {new Set(m.links.map((l) => l.battleId)).size} 局 ·{" "}
+                      {m.marks.length} 标记
+                    </small>
+                  </span>
+                </button>
+              );
+            })}
+            {visible.length > limit && (
+              <button onClick={() => more(limit + 60)}>更多素材</button>
+            )}
+          </nav>
+          {media && key && visible.some((m) => m.id === selected) ? (
+            <Editor
+              key={key}
+              {...props}
+              media={media}
+              file={localFiles.get(key)}
+              byId={byId}
+              choose={() => choose(media)}
+              authorize={
+                handle
+                  ? async () => {
+                      try {
+                        if ((await handle.requestPermission()) === "granted")
+                          await attach(
+                            [{ file: await handle.getFile(), handle }],
+                            media,
+                          );
+                        else notify("尚未授权，可手动重连");
+                      } catch {
+                        notify("文件不可访问，请手动重连");
+                      }
+                    }
+                  : undefined
+              }
+              remove={() => {
+                if (
+                  !confirm(
+                    "从本档案移除该素材、" +
+                      media.marks.length +
+                      " 条标记及 " +
+                      media.links.length +
+                      " 处关联？保留外部原片和对局。",
+                  )
+                )
+                  return;
+                update(
+                  (d) => {
+                    d.media = d.media.filter((x) => x.id !== media.id);
+                  },
+                  () =>
+                    void forgetMedia(p.id, media.id).catch(() =>
+                      notify("本机的文件授权缓存清理失败"),
+                    ),
+                );
+                select(p.media.find((m) => m.id !== media.id)?.id);
+              }}
+            />
+          ) : (
+            <div className="panel ml-empty">请选择一份素材</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+type EditorProps = Props & {
+  media: Media;
+  file?: File;
+  byId: Map<string, Battle>;
+  choose: () => void;
+  authorize?: () => void;
+  remove: () => void;
+};
+function Editor({
+  profile: p,
+  update,
+  notify,
+  media: m,
+  target,
+  file,
+  byId,
+  choose,
+  authorize,
+  remove,
+  detail,
+}: EditorProps) {
+  const video = useRef<HTMLVideoElement>(null);
+  const key = mediaKey(p.id, m.id);
+  const isVideo = m.kind === "video";
+  const [url, setUrl] = useState("");
+  const [broken, setBroken] = useState(false);
+  const [pos, position] = useState(m.position ?? 0);
+  const [speed, rate] = useState(1);
+  const [mark, setMark] = useState<typeof blankMark>();
+  const [link, setLink] = useState<typeof blankLink>();
+  const [findBattle, setFindBattle] = useState("");
+  const [loop, repeat] = useState("");
+  const [precise, setPrecise] = useState("");
+  const [markSearch, setSearch] = useState("");
+  const [jump, setJump] = useState("");
+  const [options, setOptions] = useState<number[]>([]);
+  const [markTitle, name] = useState(m.name);
+  const [notes, note] = useState(m.notes || "");
+  const [meta, showMeta] = useState(false);
+  const pending = useRef<number | undefined>(
+    target?.id === m.id ? target?.time : undefined,
+  );
+  const last = useRef(m.position ?? 0);
+  const scene = gameTimeAt(m.links, pos);
+  const looped = m.marks.find((x) => x.id === loop);
+  const ready = isVideo && !!url && !broken;
+  function modify(fn: (item: Media) => void) {
+    update((d) => {
+      const item = d.media.find((x) => x.id === m.id);
+      if (item) fn(item);
+    });
+  }
+  useEffect(() => {
+    setBroken(false);
+    setUrl("");
+    repeat("");
+    setPrecise("");
+    if (!file) return;
+    const src = URL.createObjectURL(file);
+    setUrl(src);
+    return () => {
+      URL.revokeObjectURL(src);
+    };
+  }, [file]);
+  useEffect(() => {
+    if (target?.id === m.id && target.time != null) {
+      pending.current = target.time;
+      repeat("");
+      if (video.current?.readyState) seek(target.time);
+    }
+  }, [target?.token]);
+  function remember(seconds: number) {
+    if (!Number.isFinite(seconds)) return;
+    const t = Math.round(seconds * 1000) / 1000;
+    if (t === last.current) return;
+    last.current = t;
+    modify((item) => {
+      item.position = t;
+    });
+  }
+  function seek(t: number) {
+    const v = video.current;
+    if (
+      !Number.isFinite(t) ||
+      t < 0 ||
+      (m.duration != null && t > m.duration + 0.001)
+    ) {
+      notify("时间超出视频范围，请核对校时");
+      return;
+    }
+    if (!v || v.readyState === 0) {
+      pending.current = t;
+      position(t);
+      return;
+    }
+    pending.current = undefined;
+    v.currentTime = t;
+    position(t);
+    remember(t);
+  }
+  // Use the media frame clock for short loops; timeupdate can be spaced hundreds of milliseconds apart.
+  useEffect(() => {
+    const v = video.current;
+    if (!v || !looped?.end) return;
+    let frame = 0;
+    const check = () => {
+      if (!v.paused && !v.seeking && v.currentTime >= looped.end!)
+        v.currentTime = looped.time;
+      frame = requestAnimationFrame(check);
+    };
+    check();
+    return () => cancelAnimationFrame(frame);
+  }, [looped, url]);
+  function skip(delta: number) {
+    repeat("");
+    seek(
+      Math.max(
+        0,
+        Math.min(
+          m.duration ?? Infinity,
+          (video.current?.currentTime ?? pos) + delta,
+        ),
+      ),
+    );
+  }
+  function tick(v: HTMLVideoElement) {
+    if (looped?.end != null && v.currentTime >= looped.end) {
+      v.currentTime = looped.time;
+      if (v.ended) void v.play().catch(() => repeat(""));
+    }
+    position(v.currentTime);
+    if (!looped && Math.abs(v.currentTime - last.current) >= 5)
+      remember(v.currentTime);
+  }
+  function markNow(clip = false) {
+    video.current?.pause();
+    const t = video.current?.currentTime ?? pos;
+    const span =
+      clip && m.duration ? suggestClip(t, m.links, m.duration) : undefined;
+    setMark({
+      ...blankMark,
+      start: clock(span?.start ?? t),
+      end: span ? clock(span.end) : "",
+    });
+  }
+  function saveMark() {
+    if (!mark) return;
+    const time = parseClock(mark.start),
+      end = mark.end.trim() ? parseClock(mark.end) : undefined;
+    const error = clipError(
+      { start: time, end },
+      isVideo ? m.links : [],
+      isVideo ? m.duration : undefined,
+    );
+    if (error) {
+      notify(error);
+      return;
+    }
+    const saved: Mark = {
+      id: mark.id || uuid(),
+      title:
+        mark.title.trim() ||
+        (m.kind === "image"
+          ? "截图笔记"
+          : end != null
+            ? "片段 " + clock(time)
+            : "书签 " + clock(time)),
+      time,
+      end,
+      notes: mark.notes.trim(),
+      tags: [...new Set(mark.tags.split(/[，,、\s]+/).filter(Boolean))],
+    };
+    modify((item) => {
+      item.marks = createMark(item, saved);
+    });
+    setMark(undefined);
+    setSearch("");
+    repeat("");
+    notify("已保存标记");
+  }
+  function linkDraft(index = -1) {
+    const old = m.links[index];
+    setFindBattle("");
+    setOptions([]);
+    setLink({
+      ...blankLink,
+      index,
+      battleId: old?.battleId ?? "",
+      start: clock(old?.start ?? (isVideo ? pos : 0)),
+      end: old?.end != null ? clock(old.end) : "",
+      offset: old?.offset != null ? clock(old.offset) : "",
+    });
+  }
+  function saveLink() {
+    if (!link) return;
+    const { battleId, index } = link;
+    const candidate: Link = {
+      battleId: battleId || uuid(),
+      start: parseClock(link.start),
+      end: link.end.trim() ? parseClock(link.end) : undefined,
+      offset: link.offset.trim() ? parseClock(link.offset) : undefined,
+    };
+    const others = m.links.filter((_, i) => i !== index);
+    if (isVideo) {
+      const invalid = segmentError(candidate, others, m.duration);
+      if (invalid) {
+        notify(invalid);
+        return;
+      }
+      if (
+        m.marks.some(
+          (x) =>
+            !clipError({ start: x.time, end: x.end }, m.links, m.duration) &&
+            clipError(
+              { start: x.time, end: x.end },
+              [...others, candidate],
+              m.duration,
+            ),
+        )
+      ) {
+        notify("新边界会截断已有片段，请先调整片段");
+        return;
+      }
+    } else if (others.length) {
+      notify("截图和回放码仅支持关联一局");
+      return;
+    }
+    if (battleId && !byId.has(battleId)) {
+      notify("该对局已移除，请重新选择");
+      return;
+    }
+    update((d) => {
+      const item = d.media.find((x) => x.id === m.id);
+      if (!item) return;
+      if (!battleId)
+        d.battles.unshift({
+          id: candidate.battleId,
+          title: link.title.trim() || m.name + " · " + clock(candidate.start),
+          source: "手录",
+          stage: "",
+          mode: "",
+          lobby: "",
+          weapon: "",
+          version: "",
+          result: "other",
+          issue: "待确认",
+        });
+      if (index >= 0) item.links.splice(index, 1);
+      item.links.push(candidate);
+      item.links.sort((a, b) => a.start - b.start);
+    });
+    setOptions([]);
+    setLink(undefined);
+    notify(battleId ? "已保存关联" : "已建待确认对局，未计入胜率");
+  }
+  function jumpGame(battleId: string) {
+    const t = parseClock(jump);
+    if (!Number.isFinite(t)) {
+      notify("请先输入局内已过时间");
+      return;
+    }
+    const times = videoTimes(m.links, battleId, t);
+    if (!times.length) {
+      notify("该局内时间不在已校准区间");
+      setOptions([]);
+      return;
+    }
+    if (times.length === 1) {
+      repeat("");
+      seek(times[0]);
+      setOptions([]);
+    } else setOptions(times);
+  }
+  function exportList() {
+    if (
+      isVideo &&
+      m.marks.some((x) =>
+        clipError({ start: x.time, end: x.end }, m.links, m.duration),
+      )
+    ) {
+      notify("请先修正超出边界的标记");
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(clipList(m), null, 2)], {
+        type: "application/json",
+      }),
+    );
+    a.download = "标记清单.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function fail() {
+    markStatus(key, "error");
+    setBroken(true);
+  }
+  const filteredBattles = useMemo(() => {
+    if (!link) return [];
+    const selected = byId.get(link.battleId);
+    const search = findBattle.trim().toLowerCase();
+    const rows: Battle[] = selected ? [selected] : [];
+    for (const b of p.battles) {
+      if (
+        b.id !== link.battleId &&
+        (!search || label(b).toLowerCase().includes(search))
+      )
+        rows.push(b);
+      if (rows.length >= 100) break;
+    }
+    return rows;
+  }, [findBattle, link?.battleId, p.battles, Boolean(link)]);
+  const filteredMarks = m.marks.filter((x) =>
+    [x.title, x.notes, ...(x.tags ?? [])]
+      .join(" ")
+      .toLowerCase()
+      .includes(markSearch.trim().toLowerCase()),
+  );
+  return (
+    <section className="ml-work">
+      <div className="panel ml-preview">
+        <div className="ml-actions">
+          <h3>{m.name}</h3>
+          <button className="btn" onClick={() => showMeta(!meta)}>
+            <Pencil />
+            资料
+          </button>
+          {m.kind !== "code" && (
+            <button className="btn" onClick={choose}>
+              重连原文件
+            </button>
+          )}
+          <button className="btn" onClick={remove} aria-label="移除素材">
+            <Trash2 />
+          </button>
+        </div>
+        {meta && (
+          <form
+            className="ml-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              modify((item) => {
+                item.name = markTitle.trim() || m.name;
+                item.notes = notes.trim();
+              });
+              showMeta(false);
+            }}
+          >
+            <label>
+              素材名称
+              <input
+                required
+                value={markTitle}
+                onChange={(e) => name(e.target.value)}
+              />
+            </label>
+            <label>
+              私人备注
+              <textarea value={notes} onChange={(e) => note(e.target.value)} />
+            </label>
+            <button className="btn primary">保存资料</button>
+          </form>
+        )}
+        {m.notes && !meta && <p className="ml-text">{m.notes}</p>}
+        {m.kind === "code" ? (
+          <div className="ml-empty ml-code">
+            <Ticket />
+            <strong>{m.code}</strong>
+            <p>在主机回放中输入此码，按局内时间复查。</p>
+          </div>
+        ) : broken || !url ? (
+          <div className="ml-empty ml-lost">
+            <Unlink />
+            <strong>{broken ? "无法读取这份素材" : "未连接本地文件"}</strong>
+            <p>
+              {broken
+                ? "请确认文件位置与格式，录像建议 MP4 / H.264。"
+                : "重新选择原文件，继续使用已保存的标记。"}
+            </p>
+            {authorize && (
+              <button className="btn primary" onClick={authorize}>
+                重新授权
+              </button>
+            )}
+          </div>
+        ) : isVideo ? (
+          <div
+            className="ml-screen"
+            tabIndex={0}
+            aria-label="播放器。方向键跳转五秒，空格播放或暂停，M 添加标记"
+            onKeyDown={(e) => {
+              if (e.ctrlKey || e.altKey || e.metaKey) return;
+              const v = video.current;
+              if (!v) return;
+              if (e.key === "ArrowLeft") skip(-5);
+              else if (e.key === "ArrowRight") skip(5);
+              else if (e.key === " ") {
+                if (v.paused) void v.play().catch(() => notify("无法播放"));
+                else v.pause();
+              } else if (e.key.toLowerCase() === "m") markNow();
+              else return;
+              e.preventDefault();
+            }}
+          >
+            <video
+              controls
+              preload="metadata"
+              src={url}
+              ref={video}
+              onLoadedMetadata={(e) => {
+                const v = e.currentTarget;
+                if (!Number.isFinite(v.duration) || v.duration <= 0) {
+                  fail();
+                  return;
+                }
+                if (
+                  m.duration != null &&
+                  Math.abs(m.duration - v.duration) > 0.1
+                ) {
+                  if (!confirm("文件时长有变化，是否继续并清除旧校时？")) {
+                    fail();
+                    return;
+                  }
+                  modify((item) => {
+                    item.links.forEach((l) => {
+                      l.offset = undefined;
+                    });
+                  });
+                }
+                if (m.duration !== v.duration)
+                  modify((item) => {
+                    item.duration = v.duration;
+                  });
+                v.playbackRate = speed;
+                const t = pending.current ?? m.position ?? 0;
+                pending.current = undefined;
+                v.currentTime = t < v.duration ? t : 0;
+                position(v.currentTime);
+              }}
+              onLoadedData={() => markStatus(key, "ready")}
+              onError={fail}
+              onPause={(e) => remember(e.currentTarget.currentTime)}
+              onSeeked={(e) => {
+                if (!looped) remember(e.currentTarget.currentTime);
+              }}
+              onTimeUpdate={(e) => tick(e.currentTarget)}
+              onEnded={(e) => {
+                if (looped) {
+                  e.currentTarget.currentTime = looped.time;
+                  void e.currentTarget.play().catch(() => repeat(""));
+                }
+              }}
+            />
+            <div className="ml-actions">
+              <b>视频 {clock(pos)}</b>
+              <span>局内 {scene == null ? "未校时" : clock(scene)}</span>
+              <form
+                className="ml-seek"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  repeat("");
+                  seek(parseClock(precise));
+                }}
+              >
+                <input
+                  placeholder="分:秒"
+                  aria-label="指定视频时间"
+                  value={precise}
+                  onChange={(e) => setPrecise(e.target.value)}
+                />
+                <button className="btn">跳转</button>
+              </form>
+              <button className="btn" onClick={() => skip(-5)}>
+                −5 秒
+              </button>
+              <button className="btn" onClick={() => skip(5)}>
+                +5 秒
+              </button>
+              <select
+                aria-label="播放速度"
+                value={speed}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  rate(n);
+                  if (video.current) video.current.playbackRate = n;
+                }}
+              >
+                {[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map((x) => (
+                  <option key={x} value={x}>
+                    {x}×
+                  </option>
+                ))}
+              </select>
+              {looped && (
+                <button className="btn" onClick={() => repeat("")}>
+                  停止循环
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <img
+            src={url}
+            alt={m.name}
+            onLoad={() => markStatus(key, "ready")}
+            onError={fail}
+          />
+        )}
+        {isVideo && m.duration != null && (
+          <div className="ml-timeline" aria-label="对局与书签">
+            {m.links.map(
+              (l, i) =>
+                l.start < m.duration! && (
+                  <button
+                    key={i}
+                    aria-label={"区间 " + clock(l.start)}
+                    style={{
+                      left: (100 * l.start) / m.duration! + "%",
+                      width:
+                        (100 *
+                          (Math.min(l.end ?? m.duration!, m.duration!) -
+                            l.start)) /
+                          m.duration! +
+                        "%",
+                    }}
+                    onClick={() => {
+                      repeat("");
+                      seek(l.start);
+                    }}
+                  />
+                ),
+            )}
+            {m.marks.map(
+              (x) =>
+                x.time < m.duration! && (
+                  <button
+                    key={x.id}
+                    title={x.title}
+                    aria-label={x.title}
+                    className="ml-pin"
+                    style={{ left: (100 * x.time) / m.duration! + "%" }}
+                    onClick={() => {
+                      repeat("");
+                      seek(x.time);
+                    }}
+                  />
+                ),
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="panel">
+        <div className="ml-actions">
+          <h3>标记与片段 · {m.marks.length}</h3>
+          <button className="btn primary" onClick={() => markNow()}>
+            <BookmarkPlus />
+            {m.kind === "image" ? "写笔记" : "添加书签"}
+          </button>
+          {ready && (
+            <button className="btn" onClick={() => markNow(true)}>
+              截取前 8 后 5 秒
+            </button>
+          )}
+          {m.marks.length > 0 && (
+            <button className="btn" onClick={exportList}>
+              <Download />
+              导出清单
+            </button>
+          )}
+        </div>
+        {mark && (
+          <form
+            className="ml-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveMark();
+            }}
+          >
+            <label>
+              标题
+              <input
+                autoFocus
+                placeholder="例如，推进前等队友"
+                value={mark.title}
+                onChange={(e) => setMark({ ...mark, title: e.target.value })}
+              />
+            </label>
+            {m.kind !== "image" && (
+              <div className="ml-actions">
+                <label>
+                  {isVideo ? "视频" : "局内"}起点
+                  <input
+                    value={mark.start}
+                    onChange={(e) =>
+                      setMark({ ...mark, start: e.target.value })
+                    }
+                  />
+                </label>
+                {ready && (
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => setMark({ ...mark, start: clock(pos) })}
+                  >
+                    设为入点
+                  </button>
+                )}
+                <label>
+                  结束（选填）
+                  <input
+                    value={mark.end}
+                    placeholder="分:秒"
+                    onChange={(e) => setMark({ ...mark, end: e.target.value })}
+                  />
+                </label>
+                {ready && (
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => setMark({ ...mark, end: clock(pos) })}
+                  >
+                    设为出点
+                  </button>
+                )}
+              </div>
+            )}
+            <label>
+              标签
+              <input
+                placeholder="用逗号或空格分隔"
+                value={mark.tags}
+                onChange={(e) => setMark({ ...mark, tags: e.target.value })}
+              />
+            </label>
+            <label>
+              私人笔记
+              <textarea
+                value={mark.notes}
+                onChange={(e) => setMark({ ...mark, notes: e.target.value })}
+              />
+            </label>
+            <div className="ml-actions">
+              <button className="btn primary">保存标记</button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setMark(undefined)}
+              >
+                取消
+              </button>
+            </div>
+          </form>
+        )}
+        {!m.marks.length && !mark && (
+          <p className="muted">
+            {ready
+              ? "聚焦播放器后按 M 设书签，方向键跳 5 秒，空格播放或暂停。"
+              : "留下观察和疑问，随时查回。"}
+          </p>
+        )}
+        {m.marks.length > 0 && (
+          <>
+            <div className="ml-actions">
+              <input
+                type="search"
+                value={markSearch}
+                placeholder="筛选标记、标签和笔记"
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <small>仅导出时间、标题和标签，不含私人笔记。</small>
+            </div>
+            {!filteredMarks.length && <p>没有匹配的标记</p>}
+          </>
+        )}
+        {filteredMarks.map((x) => {
+          const game = isVideo ? gameTimeAt(m.links, x.time) : undefined;
+          const error =
+            isVideo &&
+            clipError({ start: x.time, end: x.end }, m.links, m.duration);
+          return (
+            <div key={x.id} className="ml-entry">
+              <div className="ml-actions">
+                <button
+                  className="ml-name"
+                  disabled={!ready || !!error}
+                  onClick={() => {
+                    repeat("");
+                    seek(x.time);
+                  }}
+                >
+                  {m.kind !== "image" && (
+                    <b>
+                      {clock(x.time)}
+                      {x.end != null ? " – " + clock(x.end) : ""}{" "}
+                    </b>
+                  )}
+                  {x.title}
+                </button>
+                {ready && x.end != null && !error && (
+                  <button
+                    className="btn"
+                    aria-pressed={loop === x.id}
+                    onClick={() => {
+                      if (loop === x.id) {
+                        repeat("");
+                        video.current?.pause();
+                        return;
+                      }
+                      repeat(x.id);
+                      seek(x.time);
+                      void video.current?.play().catch(() => repeat(""));
+                    }}
+                  >
+                    <Repeat />
+                    {loop === x.id ? "停止" : "循环"}
+                  </button>
+                )}
+                <button
+                  className="btn"
+                  aria-label={"编辑标记 " + x.title}
+                  onClick={() =>
+                    setMark({
+                      id: x.id,
+                      title: x.title,
+                      start: clock(x.time),
+                      end: x.end != null ? clock(x.end) : "",
+                      tags: x.tags?.join(" ") || "",
+                      notes: x.notes || "",
+                    })
+                  }
+                >
+                  <Pencil />
+                </button>
+                <button
+                  className="btn"
+                  aria-label={"删除标记 " + x.title}
+                  onClick={() => {
+                    if (confirm("删除标记和附带的笔记？")) {
+                      modify((item) => {
+                        item.marks = item.marks.filter((y) => y.id !== x.id);
+                      });
+                      if (mark?.id === x.id) setMark(undefined);
+                      if (loop === x.id) repeat("");
+                    }
+                  }}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+              {error && <p role="alert">{error}</p>}
+              {game !== undefined && !error && (
+                <small>局内 {clock(game)}</small>
+              )}
+              {x.tags?.length ? (
+                <small>{x.tags.map((t) => "#" + t).join(" ")}</small>
+              ) : null}
+              {x.notes && <p className="ml-text">{x.notes}</p>}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="panel">
+        <div className="ml-actions">
+          <h3>对局与校时</h3>
+          {(isVideo || !m.links.length) && (
+            <button className="btn" onClick={() => linkDraft()}>
+              <Plus />
+              关联对局
+            </button>
+          )}
+        </div>
+        {link && (
+          <form
+            className="ml-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveLink();
+            }}
+          >
+            <input
+              placeholder="搜索当前档案中的对局"
+              value={findBattle}
+              onChange={(e) => setFindBattle(e.target.value)}
+            />
+            <label>
+              选择对局
+              <select
+                value={link.battleId}
+                onChange={(e) => setLink({ ...link, battleId: e.target.value })}
+              >
+                <option value="">新建待确认对局</option>
+                {filteredBattles.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {label(b)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!link.battleId && (
+              <label>
+                新对局名称
+                <input
+                  placeholder="默认使用素材名与起点"
+                  value={link.title}
+                  onChange={(e) => setLink({ ...link, title: e.target.value })}
+                />
+              </label>
+            )}
+            {isVideo && (
+              <>
+                <div className="ml-actions">
+                  <label>
+                    视频起点
+                    <input
+                      value={link.start}
+                      onChange={(e) =>
+                        setLink({ ...link, start: e.target.value })
+                      }
+                    />
+                  </label>
+                  {ready && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setLink({ ...link, start: clock(pos) })}
+                    >
+                      使用当前起点
+                    </button>
+                  )}
+                  <label>
+                    视频终点
+                    <input
+                      value={link.end}
+                      placeholder="默认到片尾"
+                      onChange={(e) =>
+                        setLink({ ...link, end: e.target.value })
+                      }
+                    />
+                  </label>
+                  {ready && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => setLink({ ...link, end: clock(pos) })}
+                    >
+                      使用当前终点
+                    </button>
+                  )}
+                </div>
+                <label>
+                  视频起点对应的局内已过时间
+                  <input
+                    placeholder="开局填 00:00，留空不校时"
+                    value={link.offset}
+                    onChange={(e) =>
+                      setLink({ ...link, offset: e.target.value })
+                    }
+                  />
+                </label>
+                <small>
+                  使用分:秒或秒数。只校准原速连续画面，暂停、倒带或跳剪后请另建区间。
+                </small>
+              </>
+            )}
+            <div className="ml-actions">
+              <button className="btn primary">
+                <Link2 />
+                保存关联
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setLink(undefined)}
+              >
+                <X />
+                取消
+              </button>
+            </div>
+          </form>
+        )}
+        {!m.links.length && !link && (
+          <p className="muted">
+            可关联已有对局，或创建一条不计入胜率的待确认记录。
+          </p>
+        )}
+        {ready && m.links.some((x) => x.offset != null) && (
+          <div className="ml-actions">
+            <input
+              value={jump}
+              onChange={(e) => {
+                setJump(e.target.value);
+                setOptions([]);
+              }}
+              placeholder="局内已过时间，输入后选择下方对局"
+            />
+            {options.length > 1 && (
+              <>
+                多处匹配
+                {options.map((t) => (
+                  <button
+                    className="btn"
+                    key={t}
+                    onClick={() => {
+                      repeat("");
+                      seek(t);
+                    }}
+                  >
+                    {clock(t)}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        )}
+        {m.links.map((l, i) => {
+          const b = byId.get(l.battleId);
+          return (
+            <div key={i} className="ml-entry">
+              <div className="ml-actions">
+                <button
+                  className="ml-name"
+                  disabled={!b}
+                  onClick={() => detail(l.battleId)}
+                >
+                  {b ? label(b) : "关联记录已移除"}
+                </button>
+                {ready && l.offset != null && (
+                  <button className="btn" onClick={() => jumpGame(l.battleId)}>
+                    按局内时间跳转
+                  </button>
+                )}
+                <button
+                  className="btn"
+                  aria-label="编辑关联"
+                  onClick={() => linkDraft(i)}
+                >
+                  <Pencil />
+                </button>
+                <button
+                  className="btn"
+                  aria-label="解除关联"
+                  onClick={() => {
+                    if (confirm("只解除该区间的关联，保留对局和标记？")) {
+                      modify((item) => {
+                        item.links.splice(i, 1);
+                      });
+                      setLink(undefined);
+                      setOptions([]);
+                    }
+                  }}
+                >
+                  <Unlink />
+                </button>
+              </div>
+              {isVideo && (
+                <button
+                  className="ml-name"
+                  disabled={!ready}
+                  onClick={() => {
+                    repeat("");
+                    seek(l.start);
+                  }}
+                >
+                  {clock(l.start)} – {l.end == null ? "片尾" : clock(l.end)} ·{" "}
+                  {l.offset == null ? "未校时" : "对应局内 " + clock(l.offset)}
+                </button>
+              )}
+              {isVideo &&
+                m.duration != null &&
+                (l.start >= m.duration ||
+                  (l.end ?? 0) > m.duration + 0.0005) && (
+                  <p role="alert">区间超出录像时长，请重新校时。</p>
+                )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

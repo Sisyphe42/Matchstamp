@@ -98,7 +98,7 @@ export type Page =
 export type Actions = {
   profile: Profile;
   rows: Battle[];
-  update: (fn: (p: Profile) => void) => void;
+  update: (fn: (p: Profile) => void, afterSave?: () => void) => void;
   notify: (text: string) => void;
   detail: (id: string) => void;
   drill: (rows: Battle[], label: string) => void;
