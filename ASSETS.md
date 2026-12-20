@@ -1,4 +1,4 @@
-# 战局切片 0.2 · 素材来源
+# 战局切片 0.3 · 素材来源
 
 这是个人离线预览，未获得任天堂对外发行许可。原图权利归原权利人所有。公开发布或商业化前应逐项取得许可或替换。关闭游戏主题只影响显示，文件中仍含素材。
 
@@ -24,9 +24,13 @@
 | [world-pc-mylocker_obj2.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/world/pc/mylocker_obj2.png) | 复盘 | c2fcd27f9500 |
 | [world-pc-mylocker_obj3.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/world/pc/mylocker_obj3.png) | 复盘 | 3aba26ff2324 |
 
+## 对战场地
+
+26 张场景图 © Nintendo，取自社区项目 [Leanny/splat3](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/stage)。详见[逐图来源、校验值与多语言对照](STAGES.md)。总览、对局卡片、详情和地图矩阵用图帮助识别地点，不能据此推断某个版本或规则下的准确布局。
+
 ## 社区资源
 
-- © 2023 hacceuee，[s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons)，依赖锁定为 @hacceuee/s3-pixel-icons 3.2.1。[stat.ink](https://stat.ink/index?_lang_=en-US) 也使用这套像素图。原始图像按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 署名，限非商业使用。使用了游戏徽章、174 张武器图和 5 张统计配图，界面做了尺寸和投影调整。指标以文字为准，助攻使用 Inkling 作提示，特殊武器使用 Special Charge Up，涂地量使用 Turf War。
+- © 2023 hacceuee，[s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons)，依赖锁定为 @hacceuee/s3-pixel-icons 3.2.1。[stat.ink](https://stat.ink/index?_lang_=en-US) 也使用这套像素图。原始图像按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 署名，限非商业使用。使用了游戏徽章、174 张武器图、5 张统计配图和 6 种规则图标，界面做了尺寸和投影调整。指标以文字为准，助攻使用 Inkling 作提示，特殊武器使用 Special Charge Up，涂地量使用 Turf War。
 - src/weaponNames.json 对照 [stat.ink 武器目录](https://stat.ink/api/v3/weapon)与 [Leanny/splat3 语言文件](https://github.com/Leanny/splat3/tree/main/data/language) 的 USen、CNzh 武器名。仅做显示匹配，不改原始战绩。四种文件名差异已显式对照，包括两个双重清洁枪套装、秩序射击枪和竹筒枪甲。
 - 通用主题采用 [Game-icons.net](https://game-icons.net/) 的 [Joystick](https://game-icons.net/1x1/delapouite/joystick.html)（Delapouite）、[Race car](https://game-icons.net/1x1/skoll/race-car.html) 与 [Chess knight](https://game-icons.net/1x1/skoll/chess-knight.html)（Skoll）、[Trophy](https://game-icons.net/1x1/lorc/trophy.html)（Lorc），采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。保留路径，调整颜色、比例、旋转、描边、阴影并配上几何背景。
 - 软件侧的通用操作图标来自 Lucide，数字字体为 Archivo Black。应用在「资料与设置」显示素材来源，构建时将依赖许可证内嵌进 third-party-licenses。浏览器无须在线取图。
