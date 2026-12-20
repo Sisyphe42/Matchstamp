@@ -47,7 +47,18 @@ export function ArtCredits() {
         </a>
       </p>
       <p>
-        武器及统计配图来自 hacceuee 的{" "}
+        26 张对战场地配图 © Nintendo，由{" "}
+        <a
+          href="https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/stage"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Leanny/splat3
+        </a>{" "}
+        收录。地图用于识别场地，具体布局可能随规则与版本而变化。
+      </p>
+      <p>
+        武器、规则及统计配图来自 hacceuee 的{" "}
         <a
           href="https://github.com/hacceuee/s3-pixel-icons"
           target="_blank"

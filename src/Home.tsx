@@ -1,3 +1,5 @@
+import { StageGallery, Moment, type StageView } from "./StageGallery";
+import { RuleIcon } from "./RuleIcon";
 import { InkArt } from "./InkArt";
 import { StatSticker, WeaponSticker } from "./Stickers";
 import { useEffect, useRef, useState } from "react";
@@ -115,6 +117,7 @@ export function Recent({ a, list }: { a: Actions; list: Battle[] }) {
               </td>
               <td>
                 <button className="deepLink" onClick={() => a.detail(b.id)}>
+                  <RuleIcon mode={b.mode} />
                   {modeName(b.mode)} · {b.stage || "未知"}
                 </button>
               </td>
@@ -140,7 +143,18 @@ export function Recent({ a, list }: { a: Actions; list: Battle[] }) {
     </div>
   );
 }
-export function Home({ a, masked }: { a: Actions; masked?: boolean }) {
+export function Home({
+  a,
+  masked,
+  stageView,
+  changeStage,
+}: {
+  a: Actions;
+  masked?: boolean;
+  stageView: StageView;
+  changeStage: (v: StageView) => void;
+}) {
+  const [peek, setPeek] = useState<Battle>();
   const { rows, drill, detail, profile } = a;
   const w = wins(rows),
     pct = ((w * 100) / rows.length).toFixed(1);
@@ -185,7 +199,11 @@ export function Home({ a, masked }: { a: Actions; masked?: boolean }) {
   return (
     <div className="homeGrid">
       <section className="hero">
-        <InkArt className="poster" />
+        {peek && chart.includes(peek) ? (
+          <Moment b={peek} />
+        ) : (
+          <InkArt className="poster" />
+        )}
         <svg
           className="heroArt"
           viewBox="0 0 640 300"
@@ -269,7 +287,21 @@ export function Home({ a, masked }: { a: Actions; masked?: boolean }) {
             <button
               key={b.id}
               className={b.result}
-              aria-label={accessible(b)}
+              onPointerEnter={(e) => {
+                if (e.pointerType === "mouse") setPeek(b);
+              }}
+              onPointerLeave={() => setPeek(undefined)}
+              onFocus={(e) => {
+                if (e.target.matches(":focus-visible")) setPeek(b);
+              }}
+              onBlur={() => setPeek(undefined)}
+              aria-label={
+                accessible(b) +
+                " · " +
+                (b.weapon || "武器待补") +
+                " · " +
+                duration(b.duration)
+              }
               onClick={() => detail(b.id)}
               title={
                 day(b.time) +
@@ -314,6 +346,14 @@ export function Home({ a, masked }: { a: Actions; masked?: boolean }) {
           );
         })}
       </div>
+      {!hidden.includes("maps") && (
+        <StageGallery
+          a={a}
+          view={stageView}
+          change={changeStage}
+          masked={masked}
+        />
+      )}
       {!hidden.includes("chart") && (
         <section className="panel chartPanel">
           <div className="between row">
@@ -453,7 +493,10 @@ export function Home({ a, masked }: { a: Actions; masked?: boolean }) {
             <tbody>
               {grouped(rows, (b) => b.mode).map(([key, list]) => (
                 <tr key={key}>
-                  <td>{modeName(key)}</td>
+                  <td>
+                    <RuleIcon mode={key} />
+                    {modeName(key)}
+                  </td>
                   {[
                     list,
                     ...[true, false].flatMap((ko) =>

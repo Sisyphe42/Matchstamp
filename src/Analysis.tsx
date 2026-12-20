@@ -1,3 +1,5 @@
+import { StagePhoto, stageLabel } from "./StageGallery";
+import { RuleIcon } from "./RuleIcon";
 import { WeaponSticker } from "./Stickers";
 import {
   createContext,
@@ -601,7 +603,9 @@ function Matrix() {
   const map = s.tab === "地图矩阵";
   const field = map ? "stage" : "lobby";
   const cols = grouped(rows, (b) => dimValue(b, "mode")).map(([k]) => k);
-  const groups = grouped(rows, (b) => dimValue(b, field));
+  const groups = grouped(rows, (b) =>
+    map ? stageLabel(b) : dimValue(b, field),
+  );
   const k = map ? s.matrix : "win";
   const maxDeath =
     k !== "deaths"
@@ -648,7 +652,10 @@ function Matrix() {
               <th>{map ? "地图" : "队列"}</th>
               <th>全部</th>
               {cols.map((key) => (
-                <th key={key}>{modeName(key)}</th>
+                <th key={key}>
+                  <RuleIcon mode={key} />
+                  {modeName(key)}
+                </th>
               ))}
             </tr>
           </thead>
@@ -659,6 +666,9 @@ function Matrix() {
                 <tr key={key}>
                   <td>
                     <Open rows={list} label={fieldName(field, key)}>
+                      {map && (
+                        <StagePhoto b={list[0]} className="matrixPhoto" />
+                      )}
                       {fieldName(field, key)}
                     </Open>
                   </td>

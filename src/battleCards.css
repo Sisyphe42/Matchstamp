@@ -1,0 +1,275 @@
+.battleView {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f0eff8;
+}
+.battleView button {
+  padding: 6px 10px;
+  color: #5b5a74;
+  font-size: 13px;
+  font-weight: 600;
+}
+.battleView button[aria-pressed="true"] {
+  background: white;
+  color: #5032c7;
+  box-shadow: 0 1px 4px #18003d1c;
+}
+.bcToolbar,
+.bcToolbar select {
+  font-size: 13px;
+}
+.bcToolbar select {
+  padding: 6px 9px;
+}
+.bcToolbar label {
+  cursor: pointer;
+}
+.bcToolbar .muted {
+  overflow-wrap: anywhere;
+}
+@media (min-height: 600px) {
+  .bcBatch {
+    position: sticky;
+    top: 6px;
+    z-index: 1;
+    box-shadow: 0 3px 10px #38255620;
+  }
+}
+.battleCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 284px), 1fr));
+  gap: 16px;
+}
+.battleCard {
+  min-width: 0;
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  isolation: isolate;
+}
+.battleCard:has(.bcOpen:hover),
+.battleCard.bcSelected {
+  box-shadow: 0 0 0 2px #a992fd;
+  border-color: transparent;
+}
+.battleCard.bcSelected {
+  box-shadow: 0 0 0 3px var(--accent);
+  background: #f4f2ff;
+}
+.battleCard .bcOpen,
+.battleCard .bcOpen:not(:disabled):hover {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  text-align: left;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+}
+.bcScene {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  min-height: 133px;
+  padding: 12px 14px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 13px 13px 0 0;
+  background:
+    repeating-linear-gradient(128deg, #ffffff0c 0 3px, transparent 3px 13px),
+    linear-gradient(130deg, #5648af, #352960);
+  color: #fff;
+}
+.bcScene::before,
+.bcStage {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.bcScene::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(
+    0deg,
+    #100d2ff2 0,
+    #140d2f9c 34%,
+    transparent 77%
+  );
+}
+.bcOutcome {
+  margin-left: 38px;
+  padding: 3px 10px;
+  font-size: 14px;
+  font-weight: 900;
+  border-radius: 4px;
+  color: #26213e;
+  background: #f8f7fd;
+  box-shadow: 2px 3px #170e3980;
+  transform: skew(-9deg);
+}
+.bcOutcome.win {
+  background: #d6fa34;
+}
+.bcOutcome.lose {
+  background: #ff93a6;
+}
+.bcSceneTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  width: 100%;
+  text-shadow: 0 1px 3px #130b2f;
+  line-height: 1.4;
+  font-size: 12px;
+  font-weight: 600;
+}
+.battleCard .bcSceneTitle .ruleIcon {
+  height: 39px;
+  width: 39px;
+  flex-shrink: 0;
+  object-fit: contain;
+  image-rendering: pixelated;
+  margin: 0;
+  filter: drop-shadow(0 2px 2px #120931aa);
+}
+.bcSceneTitle > span,
+.bcMeta b {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bcSceneTitle b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 18px;
+}
+.bcCheck,
+.bcLinked,
+.bcFav button {
+  position: absolute;
+  top: 10px;
+  height: 32px;
+  width: 32px;
+  display: grid;
+  place-items: center;
+  background: #15102ddb;
+  color: white;
+  border-radius: 8px;
+}
+.bcFav button {
+  right: 10px;
+}
+.bcFav .gold {
+  color: #ffda52;
+}
+.bcFav .gold:hover:not(:disabled) {
+  color: #975400;
+}
+.bcLinked {
+  right: 48px;
+}
+.bcCheck {
+  left: 10px;
+  cursor: pointer;
+}
+.bcCheck input[type="checkbox"] {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+}
+.bcMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 0 13px;
+  min-height: 44px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.bcMeta > span {
+  color: #63617c;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.bcStats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 9px 6px 11px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 12px;
+}
+.bcStats strong {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.ink-mode .bcStats strong {
+  font:
+    400 16px/1.45 "Archivo Black",
+    sans-serif;
+}
+.bcIssue {
+  font-size: 12px;
+  color: #875600;
+  padding: 0 14px 11px;
+  overflow-wrap: anywhere;
+}
+.simple .bcScene {
+  background: #f2f2f8;
+  color: var(--ink);
+  gap: 12px;
+  min-height: 0;
+}
+.simple .battleCard .ruleIcon,
+.simple .bcStage,
+.simple .bcScene::before {
+  display: none;
+}
+.simple .bcSceneTitle {
+  text-shadow: none;
+}
+.simple .bcOutcome {
+  box-shadow: none;
+  transform: none;
+}
+.simple .bcOutcome.win {
+  background: #e4defd;
+}
+.simple .bcOutcome.lose {
+  background: #ffd4d8;
+}
+.simple :is(.bcCheck, .bcLinked, .bcFav button:not(.gold)) {
+  background: white;
+  color: #504f72;
+}
+@media (max-width: 440px) {
+  .battleCards {
+    gap: 12px;
+  }
+  .bcMeta {
+    margin-inline: 9px;
+  }
+  .bcMeta > span {
+    font-size: 11px;
+  }
+}

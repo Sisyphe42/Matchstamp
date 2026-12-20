@@ -1,3 +1,4 @@
+import { initialStages, stageLabel } from "./StageGallery";
 import { ArtCredits } from "./InkArt";
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import type { Actions, Profile, Page, Battle } from "./model";
@@ -65,6 +66,8 @@ type Compare = { a: string[]; b: string[]; token: number };
 const root = createRoot(document.getElementById("root")!);
 function newVault() {
   const demo = example();
+  // View preferences can be chosen before the first IndexedDB save.
+  demo.id = "demo-splatoon3";
   return { profiles: [blank("我的档案"), demo], current: demo.id, rev: 0 };
 }
 const fields: Record<string, string> = {
@@ -179,6 +182,7 @@ function App({ initial }: { initial: Vault }) {
       time?: number;
       token: number;
     }>();
+  const [stageView, setStageView] = useState(initialStages);
   const [gameOpen, setGameOpen] = useState(false);
   const [rich, setRich] = useState(
     () => localStorage.getItem("ink-theme") !== "simple",
@@ -228,11 +232,13 @@ function App({ initial }: { initial: Vault }) {
     filters(false);
   }
   function setQ(q: Scope) {
+    setStageView(initialStages);
     setUndo(scope);
     scopeSet(q);
     drilling(undefined);
   }
   function go(pg: Page) {
+    setStageView(initialStages);
     dismiss();
     targeting(undefined);
     drilling(undefined);
@@ -759,7 +765,12 @@ function App({ initial }: { initial: Vault }) {
             </section>
           )}
           {!p.game && page === "home" && !!rows.length && (
-            <Home a={a} masked={f.result?.length === 1} />
+            <Home
+              a={a}
+              stageView={stageView}
+              changeStage={setStageView}
+              masked={f.result?.length === 1}
+            />
           )}
           {!p.game && page === "battles" && (
             <Battles
@@ -1026,6 +1037,7 @@ function App({ initial }: { initial: Vault }) {
                         weapons: "常用武器",
                         chart: "逐局表现",
                         coverage: "录像覆盖",
+                        maps: "对战地图",
                       }).map(([k, v]) => {
                         const hidden = (p.prefs.hidden as string[]) || [];
                         return (
@@ -1161,10 +1173,12 @@ function App({ initial }: { initial: Vault }) {
           }}
           facet={(k, v) =>
             drill(
-              (rows.includes(focused) ? rows : sorted).filter(
-                (b) => value(b, k, sessions) === v,
+              (rows.includes(focused) ? rows : sorted).filter((b) =>
+                k === "stage"
+                  ? stageLabel(b) === stageLabel(focused)
+                  : value(b, k, sessions) === v,
               ),
-              display(k, v),
+              k === "stage" ? stageLabel(focused) : display(k, v),
             )
           }
         />

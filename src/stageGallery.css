@@ -1,0 +1,455 @@
+.ruleIcon,
+.stageScenery,
+.matrixPhoto,
+.scoreScene,
+.stageMoment {
+  display: none;
+}
+.ink-mode .ruleIcon {
+  display: inline-block;
+  height: 25px;
+  width: 25px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 6px;
+  image-rendering: pixelated;
+}
+.stageGallery .galleryTools {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.stageGallery .galleryTools select {
+  padding: 5px 9px;
+  font-size: 13px;
+}
+.stageGallery .galleryTools small {
+  white-space: nowrap;
+}
+.stageGallery .mapGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.stageGallery .mapTile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  text-align: left;
+  border-radius: 12px;
+  min-width: 0;
+  background: #f5f4fb;
+}
+.ink-mode .stageGallery .mapTile {
+  color: white;
+  min-height: clamp(130px, 14cqi, 170px);
+  background: #181534 var(--collage) center/cover;
+}
+.ink-mode .stageScenery {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.ink-mode .stageGallery .mapTile:before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    #1b162865 0%,
+    transparent 28%,
+    #17103163 51%,
+    #130e26ed 94%
+  );
+}
+.ink-mode .stageGallery .mapTile:hover {
+  color: white;
+  box-shadow: 0 0 0 3px #6547f4;
+}
+.ink-mode .mapTile:hover .mapBottom b {
+  color: var(--flash);
+}
+.mapTile .mapTop,
+.mapTile .mapBottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.mapTile .mapBottom {
+  align-items: flex-end;
+}
+.mapTile .mapTop > svg {
+  background: #fff;
+  color: #241946;
+  padding: 3px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+}
+.mapTile .modeTag {
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 650;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ink-mode .mapTile .modeTag {
+  background: #16132dea;
+  color: #fff;
+  padding: 4px 10px 4px 6px;
+  border-radius: 5px;
+  transform: rotate(-2deg);
+}
+.ink-mode .mapTile .ruleIcon {
+  width: 21px;
+  height: 21px;
+  margin-top: -2px;
+}
+.mapInfo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+.mapInfo b {
+  font-weight: 800;
+  font-size: clamp(15px, 1.65cqi, 19px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mapInfo span {
+  font-size: 13px;
+  font-weight: 600;
+}
+.mapBottom strong {
+  white-space: nowrap;
+  font-weight: 800;
+  font-size: 21px;
+}
+.mapBottom small {
+  font-weight: 700;
+  color: inherit;
+}
+.ink-mode .mapBottom strong {
+  font:
+    italic 400 clamp(21px, 2.5cqi, 29px)/1.25 "Archivo Black",
+    sans-serif;
+  color: var(--flash);
+  text-shadow: 1px 2px #151029;
+}
+.ink-mode .mapBottom small {
+  font:
+    italic 750 14px/1.3 "Microsoft YaHei UI",
+    sans-serif;
+}
+.ink-mode .matrixPhoto {
+  display: block;
+  width: 105px;
+  height: 46px;
+  border-radius: 5px;
+  object-fit: cover;
+  margin-bottom: 5px;
+}
+.homeGrid > .stageGallery + .weaponPanel {
+  grid-column: 1/-1;
+}
+.ink-mode .stageMoment {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  right: 0;
+  top: 0;
+  width: 49%;
+  height: 68%;
+  padding: 15px 3% 12px 9%;
+  color: white;
+  pointer-events: none;
+  isolation: isolate;
+  overflow: hidden;
+  z-index: -1;
+}
+.stageMoment .momentPhoto,
+.ink-mode .scoreScene {
+  position: absolute;
+  display: block;
+  right: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.stageMoment .momentPhoto {
+  mask-image: linear-gradient(90deg, transparent, black 32%);
+}
+.stageMoment:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, #140a36bd 26%, #140a3636 94%);
+  z-index: -1;
+}
+.momentHeading,
+.momentGear {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 650;
+  text-shadow: 0 1px 2px #170f39;
+}
+.momentHeading span {
+  margin-left: 14px;
+}
+.ink-mode .momentHeading .ruleIcon {
+  width: 30px;
+  height: 30px;
+}
+.stageMoment strong {
+  font-size: clamp(18px, 2.45cqi, 31px);
+  font-weight: 900;
+  margin: 7px 0;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  text-shadow: 0 2px 4px #100927;
+}
+.momentGear {
+  color: var(--flash);
+  font-size: 14px;
+}
+.matchScore {
+  position: relative;
+  isolation: isolate;
+}
+.matchScore h3 {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+.matchScore i {
+  font-style: normal;
+}
+.scoreLinks {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.scoreLinks button {
+  padding: 3px 6px;
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.simple .scoreLinks button {
+  border: 1px solid var(--line);
+}
+.simple .matchScore {
+  display: grid;
+  gap: 10px;
+}
+.ink-mode .scoreLinks {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+.ink-mode .scoreLinks button {
+  text-shadow: 0 1px 4px #080429;
+  font-weight: 700;
+}
+.ink-mode .scoreLinks button:hover:not(:disabled) {
+  background: #1a123ab0;
+  color: var(--flash);
+}
+.ink-mode .scoreLinks button svg {
+  opacity: 0.85;
+}
+.ink-mode .scoreLinks button:disabled {
+  opacity: 1;
+}
+.ink-mode .scoreLinks button:focus-visible {
+  outline-color: var(--flash);
+}
+.ink-mode .scoreLinks button .inlineWeapon {
+  margin: 0;
+}
+.ink-mode .scoreLinks button:last-child {
+  font-size: 13px;
+}
+.ink-mode .matchScore {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-height: 125px;
+  background: var(--night);
+  padding: 15px 25px;
+  overflow: hidden;
+  color: white;
+  border-radius: 13px;
+}
+.ink-mode .matchScore:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    #100a28e0 0%,
+    #140b2955 46%,
+    #10092ddd 100%
+  );
+  z-index: -1;
+}
+.ink-mode .scoreCaption {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-shadow: 1px 2px 3px #170d33;
+}
+.ink-mode .scoreCaption .ruleIcon {
+  width: 47px;
+  height: 47px;
+  filter: drop-shadow(2px 3px #120a26);
+}
+.scoreCaption b {
+  display: block;
+  font-size: 22px;
+}
+.ink-mode .matchScore h3 {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  gap: 0 12px;
+  text-align: right;
+  text-shadow: 0 2px 4px #150927;
+}
+.matchScore h3 span {
+  grid-column: 1/-1;
+  font-size: 14px;
+}
+.ink-mode .matchScore h3 b {
+  font:
+    italic 800 29px/1.25 "Archivo Black",
+    "Microsoft YaHei UI",
+    sans-serif;
+}
+.ink-mode .matchScore h3 b:first-of-type {
+  color: var(--flash);
+}
+.ink-mode .matchScore + .quickStats {
+  margin-top: -10px;
+}
+@container (max-width:810px) {
+  .stageGallery .mapGrid {
+    gap: 9px;
+  }
+  .stageGallery .mapTile {
+    padding: 10px;
+  }
+  .mapTile .mapBottom {
+    align-items: flex-end;
+    gap: 0;
+    position: relative;
+  }
+  .mapTile .mapInfo {
+    width: 100%;
+    flex-direction: column;
+    gap: 0;
+  }
+  .mapTile .mapBottom strong {
+    position: absolute;
+    bottom: -1px;
+    right: 0;
+    display: block;
+    font-size: 19px;
+  }
+}
+@container (max-width:670px) {
+  .stageGallery .mapGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ink-mode .stageMoment {
+    height: 62%;
+    width: 52%;
+    padding: 30px 6px 0 15px;
+  }
+  .stageMoment .momentHeading span,
+  .stageMoment .momentGear img {
+    display: none;
+  }
+  .stageMoment .momentGear {
+    font-size: 12px;
+  }
+  .stageMoment strong {
+    font-size: 16px;
+    margin: 4px 0;
+  }
+}
+@container (max-width:520px) {
+  .stageGallery .mapGrid {
+    grid-template-columns: 1fr;
+  }
+  .ink-mode .stageGallery .mapTile {
+    min-height: 117px;
+    padding: 10px 13px;
+  }
+  .mapTile .mapBottom {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .mapTile .mapBottom strong {
+    display: block;
+    position: static;
+  }
+  .mapInfo b {
+    font-size: 17px;
+  }
+  .stageGallery .galleryTools small {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .ink-mode .matchScore {
+    padding: 14px;
+    gap: 10px;
+  }
+  .ink-mode .scoreCaption b {
+    font-size: 18px;
+  }
+  .ink-mode .matchScore h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .ink-mode .matchScore h3 b {
+    font-size: 23px;
+  }
+  .ink-mode .matchScore h3 span {
+    font-size: 12px;
+  }
+  .ink-mode .matrixPhoto {
+    width: 80px;
+    height: 41px;
+  }
+  .ink-mode .scoreCaption .ruleIcon {
+    width: 34px;
+    height: 34px;
+  }
+}

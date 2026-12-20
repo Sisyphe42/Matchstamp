@@ -1,0 +1,212 @@
+import { useMemo } from "react";
+import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
+import type { Actions, Battle } from "./model";
+import { modeName, day, clock, duration } from "./labels";
+import { grouped, winLoss, wins } from "./metrics";
+import { stageName, stageImage } from "./stageArt";
+import { RuleIcon } from "./RuleIcon";
+import { WeaponSticker } from "./Stickers";
+import "./stageGallery.css";
+
+export type StageView = { rule: string; limit: number };
+export const initialStages: StageView = { rule: "", limit: 3 };
+export const stageLabel = (b: Battle) =>
+  stageName(b.stage, b.extra?.["地图键"]) || "场地待补";
+export function StagePhoto({ b, className }: { b: Battle; className: string }) {
+  const src = stageImage(b.stage, b.extra?.["地图键"]);
+  return src ? (
+    <img className={className} src={src} alt="" loading="lazy" />
+  ) : null;
+}
+
+export function StageGallery({
+  a,
+  view,
+  change,
+  masked,
+}: {
+  a: Actions;
+  view: StageView;
+  change: (v: StageView) => void;
+  masked?: boolean;
+}) {
+  const { rows } = a;
+  const rules = useMemo(
+    () => grouped(rows, (b) => b.mode).filter(([mode]) => !!mode),
+    [rows],
+  );
+  const ruleGroup = rules.find(([mode]) => mode === view.rule);
+  const list = ruleGroup?.[1] || rows;
+  const groups = useMemo(() => grouped(list, stageLabel), [list]);
+  const canExpand = groups.length > view.limit;
+  return (
+    <section className="stageGallery panel full">
+      <div className="row galleryTools">
+        <h2>对战地图</h2>
+        <small>
+          {canExpand ? "前 " + view.limit + " / " : ""}
+          {groups.length} 张 · {list.length} 局
+        </small>
+        <div className="spacer" />
+        {rules.length > 0 && (
+          <select
+            aria-label="仅筛选对战地图的规则"
+            value={ruleGroup?.[0] || ""}
+            onChange={(e) => change({ rule: e.target.value, limit: 3 })}
+          >
+            <option value="">全部规则</option>
+            {rules.map(([mode, items]) => (
+              <option key={mode} value={mode}>
+                {modeName(mode)} · {items.length} 局
+              </option>
+            ))}
+          </select>
+        )}
+        {groups.length > 3 && (
+          <button
+            className="textBtn"
+            aria-expanded={view.limit > 3}
+            onClick={() =>
+              change({ ...view, limit: canExpand ? view.limit + 27 : 3 })
+            }
+          >
+            {canExpand ? (view.limit === 3 ? "展开" : "更多") : "收起"}
+            {canExpand ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+          </button>
+        )}
+      </div>
+      <div className="mapGrid">
+        {groups.slice(0, view.limit).map(([name, battles]) => {
+          const first = battles[0];
+          const modes = grouped(battles, (b) => b.mode);
+          const pct = Number(
+            ((wins(battles) * 100) / battles.length).toFixed(1),
+          );
+          const label =
+            name + (ruleGroup ? " · " + modeName(ruleGroup[0]) : "");
+          return (
+            <button
+              type="button"
+              key={name}
+              className="mapTile"
+              title={
+                battles.length < 5
+                  ? "不足 5 局，仅显示胜负场数"
+                  : label + " · " + battles.length + " 局"
+              }
+              onClick={() => a.drill(battles, label)}
+              aria-label={
+                label +
+                " · " +
+                battles.length +
+                " 局 · " +
+                winLoss(battles) +
+                (!masked && battles.length >= 5 ? " · 胜率 " + pct + "%" : "") +
+                "，查看对局"
+              }
+            >
+              <StagePhoto b={first} className="stageScenery" />
+              <span className="mapTop">
+                <span className="modeTag">
+                  {modes.length === 1 && <RuleIcon mode={first.mode} />}
+                  {modes.length === 1
+                    ? modeName(first.mode)
+                    : modes.length + " 种规则"}
+                </span>
+                <ArrowUpRight size={18} />
+              </span>
+              <span className="mapBottom">
+                <span className="mapInfo">
+                  <b title={name}>{name}</b>
+                  <span>{winLoss(battles)}</span>
+                </span>
+                <strong>
+                  {masked || battles.length < 5 ? battles.length : pct}
+                  <small>{masked || battles.length < 5 ? " 局" : "%"}</small>
+                </strong>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export function Moment({ b }: { b: Battle }) {
+  return (
+    <div className="stageMoment" aria-hidden="true">
+      <StagePhoto b={b} className="momentPhoto" />
+      <div className="momentHeading">
+        <RuleIcon mode={b.mode} />
+        {modeName(b.mode)}
+        <span>
+          {day(b.time).slice(5)} {clock(b.time)}
+        </span>
+      </div>
+      <strong>{stageLabel(b)}</strong>
+      <div className="momentGear">
+        <WeaponSticker name={b.weapon} inline />
+        {b.weapon || "武器待补"} · {duration(b.duration)}
+      </div>
+    </div>
+  );
+}
+
+export function MatchScore({
+  b,
+  select,
+}: {
+  b: Battle;
+  select: (k: "mode" | "stage" | "weapon") => void;
+}) {
+  const unit = b.scoreUnit || "";
+  return (
+    <div className="matchScore">
+      <StagePhoto b={b} className="scoreScene" />
+      <div className="scoreCaption">
+        <RuleIcon mode={b.mode} />
+        <div className="scoreLinks">
+          {(["mode", "stage", "weapon"] as const).map((k) => {
+            const label =
+              k === "mode"
+                ? modeName(b.mode)
+                : k === "stage"
+                  ? stageLabel(b)
+                  : b.weapon || "武器待补";
+            return (
+              <button
+                key={k}
+                disabled={!b[k]}
+                title={
+                  b[k]
+                    ? "查看同一" +
+                      { mode: "规则", stage: "地图", weapon: "武器" }[k] +
+                      "的对局"
+                    : undefined
+                }
+                onClick={() => select(k)}
+              >
+                {k === "weapon" && <WeaponSticker name={b.weapon} inline />}
+                {k === "stage" ? <b>{label}</b> : label}
+                {b[k] && <ArrowUpRight size={13} />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <h3>
+        <span>我方 / 对方</span>
+        <b>
+          {b.ours ?? "—"}
+          {b.ours != null ? unit : ""}
+        </b>
+        <i>/</i>
+        <b>
+          {b.theirs ?? "—"}
+          {b.theirs != null ? unit : ""}
+        </b>
+      </h3>
+    </div>
+  );
+}

@@ -1,7 +1,11 @@
+import { BattleCards } from "./BattleCards";
+import { MatchScore } from "./StageGallery";
 import { StatSticker, WeaponSticker } from "./Stickers";
 import { applyChanges, changes, type BulkChange } from "./bulk";
 import { useState, useMemo } from "react";
 import {
+  LayoutGrid,
+  List,
   ChevronLeft,
   ChevronRight,
   ArrowDownUp,
@@ -39,7 +43,7 @@ export function Detail({
   return (
     <Modal
       wide
-      title={b.title || modeName(b.mode) + " · " + (b.stage || "场地待补")}
+      title={b.title || "对局详情"}
       close={() => {
         if (leave()) close();
       }}
@@ -64,20 +68,7 @@ export function Detail({
         </button>
       </div>
       {b.issue && <div className="notice">未纳入常规统计 · {b.issue}</div>}
-      <div className="row wrap">
-        {(["mode", "stage", "weapon"] as const).map(
-          (k) =>
-            b[k] && (
-              <button
-                className="btn"
-                key={k}
-                onClick={() => leave() && facet(k, b[k])}
-              >
-                {k === "mode" ? modeName(b.mode) : b[k]} ↗
-              </button>
-            ),
-        )}
-      </div>
+      <MatchScore b={b} select={(k) => leave() && facet(k, b[k])} />
       <div className="quickStats">
         {[
           ["纯击倒", b.kills],
@@ -93,11 +84,6 @@ export function Detail({
           </div>
         ))}
       </div>
-      <h3>
-        双方结算　{b.ours ?? "—"}
-        {b.scoreUnit}　/　{b.theirs ?? "—"}
-        {b.scoreUnit}
-      </h3>
       {b.totalKills != null && <small>含助攻击倒 {b.totalKills}</small>}
       {b.players?.length ? (
         <div className="scroll">
@@ -291,6 +277,22 @@ export function Battles({
   notes?: boolean;
 }) {
   const { profile: p } = a;
+  const viewKey = "ink-battle-cards:" + p.id;
+  const [cards, showCards] = useState(() => {
+    try {
+      return localStorage.getItem(viewKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  function changeView(next: boolean) {
+    showCards(next);
+    try {
+      localStorage.setItem(viewKey, next ? "1" : "0");
+    } catch {
+      a.notify("本次切换已生效，无法记住视图偏好");
+    }
+  }
   const [offset, move] = useState(0),
     [selected, select] = useState<string[]>([]),
     [group, setGroup] = useState<string[]>([]),
@@ -333,6 +335,24 @@ export function Battles({
   const linked = new Set(
     p.media.flatMap((m) => m.links.map((l) => l.battleId)),
   );
+  function toggle(id: string, checked: boolean) {
+    checked ? sel.add(id) : sel.delete(id);
+    select([...sel]);
+  }
+  const selectPage = (
+    <input
+      type="checkbox"
+      aria-label="全选此页"
+      disabled={!page.length}
+      checked={!!page.length && page.every((b) => sel.has(b.id))}
+      onChange={(e) => {
+        page.forEach((b) =>
+          e.target.checked ? sel.add(b.id) : sel.delete(b.id),
+        );
+        select([...sel]);
+      }}
+    />
+  );
   function bulk(key: "tags" | "session" | "favorite") {
     const val =
       key === "favorite"
@@ -352,12 +372,26 @@ export function Battles({
     a.update((d) => applyChanges(d.battles, batch));
     select([]);
   }
+  function goPage(button: HTMLButtonElement, next: number) {
+    move(next);
+    if (cards) button.closest("section")?.scrollIntoView({ block: "start" });
+  }
   return (
     <section className="panel">
       <div className="row wrap">
         <h2>
           {notes ? "复盘手记" : "对局记录"} · {rows.length}
         </h2>
+        <div className="battleView" role="group" aria-label="对局视图">
+          <button aria-pressed={!cards} onClick={() => changeView(false)}>
+            <List size={16} />
+            表格
+          </button>
+          <button aria-pressed={cards} onClick={() => changeView(true)}>
+            <LayoutGrid size={16} />
+            卡片
+          </button>
+        </div>
         <div className="spacer" />
         <button
           className="btn"
@@ -373,41 +407,81 @@ export function Battles({
         >
           导出 JSON
         </button>
-        <button
-          className="btn"
-          onClick={() =>
-            a.update((d) => {
-              d.prefs.dense = !d.prefs.dense;
-            })
-          }
-        >
-          {p.prefs.dense ? "舒展" : "紧凑"}
-        </button>
+        {!cards && (
+          <button
+            className="btn"
+            onClick={() =>
+              a.update((d) => {
+                d.prefs.dense = !d.prefs.dense;
+              })
+            }
+          >
+            {p.prefs.dense ? "舒展" : "紧凑"}
+          </button>
+        )}
       </div>
-      <details>
-        <summary>显示列与排序　·　点击列名排序，按住 Shift 追加</summary>
-        <div className="row wrap">
-          {keys.map((k) => (
-            <label key={k}>
-              <input
-                type="checkbox"
-                checked={cols.includes(k)}
-                disabled={cols.length === 1 && cols.includes(k)}
-                onChange={() =>
-                  a.update((d) => {
-                    d.prefs.columns = cols.includes(k)
-                      ? [...hidden, k]
-                      : hidden.filter((h) => h !== k);
-                  })
-                }
-              />
-              {fields[k]}
-            </label>
-          ))}
+      {cards ? (
+        <div className="row wrap bcToolbar">
+          <label>{selectPage}全选此页</label>
+          <div className="spacer" />
+          {sort.length > 1 && (
+            <span className="muted">
+              多列排序 ·{" "}
+              {sort
+                .map(([field, dir]) => fields[field] + (dir === 1 ? "↑" : "↓"))
+                .join(" / ")}
+            </span>
+          )}
+          <select
+            aria-label="卡片排序"
+            value={sort[0][0]}
+            onChange={(e) => {
+              setSort([[e.target.value as Key, sort[0][1]]]);
+              move(0);
+            }}
+          >
+            {keys.map((k) => (
+              <option key={k} value={k}>
+                {fields[k]}
+              </option>
+            ))}
+          </select>
+          <button
+            className="btn"
+            onClick={() => {
+              setSort([[sort[0][0], -sort[0][1]], ...sort.slice(1)]);
+              move(0);
+            }}
+          >
+            {sort[0][1] === 1 ? "升序 ↑" : "降序 ↓"}
+          </button>
         </div>
-      </details>
+      ) : (
+        <details>
+          <summary>显示列与排序　·　点击列名排序，按住 Shift 追加</summary>
+          <div className="row wrap">
+            {keys.map((k) => (
+              <label key={k}>
+                <input
+                  type="checkbox"
+                  checked={cols.includes(k)}
+                  disabled={cols.length === 1 && cols.includes(k)}
+                  onChange={() =>
+                    a.update((d) => {
+                      d.prefs.columns = cols.includes(k)
+                        ? [...hidden, k]
+                        : hidden.filter((h) => h !== k);
+                    })
+                  }
+                />
+                {fields[k]}
+              </label>
+            ))}
+          </div>
+        </details>
+      )}
       {Boolean(undo.length || picked.length || group.length) && (
-        <div className="row wrap notice">
+        <div className={"row wrap notice" + (cards ? " bcBatch" : "")}>
           <b>已选 {picked.length} 局</b>
           {!!picked.length && (
             <>
@@ -465,124 +539,119 @@ export function Battles({
           )}
         </div>
       )}
-      <div className="scroll">
-        <table className={p.prefs.dense ? "dense" : ""}>
-          <thead>
-            <tr>
-              <th>
-                <input
-                  type="checkbox"
-                  aria-label="全选此页"
-                  checked={!!page.length && page.every((b) => sel.has(b.id))}
-                  onChange={(e) => {
-                    page.forEach((b) =>
-                      e.target.checked ? sel.add(b.id) : sel.delete(b.id),
-                    );
-                    select([...sel]);
-                  }}
-                />
-              </th>
-              <th>详情</th>
-              {cols.map((k) => (
-                <th key={k}>
-                  <button
-                    onClick={(e) => {
-                      const pair: [Key, number] = [
-                        k,
-                        sort.find((s) => s[0] === k)?.[1] === -1 ? 1 : -1,
-                      ];
-                      setSort(
-                        e.shiftKey
-                          ? [...sort.filter((s) => s[0] !== k), pair]
-                          : [pair],
-                      );
-                      move(0);
-                    }}
-                  >
-                    {fields[k]}
-                    {sort.find((s) => s[0] === k)?.[1] === -1
-                      ? " ↓"
-                      : sort.some((s) => s[0] === k)
-                        ? " ↑"
-                        : ""}
-                  </button>
-                </th>
-              ))}
-              <th>收藏</th>
-            </tr>
-          </thead>
-          <tbody>
-            {page.map((b) => (
-              <tr
-                key={b.id}
-                className={sel.has(b.id) ? "mine" : ""}
-                onDoubleClick={() => a.detail(b.id)}
-              >
-                <td>
-                  <input
-                    type="checkbox"
-                    aria-label={"选择 " + b.id}
-                    checked={sel.has(b.id)}
-                    onChange={(e) => {
-                      e.target.checked ? sel.add(b.id) : sel.delete(b.id);
-                      select([...sel]);
-                    }}
-                  />
-                </td>
-                <td>
-                  <button className="deepLink" onClick={() => a.detail(b.id)}>
-                    {linked.has(b.id) && <Video size={13} />}查看
-                  </button>
-                </td>
+      {cards ? (
+        <BattleCards
+          a={a}
+          page={page}
+          selected={sel}
+          linked={linked}
+          toggle={toggle}
+        />
+      ) : (
+        <div className="scroll">
+          <table className={p.prefs.dense ? "dense" : ""}>
+            <thead>
+              <tr>
+                <th>{selectPage}</th>
+                <th>详情</th>
                 {cols.map((k) => (
-                  <td key={k}>
-                    {k === "result" ? (
-                      <Result b={b} />
-                    ) : k === "weapon" ? (
-                      <>
-                        <WeaponSticker name={b.weapon} inline />
-                        {b.weapon || "—"}
-                      </>
-                    ) : k === "mode" ? (
-                      modeName(b.mode)
-                    ) : k === "stage" ? (
-                      <button
-                        className="deepLink"
-                        onClick={() => a.detail(b.id)}
-                      >
-                        {b.stage || b.title || "未命名"}
-                      </button>
-                    ) : k === "time" ? (
-                      day(b.time) + " " + clock(b.time)
-                    ) : k === "ko" ? (
-                      b.ko == null ? (
-                        "—"
-                      ) : b.ko ? (
-                        "是"
-                      ) : (
-                        "否"
-                      )
-                    ) : k === "session" ? (
-                      sessions.get(b.id) || "—"
-                    ) : k === "lobby" ? (
-                      lobbyName(b.lobby)
-                    ) : k === "duration" ? (
-                      duration(b.duration)
-                    ) : k === "issue" ? (
-                      b.issue || (eligible(b) ? "有效" : "待确认")
-                    ) : (
-                      (b[k] ?? "—")
-                    )}
-                  </td>
+                  <th key={k}>
+                    <button
+                      onClick={(e) => {
+                        const pair: [Key, number] = [
+                          k,
+                          sort.find((s) => s[0] === k)?.[1] === -1 ? 1 : -1,
+                        ];
+                        setSort(
+                          e.shiftKey
+                            ? [...sort.filter((s) => s[0] !== k), pair]
+                            : [pair],
+                        );
+                        move(0);
+                      }}
+                    >
+                      {fields[k]}
+                      {sort.find((s) => s[0] === k)?.[1] === -1
+                        ? " ↓"
+                        : sort.some((s) => s[0] === k)
+                          ? " ↑"
+                          : ""}
+                    </button>
+                  </th>
                 ))}
-                <td>
-                  <Fav a={a} b={b} />
-                </td>
+                <th>收藏</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {page.map((b) => (
+                <tr
+                  key={b.id}
+                  className={sel.has(b.id) ? "mine" : ""}
+                  onDoubleClick={() => a.detail(b.id)}
+                >
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={"选择 " + b.id}
+                      checked={sel.has(b.id)}
+                      onChange={(e) => toggle(b.id, e.target.checked)}
+                    />
+                  </td>
+                  <td>
+                    <button className="deepLink" onClick={() => a.detail(b.id)}>
+                      {linked.has(b.id) && <Video size={13} />}查看
+                    </button>
+                  </td>
+                  {cols.map((k) => (
+                    <td key={k}>
+                      {k === "result" ? (
+                        <Result b={b} />
+                      ) : k === "weapon" ? (
+                        <>
+                          <WeaponSticker name={b.weapon} inline />
+                          {b.weapon || "—"}
+                        </>
+                      ) : k === "mode" ? (
+                        modeName(b.mode)
+                      ) : k === "stage" ? (
+                        <button
+                          className="deepLink"
+                          onClick={() => a.detail(b.id)}
+                        >
+                          {b.stage || b.title || "未命名"}
+                        </button>
+                      ) : k === "time" ? (
+                        day(b.time) + " " + clock(b.time)
+                      ) : k === "ko" ? (
+                        b.ko == null ? (
+                          "—"
+                        ) : b.ko ? (
+                          "是"
+                        ) : (
+                          "否"
+                        )
+                      ) : k === "session" ? (
+                        sessions.get(b.id) || "—"
+                      ) : k === "lobby" ? (
+                        lobbyName(b.lobby)
+                      ) : k === "duration" ? (
+                        duration(b.duration)
+                      ) : k === "issue" ? (
+                        b.issue || (eligible(b) ? "有效" : "待确认")
+                      ) : (
+                        (b[k] ?? "—")
+                      )}
+                    </td>
+                  ))}
+                  <td>
+                    <Fav a={a} b={b} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {!rows.length && (
         <p className="muted">没有匹配的对局。调整筛选或手记一局。</p>
       )}
@@ -594,14 +663,14 @@ export function Battles({
           <button
             className="btn"
             disabled={!start}
-            onClick={() => move(start - 50)}
+            onClick={(e) => goPage(e.currentTarget, start - 50)}
           >
             上一页
           </button>
           <button
             className="btn"
             disabled={start + 50 >= rows.length}
-            onClick={() => move(start + 50)}
+            onClick={(e) => goPage(e.currentTarget, start + 50)}
           >
             下一页
           </button>
