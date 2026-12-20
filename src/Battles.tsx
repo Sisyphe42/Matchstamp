@@ -48,7 +48,7 @@ export function Detail({
         if (leave()) close();
       }}
     >
-      <div className="row wrap">
+      <div className="row wrap matchMeta">
         <Result b={b} />
         <b>
           {day(b.time)} {clock(b.time)}
@@ -87,7 +87,7 @@ export function Detail({
       {b.totalKills != null && <small>含助攻击倒 {b.totalKills}</small>}
       {b.players?.length ? (
         <div className="scroll">
-          <table>
+          <table className="roster">
             <thead>
               <tr>
                 {[
@@ -107,8 +107,14 @@ export function Detail({
             <tbody>
               {b.players.map((team, i) =>
                 team.map((x, j) => (
-                  <tr key={i + "-" + j} className={x.me ? "mine" : ""}>
-                    <td>{["我方", "对方", "第三队"][i]}</td>
+                  <tr
+                    key={i + "-" + j}
+                    data-team={i}
+                    className={x.me ? "mine" : ""}
+                  >
+                    <td>
+                      <span>{["我方", "对方", "第三队"][i]}</span>
+                    </td>
                     <td>
                       {x.me ? "我" : x.name || "匿名"}
                       {x.disconnected ? " · 掉线" : ""}

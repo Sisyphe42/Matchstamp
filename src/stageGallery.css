@@ -453,3 +453,165 @@
     height: 34px;
   }
 }
+
+.mapRun {
+  display: none;
+}
+.ink-mode .mapTile {
+  position: relative;
+}
+.ink-mode .mapTile .mapRun {
+  position: absolute;
+  left: 16px;
+  bottom: 12px;
+  display: flex;
+  gap: 3px;
+  transform: skewX(-14deg);
+}
+.mapRun i {
+  width: 12px;
+  height: 5px;
+  background: var(--flash);
+  border-radius: 1px;
+}
+.mapRun .lose {
+  background: #ff8295;
+}
+.ink-mode .mapTile:has(.mapRun) .mapBottom {
+  padding-bottom: 11px;
+}
+.ink-mode .stageGallery .mapTile:before {
+  background: linear-gradient(
+    180deg,
+    #130e2655,
+    transparent 23%,
+    #130e2688 62%,
+    #100b24 100%
+  );
+}
+.ink-mode .stageScenery {
+  transition: transform 200ms ease-out;
+}
+.ink-mode .mapTile:is(:hover, :focus-visible, .isPreview) .stageScenery {
+  transform: scale(1.05);
+}
+.ink-mode .stageGallery .mapTile.isPreview {
+  box-shadow: 0 0 0 3px var(--win);
+}
+.ink-mode .mapTile:is(:hover, :focus-visible, .isPreview) .mapTop > svg {
+  background: var(--flash);
+}
+.ink-mode .mapTile .mapTop > svg {
+  padding: 4px;
+}
+.mapTile .mapInfo b {
+  line-height: 1.35;
+}
+.mapTile .mapInfo .stageRecord {
+  font-size: 12px;
+}
+.matchMeta {
+  color: var(--muted);
+  font-size: 13px;
+}
+.matchMeta b {
+  color: var(--ink);
+}
+.matchMeta button[title$="一局"] {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.matchMeta button[title$="一局"] svg {
+  width: 18px;
+}
+.ink-mode .matchScore {
+  border-radius: 14px 14px 0 0;
+}
+.ink-mode .matchScore + .quickStats {
+  margin-top: -16px;
+  border-radius: 0 0 14px 14px;
+  padding-block: 10px;
+  border-top: 1px solid #ffffff45;
+}
+.ink-mode .matchScore + .quickStats:before {
+  opacity: 0.22;
+}
+.ink-mode .quickStats > div + div {
+  border-left: 1px solid #ffffff38;
+}
+.ink-mode .quickStats .statSticker {
+  height: 31px;
+  margin-bottom: 2px;
+}
+.ink-mode .scoreScene {
+  object-position: center 57%;
+}
+.ink-mode .matchScore:before {
+  background: linear-gradient(95deg, #0e082bfa, #140b2940 55%, #130b31ea);
+}
+.roster :is(td, th):nth-child(n + 4) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.roster td {
+  padding-block: 8px;
+}
+.roster td:first-child span {
+  padding: 3px 7px;
+  font-weight: 600;
+  border-radius: 5px;
+  font-size: 12px;
+  background: #ebe7fd;
+  color: #5539bd;
+}
+.roster [data-team="1"] td:first-child span {
+  background: #ffeeef;
+  color: #ae2944;
+}
+.roster [data-team="2"] td:first-child span {
+  background: #d8f7f0;
+  color: #036248;
+}
+.roster .mine td {
+  font-weight: 700;
+}
+.roster .mine td:first-child {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.roster tr[data-team="0"] + tr[data-team="1"] td,
+.roster tr[data-team="1"] + tr[data-team="2"] td {
+  border-top: 2px solid #dcddec;
+}
+@container (max-width:810px) {
+  .ink-mode .mapTile .mapRun {
+    left: 11px;
+    bottom: 10px;
+  }
+  .mapRun i {
+    width: 9px;
+  }
+}
+@container (max-width:520px) {
+  .ink-mode .mapTile .mapRun {
+    left: 13px;
+  }
+}
+
+@container (max-width:360px) {
+  .stageGallery .galleryTools {
+    gap: 4px;
+  }
+  .stageGallery .galleryTools h2 {
+    font-size: 15px;
+  }
+  .stageGallery .galleryTools button {
+    padding: 4px 2px;
+    gap: 1px;
+  }
+  .stageGallery .galleryTools select {
+    font-size: 12px;
+    padding-left: 6px;
+  }
+}

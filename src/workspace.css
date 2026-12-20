@@ -1,0 +1,455 @@
+/* Shared workspace. Keep game-specific ink and photography in the content. */
+:root {
+  --ink: #1c1c32;
+  --line: #e1e3ee;
+  --muted: #62657d;
+  --accent: #5838d7;
+  color: var(--ink);
+  background: #f5f6fa;
+}
+.shell {
+  --edge: 0 1px 2px #251c5007, 0 3px 10px #251c5004;
+}
+.logo {
+  letter-spacing: -0.035em;
+}
+.rail nav button {
+  gap: 13px;
+  position: relative;
+}
+.rail nav button[aria-current] {
+  color: var(--accent);
+  background: #efedff;
+}
+.rail nav button[aria-current] svg {
+  stroke-width: 2.35;
+}
+.rail nav button[aria-current]::before {
+  content: "";
+  position: absolute;
+  border-radius: 5px;
+  background: currentColor;
+}
+.rail nav button:focus-visible {
+  outline-offset: -3px;
+}
+.rail nav button:last-child:after {
+  content: "";
+  position: absolute;
+  inset: -15px 4px auto;
+  border-top: 1px solid var(--line);
+}
+@media (min-width: 1061px) {
+  .rail {
+    padding: 26px 16px 18px;
+  }
+  .rail nav {
+    gap: 5px;
+    margin: 25px 0;
+  }
+  .rail nav button[aria-current]::before {
+    inset: 13px auto 13px 0;
+    width: 4px;
+  }
+  .rail .gameButton {
+    background: white;
+    box-shadow: 0 2px 6px #251c5009;
+    border-color: #dedfea;
+  }
+  .rail .gameButton:hover {
+    background: #f8f7ff;
+    border-color: #bdb1ef;
+  }
+  .rail .profile {
+    padding: 10px 7px;
+    background: #f7f8fc;
+    border: 1px solid #eeeff6;
+    border-radius: 12px;
+  }
+  .rail .profile:hover {
+    background: #eeebff;
+  }
+  .rail .local {
+    padding: 12px 9px;
+  }
+  .railBottom {
+    border-top: 1px solid var(--line);
+  }
+  .desk {
+    padding: 26px clamp(22px, 2.5vw, 45px) 49px;
+  }
+}
+@media (max-width: 1060px) {
+  .rail {
+    border-bottom: 1px solid var(--line);
+  }
+  .rail nav button[aria-current]::before {
+    inset: auto 24% 0;
+    height: 3px;
+  }
+  .rail nav button:last-child:after {
+    display: none;
+  }
+}
+.panel {
+  box-shadow: var(--edge);
+}
+.toolbar h1 {
+  letter-spacing: -0.025em;
+}
+.toolbar {
+  margin-bottom: 20px;
+}
+.toolbar .demo {
+  border-radius: 7px;
+  color: #5a42b4;
+  background: #edeafa;
+  padding: 5px 9px;
+}
+.demoNote {
+  color: #595979;
+  margin: -3px 0 16px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.demoNote svg {
+  flex: none;
+  color: var(--accent);
+}
+.btn,
+.scopeTools > button[title],
+.scopeSelect select,
+.galleryTools select {
+  box-shadow: 0 1px 2px #251c5008;
+}
+.btn.primary {
+  box-shadow:
+    inset 0 1px #ffffff24,
+    0 2px 4px #3e18bc20;
+}
+.btn:active:not(:disabled),
+.gameButton:active {
+  box-shadow: inset 0 2px 3px #1a104822;
+}
+input:is([type="checkbox"], [type="radio"]) {
+  cursor: pointer;
+  width: 15px;
+  height: 15px;
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #6749e628;
+  outline-offset: 0;
+  border-color: #876ee9 !important;
+}
+kbd {
+  font:
+    600 11px/1.5 "Segoe UI",
+    sans-serif;
+  white-space: nowrap;
+  color: var(--muted);
+  padding: 1px 6px;
+  border: 1px solid #dfe0eb;
+  box-shadow: 0 1px #dfe0eb;
+  background: white;
+  border-radius: 5px;
+}
+.toolbar .search {
+  width: clamp(211px, 18vw, 278px);
+  height: 38px;
+  background: #ebeef5;
+  border: 1px solid #e5e7f0;
+  color: #595e78;
+  font-size: 13px;
+  box-shadow: none;
+}
+.toolbar .search kbd {
+  margin-left: auto;
+}
+.scopeTools {
+  gap: 8px;
+}
+.scopeTools > button[title] {
+  color: #5c5e79;
+  background: white;
+  border: 1px solid #dbdce7;
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+.scopeSelect {
+  display: flex;
+  align-items: center;
+  position: relative;
+  max-width: 100%;
+  color: #484a64;
+}
+.scopeSelect > svg {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+  color: #6a6c87;
+}
+.scopeSelect select,
+.galleryTools select,
+.scopeTools select {
+  appearance: none;
+  padding: 6px 30px 6px 10px;
+  background-image:
+    linear-gradient(45deg, transparent 49%, #5d607d 50% 67%, transparent 68%),
+    linear-gradient(-45deg, transparent 49%, #5d607d 50% 67%, transparent 68%);
+  background-size: 5px 6px;
+  background-position:
+    right 16px center,
+    right 11px center;
+  background-repeat: no-repeat;
+}
+.scopeSelect select {
+  padding-left: 35px;
+}
+.scopeTools select:hover,
+.scopeTools button[title]:hover,
+.galleryTools select:hover {
+  border-color: #b3a6ec;
+  color: #4a31b3;
+}
+.scopeReadout {
+  display: flex;
+  gap: 13px;
+  color: var(--muted);
+  align-items: center;
+  font-size: 13px;
+}
+.scopeReadout b {
+  color: var(--ink);
+}
+.scopeReadout time {
+  padding-right: 13px;
+  border-right: 1px solid #d9dce9;
+}
+.scopeBar .drillBar,
+.drillBar b {
+  overflow-wrap: anywhere;
+}
+.filters .filterRow {
+  padding-bottom: 7px;
+  border-bottom: 1px solid #efeff6;
+}
+.filters .filterRow > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.filters button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px #bdb1fa;
+  font-weight: 600;
+}
+.filters button:focus-visible {
+  outline-offset: -3px;
+}
+.filters .filterRow button {
+  overflow-wrap: anywhere;
+}
+.sheetTitle {
+  z-index: 3;
+  padding-block: 14px;
+}
+.sheetTitle h2 {
+  overflow-wrap: anywhere;
+}
+.sheetTitle button {
+  border-radius: 50%;
+  background: #f4f5f9;
+  color: #575975;
+  width: 33px;
+  height: 33px;
+  flex: none;
+}
+.sheetTitle svg {
+  width: 19px;
+}
+.sheet {
+  overscroll-behavior: contain;
+  scroll-padding-top: 68px;
+  scrollbar-width: thin;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.finder {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.findBox {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.findBox svg {
+  position: absolute;
+  left: 12px;
+  color: var(--muted);
+}
+.finder .findBox input[type="text"] {
+  width: 100%;
+  padding: 11px 11px 11px 40px;
+}
+.findHits {
+  max-height: 50dvh;
+  overflow: auto;
+  scroll-padding-block: 6px;
+  scrollbar-width: thin;
+}
+.findHits .item {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  min-height: 46px;
+}
+.findHits button:focus-visible {
+  outline-offset: -3px;
+  background: #f4f2ff;
+}
+.findHits h3,
+.findAll {
+  font-size: 13px;
+  padding: 7px;
+}
+.findHits h3 {
+  color: var(--muted);
+}
+.findHits .findAll {
+  margin-top: 5px;
+}
+.findStage {
+  display: none;
+}
+.ink-mode .finder .findStage {
+  display: block;
+  object-fit: cover;
+  width: 73px;
+  height: 42px;
+  border-radius: 6px;
+}
+.findMatch > span:first-of-type {
+  min-width: 0;
+  flex: 1;
+}
+.findMatch :is(b, small) {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.findMatch small {
+  font-size: 12px;
+}
+.findEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  color: var(--muted);
+  padding: 30px 0;
+}
+.findHint {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  gap: 5px;
+}
+.findHint kbd:nth-child(n + 3) {
+  margin-left: 9px;
+}
+.credits p {
+  line-height: 1.85;
+}
+.credits a {
+  text-underline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .toolbar {
+    margin-bottom: 13px;
+  }
+  .toolbar .search {
+    width: 37px;
+    min-width: 0;
+    justify-content: center;
+  }
+  .search kbd,
+  .toolbar .demo svg,
+  .scopeSelect > svg,
+  .findHint {
+    display: none;
+  }
+  .scopeSelect select {
+    padding-left: 9px;
+  }
+  .scopeTools .spacer {
+    display: none;
+  }
+  .scopeReadout {
+    margin-left: auto;
+  }
+  .scopeBar {
+    margin-bottom: 12px;
+  }
+  .sheetTitle {
+    padding: 12px 16px;
+  }
+}
+@media (max-width: 580px) {
+  .scopeTools > .scopeReadout {
+    width: 100%;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .scopeReadout .textBtn {
+    margin-left: auto;
+  }
+  .scopeTools .btn {
+    padding: 6px 8px;
+  }
+  .scopeTools select {
+    font-size: 12px;
+  }
+  .scopeTools > button[title] {
+    width: 31px;
+  }
+  .scopeTools > .scopeSelect select {
+    padding-right: 24px;
+  }
+  .demoNote {
+    font-size: 12px;
+    align-items: flex-start;
+  }
+}
+@media (max-width: 370px) {
+  .toolbar .demo {
+    font-size: 11px;
+    padding: 4px 5px;
+  }
+  .toolbar .btn {
+    padding: 5px;
+  }
+  .scopeTools > .scopeSelect select {
+    padding-left: 5px;
+  }
+  .scopeTools .btn svg {
+    display: none;
+  }
+  .rail nav {
+    gap: 0;
+  }
+  .rail nav button {
+    padding: 8px 7px;
+    font-size: 13px;
+  }
+}

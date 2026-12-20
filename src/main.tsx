@@ -1,4 +1,4 @@
-import { initialStages, stageLabel } from "./StageGallery";
+import { initialStages, stageLabel, StagePhoto } from "./StageGallery";
 import { ArtCredits } from "./InkArt";
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import type { Actions, Profile, Page, Battle } from "./model";
@@ -18,7 +18,7 @@ import {
   example,
 } from "./core";
 import { day, clock, modeName, lobbyName, duration } from "./labels";
-import { Home, Modal } from "./Home";
+import { Home, Modal, Result } from "./Home";
 import { Battles, Detail } from "./Battles";
 import { Analysis } from "./Analysis";
 import { DataTools } from "./DataTools";
@@ -42,7 +42,14 @@ import {
   SlidersHorizontal,
   ArrowLeft,
   Undo2,
-  Save,
+  BookmarkPlus,
+  CalendarDays,
+  ListFilter,
+  RotateCcw,
+  ArrowRight,
+  Bookmark,
+  CircleHelp,
+  FlaskConical,
   Database,
   ShieldCheck,
 } from "lucide-react";
@@ -51,6 +58,7 @@ import { GameButton, GamePicker, ThemeSwitch, builtin } from "./GamePicker";
 import { activate, gameId, profilesFor, renameGame, gamesIn } from "./games";
 import "./app.css";
 import "./themes.css";
+import "./workspace.css";
 
 const icons = {
   home: LayoutDashboard,
@@ -172,6 +180,25 @@ function App({ initial }: { initial: Vault }) {
     [filter, filters] = useState(false),
     [search, searching] = useState(""),
     [find, searchOpen] = useState(false);
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.altKey ||
+        e.shiftKey ||
+        !(e.ctrlKey || e.metaKey) ||
+        e.key.toLowerCase() !== "k" ||
+        document.querySelector("dialog[open]") ||
+        error
+      )
+        return;
+      e.preventDefault();
+      searchOpen(true);
+    }
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, [error]);
   const [tool, open] = useState<{
     mode: "edit" | "history" | "import";
     battle?: Battle;
@@ -310,7 +337,11 @@ function App({ initial }: { initial: Vault }) {
   const f = scope.fields || {};
   const term = search.trim().toLowerCase();
   const searched = find
-    ? sorted.filter((b) => searchText(b, !!p.game).includes(term))
+    ? sorted.filter(
+        (b) =>
+          searchText(b, !!p.game).includes(term) ||
+          (!p.game && stageLabel(b).toLowerCase().includes(term)),
+      )
     : [];
   const mediaHits = find
     ? p.media.filter((m) =>
@@ -404,7 +435,7 @@ function App({ initial }: { initial: Vault }) {
           战局切片
         </div>
         <GameButton p={p} show={() => setGameOpen(true)} />
-        <nav>
+        <nav aria-label="工作区">
           {(Object.keys(pages) as Page[]).map((pg) => {
             const Icon = icons[pg];
             return (
@@ -420,7 +451,7 @@ function App({ initial }: { initial: Vault }) {
           })}
         </nav>
         <div className="railBottom">
-          <div className="local">
+          <div className="local" aria-live="polite">
             <ShieldCheck size={16} />
             {saveState}
           </div>
@@ -438,7 +469,12 @@ function App({ initial }: { initial: Vault }) {
         <header className="row toolbar">
           <h1>{pages[page]}</h1>
           {p.demo && (
-            <button className="demo" onClick={personal}>
+            <button
+              className="demo"
+              title="正在浏览独立的演示档案，点击切换至个人档案"
+              onClick={personal}
+            >
+              <FlaskConical size={14} />
               退出演示
             </button>
           )}
@@ -447,10 +483,12 @@ function App({ initial }: { initial: Vault }) {
             title="全局搜索"
             aria-label="搜索对局和素材"
             className="btn search"
+            aria-keyshortcuts="Control+k Meta+k"
             onClick={() => searchOpen(true)}
           >
             <Search size={16} />
             <span>搜索对局、素材</span>
+            <kbd aria-hidden="true">Ctrl K</kbd>
           </button>
           <button
             className={p.game ? "btn primary" : "btn"}
@@ -471,13 +509,14 @@ function App({ initial }: { initial: Vault }) {
         </header>
 
         {p.demo && page !== "home" && (
-          <div className="notice">
-            正在使用独立演示档案。保存自己的记录前请先退出演示。
+          <div className="demoNote">
+            <FlaskConical size={15} />
+            演示档案中的记录仅供体验。保存个人记录前，请先退出演示。
           </div>
         )}
         {isData &&
           (drilled ? (
-            <div className="row scopeBar">
+            <div className="row wrap scopeBar drillBar">
               <button
                 className="btn"
                 onClick={() => {
@@ -503,44 +542,51 @@ function App({ initial }: { initial: Vault }) {
             </div>
           ) : (
             <div className="scopeBar">
-              <div className="row wrap">
-                <select
-                  aria-label="时间范围"
-                  value={qperiod}
-                  onChange={(e) => {
-                    const period = e.target.value;
-                    setQ({
-                      ...scope,
-                      period,
-                      from: "",
-                      to: "",
-                      limit: period.startsWith("n")
-                        ? Number(period.slice(1))
-                        : undefined,
-                    });
-                  }}
-                >
-                  <option value="latest">最近活跃日</option>
-                  <option value="today">今天</option>
-                  <option value="session">最近一组</option>
-                  <option value="n20">最近 20 局</option>
-                  <option value="n50">最近 50 局</option>
-                  <option value="all">全部日期</option>
-                </select>
-                <select
-                  aria-label="样本范围"
-                  value={scope.kind || "standard"}
-                  onChange={(e) =>
-                    setQ({ ...scope, kind: e.target.value as Scope["kind"] })
-                  }
-                >
-                  <option value="standard">标准队列</option>
-                  <option value="valid">全部双队</option>
-                  {page === "battles" && (
-                    <option value="archive">全部记录</option>
-                  )}
-                </select>
+              <div className="row wrap scopeTools">
+                <label className="scopeSelect">
+                  <CalendarDays size={16} />
+                  <select
+                    aria-label="时间范围"
+                    value={qperiod}
+                    onChange={(e) => {
+                      const period = e.target.value;
+                      setQ({
+                        ...scope,
+                        period,
+                        from: "",
+                        to: "",
+                        limit: period.startsWith("n")
+                          ? Number(period.slice(1))
+                          : undefined,
+                      });
+                    }}
+                  >
+                    <option value="latest">最近活跃日</option>
+                    <option value="today">今天</option>
+                    <option value="session">最近一组</option>
+                    <option value="n20">最近 20 局</option>
+                    <option value="n50">最近 50 局</option>
+                    <option value="all">全部日期</option>
+                  </select>
+                </label>
+                <label className="scopeSelect">
+                  <ListFilter size={16} />
+                  <select
+                    aria-label="样本范围"
+                    value={scope.kind || "standard"}
+                    onChange={(e) =>
+                      setQ({ ...scope, kind: e.target.value as Scope["kind"] })
+                    }
+                  >
+                    <option value="standard">标准队列</option>
+                    <option value="valid">全部双队</option>
+                    {page === "battles" && (
+                      <option value="archive">全部记录</option>
+                    )}
+                  </select>
+                </label>
                 <button
+                  aria-expanded={filter}
                   className={"btn " + (changed || filter ? "active" : "")}
                   onClick={() => filters(!filter)}
                 >
@@ -568,7 +614,7 @@ function App({ initial }: { initial: Vault }) {
                   </select>
                 )}
                 <button title="保存视图" onClick={saveView}>
-                  <Save size={16} />
+                  <BookmarkPlus size={17} />
                 </button>
                 {undo && (
                   <button
@@ -583,20 +629,24 @@ function App({ initial }: { initial: Vault }) {
                   </button>
                 )}
                 <div className="spacer" />
-                <span className="muted">
-                  {scope.period === "latest" && rows[0]?.time
-                    ? day(rows[0].time) + " · "
-                    : ""}
-                  {rows.length} / {sorted.length} 局
-                </span>
-                <button
-                  className="textBtn"
-                  onClick={() =>
-                    setQ({ kind: page === "battles" ? "archive" : "standard" })
-                  }
-                >
-                  重置
-                </button>
+                <div className="scopeReadout">
+                  {scope.period === "latest" && rows[0]?.time ? (
+                    <time>{day(rows[0].time)}</time>
+                  ) : null}
+                  <span title="当前范围 / 档案总局数">
+                    <b>{rows.length}</b> / {sorted.length} 局
+                  </span>
+                  <button
+                    className="textBtn"
+                    onClick={() =>
+                      setQ({
+                        kind: page === "battles" ? "archive" : "standard",
+                      })
+                    }
+                  >
+                    <RotateCcw size={14} /> 重置
+                  </button>
+                </div>
               </div>
               {!!changed && (
                 <div className="row wrap">
@@ -704,6 +754,7 @@ function App({ initial }: { initial: Vault }) {
                           {options.map((v) => (
                             <button
                               key={v}
+                              aria-pressed={chosen.includes(v)}
                               className={chosen.includes(v) ? "chip" : ""}
                               onClick={() =>
                                 setQ({
@@ -1188,42 +1239,117 @@ function App({ initial }: { initial: Vault }) {
       )}
       {find && (
         <Modal title="搜索当前档案" close={() => searchOpen(false)}>
-          <input
-            autoFocus
-            value={search}
-            placeholder={
-              p.game
-                ? "日期、角色、场地、笔记或回放码"
-                : "日期、武器、地图、笔记或回放码"
-            }
-            onChange={(e) => searching(e.target.value)}
-          />
-          <h3>素材与书签 · {mediaHits.length + markHits.length}</h3>
-          {mediaHits.slice(0, 20).map((m) => (
-            <button key={m.id} className="item" onClick={() => openMedia(m.id)}>
-              {m.name}
-            </button>
-          ))}
-          {markHits.slice(0, 20).map(({ m, k }) => (
-            <button
-              key={k.id}
-              className="item"
-              onClick={() => openMedia(m.id, k.time)}
-            >
-              {m.name}　{duration(k.time)}　{k.title}
-            </button>
-          ))}
-          <button
-            className="textBtn"
-            onClick={() => drill(searched, "搜索结果")}
+          <div
+            className="finder"
+            onKeyDown={(e) => {
+              if (
+                e.nativeEvent.isComposing ||
+                !["ArrowDown", "ArrowUp"].includes(e.key)
+              )
+                return;
+              const items = Array.from(
+                e.currentTarget.querySelectorAll<HTMLElement>(
+                  "input, button:not(:disabled)",
+                ),
+              );
+              const i = items.indexOf(document.activeElement as HTMLElement);
+              if (i < 0) return;
+              e.preventDefault();
+              items[
+                Math.min(
+                  items.length - 1,
+                  Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)),
+                )
+              ].focus();
+            }}
           >
-            全部 {searched.length} 场对局
-          </button>
-          {searched.slice(0, 40).map((b) => (
-            <button key={b.id} className="item" onClick={() => detail(b.id)}>
-              {day(b.time)} {clock(b.time)} · {b.title || b.stage} · {b.weapon}
-            </button>
-          ))}
+            <label className="findBox">
+              <Search size={18} />
+              <input
+                autoFocus
+                data-search-input
+                type="text"
+                aria-label="搜索当前档案"
+                value={search}
+                placeholder={
+                  p.game
+                    ? "日期、角色、场地、笔记或回放码"
+                    : "日期、武器、地图、笔记或回放码"
+                }
+                onChange={(e) => searching(e.target.value)}
+              />
+            </label>
+            <div className="findHits">
+              <h3>素材与书签 · {mediaHits.length + markHits.length}</h3>
+              {mediaHits.slice(0, 20).map((m) => (
+                <button
+                  key={m.id}
+                  className="item"
+                  onClick={() => openMedia(m.id)}
+                >
+                  <Film size={16} />
+                  {m.name}
+                </button>
+              ))}
+              {markHits.slice(0, 20).map(({ m, k }) => (
+                <button
+                  key={k.id}
+                  className="item"
+                  onClick={() => openMedia(m.id, k.time)}
+                >
+                  <Bookmark size={16} />
+                  {m.name}　{duration(k.time)}　{k.title}
+                </button>
+              ))}
+              <button
+                className="textBtn findAll"
+                disabled={!searched.length}
+                onClick={() => drill(searched, "搜索结果")}
+              >
+                全部 {searched.length} 场对局 <ArrowRight size={15} />
+              </button>
+              {searched.slice(0, 40).map((b) => (
+                <button
+                  key={b.id}
+                  className="item findMatch"
+                  onClick={() => detail(b.id)}
+                >
+                  {!p.game && <StagePhoto b={b} className="findStage" />}
+                  <span>
+                    <b>
+                      {b.title ||
+                        (p.game
+                          ? b.stage || b.mode || "未命名对局"
+                          : stageLabel(b))}
+                    </b>
+                    <small>
+                      {[
+                        day(b.time),
+                        clock(b.time),
+                        b.title ? b.stage : "",
+                        b.weapon,
+                      ]
+                        .filter(Boolean)
+                        .join("　")}
+                    </small>
+                  </span>
+                  <Result b={b} />
+                </button>
+              ))}
+              {!searched.length && !mediaHits.length && !markHits.length && (
+                <p className="findEmpty">
+                  <CircleHelp size={24} />
+                  {term
+                    ? "当前档案中没有匹配项，换个关键词试试。"
+                    : "这个档案还没有记录。"}
+                </p>
+              )}
+            </div>
+            <small className="findHint">
+              <kbd>↑</kbd>
+              <kbd>↓</kbd> 选择 <kbd>Enter</kbd> 打开 <kbd>Esc</kbd> 关闭
+            </small>
+          </div>
         </Modal>
       )}
       {sw && (

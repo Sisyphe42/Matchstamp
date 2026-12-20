@@ -30,6 +30,16 @@ try {
   await expect(p.getByRole("alert")).toContainText("有效");
   await input.setInputFiles("src/art/world-pc-description_img.png");
   await expect(p.locator(".coverPreview img")).toBeVisible();
+  await p.locator(".coverPreview img").evaluate((img) => img.decode());
+  const box = await p.locator(".coverPreview").boundingBox();
+  await p.mouse.move(box.x + 65, box.y + 45);
+  await p.mouse.down();
+  await p.mouse.move(box.x + 80, box.y + 55);
+  await p.mouse.up();
+  await expect(p.getByLabel("水平焦点")).not.toHaveValue("50");
+  await click("居中");
+  await expect(p.getByLabel("水平焦点")).toHaveValue("50");
+  await expect(p.getByLabel("垂直焦点")).toHaveValue("50");
   await p.getByLabel("水平焦点").press("End");
   await p.getByLabel("垂直焦点").press("Home");
   await click("创建并切换");

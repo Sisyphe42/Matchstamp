@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   X,
+  Timer,
+  ArrowRight,
   Star,
   ArrowUpRight,
   ChevronRight,
@@ -39,11 +41,13 @@ export function Modal({
   useEffect(() => {
     const d = ref.current!;
     d.showModal();
+    d.querySelector<HTMLInputElement>("[data-search-input]")?.select();
     return () => d.close();
   }, []);
   return (
     <dialog
       className={"sheet " + (wide ? "wide" : "")}
+      aria-label={title}
       ref={ref}
       onCancel={close}
       onClick={(e) => {
@@ -274,19 +278,24 @@ export function Home({
                 {rows.length - w} 负
               </button>
             </div>
+            {!masked && (
+              <span className="ratioTrack" aria-hidden="true">
+                <i style={{ width: pct + "%" }} />
+              </span>
+            )}
             <button onClick={() => setInspect(true)}>
-              对战时长　{alltime ? duration(alltime) : "—"}
+              <Timer size={15} /> 对战时长 {alltime ? duration(alltime) : "—"}
             </button>
           </div>
           <button className="sourceBtn" onClick={() => setInspect(true)}>
             统计口径 <ArrowUpRight size={14} />
           </button>
         </div>
-        <div className="timeline">
+        <div className="timeline" role="group" aria-label="逐局结果，从早到晚">
           {chart.map((b) => (
             <button
               key={b.id}
-              className={b.result}
+              className={b.result + (peek === b ? " isPreview" : "")}
               onPointerEnter={(e) => {
                 if (e.pointerType === "mouse") setPeek(b);
               }}
@@ -318,8 +327,25 @@ export function Home({
           ))}
         </div>
         <div className="row between timelineCaption">
-          <span>
-            逐局结果　{rows.length > 30 ? "最近 30 场 · " : ""}从早到晚
+          <span className="timeRange">
+            {rows.length > 30 ? "最近 30 局" : "逐局结果"}
+            <span>
+              {chart[0].time && chart.at(-1)?.time && chart.length > 1 ? (
+                day(chart[0].time) === day(chart.at(-1)?.time) ? (
+                  <>
+                    {clock(chart[0].time)} <ArrowRight size={14} />{" "}
+                    {clock(chart.at(-1)?.time)}
+                  </>
+                ) : (
+                  <>
+                    {day(chart[0].time).slice(5)} <ArrowRight size={14} />{" "}
+                    {day(chart.at(-1)?.time).slice(5)}
+                  </>
+                )
+              ) : (
+                "从早到晚"
+              )}
+            </span>
           </span>
           <button onClick={() => drill(rows, "当前范围")}>
             查看 {rows.length} 局 <ChevronRight size={15} />
@@ -333,6 +359,7 @@ export function Home({
             <button
               key={k}
               title={m.calculation + " · " + m.used.length + " 局"}
+              aria-pressed={select === k}
               className={select === k ? "chosen" : ""}
               onClick={() => {
                 setSelect(k);
@@ -351,6 +378,7 @@ export function Home({
           a={a}
           view={stageView}
           change={changeStage}
+          peek={peek && chart.includes(peek) ? peek : undefined}
           masked={masked}
         />
       )}
@@ -370,6 +398,7 @@ export function Home({
               {chart.map((b, i) => (
                 <button
                   key={b.id}
+                  className={peek === b ? "isPreview" : ""}
                   onClick={() => detail(b.id)}
                   aria-label={
                     accessible(b) +

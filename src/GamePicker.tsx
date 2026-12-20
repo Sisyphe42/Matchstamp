@@ -1,7 +1,15 @@
 import { GameGlyph } from "./community";
 import { gameBadge } from "./Stickers";
-import { useRef, useState } from "react";
-import { Check, ChevronsUpDown, Plus, Pencil, ImagePlus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  Check,
+  ChevronsUpDown,
+  Plus,
+  Pencil,
+  ImagePlus,
+  Move,
+  RotateCcw,
+} from "lucide-react";
 import { Modal } from "./Home";
 import { Poster, CoverImage } from "./Generic";
 import { readCover } from "./covers";
@@ -15,7 +23,7 @@ import {
   newGame,
 } from "./games";
 import { blank } from "./core";
-import type { Game, Profile } from "./model";
+import type { Game, GameCover, Profile } from "./model";
 import type { Vault } from "./storage";
 
 const styles = {
@@ -32,6 +40,7 @@ export function GameButton({ p, show }: { p: Profile; show: () => void }) {
     <button
       className="gameButton"
       aria-label="切换游戏"
+      aria-haspopup="dialog"
       title={p.game?.name || builtin}
       onClick={show}
     >
@@ -44,6 +53,92 @@ export function GameButton({ p, show }: { p: Profile; show: () => void }) {
       </span>
       <ChevronsUpDown size={16} />
     </button>
+  );
+}
+
+function CoverFraming({
+  cover,
+  change,
+}: {
+  cover: GameCover;
+  change: (cover: GameCover) => void;
+}) {
+  const drag = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    dx: number;
+    dy: number;
+  } | null>(null);
+  const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+  return (
+    <div className="coverAdjust">
+      <div
+        className="coverPreview"
+        title="拖动图片调整取景，也可使用焦点滑块"
+        onPointerDown={(e) => {
+          if (e.button !== 0 || !e.isPrimary) return;
+          const area = e.currentTarget;
+          const img = area.querySelector("img");
+          if (!img?.naturalWidth) return;
+          // The scaled, cover-fitted image moves by its cropped width/height
+          // when object-position and transform-origin go from 0 to 100%.
+          const box = area.getBoundingClientRect();
+          const scaled = img.getBoundingClientRect();
+          const ratio = img.naturalWidth / img.naturalHeight;
+          const dx =
+            (Math.max(scaled.width, scaled.height * ratio) - box.width) / 100;
+          const dy =
+            (Math.max(scaled.height, scaled.width / ratio) - box.height) / 100;
+          if (dx <= 0 || dy <= 0) return;
+          drag.current = {
+            id: e.pointerId,
+            x: e.clientX + cover.x * dx,
+            y: e.clientY + cover.y * dy,
+            dx,
+            dy,
+          };
+          area.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d || d.id !== e.pointerId || !e.buttons) return;
+          change({
+            ...cover,
+            x: clamp((d.x - e.clientX) / d.dx),
+            y: clamp((d.y - e.clientY) / d.dy),
+          });
+        }}
+        onLostPointerCapture={() => {
+          drag.current = null;
+        }}
+      >
+        <CoverImage cover={cover} />
+        <span>
+          <Move size={14} />
+          拖动取景
+        </span>
+      </div>
+      <div className="focusControls">
+        {(["x", "y"] as const).map((axis) => (
+          <label key={axis}>
+            {axis === "x" ? "水平焦点" : "垂直焦点"}
+            <span aria-hidden="true">{cover[axis]}%</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={cover[axis]}
+              aria-valuetext={cover[axis] + "%"}
+              onChange={(e) =>
+                change({ ...cover, [axis]: e.target.valueAsNumber })
+              }
+            />
+          </label>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -90,6 +185,12 @@ export function GamePicker({
   const [editing, set] = useState<Game>(),
     [error, fail] = useState("");
   const picker = useRef<HTMLInputElement>(null);
+  const returnTo = useRef<HTMLButtonElement>(null);
+  const [origin, setOrigin] = useState<string>();
+  const editingForm = !!editing;
+  useEffect(() => {
+    if (!editingForm) returnTo.current?.focus();
+  }, [editingForm]);
   const [reading, busy] = useState(false);
   const cover = editing?.cover;
   async function load(file: File) {
@@ -107,6 +208,7 @@ export function GamePicker({
   const active = gameId(p);
   const shelf = [undefined, ...gamesIn(db)];
   function open(item?: Game) {
+    if (item) setOrigin(item.id);
     set(item);
     fail("");
   }
@@ -147,8 +249,33 @@ export function GamePicker({
               onChange={(e) => set({ ...editing, name: e.target.value })}
             />
           </label>
-          <div>选择主题</div>
-          <div className="gameStyles">
+          <div className="styleHeading">
+            选择主题 <small>只改变外观</small>
+          </div>
+          <div
+            className="gameStyles"
+            role="group"
+            aria-label="选择主题"
+            onKeyDown={(e) => {
+              if (e.altKey || e.ctrlKey || e.metaKey) return;
+              const step =
+                e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+              if (!step) return;
+              const buttons = Array.from(
+                e.currentTarget.querySelectorAll("button"),
+              );
+              const next =
+                buttons[
+                  (buttons.indexOf(e.target as HTMLButtonElement) +
+                    step +
+                    buttons.length) %
+                    buttons.length
+                ];
+              e.preventDefault();
+              next.focus();
+              next.click();
+            }}
+          >
             {(Object.keys(styles) as Game["style"][]).map((style) => (
               <button
                 type="button"
@@ -160,7 +287,12 @@ export function GamePicker({
                 <span className="cover">
                   <Poster style={style} />
                 </span>
-                {styles[style]}
+                <span className="styleName">
+                  {editing.style === style && (
+                    <Check size={14} strokeWidth={3} aria-hidden="true" />
+                  )}
+                  {styles[style]}
+                </span>
               </button>
             ))}
           </div>
@@ -188,66 +320,56 @@ export function GamePicker({
                 {reading ? "读取中…" : cover ? "更换封面" : "选择封面"}
               </button>
               {cover ? (
-                <button
-                  type="button"
-                  disabled={reading}
-                  className="danger"
-                  onClick={() => {
-                    set({ ...editing, cover: undefined });
-                    fail("");
-                  }}
-                >
-                  移除封面
-                </button>
+                <>
+                  <button
+                    type="button"
+                    disabled={reading}
+                    onClick={() =>
+                      set({ ...editing, cover: { ...cover, x: 50, y: 50 } })
+                    }
+                  >
+                    <RotateCcw size={14} />
+                    居中
+                  </button>
+                  <button
+                    type="button"
+                    disabled={reading}
+                    className="danger"
+                    onClick={() => {
+                      set({ ...editing, cover: undefined });
+                      fail("");
+                    }}
+                  >
+                    移除封面
+                  </button>
+                </>
               ) : (
                 <small>静态 JPG、PNG、WebP，最多 10 MB</small>
               )}
             </div>
             {cover && (
               <>
-                <div className="coverAdjust">
-                  <div className="coverPreview">
-                    <CoverImage cover={cover} />
-                  </div>
-                  <div className="focusControls">
-                    {(["x", "y"] as const).map((axis) => (
-                      <label key={axis}>
-                        {axis === "x" ? "水平焦点" : "垂直焦点"}
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          step={1}
-                          value={cover[axis]}
-                          onChange={(e) =>
-                            set({
-                              ...editing,
-                              cover: {
-                                ...cover,
-                                [axis]: e.target.valueAsNumber,
-                              },
-                            })
-                          }
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </div>
+                <CoverFraming
+                  cover={cover}
+                  change={(cover) => set({ ...editing, cover })}
+                />
                 <small>
-                  同一游戏的所有档案共用封面。缩略图会随档案备份，原图不保存。
+                  此游戏的所有档案共用封面。备份含缩略图和取景位置，请另存原图。
                 </small>
               </>
             )}
           </div>
-          <p className="muted">
-            主题只改变外观。所有自建游戏都可手记对局、分析战绩、关联录像和写复盘，暂不支持专属数据导入。
-          </p>
+          {!editing.id && (
+            <p className="muted gameScope">
+              可手记对局、分析战绩、关联录像和写复盘。暂不支持专属数据导入。
+            </p>
+          )}
           {error && (
             <p role="alert" className="danger">
               {error}
             </p>
           )}
-          <div className="row wrap">
+          <div className="row wrap gameActions">
             {editing.id && active !== editing.id && (
               <button
                 type="button"
@@ -274,6 +396,9 @@ export function GamePicker({
         </form>
       ) : (
         <>
+          <p className="muted shelfNote">
+            各游戏的战绩和素材独立保存。切换时会打开上次使用的档案。
+          </p>
           <div className="shelf">
             {shelf.map((game) => {
               const id = game?.id || defaultGameId,
@@ -287,7 +412,19 @@ export function GamePicker({
                 >
                   <button
                     className="loadGame"
+                    ref={
+                      origin === undefined && active === id
+                        ? returnTo
+                        : undefined
+                    }
+                    title={name + " · " + (last?.name || "新档案")}
                     aria-label={"切换到" + name}
+                    aria-description={
+                      (last?.name || "新档案") +
+                      "，" +
+                      (last?.battles.length || 0) +
+                      " 局"
+                    }
                     aria-pressed={active === id}
                     onClick={() =>
                       active === id
@@ -307,8 +444,8 @@ export function GamePicker({
                     <span className="gameInfo">
                       <b>{name}</b>
                       <small>
-                        {last?.name || "新档案"} · {last?.battles.length || 0}{" "}
-                        局
+                        <span>{last?.name || "新档案"}</span>
+                        <span>{last?.battles.length || 0} 局</span>
                       </small>
                     </span>
                     {active === id && (
@@ -323,6 +460,7 @@ export function GamePicker({
                       aria-label={"编辑" + name}
                       title="编辑游戏"
                       className="editGame"
+                      ref={origin === id ? returnTo : undefined}
                       onClick={() => open(game)}
                     >
                       <Pencil size={16} />
@@ -333,15 +471,13 @@ export function GamePicker({
             })}
             <button
               className="addGame"
+              ref={origin === "" ? returnTo : undefined}
               onClick={() => open({ name: "", style: "arcade", id: "" })}
             >
               <Plus size={25} />
               添加游戏
             </button>
           </div>
-          <p className="muted shelfNote">
-            每款游戏单独保存战绩和素材，切换时打开上次使用的档案。
-          </p>
           <ThemeSwitch rich={rich} toggle={toggle} />
         </>
       )}

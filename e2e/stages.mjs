@@ -35,6 +35,28 @@ try {
     pathToFileURL(resolve(process.argv[2] || "dist/index.html")).href,
   );
   await expect(tile).toHaveCount(3);
+  await p.keyboard.press("Control+k");
+  const finder = p.locator(".finder input");
+  await expect(finder).toBeFocused();
+  await finder.fill("海女");
+  await expect(p.locator(".findStage").first()).toBeVisible();
+  await p.keyboard.press("ArrowDown");
+  await p.keyboard.press("ArrowDown");
+  await expect(p.locator(".findMatch").first()).toBeFocused();
+  await p.keyboard.press("Enter");
+  await expect(p.locator(".matchScore")).toContainText("海女美术大学");
+  await p.keyboard.press("Escape");
+  await p.getByLabel("时间范围").selectOption("all");
+  for (const width of [320, 390, 720, 1024, 1080, 1440]) {
+    await p.setViewportSize({ width, height: 980 });
+    await fit();
+    expect(
+      await p
+        .locator(".timeline")
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+  }
+  await p.getByLabel("时间范围").selectOption("latest");
   await click("对局", p.locator(".rail"));
   await click("卡片");
   await expect(matches).toHaveCount(50);

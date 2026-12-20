@@ -1,10 +1,179 @@
+.sheetBody > .shelfNote {
+  margin: 0;
+  line-height: 1.6;
+}
+.shelf .cover .ga-art {
+  width: 81%;
+}
+.shelf .loadGame,
+.gameForm .gameStyles button {
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 4px #15133d08;
+}
+.shelf .loadGame:hover,
+.gameForm .gameStyles button:hover {
+  border-color: #a59de7;
+}
+.shelf .loadGame[aria-pressed="true"],
+.gameForm .gameStyles button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 3px 7px #44319415;
+  background: #f6f5ff;
+}
+.shelf .selectedGame {
+  top: 9px;
+  left: 9px;
+  background: #201745ee;
+  color: white;
+  border: 1px solid #ffffff40;
+  padding: 3px 7px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.shelf .gameInfo {
+  padding: 10px 49px 11px 13px;
+}
+.shelf .gameCard[data-skin] .gameInfo b {
+  padding-right: 0;
+}
+.shelf .gameInfo small {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 2px;
+}
+.shelf .gameInfo small span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shelf .gameInfo small span:last-child {
+  flex-shrink: 0;
+}
+.shelf .gameInfo small span:last-child::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  margin: 0 6px 3px 0;
+}
+.shelf .editGame {
+  bottom: 16px;
+  right: 10px;
+  border: 1px solid var(--line);
+  background: white;
+  color: #514e75;
+  padding: 8px;
+  border-radius: 9px;
+}
+.shelf .addGame {
+  background: #f9f8ff;
+}
+.shelf .addGame:nth-child(odd) {
+  grid-column: 1/-1;
+  flex-direction: row;
+  min-height: 46px;
+}
+.shelf .addGame:nth-child(odd) svg {
+  width: 19px;
+}
+.shelf + .themeSwitch {
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+@media (forced-colors: none) {
+  .shelf + .themeSwitch input {
+    order: 1;
+    appearance: none;
+    margin: 0 0 0 auto;
+    width: 38px;
+    height: 22px;
+    padding: 3px;
+    background: #767792;
+    border-radius: 22px;
+    cursor: pointer;
+  }
+  .shelf + .themeSwitch input:checked {
+    background: var(--accent);
+  }
+  .shelf + .themeSwitch input::before {
+    content: "";
+    display: block;
+    background: white;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+  }
+  .shelf + .themeSwitch input:checked::before {
+    margin-left: auto;
+  }
+}
+.gameForm > label,
+.gameForm .styleHeading {
+  font-weight: 600;
+}
+.gameForm > label input,
+.gameForm .styleHeading small {
+  font-weight: 400;
+}
+.gameForm .styleHeading small {
+  margin-left: 6px;
+  color: var(--muted);
+}
+.gameForm .gameStyles {
+  margin-top: -6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.gameForm .gameStyles button {
+  border-radius: 9px;
+}
+.gameForm .gameStyles .cover {
+  aspect-ratio: 1.72;
+}
+.gameForm .gameStyles .cover svg {
+  width: 100%;
+}
+.gameStyles .styleName {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.gameStyles [aria-pressed="true"] .styleName {
+  color: #5032c7;
+}
+.gameForm .gameScope,
+.gameForm .coverTools small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.gameForm .gameActions {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
 .gameForm .coverTools {
   display: grid;
   gap: 10px;
   padding: 12px;
-  border: 1px dashed #ceccdf;
+  border: 1px solid var(--line);
   background: #fafafe;
   border-radius: 12px;
+}
+.gameForm .coverTools .danger {
+  margin-left: auto;
+}
+.focusControls label {
+  min-width: 0;
+}
+.focusControls label span {
+  float: right;
+  font-weight: 500;
+  color: var(--game);
 }
 .coverTools input[type="file"][hidden] {
   display: none;
@@ -35,6 +204,37 @@
   border-radius: 8px;
   aspect-ratio: 2.25;
   background: var(--night);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.coverPreview span {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  left: 7px;
+  bottom: 7px;
+  font-size: 12px;
+  padding: 3px 7px;
+  background: #100e2bdb;
+  color: white;
+  border-radius: 5px;
+}
+.coverPreview:active {
+  cursor: grabbing;
+}
+.coverPreview:active span {
+  opacity: 0;
+}
+.coverPreview:active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #ffffff80 1px, transparent 1px),
+    linear-gradient(#ffffff80 1px, transparent 1px);
+  background-size: calc(100% / 3) calc(100% / 3);
 }
 .gameCover {
   position: absolute;
@@ -84,6 +284,51 @@
   }
 }
 @media (max-width: 480px) {
+  .sheetBody .shelf {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shelf .loadGame {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .shelf .cover {
+    width: 38%;
+    flex: none;
+    align-self: stretch;
+  }
+  .shelf .addGame {
+    flex-direction: row;
+    min-height: 46px;
+  }
+  .shelf .gameInfo {
+    padding: 9px 42px 9px 10px;
+  }
+  .shelf .editGame {
+    top: 50%;
+    transform: translateY(-50%);
+    right: 7px;
+    bottom: auto;
+    padding: 6px;
+  }
+  .shelf .selectedGame {
+    top: 4px;
+    left: 4px;
+    font-size: 0;
+    padding: 2px;
+    gap: 0;
+  }
+  .gameForm .gameStyles {
+    gap: 6px;
+  }
+  .gameForm .coverTools > .row,
+  .gameForm .gameActions {
+    gap: 4px;
+  }
+  .gameForm .coverTools .btn,
+  .gameForm .gameActions .btn {
+    padding-inline: 8px;
+  }
   .coverAdjust {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;

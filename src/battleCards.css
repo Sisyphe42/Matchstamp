@@ -49,14 +49,16 @@
   border-radius: 14px;
   background: white;
   isolation: isolate;
+  container-type: inline-size;
+  box-shadow: 0 2px 4px #18163108;
 }
-.battleCard:has(.bcOpen:hover),
-.battleCard.bcSelected {
-  box-shadow: 0 0 0 2px #a992fd;
-  border-color: transparent;
+.battleCard:has(.bcOpen:hover) {
+  border-color: #aa9bef;
+  box-shadow: 0 4px 14px #28175b1a;
 }
 .battleCard.bcSelected {
-  box-shadow: 0 0 0 3px var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
   background: #f4f2ff;
 }
 .battleCard .bcOpen,
@@ -80,13 +82,13 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 24px;
-  min-height: 133px;
+  min-height: clamp(132px, 40cqi, 156px);
   padding: 12px 14px;
   overflow: hidden;
   isolation: isolate;
   border-radius: 13px 13px 0 0;
   background:
-    repeating-linear-gradient(128deg, #ffffff0c 0 3px, transparent 3px 13px),
+    radial-gradient(#ffffff15 1px, transparent 1.5px) 0 0 / 6px 6px,
     linear-gradient(130deg, #5648af, #352960);
   color: #fff;
 }
@@ -104,24 +106,58 @@
   z-index: -1;
   background: linear-gradient(
     0deg,
-    #100d2ff2 0,
-    #140d2f9c 34%,
-    transparent 77%
+    #100d2ff7,
+    #140d2fb3 36%,
+    transparent 72%,
+    #0d0c282b
   );
 }
+.bcResult {
+  display: flex;
+  align-items: center;
+  max-width: calc(100% - 80px);
+  transform: skew(-8deg);
+  background: #13112de8;
+  border-radius: 5px;
+  box-shadow: 0 2px 4px #14103038;
+  line-height: 1;
+}
 .bcOutcome {
-  margin-left: 38px;
-  padding: 3px 10px;
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  height: 30px;
+  font-size: 15px;
   font-weight: 900;
-  border-radius: 4px;
-  color: #26213e;
+  white-space: nowrap;
+  border-radius: inherit;
+  color: #161331;
   background: #f8f7fd;
-  box-shadow: 2px 3px #170e3980;
-  transform: skew(-9deg);
+}
+.bcOutcome b,
+.bcScore {
+  font-size: 14px;
+  font-weight: 700;
+}
+.ink-mode :is(.bcOutcome b, .bcScore) {
+  font:
+    400 14px/1.4 "Archivo Black",
+    sans-serif;
+}
+.bcScore {
+  margin-inline: 9px 11px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bcScore i {
+  margin-inline: 5px;
+  opacity: 0.72;
+  font-style: normal;
 }
 .bcOutcome.win {
-  background: #d6fa34;
+  background: var(--flash);
 }
 .bcOutcome.lose {
   background: #ff93a6;
@@ -146,86 +182,152 @@
   margin: 0;
   filter: drop-shadow(0 2px 2px #120931aa);
 }
-.bcSceneTitle > span,
+.bcLocation {
+  flex: 1;
+  min-width: 0;
+}
+.bcLocation > *,
 .bcMeta b {
+  display: block;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.bcSceneTitle b {
+.bcLocation b {
+  margin-top: 1px;
+  font-size: clamp(16px, 5.6cqi, 19px);
+  font-weight: 800;
+}
+.bcInfo {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  align-self: end;
+  margin-bottom: 3px;
+}
+.bcFlags,
+.bcDuration {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.bcFlags svg {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 18px;
+  filter: drop-shadow(0 1px 2px #140d2f);
 }
 .bcCheck,
-.bcLinked,
 .bcFav button {
   position: absolute;
   top: 10px;
-  height: 32px;
-  width: 32px;
+  height: 34px;
+  width: 34px;
   display: grid;
   place-items: center;
-  background: #15102ddb;
+  padding: 0;
+  background: #15122cce;
   color: white;
-  border-radius: 8px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px #ffffff20;
 }
 .bcFav button {
   right: 10px;
 }
-.bcFav .gold {
-  color: #ffda52;
-}
-.bcFav .gold:hover:not(:disabled) {
-  color: #975400;
-}
-.bcLinked {
-  right: 48px;
-}
 .bcCheck {
-  left: 10px;
+  right: 49px;
   cursor: pointer;
 }
 .bcCheck input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
   margin: 0;
-  width: 17px;
-  height: 17px;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
   cursor: pointer;
+}
+.bcCheck svg {
+  width: 16px;
+  height: 16px;
+  border: 1.7px solid currentColor;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.bcCheck input:not(:checked) + svg path {
+  visibility: hidden;
+}
+.bcFav .gold {
+  color: #ffda52;
+}
+.bcCheck:hover,
+.bcFav button:hover:not(:disabled) {
+  color: white;
+  background: #16122f;
+}
+.bcFav button.gold:hover:not(:disabled) {
+  color: #ffda52;
+}
+.bcCheck:has(input:checked) {
+  background: var(--accent);
+  color: white;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.bcCheck:has(input:checked) svg {
+  width: 20px;
+  height: 20px;
+  border: none;
+}
+.bcCheck:has(:focus-visible),
+.bcFav button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px var(--accent);
+}
+.battleCard .bcOpen:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
 }
 .bcMeta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 5px;
-  margin: 0 13px;
-  min-height: 44px;
+  gap: 6px;
+  margin: 0 14px;
+  min-height: 46px;
   font-size: 13px;
   border-bottom: 1px solid var(--line);
 }
-.bcMeta > span {
-  color: #63617c;
+.bcTime {
   font-size: 12px;
+  font-weight: 600;
   flex-shrink: 0;
+}
+.bcTime span {
+  font-weight: 400;
+  color: var(--muted);
+  margin-right: 2px;
 }
 .bcStats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 9px 6px 11px;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.2fr);
+  padding: 10px 5px 12px;
   color: var(--muted);
   text-align: center;
   font-size: 12px;
 }
+.bcStats > span + span {
+  border-left: 1px solid var(--line);
+}
 .bcStats strong {
   display: block;
-  font-size: 16px;
+  font-size: 17px;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 .ink-mode .bcStats strong {
   font:
-    400 16px/1.45 "Archivo Black",
+    400 17px/1.35 "Archivo Black",
     sans-serif;
 }
 .bcIssue {
@@ -248,7 +350,11 @@
 .simple .bcSceneTitle {
   text-shadow: none;
 }
-.simple .bcOutcome {
+.simple .bcFlags svg {
+  filter: none;
+}
+.simple .bcResult {
+  background: white;
   box-shadow: none;
   transform: none;
 }
@@ -258,18 +364,75 @@
 .simple .bcOutcome.lose {
   background: #ffd4d8;
 }
-.simple :is(.bcCheck, .bcLinked, .bcFav button:not(.gold)) {
+.simple :is(.bcCheck:not(:has(:checked)), .bcFav button) {
   background: white;
   color: #504f72;
+}
+.simple .bcFav button.gold {
+  color: #a06300;
+}
+@container (max-width: 310px) {
+  .bcScene {
+    padding-inline: 10px;
+  }
+  .bcLocation b {
+    font-size: 15px;
+  }
+  .bcSceneTitle {
+    gap: 6px;
+  }
+  .battleCard .bcSceneTitle .ruleIcon {
+    width: 32px;
+    height: 32px;
+  }
+  .bcMeta {
+    margin-inline: 9px;
+  }
+  .bcTime {
+    text-align: right;
+  }
+  .bcTime span {
+    display: block;
+    margin: 0;
+  }
+  .bcOutcome {
+    padding-inline: 7px;
+  }
+  .ink-mode :is(.bcOutcome b, .bcScore) {
+    font-size: 12px;
+  }
+  .bcScore {
+    margin-inline: 6px;
+  }
+  .ink-mode .bcStats strong {
+    font-size: 15px;
+  }
 }
 @media (max-width: 440px) {
   .battleCards {
     gap: 12px;
   }
-  .bcMeta {
-    margin-inline: 9px;
+}
+@media (forced-colors: active) {
+  .bcStage,
+  .bcCheck svg {
+    display: none;
   }
-  .bcMeta > span {
-    font-size: 11px;
+  .bcCheck input[type="checkbox"] {
+    position: static;
+    opacity: 1;
+    width: 19px;
+    height: 19px;
+  }
+  .battleCard.bcSelected {
+    border-color: Highlight;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bcStage {
+    transition: transform 180ms ease-out;
+  }
+  .bcOpen:hover .bcStage {
+    transform: scale(1.04);
   }
 }

@@ -24,11 +24,13 @@ export function StageGallery({
   view,
   change,
   masked,
+  peek,
 }: {
   a: Actions;
   view: StageView;
   change: (v: StageView) => void;
   masked?: boolean;
+  peek?: Battle;
 }) {
   const { rows } = a;
   const rules = useMemo(
@@ -44,8 +46,7 @@ export function StageGallery({
       <div className="row galleryTools">
         <h2>对战地图</h2>
         <small>
-          {canExpand ? "前 " + view.limit + " / " : ""}
-          {groups.length} 张 · {list.length} 局
+          {groups.length} 张地图 · {list.length} 局
         </small>
         <div className="spacer" />
         {rules.length > 0 && (
@@ -84,15 +85,24 @@ export function StageGallery({
           );
           const label =
             name + (ruleGroup ? " · " + modeName(ruleGroup[0]) : "");
+          const recent = battles.slice(0, 10).reverse();
+          const sequence = masked
+            ? ""
+            : "，最近 " +
+              recent.length +
+              " 局从早到晚为" +
+              recent.map((b) => (b.result === "win" ? "胜" : "负")).join("、");
           return (
             <button
               type="button"
               key={name}
-              className="mapTile"
+              className={
+                "mapTile" + (peek && battles.includes(peek) ? " isPreview" : "")
+              }
               title={
-                battles.length < 5
-                  ? "不足 5 局，仅显示胜负场数"
-                  : label + " · " + battles.length + " 局"
+                (battles.length < 5
+                  ? "不足 5 局，不显示胜率"
+                  : label + " · " + battles.length + " 局") + sequence
               }
               onClick={() => a.drill(battles, label)}
               aria-label={
@@ -102,6 +112,7 @@ export function StageGallery({
                 " 局 · " +
                 winLoss(battles) +
                 (!masked && battles.length >= 5 ? " · 胜率 " + pct + "%" : "") +
+                sequence +
                 "，查看对局"
               }
             >
@@ -118,13 +129,20 @@ export function StageGallery({
               <span className="mapBottom">
                 <span className="mapInfo">
                   <b title={name}>{name}</b>
-                  <span>{winLoss(battles)}</span>
+                  <span className="stageRecord">{winLoss(battles)}</span>
                 </span>
                 <strong>
                   {masked || battles.length < 5 ? battles.length : pct}
                   <small>{masked || battles.length < 5 ? " 局" : "%"}</small>
                 </strong>
               </span>
+              {!masked && (
+                <span className="mapRun" aria-hidden="true">
+                  {recent.map((b) => (
+                    <i key={b.id} className={b.result} />
+                  ))}
+                </span>
+              )}
             </button>
           );
         })}

@@ -1,4 +1,4 @@
-import { Video } from "lucide-react";
+import { Check, NotebookPen, Timer, Video } from "lucide-react";
 import { Fav } from "./Home";
 import { RuleIcon } from "./RuleIcon";
 import { WeaponSticker } from "./Stickers";
@@ -16,6 +16,31 @@ type Props = {
   toggle: (id: string, checked: boolean) => void;
 };
 
+function Result({ b }: { b: Battle }) {
+  const result =
+    b.result === "win" ? "胜" : b.result === "lose" ? "负" : "未定";
+  const unit = b.scoreUnit || "";
+  const suffix = unit === "分" ? "" : unit;
+  const label = `我方 ${b.ours}${unit}，对方 ${b.theirs}${unit}`;
+  return (
+    <span className="bcResult">
+      <span className={"bcOutcome " + b.result}>
+        {result}
+        {b.ko && <b>KO</b>}
+      </span>
+      {b.ours != null && b.theirs != null && (
+        <span className="bcScore" role="img" aria-label={label} title={label}>
+          {b.ours}
+          {suffix}
+          <i>:</i>
+          {b.theirs}
+          {suffix}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function BattleCards({ a, page, linked, selected, toggle }: Props) {
   return (
     <div className="battleCards">
@@ -24,8 +49,9 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
           stageName(b.stage, b.extra?.["地图键"]) || b.title || "场地待补";
         const scene = stageImage(b.stage, b.extra?.["地图键"]);
         const stamp = b.time ? day(b.time) + " " + clock(b.time) : "时间待补";
-        const result =
-          b.result === "win" ? "胜" : b.result === "lose" ? "负" : "未定";
+        const name = modeName(b.mode);
+        const hasNotes = Boolean(b.notes?.trim());
+        const hasMedia = linked.has(b.id);
         const stats = [
           ["纯击倒", b.kills],
           ["助攻", b.assists],
@@ -36,6 +62,7 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
         return (
           <article
             key={b.id}
+            aria-label={stage + " " + stamp}
             className={"battleCard" + (selected.has(b.id) ? " bcSelected" : "")}
           >
             <button className="bcOpen" onClick={() => a.detail(b.id)}>
@@ -43,36 +70,53 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
                 {scene && (
                   <img className="bcStage" loading="lazy" alt="" src={scene} />
                 )}
-                <span className={"bcOutcome " + b.result}>
-                  {result}
-                  {b.ko && " · KO"}
-                </span>
+                <Result b={b} />
                 <span className="bcSceneTitle">
                   <RuleIcon mode={b.mode} />
-                  <span>
-                    <span>
-                      {modeName(b.mode)} · {duration(b.duration)}
-                    </span>
-                    <b>{stage}</b>
+                  <span className="bcLocation">
+                    <span title={name}>{name}</span>
+                    <b title={stage}>{stage}</b>
+                  </span>
+                  <span className="bcInfo">
+                    {(hasMedia || hasNotes) && (
+                      <span className="bcFlags">
+                        {hasNotes && (
+                          <span role="img" aria-label="有笔记" title="有笔记">
+                            <NotebookPen size={15} />
+                          </span>
+                        )}
+                        {hasMedia && (
+                          <span
+                            role="img"
+                            aria-label="已关联素材"
+                            title="已关联素材"
+                          >
+                            <Video size={16} />
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    {b.duration != null && (
+                      <span className="bcDuration" title="对局时长">
+                        <Timer size={14} aria-hidden="true" />
+                        {duration(b.duration)}
+                      </span>
+                    )}
                   </span>
                 </span>
-                {linked.has(b.id) && (
-                  <span
-                    className="bcLinked"
-                    role="img"
-                    aria-label="已关联素材"
-                    title="已关联素材"
-                  >
-                    <Video size={16} />
-                  </span>
-                )}
               </span>
               <span className="bcMeta">
                 <b title={b.weapon}>
                   <WeaponSticker name={b.weapon} inline />
                   {b.weapon || "武器待补"}
                 </b>
-                <span>{stamp}</span>
+                {b.time ? (
+                  <span className="bcTime">
+                    <span>{day(b.time)}</span> {clock(b.time)}
+                  </span>
+                ) : (
+                  <span className="bcTime">{stamp}</span>
+                )}
               </span>
               <span className="bcStats">
                 {stats.map(([label, value]) => (
@@ -86,13 +130,17 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
                 <span className="bcIssue">{b.issue || "未纳入常规统计"}</span>
               )}
             </button>
-            <label className="bcCheck" title="选择对局">
+            <label
+              className="bcCheck"
+              title={selected.has(b.id) ? "取消选择" : "选择对局"}
+            >
               <input
                 type="checkbox"
-                aria-label={"选择 " + b.id}
+                aria-label={`选择 ${stage} ${stamp}`}
                 checked={selected.has(b.id)}
                 onChange={(e) => toggle(b.id, e.target.checked)}
               />
+              <Check size={16} strokeWidth={3} aria-hidden="true" />
             </label>
             <div className="bcFav">
               <Fav a={a} b={b} />

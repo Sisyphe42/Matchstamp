@@ -965,3 +965,227 @@
     padding: 14px;
   }
 }
+
+/* Compact score strip. A second row keeps the newest matches in view on phones. */
+.homeGrid {
+  container-type: inline-size;
+}
+.ratioTrack {
+  display: none;
+}
+.ink-mode .hero {
+  box-shadow:
+    inset 0 0 0 1px #2e177228,
+    0 4px 12px #24135812;
+}
+.ink-mode .heroHead {
+  min-height: clamp(115px, 13.2cqi, 150px);
+  margin-bottom: 22px;
+}
+.ink-mode .breakdown {
+  padding-bottom: 1px;
+  margin-bottom: 2px;
+}
+.ink-mode .breakdown > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ink-mode .breakdown button {
+  gap: 6px;
+}
+.ink-mode .breakdown > button {
+  font-size: 13px;
+  color: #f3eeff;
+  margin-top: 6px;
+}
+.ink-mode .breakdown i {
+  font-size: 0.8em;
+}
+.ink-mode .ratioTrack {
+  display: block;
+  height: 7px;
+  background: #ff8295;
+  transform: skewX(-12deg);
+  margin: 4px 4px 1px;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 1px 2px #1b0b4b;
+}
+.ratioTrack i {
+  display: block;
+  height: 100%;
+  background: var(--flash);
+  margin: 0;
+}
+.ink-mode .ratioTrack i {
+  opacity: 1;
+  margin: 0;
+}
+.ink-mode .sourceBtn {
+  border-radius: 7px;
+  background: #1d104273;
+  font-weight: 600;
+}
+.ink-mode .timeline button {
+  box-shadow:
+    inset 0 -3px #21093221,
+    2px 3px #1c0a45;
+  transition: transform 120ms ease-out;
+}
+.ink-mode .timeline button.isPreview {
+  background: white;
+  color: #271652;
+  transform: translateY(-3px) skewX(-9deg);
+}
+.barChart button.isPreview {
+  background: #efebff;
+}
+.timeRange,
+.timeRange span {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.timeRange span {
+  color: #e3defa;
+  font-weight: 500;
+  gap: 7px;
+}
+.timelineCaption button {
+  font-size: 13px;
+  gap: 4px;
+  background: #ffffff19;
+  border: 1px solid #ffffff30;
+}
+.ink-mode .totals {
+  padding: 0;
+  overflow: hidden;
+}
+.ink-mode .totals button {
+  padding: 16px 0;
+  position: relative;
+  border: 0;
+  outline-offset: -3px;
+}
+.ink-mode .totals button + button:before {
+  content: "";
+  position: absolute;
+  inset: 23% auto 23% 0;
+  width: 1px;
+  background: var(--line);
+}
+.ink-mode .totals button.chosen {
+  background: #f4f1ff;
+}
+.ink-mode .totals .chosen:after {
+  bottom: 0;
+  left: 20%;
+  width: 60%;
+  height: 3px;
+}
+.ink-mode .totals button.chosen span {
+  color: #5439ba;
+}
+.ink-mode .totals button:hover {
+  background: #edeaff;
+}
+.homeGrid .chartPanel .barChart button:focus-visible {
+  z-index: 1;
+}
+.ink-mode .weaponItem {
+  padding-block: 8px;
+}
+@container (max-width:980px) {
+  .timeline:has(button:nth-child(21)) {
+    display: grid;
+    grid-template-columns: repeat(15, 1fr);
+  }
+  .timeline button {
+    max-width: none;
+  }
+}
+@container (max-width:670px) {
+  .timeline:has(button:nth-child(11)) {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+  .ink-mode .timeline button,
+  .timeline button {
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+  }
+  .ink-mode .heroHead {
+    gap: 6px;
+    min-height: 0;
+    margin-bottom: 16px;
+  }
+  .ink-mode .breakdown > button {
+    font-size: 12px;
+    margin-top: 4px;
+  }
+  .ink-mode .ratioTrack {
+    height: 5px;
+  }
+  .ink-mode .totals button {
+    padding-block: 11px;
+    align-items: center;
+  }
+  .ink-mode .hero .poster {
+    height: 160px;
+    top: 102px;
+  }
+  .ink-mode .hero .stageMoment {
+    height: 169px;
+  }
+  .timeRange,
+  .timeRange span {
+    gap: 5px;
+  }
+  .timelineCaption button {
+    font-size: 12px;
+  }
+}
+@container (max-width:465px) {
+  .ink-mode .hero .poster {
+    height: 137px;
+    top: 93px;
+  }
+  .ink-mode .timeline,
+  .timeline {
+    gap: 4px;
+  }
+  .ink-mode .timeline button {
+    font-size: 12px;
+    height: 29px;
+    border-radius: 4px;
+  }
+  .timelineCaption {
+    gap: 3px;
+  }
+  .timelineCaption button {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .timeRange {
+    font-size: 11px;
+  }
+  .ink-mode .totals strong {
+    letter-spacing: -0.04em;
+  }
+}
+@container (max-width:340px) {
+  .timeRange span {
+    display: none;
+  }
+  .ink-mode .breakdown > button {
+    font-size: 11px;
+  }
+  .ink-mode .breakdown > div {
+    font-size: 15px;
+  }
+  .ink-mode .totals .statSticker {
+    width: 25px;
+  }
+}
