@@ -1,6 +1,16 @@
-# 战局切片 0.3 · 素材来源
+# 战局切片 · 素材来源与引用
 
 这是个人离线预览，未获得任天堂对外发行许可。原图权利归原权利人所有。公开发布或商业化前应逐项取得许可或替换。关闭游戏主题只影响显示，文件中仍含素材。
+
+## 按界面查找
+
+| 界面 | 来源 | 引用位置 |
+|---|---|---|
+| 游戏切换、总览、复盘与武器专题 | [任天堂日本官网](https://www.nintendo.com/jp/switch/av5ja/index.html)，逐图链接见下表 | [拼贴组件](src/InkArt.tsx)、[游戏主题](src/themes.css) |
+| 地图卡、搜索缩略图、逐局预览、单局结算与地图矩阵 | [26 张场地图及多语言对照](STAGES.md) | [场地匹配](src/stageArt.ts)、[场景组件](src/StageGallery.tsx)、[对局卡片](src/BattleCards.tsx) |
+| 游戏徽章、武器、规则与统计图标 | [s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons) | [武器与统计](src/Stickers.tsx)、[规则](src/RuleIcon.tsx) |
+| 自建游戏的四款预设主题 | [Game-icons.net](https://game-icons.net/)，作者和原始图形链接见下方社区资源 | [预设主题](src/community.tsx) |
+| 导航、操作图标与计分字体 | [Lucide](https://lucide.dev/)、[Archivo Black](https://fontsource.org/fonts/archivo-black) | [主界面](src/main.tsx)、[字体声明](src/themes.css)、[依赖版本](package-lock.json) |
 
 ## 任天堂官网
 
@@ -33,4 +43,4 @@
 - © 2023 hacceuee，[s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons)，依赖锁定为 @hacceuee/s3-pixel-icons 3.2.1。[stat.ink](https://stat.ink/index?_lang_=en-US) 也使用这套像素图。原始图像按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 署名，限非商业使用。使用了游戏徽章、174 张武器图、5 张统计配图和 6 种规则图标，界面做了尺寸和投影调整。指标以文字为准，助攻使用 Inkling 作提示，特殊武器使用 Special Charge Up，涂地量使用 Turf War。
 - src/weaponNames.json 对照 [stat.ink 武器目录](https://stat.ink/api/v3/weapon)与 [Leanny/splat3 语言文件](https://github.com/Leanny/splat3/tree/main/data/language) 的 USen、CNzh 武器名。仅做显示匹配，不改原始战绩。四种文件名差异已显式对照，包括两个双重清洁枪套装、秩序射击枪和竹筒枪甲。
 - 通用主题采用 [Game-icons.net](https://game-icons.net/) 的 [Joystick](https://game-icons.net/1x1/delapouite/joystick.html)（Delapouite）、[Race car](https://game-icons.net/1x1/skoll/race-car.html) 与 [Chess knight](https://game-icons.net/1x1/skoll/chess-knight.html)（Skoll）、[Trophy](https://game-icons.net/1x1/lorc/trophy.html)（Lorc），采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。保留路径，调整颜色、比例、旋转、描边、阴影并配上几何背景。
-- 软件侧的通用操作图标来自 Lucide，数字字体为 Archivo Black。应用在「资料与设置」显示素材来源，构建时将依赖许可证内嵌进 third-party-licenses。浏览器无须在线取图。
+- 软件侧的通用操作图标来自 Lucide，数字字体为 Archivo Black。应用在「资料与设置」保留简要署名，构建时将依赖许可证内嵌进 third-party-licenses。浏览器无须在线取图。
