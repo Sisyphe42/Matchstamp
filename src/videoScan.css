@@ -1,0 +1,228 @@
+.videoScan {
+  container-type: inline-size;
+}
+.videoScan .scanTools > svg {
+  color: var(--accent);
+}
+.scanProgress,
+.scanData,
+.scanSection h4,
+.scanGraphs h4,
+.scanRange,
+.scanSegment,
+.cutList,
+.scanCut {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.scanProgress progress {
+  min-width: 0;
+  flex: 1;
+  height: 10px;
+  accent-color: var(--accent);
+}
+.scanResults {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.scanData {
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12px;
+  gap: 6px 14px;
+}
+.scanData b {
+  color: var(--ink);
+}
+.scanData span:last-child {
+  margin-left: auto;
+}
+.scanReel {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 5px;
+}
+@container (max-width:800px) {
+  .scanReel {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@container (max-width:440px) {
+  .scanReel {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container (max-width:300px) {
+  .scanReel {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.scanReel .scanFrame {
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 16/9;
+  background: #161329;
+  padding: 0;
+  border-radius: 5px;
+  align-items: end;
+  justify-content: flex-start;
+  scroll-margin: 4px;
+}
+.scanFrame img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scanFrame span {
+  font-size: 11px;
+  padding: 2px 5px;
+  background: #0b0924c9;
+  color: white;
+  border-radius: 0 5px 0 0;
+}
+.scanReel .scanFrame[aria-current] {
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 4px var(--accent);
+}
+.scanReel .scanFrame:hover span {
+  background: var(--accent);
+}
+.videoScan h4 {
+  margin: 0;
+  font-size: 14px;
+}
+.scanSection,
+.scanGraphs {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.scanGraphs {
+  background: #f2f0ff;
+  padding: 12px 15px;
+  border-radius: 10px;
+  max-height: 220px;
+  overflow: auto;
+}
+.scanGraphs h4 {
+  color: #39249a;
+}
+.scanGraphs .btn {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 5px 8px;
+}
+.scanGraphs .row {
+  justify-content: space-between;
+}
+.cutList {
+  flex-wrap: wrap;
+  max-height: 145px;
+  overflow: auto;
+  padding: 4px;
+  margin: -4px;
+}
+.scanCut {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  background: #f5f5fa;
+  padding: 6px 9px;
+  color: #413292;
+  font-weight: 600;
+}
+.scanCut span {
+  font-size: 12px;
+  color: #5c5a74;
+  font-weight: 400;
+}
+.scanSegment {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  flex-wrap: wrap;
+}
+.scanIndex {
+  font-size: 12px;
+  font-weight: 600;
+  color: #73748d;
+}
+.scanRange {
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+.scanRange button {
+  color: #5037b0;
+}
+.scanLoop {
+  margin-left: auto;
+}
+.scanLoop[aria-pressed="true"] {
+  background: #eeebff;
+}
+.scanSegment .btn {
+  font-size: 13px;
+  min-height: 32px;
+  padding: 6px 10px;
+}
+@container (max-width:520px) {
+  .scanSegment {
+    gap: 3px 8px;
+  }
+  .scanRange {
+    flex: 1 1 80%;
+    font-size: 13px;
+  }
+  .scanData span:last-child {
+    display: none;
+  }
+
+  .videoScan .scanTools h3 {
+    flex: 1;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .videoScan .scanTools {
+    gap: 4px;
+  }
+  .videoScan .scanTools > svg {
+    display: none;
+  }
+  .videoScan .scanTools .btn {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .scanIndex {
+    display: none;
+  }
+  .scanSegment small {
+    margin-left: 5px;
+  }
+}
+@container (max-width:320px) {
+  .videoScan .scanTools .btn svg {
+    display: none;
+  }
+  .videoScan .scanTools .btn,
+  .videoScan .scanTools .textBtn {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .scanSegment .btn,
+  .scanLoop {
+    font-size: 12px;
+    padding: 4px;
+  }
+  .scanFrame span {
+    font-size: 10px;
+  }
+}

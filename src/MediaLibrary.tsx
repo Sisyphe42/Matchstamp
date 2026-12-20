@@ -36,6 +36,7 @@ import {
   type LocalHandle,
 } from "./mediaCore";
 import { modeName } from "./labels";
+import { VideoScan } from "./VideoScan";
 import "./media.css";
 
 type Props = Actions & {
@@ -417,7 +418,7 @@ function Library(props: Props) {
         <div className="panel ml-empty">
           <Film size={38} />
           <h3>把录像或截图拖到这里</h3>
-          <p>无需战绩也能打点、写笔记、回看关键片段。</p>
+          <p>导入视频后可以解析画面、定位转场，再按区间关联对局。</p>
           <p className="muted">仅在本机引用原文件，推荐 MP4 / H.264。</p>
         </div>
       ) : (
@@ -458,7 +459,7 @@ function Library(props: Props) {
           </nav>
           {media && key && visible.some((m) => m.id === selected) ? (
             <Editor
-              key={key}
+              key={key + media.fingerprint}
               {...props}
               media={media}
               file={localFiles.get(key)}
@@ -543,7 +544,7 @@ function Editor({
   const [mark, setMark] = useState<typeof blankMark>();
   const [link, setLink] = useState<typeof blankLink>();
   const [findBattle, setFindBattle] = useState("");
-  const [loop, repeat] = useState("");
+  const [loop, repeat] = useState<string | { time: number; end: number }>("");
   const [precise, setPrecise] = useState("");
   const [markSearch, setSearch] = useState("");
   const [jump, setJump] = useState("");
@@ -556,7 +557,8 @@ function Editor({
   );
   const last = useRef(m.position ?? 0);
   const scene = gameTimeAt(m.links, pos);
-  const looped = m.marks.find((x) => x.id === loop);
+  const looped =
+    typeof loop === "string" ? m.marks.find((x) => x.id === loop) : loop;
   const ready = isVideo && !!url && !broken;
   function modify(fn: (item: Media) => void) {
     update((d) => {
@@ -645,6 +647,14 @@ function Editor({
     position(v.currentTime);
     if (!looped && Math.abs(v.currentTime - last.current) >= 5)
       remember(v.currentTime);
+  }
+  const linkForm = useRef<HTMLFormElement>(null);
+  const markForm = useRef<HTMLFormElement>(null);
+  function preview(t: number) {
+    video.current?.pause();
+    repeat("");
+    seek(t);
+    video.current?.scrollIntoView({ block: "nearest" });
   }
   function markNow(clip = false) {
     video.current?.pause();
@@ -1064,6 +1074,50 @@ function Editor({
         )}
       </div>
 
+      {ready && file && m.duration != null && (
+        <VideoScan
+          key={url}
+          file={file}
+          splatoon={!p.game}
+          links={m.links}
+          position={pos}
+          jump={preview}
+          repeating={typeof loop === "string" ? undefined : loop.time}
+          playback={(span) => {
+            if (!span) {
+              if (typeof loop !== "string") {
+                video.current?.pause();
+                repeat("");
+              }
+              return;
+            }
+            preview(span.start);
+            repeat({ time: span.start, end: span.end });
+            void video.current?.play().catch(() => {
+              repeat("");
+              notify("无法播放，请重连录像后再试");
+            });
+          }}
+          draft={({ start, end }) => {
+            if (link && !confirm("替换尚未保存的关联草稿？")) return;
+            preview(start);
+            setFindBattle("");
+            setOptions([]);
+            setLink({ ...blankLink, start: clock(start), end: clock(end) });
+            requestAnimationFrame(() =>
+              linkForm.current?.scrollIntoView({ block: "center" }),
+            );
+          }}
+          bookmark={(time, title) => {
+            if (mark && !confirm("替换尚未保存的标记草稿？")) return;
+            preview(time);
+            setMark({ ...blankMark, title, start: clock(time) });
+            requestAnimationFrame(() =>
+              markForm.current?.scrollIntoView({ block: "center" }),
+            );
+          }}
+        />
+      )}
       <div className="panel">
         <div className="ml-actions">
           <h3>标记与片段 · {m.marks.length}</h3>
@@ -1085,6 +1139,7 @@ function Editor({
         </div>
         {mark && (
           <form
+            ref={markForm}
             className="ml-form"
             onSubmit={(e) => {
               e.preventDefault();
@@ -1287,6 +1342,7 @@ function Editor({
         </div>
         {link && (
           <form
+            ref={linkForm}
             className="ml-form"
             onSubmit={(e) => {
               e.preventDefault();

@@ -44,3 +44,10 @@
 - src/weaponNames.json 对照 [stat.ink 武器目录](https://stat.ink/api/v3/weapon)与 [Leanny/splat3 语言文件](https://github.com/Leanny/splat3/tree/main/data/language) 的 USen、CNzh 武器名。仅做显示匹配，不改原始战绩。四种文件名差异已显式对照，包括两个双重清洁枪套装、秩序射击枪和竹筒枪甲。
 - 通用主题采用 [Game-icons.net](https://game-icons.net/) 的 [Joystick](https://game-icons.net/1x1/delapouite/joystick.html)（Delapouite）、[Race car](https://game-icons.net/1x1/skoll/race-car.html) 与 [Chess knight](https://game-icons.net/1x1/skoll/chess-knight.html)（Skoll）、[Trophy](https://game-icons.net/1x1/lorc/trophy.html)（Lorc），采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。保留路径，调整颜色、比例、旋转、描边、阴影并配上几何背景。
 - 软件侧的通用操作图标来自 Lucide，数字字体为 Archivo Black。应用在「资料与设置」保留简要署名，构建时将依赖许可证内嵌进 third-party-licenses。浏览器无须在线取图。
+
+## 视频解析参考
+
+仅保留参考链接，原始录像、开发样片、抽帧及解析输出均不随项目分发。
+
+- Inkipedia 的[真格蛤蜊趋势图](https://cdn.wikimg.net/en/splatoonwiki/images/6/69/S3_Battle_Replay_Graph_Clam_Blitz.png)、[涂地趋势图](https://cdn.wikimg.net/en/splatoonwiki/images/4/47/S3_Battle_Replay_Graph_Turf_War.png)和[普通回放画面](https://cdn.wikimg.net/en/splatoonwiki/images/e/e8/S3_Replay_EN.jpg)用于核对全屏回放布局。[定位逻辑](src/replayGraph.ts)只检测画面区域特征。
+- [2024 世界锦标赛](https://www.nintendo.com/jp/wcs2024/splatoon/index.html)及[真格王总决赛](https://www.nintendo.com/jp/bankara-king/grandfinal/index.html)可供了解赛事。查看[任天堂视频与图片分享指引](https://www.nintendo.co.jp/networkservice_guideline/ja/index.html)后，未确认可随软件再分发完整赛事录像。

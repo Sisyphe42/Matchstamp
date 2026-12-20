@@ -243,6 +243,11 @@ function ImportPanel(props: Props) {
           <button className="btn" onClick={downloadTemplate}>
             <Download size={15} /> 下载手录模板
           </button>
+          {!busy && !name && (
+            <button className="textBtn" onClick={() => props.goto("media")}>
+              去媒体库导入录像或截图
+            </button>
+          )}
           <span className="muted">确认后写入「{props.profile.name}」</span>
         </div>
         {plan[0]?.row.source === "stat.ink" && (
