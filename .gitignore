@@ -5,3 +5,16 @@ playwright-report/
 *.tsbuildinfo
 *.log
 .env*
+# Local recordings and disposable analysis output
+*.mp4
+*.m4v
+*.mkv
+*.webm
+*.mov
+*.avi
+*.m2ts
+*.video-analysis.json
+*.video-cache/
+video-cache/
+video-analysis/
+video-lab/
