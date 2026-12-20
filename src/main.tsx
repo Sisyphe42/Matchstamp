@@ -432,7 +432,7 @@ function App({ initial }: { initial: Vault }) {
               <circle cx="34" cy="5" r="4" fill="#ef624a" />
             </g>
           </svg>
-          战局切片
+          回场 <span className="brandEn">MatchReel</span>
         </div>
         <GameButton p={p} show={() => setGameOpen(true)} />
         <nav aria-label="工作区">
@@ -981,7 +981,7 @@ function App({ initial }: { initial: Vault }) {
                     className="btn primary"
                     onClick={() =>
                       download(
-                        "InkArchive-" + day(Date.now()) + ".json",
+                        "MatchReel-" + day(Date.now()) + ".json",
                         backup(p),
                       )
                     }

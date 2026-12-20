@@ -1,4 +1,4 @@
-# 战局切片 · 0.4 开发交接
+# 回场 · 0.4 开发交接
 
 本地分支 feat/local-video-analysis。运行与备份步骤见 [README](README.md)，图片来源、作者和使用范围见 [素材清单](ASSETS.md)。仅作个人离线预览，未联网发布。
 

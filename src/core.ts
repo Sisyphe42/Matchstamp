@@ -240,7 +240,7 @@ export function exportRows(rows: Battle[], format: "csv" | "json") {
     );
   };
   download(
-    "战局切片-" + rows.length + "局." + format,
+    "回场-" + rows.length + "局." + format,
     format === "json"
       ? JSON.stringify(clean, null, 2)
       : "\ufeff" +
