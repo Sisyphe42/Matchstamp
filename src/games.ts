@@ -1,5 +1,6 @@
 import type { Game, Profile } from "./model";
 import type { Vault } from "./storage";
+import { isCover } from "./covers";
 
 // v1 profiles do not need a rewrite. Preserving their IDs also preserves the
 // browser file handle keys (profile ID + media ID) and all battle references.
@@ -41,7 +42,7 @@ const reserved = new Set([
   "喷射战士3",
   "噴射戰士3",
 ]);
-function metadata(name: string, style: Game["style"]) {
+function metadata(name: string, style: Game["style"], cover?: Game["cover"]) {
   if (
     typeof name !== "string" ||
     !nameKey(name) ||
@@ -51,7 +52,12 @@ function metadata(name: string, style: Game["style"]) {
   if (reserved.has(nameKey(name)))
     throw Error("这款游戏已内置，请直接切换到斯普拉遁 3。");
   if (!styles.includes(style)) throw Error("未识别的游戏主题。");
-  return { name: canonical(name), style };
+  if (cover !== undefined && !isCover(cover)) throw Error("封面格式无效。");
+  return {
+    name: canonical(name),
+    style,
+    ...(cover ? { cover: { ...cover } } : {}),
+  };
 }
 
 // Called both on backup input and before assigning a custom ID as a map key.
@@ -59,7 +65,9 @@ export function isCustomGame(value: unknown): value is Game {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const g = value as Game;
   if (
-    Object.keys(value).length !== 3 ||
+    Object.keys(value).some(
+      (k) => !["id", "name", "style", "cover"].includes(k),
+    ) ||
     typeof g.id !== "string" ||
     !/^[a-z0-9][a-z0-9_-]*$/i.test(g.id) ||
     g.id.toLowerCase() === defaultGameId ||
@@ -68,7 +76,7 @@ export function isCustomGame(value: unknown): value is Game {
   )
     return false;
   try {
-    return metadata(g.name, g.style).name === g.name;
+    return metadata(g.name, g.style, g.cover).name === g.name;
   } catch {
     return false;
   }
@@ -78,8 +86,13 @@ function available(db: Vault, name: string, except?: string) {
   const key = nameKey(name);
   return !gamesIn(db).some((g) => g.id !== except && nameKey(g.name) === key);
 }
-export function newGame(name: string, style: Game["style"], db: Vault): Game {
-  const details = metadata(name, style);
+export function newGame(
+  name: string,
+  style: Game["style"],
+  db: Vault,
+  cover?: Game["cover"],
+): Game {
+  const details = metadata(name, style, cover);
   if (!available(db, details.name))
     throw Error("游戏名称已存在，请直接切换或换一个名称。");
   return { id: crypto.randomUUID(), ...details };
@@ -90,11 +103,12 @@ export function renameGame(
   id: string,
   name: string,
   style: Game["style"],
+  cover?: Game["cover"],
 ) {
   if (id === defaultGameId) throw Error("内置游戏不能重命名。");
   const profiles = profilesFor(db, id);
   if (!profiles.length) throw Error("找不到该游戏。");
-  const details = metadata(name, style);
+  const details = metadata(name, style, cover);
   if (!available(db, details.name, id))
     throw Error("游戏名称已存在，请换一个名称。");
   for (const profile of profiles) profile.game = { id, ...details };

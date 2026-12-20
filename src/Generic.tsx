@@ -10,7 +10,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { Actions, Battle } from "./model";
+import type { Actions, Battle, GameCover } from "./model";
+import "./covers.css";
 import { Modal } from "./Home";
 import { clock, day, duration } from "./labels";
 import { download, sortRows } from "./core";
@@ -34,6 +35,18 @@ type GenericProps = Actions & {
 const dimensionLabels = { stage: "场地", weapon: "角色 / 配置", mode: "模式" };
 const dimensions = Object.keys(dimensionLabels) as Dimension[];
 const noFilter: Filter = { query: "", outcome: "", favorites: false };
+
+export function CoverImage({ cover }: { cover: GameCover }) {
+  const focus = cover.x + "% " + cover.y + "%";
+  return (
+    <img
+      className="gameCover"
+      src={cover.data}
+      alt=""
+      style={{ objectPosition: focus, transformOrigin: focus }}
+    />
+  );
+}
 
 export function Poster({ style }: { style: string }) {
   const night = "var(--night)",
@@ -78,7 +91,13 @@ function Score({ a, rows }: { a: GenericProps; rows: Battle[] }) {
     game = a.profile.game!;
   return (
     <section className="ga-banner">
-      <Poster style={game.style} />
+      {game.cover ? (
+        <div className="ga-photo">
+          <CoverImage cover={game.cover} />
+        </div>
+      ) : (
+        <Poster style={game.style} />
+      )}
       <div className="ga-caption">
         <h2>{game.name}</h2>
         {x.count ? (

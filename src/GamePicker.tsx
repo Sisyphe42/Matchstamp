@@ -1,9 +1,10 @@
 import { GameGlyph } from "./community";
 import { gameBadge } from "./Stickers";
-import { useState } from "react";
-import { Check, ChevronsUpDown, Plus, Pencil } from "lucide-react";
+import { useRef, useState } from "react";
+import { Check, ChevronsUpDown, Plus, Pencil, ImagePlus } from "lucide-react";
 import { Modal } from "./Home";
-import { Poster } from "./Generic";
+import { Poster, CoverImage } from "./Generic";
+import { readCover } from "./covers";
 import { InkArt } from "./InkArt";
 import {
   gamesIn,
@@ -88,6 +89,21 @@ export function GamePicker({
 }: Props) {
   const [editing, set] = useState<Game>(),
     [error, fail] = useState("");
+  const picker = useRef<HTMLInputElement>(null);
+  const [reading, busy] = useState(false);
+  const cover = editing?.cover;
+  async function load(file: File) {
+    fail("");
+    busy(true);
+    try {
+      const image = await readCover(file);
+      set((g) => g && { ...g, cover: image });
+    } catch (e) {
+      fail(e instanceof Error ? e.message : "无法读取图片。");
+    } finally {
+      busy(false);
+    }
+  }
   const active = gameId(p);
   const shelf = [undefined, ...gamesIn(db)];
   function open(item?: Game) {
@@ -104,13 +120,14 @@ export function GamePicker({
           className="gameForm"
           onSubmit={(e) => {
             e.preventDefault();
+            if (reading) return;
             try {
               if (editing.id) change(editing);
               else
                 choose(
                   {
                     ...blank("我的档案"),
-                    game: newGame(editing.name, editing.style, db),
+                    game: newGame(editing.name, editing.style, db, cover),
                   },
                   true,
                 );
@@ -147,6 +164,81 @@ export function GamePicker({
               </button>
             ))}
           </div>
+          <div className="coverTools" data-skin={editing.style}>
+            <div className="row wrap">
+              <input
+                hidden
+                ref={picker}
+                type="file"
+                aria-label="选择封面"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void load(file);
+                }}
+              />
+              <button
+                className="btn"
+                type="button"
+                disabled={reading}
+                onClick={() => picker.current?.click()}
+              >
+                <ImagePlus size={16} />
+                {reading ? "读取中…" : cover ? "更换封面" : "选择封面"}
+              </button>
+              {cover ? (
+                <button
+                  type="button"
+                  disabled={reading}
+                  className="danger"
+                  onClick={() => {
+                    set({ ...editing, cover: undefined });
+                    fail("");
+                  }}
+                >
+                  移除封面
+                </button>
+              ) : (
+                <small>静态 JPG、PNG、WebP，最多 10 MB</small>
+              )}
+            </div>
+            {cover && (
+              <>
+                <div className="coverAdjust">
+                  <div className="coverPreview">
+                    <CoverImage cover={cover} />
+                  </div>
+                  <div className="focusControls">
+                    {(["x", "y"] as const).map((axis) => (
+                      <label key={axis}>
+                        {axis === "x" ? "水平焦点" : "垂直焦点"}
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={1}
+                          value={cover[axis]}
+                          onChange={(e) =>
+                            set({
+                              ...editing,
+                              cover: {
+                                ...cover,
+                                [axis]: e.target.valueAsNumber,
+                              },
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <small>
+                  同一游戏的所有档案共用封面。缩略图会随档案备份，原图不保存。
+                </small>
+              </>
+            )}
+          </div>
           <p className="muted">
             主题只改变外观。所有自建游戏都可手记对局、分析战绩、关联录像和写复盘，暂不支持专属数据导入。
           </p>
@@ -160,16 +252,22 @@ export function GamePicker({
               <button
                 type="button"
                 className="danger"
+                disabled={reading}
                 onClick={() => remove(editing, profilesFor(db, editing.id))}
               >
                 删除游戏
               </button>
             )}
             <div className="spacer" />
-            <button type="button" className="btn" onClick={() => open()}>
+            <button
+              type="button"
+              className="btn"
+              disabled={reading}
+              onClick={() => open()}
+            >
               返回
             </button>
-            <button className="btn primary">
+            <button className="btn primary" disabled={reading}>
               {editing.id ? "保存修改" : "创建并切换"}
             </button>
           </div>
@@ -198,7 +296,13 @@ export function GamePicker({
                     }
                   >
                     <span className="cover">
-                      {game ? <Poster style={game.style} /> : <InkArt />}
+                      {game?.cover ? (
+                        <CoverImage cover={game.cover} />
+                      ) : game ? (
+                        <Poster style={game.style} />
+                      ) : (
+                        <InkArt />
+                      )}
                     </span>
                     <span className="gameInfo">
                       <b>{name}</b>

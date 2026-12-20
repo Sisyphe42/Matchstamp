@@ -912,7 +912,7 @@ function App({ initial }: { initial: Vault }) {
                   仅保存在当前浏览器的本地存储中。清理浏览器数据、切换浏览器或移动应用前请备份。
                 </p>
                 <p>
-                  项目备份含私密笔记、回放码和成员信息，不包含原始媒体。恢复后会创建独立档案，需重新连接本地文件。对外分享请选择对局页的脱敏明细。
+                  项目备份含私密笔记、回放码、成员信息和自建游戏的封面缩略图，不包含原始媒体。恢复后会创建独立档案，需重新连接本地文件。对外分享请选择对局页的脱敏明细。
                 </p>
                 <div className="row wrap">
                   <button
@@ -1101,7 +1101,7 @@ function App({ initial }: { initial: Vault }) {
           rich={rich}
           toggle={toggle}
           change={(g) => {
-            mutate((d) => renameGame(d, g.id, g.name, g.style));
+            mutate((d) => renameGame(d, g.id, g.name, g.style, g.cover));
             dismiss();
           }}
           remove={(g, list) => {

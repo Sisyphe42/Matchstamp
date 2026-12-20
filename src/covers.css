@@ -1,0 +1,95 @@
+.gameForm .coverTools {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed #ceccdf;
+  background: #fafafe;
+  border-radius: 12px;
+}
+.coverTools input[type="file"][hidden] {
+  display: none;
+}
+.coverAdjust {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+.focusControls {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  color: #48465f;
+  font-weight: 600;
+}
+.coverTools .focusControls input[type="range"] {
+  accent-color: var(--game);
+  padding: 0;
+  cursor: pointer;
+  margin: 3px 0 0;
+  width: 100%;
+}
+.coverPreview {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  aspect-ratio: 2.25;
+  background: var(--night);
+}
+.gameCover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.12);
+  pointer-events: none;
+}
+.ga-photo {
+  position: absolute;
+  inset: 0 0 0 25%;
+  overflow: hidden;
+  z-index: -1;
+}
+.ga-photo:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--night),
+    color-mix(in srgb, var(--night) 80%, transparent) 33%,
+    transparent 70%
+  );
+}
+.simple .ga-photo {
+  display: none;
+}
+@container (max-width:680px) {
+  .ga-photo {
+    inset: 0;
+  }
+  .ga-photo:after {
+    background:
+      linear-gradient(
+        90deg,
+        var(--night),
+        color-mix(in srgb, var(--night) 75%, transparent) 50%,
+        transparent 86%
+      ),
+      linear-gradient(
+        transparent 29%,
+        color-mix(in srgb, var(--night) 80%, transparent)
+      );
+  }
+}
+@media (max-width: 480px) {
+  .coverAdjust {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .focusControls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
