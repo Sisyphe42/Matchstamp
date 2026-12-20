@@ -36,10 +36,12 @@ import {
   type LocalHandle,
 } from "./mediaCore";
 import { modeName } from "./labels";
+import { FilmCover } from "./MatchFilm";
 import { VideoScan } from "./VideoScan";
 import "./media.css";
 
 type Props = Actions & {
+  watch?: () => void;
   target?: { id: string; time?: number; token: number };
 };
 type Selection = { file: File; handle?: LocalHandle };
@@ -361,6 +363,12 @@ function Library(props: Props) {
           <option value="loose">待关联</option>
           <option value="offline">未连接</option>
         </select>
+        {props.watch && !!p.media.length && (
+          <button className="btn" onClick={props.watch}>
+            <Film />
+            官方对局
+          </button>
+        )}
         <button className="btn" onClick={() => setCode("")}>
           <Ticket /> 记回放码
         </button>
@@ -414,6 +422,7 @@ function Library(props: Props) {
           </button>
         </form>
       )}
+      {props.watch && !p.media.length && <FilmCover open={props.watch} />}
       {p.media.length === 0 ? (
         <div className="panel ml-empty">
           <Film size={38} />

@@ -1,6 +1,6 @@
 # 回场 · 素材来源与引用
 
-这是个人离线预览，未获得任天堂对外发行许可。原图权利归原权利人所有。公开发布或商业化前应逐项取得许可或替换。关闭游戏主题只影响显示，文件中仍含素材。
+这是个人本地预览，未获得任天堂对外发行许可。原图权利归原权利人所有。公开发布或商业化前应逐项取得许可或替换。关闭游戏主题只影响显示，文件中仍含素材。
 
 ## 按界面查找
 
@@ -44,6 +44,17 @@
 - src/weaponNames.json 对照 [stat.ink 武器目录](https://stat.ink/api/v3/weapon)与 [Leanny/splat3 语言文件](https://github.com/Leanny/splat3/tree/main/data/language) 的 USen、CNzh 武器名。仅做显示匹配，不改原始战绩。四种文件名差异已显式对照，包括两个双重清洁枪套装、秩序射击枪和竹筒枪甲。
 - 通用主题采用 [Game-icons.net](https://game-icons.net/) 的 [Joystick](https://game-icons.net/1x1/delapouite/joystick.html)（Delapouite）、[Race car](https://game-icons.net/1x1/skoll/race-car.html) 与 [Chess knight](https://game-icons.net/1x1/skoll/chess-knight.html)（Skoll）、[Trophy](https://game-icons.net/1x1/lorc/trophy.html)（Lorc），采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。保留路径，调整颜色、比例、旋转、描边、阴影并配上几何背景。
 - 软件侧的通用操作图标来自 Lucide，数字字体为 Archivo Black。应用在「资料与设置」保留简要署名，构建时将依赖许可证内嵌进 third-party-licenses。浏览器无须在线取图。
+
+## 官方对局演示
+
+| 内容 | 发布方及出处 | 回场中的使用方式 |
+| --- | --- | --- |
+| 《斯普拉遁 3》鳗鲶区涂地对战，约 3 分 50 秒 | Nintendo 公式チャンネル [完整对局](https://www.youtube.com/watch?v=sdI6COLDMEo) · [香港官网](https://www.nintendo.com.hk/switch/av5ja/battle-nawabari/index.html) · [日本官网公告](https://www.nintendo.com/jp/topics/article/cfaa5449-634e-422d-b925-87a58b62bf1d) | Web 演示优先嵌入官方原片。单文件版提供原片链接。 |
+| 涂地对战短片，约 25 秒 | Nintendo [日本官网](https://www.nintendo.com/jp/switch/av5ja/index.html) · [官网短片](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/movie/nawabari_pc.mp4) | Web 备用片源和单文件版在线播放。 |
+
+[任天堂视频与图片分享指引](https://www.nintendo.co.jp/networkservice_guideline/en/index.html)的问答第 1 项列出直接复制宣传片或赛事录像等情况。本次未确认上述视频有随源码再分发的许可。Git 只记录播放配置、来源说明和测试代码。演示封面沿用已有地图图像，出处见上文。
+
+后续可纳入 Git 的视频应有可核对的分发依据，例如自行创作且画面、配音和音乐均有分发权的样片，或明确允许随项目复制分发的开放授权素材。记录作者、原址、许可版本、改动及署名要求。解析测试优先保留合成脚本，临时文件留在仓库外。
 
 ## 视频解析参考
 

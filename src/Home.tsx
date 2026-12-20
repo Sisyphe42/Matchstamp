@@ -11,6 +11,7 @@ import {
   Star,
   ArrowUpRight,
   ChevronRight,
+  Play,
   ChartNoAxesCombined,
 } from "lucide-react";
 import { day, clock, duration, lobbyName, modeName } from "./labels";
@@ -149,11 +150,13 @@ export function Recent({ a, list }: { a: Actions; list: Battle[] }) {
 }
 export function Home({
   a,
+  watch,
   masked,
   stageView,
   changeStage,
 }: {
   a: Actions;
+  watch?: () => void;
   masked?: boolean;
   stageView: StageView;
   changeStage: (v: StageView) => void;
@@ -291,6 +294,16 @@ export function Home({
             统计口径 <ArrowUpRight size={14} />
           </button>
         </div>
+        {watch && (
+          <button
+            className="watchMatch"
+            onClick={watch}
+            title="联网观看任天堂官方演示"
+          >
+            <Play size={14} fill="currentColor" />
+            官方对局
+          </button>
+        )}
         <div className="timeline" role="group" aria-label="逐局结果，从早到晚">
           {chart.map((b) => (
             <button

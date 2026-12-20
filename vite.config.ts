@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { player, short } from "./src/filmSource";
 import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { readFileSync } from "node:fs";
@@ -38,8 +39,7 @@ export default defineConfig({
       transformIndexHtml: {
         order: "post",
         handler(html) {
-          const csp =
-            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'";
+          const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob: ${short}; frame-src ${player}; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'`;
           return html
             .replace(
               "<head>",
