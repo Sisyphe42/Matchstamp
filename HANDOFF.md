@@ -1,6 +1,11 @@
 # 回场 · MatchReel 0.5 开发交接
 
-本地分支 feat/replay-workflow。运行与备份步骤见 [README](README.md)，图片来源、作者和使用范围见 [素材清单](ASSETS.md)。仅在本机预览，未对外发布。
+本地分支 feat/community-sync。运行与备份步骤见 [README](README.md)，图片来源、作者和使用范围见 [素材清单](ASSETS.md)。仅在本机预览，未对外发布。
+
+## 个人战绩同步
+
+- 本机开发和演示服务在导入窗口提供 stat.ink 同步和 Sendou 只读查询。普通单文件构建保留离线限制。s3si.ts 的 VS 对战文件两种构建都能导入。操作见[使用说明](README.md#个人战绩导入与同步)，数据流向与验证限制见[采集和授权说明](docs/personal-sync.md)。
+- 核对了 100 局 stat.ink 公开样本。令牌流程用模拟响应验证，未使用真实私人令牌，也没有直连 NSO。两种构建、76 项单元测试以及 `e2e/communitySync.mjs`、`e2e/import.mjs` 已通过。下方其他功能的历史验收记录保留。
 
 ## 演示媒体与事件识别
 
