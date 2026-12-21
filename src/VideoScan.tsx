@@ -41,12 +41,14 @@ type Props = {
   jump: (time: number) => void;
   repeating?: number;
   playback: (span?: Segment) => void;
-  draft: (span: Segment) => void;
-  bookmark: (time: number, title: string) => void;
+  autoStart?: boolean;
+  draft?: (span: Segment) => void;
+  bookmark?: (time: number, title: string) => void;
 };
 
 export function VideoScan({
   file,
+  autoStart,
   splatoon,
   links,
   position,
@@ -71,6 +73,7 @@ export function VideoScan({
     setError("");
     setProgress(undefined);
     showMore(false);
+    if (autoStart) void start();
     return () => {
       job.current?.abort();
       job.current = null;
@@ -208,13 +211,15 @@ export function VideoScan({
                     <Play size={14} />
                     {clock(t)}
                   </button>
-                  <button
-                    className="btn"
-                    onClick={() => bookmark(t, "回放趋势图")}
-                  >
-                    <BookmarkPlus />
-                    添加图表书签
-                  </button>
+                  {bookmark && (
+                    <button
+                      className="btn"
+                      onClick={() => bookmark(t, "回放趋势图")}
+                    >
+                      <BookmarkPlus />
+                      添加图表书签
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -242,7 +247,8 @@ export function VideoScan({
             <div className="scanSection">
               <h4>候选区间 · {scan.segments.length}</h4>
               <small>
-                转场也可能来自菜单或回放。点时间核对画面，确认起止后再保存关联。
+                转场也可能来自菜单或回放。点时间核对画面
+                {draft ? "，确认起止后再保存关联。" : "。"}
               </small>
               {scan.segments.slice(0, more ? undefined : 4).map((s, i) => {
                 const overlap = links.some(
@@ -280,10 +286,12 @@ export function VideoScan({
                       <Repeat size={15} />
                       {repeating === s.start ? "停止预览" : "循环预览"}
                     </button>
-                    <button className="btn" onClick={() => draft(s)}>
-                      <Link2 />
-                      关联对局
-                    </button>
+                    {draft && (
+                      <button className="btn" onClick={() => draft(s)}>
+                        <Link2 />
+                        关联对局
+                      </button>
+                    )}
                   </div>
                 );
               })}

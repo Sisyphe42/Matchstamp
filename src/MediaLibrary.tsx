@@ -36,6 +36,7 @@ import {
   type LocalHandle,
 } from "./mediaCore";
 import { modeName } from "./labels";
+import { localFilm, readFilm } from "./localFilm";
 import { FilmCover } from "./MatchFilm";
 import { VideoScan } from "./VideoScan";
 import "./media.css";
@@ -239,6 +240,19 @@ function Library(props: Props) {
       if (active.current) setBusy(false);
     }
   }
+  const demoName = props.watch && (localFilm(true) || localFilm(false));
+  async function loadDemo(name: string) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const file = await readFilm(name);
+      if (active.current) await attach([{ file }]);
+    } catch {
+      if (active.current) notify("载入样片失败，请检查本地视频文件");
+    } finally {
+      if (active.current) setBusy(false);
+    }
+  }
   async function choose(old?: Media) {
     reconnect.current = old;
     const open = (window as Window & { showOpenFilePicker?: Picker })
@@ -363,6 +377,16 @@ function Library(props: Props) {
           <option value="loose">待关联</option>
           <option value="offline">未连接</option>
         </select>
+        {demoName && (
+          <button
+            className="btn"
+            disabled={busy}
+            onClick={() => loadDemo(demoName)}
+          >
+            <Film />
+            载入本地样片
+          </button>
+        )}
         {props.watch && !!p.media.length && (
           <button className="btn" onClick={props.watch}>
             <Film />

@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import { player, short } from "./src/filmSource";
 import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
-import { readFileSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync } from "node:fs";
 
 function notices() {
   return [
@@ -29,35 +29,51 @@ function notices() {
     .join("\n\n");
 }
 
-export default defineConfig({
-  plugins: [
-    react(),
-    viteSingleFile(),
-    {
-      name: "offline-delivery",
-      apply: "build",
-      transformIndexHtml: {
-        order: "post",
-        handler(html) {
-          const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob: ${short}; frame-src ${player}; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'`;
-          return html
-            .replace(
-              "<head>",
-              '<head><meta http-equiv="Content-Security-Policy" content="' +
-                csp +
-                '">',
-            )
-            .replace(
-              "</body>",
-              () =>
-                '<template id="third-party-licenses">' +
-                notices().replaceAll("&", "&amp;").replaceAll("<", "&lt;") +
-                "</template></body>",
-            );
+export default defineConfig(({ mode }) => {
+  // Only the explicit local demo build may include the two known recordings.
+  // Never expose the working directory or copy other footage and analysis files.
+  const demo = mode === "demo";
+  const outDir = demo ? "video-lab/web" : "dist";
+  const films = demo
+    ? ["nawabari.mp4", "nawabari-short.mp4"].filter((name) =>
+        existsSync("video-lab/" + name),
+      )
+    : [];
+  return {
+    define: { "import.meta.env.DEMO_FILMS": JSON.stringify(films) },
+    plugins: [
+      react(),
+      viteSingleFile(),
+      {
+        name: "offline-delivery",
+        apply: "build",
+        writeBundle() {
+          for (const name of films)
+            copyFileSync("video-lab/" + name, outDir + "/" + name);
+        },
+        transformIndexHtml: {
+          order: "post",
+          handler(html) {
+            const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob: ${short}; frame-src ${player}; font-src data:; base-uri 'none'; form-action 'none'; connect-src ${films.length ? "'self'" : "'none'"}`;
+            return html
+              .replace(
+                "<head>",
+                '<head><meta http-equiv="Content-Security-Policy" content="' +
+                  csp +
+                  '">',
+              )
+              .replace(
+                "</body>",
+                () =>
+                  '<template id="third-party-licenses">' +
+                  notices().replaceAll("&", "&amp;").replaceAll("<", "&lt;") +
+                  "</template></body>",
+              );
+          },
         },
       },
-    },
-  ],
-  base: "./",
-  build: { target: "es2022" },
+    ],
+    base: "./",
+    build: { outDir, target: "es2022" },
+  };
 });

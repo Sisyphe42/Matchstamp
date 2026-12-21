@@ -298,7 +298,7 @@ export function Home({
           <button
             className="watchMatch"
             onClick={watch}
-            title="联网观看任天堂官方演示"
+            title="观看任天堂官方演示"
           >
             <Play size={14} fill="currentColor" />
             官方对局

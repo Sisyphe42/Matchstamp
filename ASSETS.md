@@ -49,8 +49,9 @@
 
 | 内容 | 发布方及出处 | 回场中的使用方式 |
 | --- | --- | --- |
-| 《斯普拉遁 3》鳗鲶区涂地对战，约 3 分 50 秒 | Nintendo 公式チャンネル [完整对局](https://www.youtube.com/watch?v=sdI6COLDMEo) · [香港官网](https://www.nintendo.com.hk/switch/av5ja/battle-nawabari/index.html) · [日本官网公告](https://www.nintendo.com/jp/topics/article/cfaa5449-634e-422d-b925-87a58b62bf1d) | Web 演示优先嵌入官方原片。单文件版提供原片链接。 |
-| 涂地对战短片，约 25 秒 | Nintendo [日本官网](https://www.nintendo.com/jp/switch/av5ja/index.html) · [官网短片](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/movie/nawabari_pc.mp4) | Web 备用片源和单文件版在线播放。 |
+| 《斯普拉遁 3》鳗鲶区涂地对战，约 3 分 50 秒 | Nintendo 公式チャンネル [完整对局](https://www.youtube.com/watch?v=sdI6COLDMEo) · [香港官网](https://www.nintendo.com.hk/switch/av5ja/battle-nawabari/index.html) · [日本官网公告](https://www.nintendo.com/jp/topics/article/cfaa5449-634e-422d-b925-87a58b62bf1d) | 缺少本机完整录像时嵌入原片。单文件版提供原片链接。 |
+| 美版《Splatoon 3 – Release Date Revealed》，约 3 分 50 秒 | Nintendo 制作，[3DJuegos México 发布的完整预告](https://www.dailymotion.com/video/x8a8vev) · [任天堂对鳗鲶区这场比赛的介绍](https://www.nintendo.com/my/news/article/2qvZKIahlH7xyuXESBlLXO) | 本机开发样片 `video-lab/nawabari.mp4`，848 × 480，H.264 / AAC。与日版为同一场比赛，语言和片尾不同。 |
+| 涂地对战短片，约 25 秒 | Nintendo [日本官网](https://www.nintendo.com/jp/switch/av5ja/index.html) · [官网短片](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/movie/nawabari_pc.mp4) | 本机短片 `video-lab/nawabari-short.mp4`，996 × 560，无音轨。缺少文件时使用官网在线播放。 |
 
 [任天堂视频与图片分享指引](https://www.nintendo.co.jp/networkservice_guideline/en/index.html)的问答第 1 项列出直接复制宣传片或赛事录像等情况。本次未确认上述视频有随源码再分发的许可。Git 只记录播放配置、来源说明和测试代码。演示封面沿用已有地图图像，出处见上文。
 
