@@ -4,7 +4,7 @@
 
 旧版名称为「战局切片 · Ink Archive」。保留浏览器数据库键、文件授权存储名、备份和手录模板标识，以读取旧档案。更换浏览器、网址或单文件位置前，请从旧入口备份当前档案。
 
-[社区参考与复盘设计](docs/design.md#斯普拉遁-3-社区参考)整理了 SplatLab、stat.ink 和 Sendou.ink 的相关页面。
+[社区参考与复盘设计](docs/design.md#斯普拉遁-3-社区参考)整理了 SplatLab、stat.ink 和 Sendou.ink 的相关页面。[社区 API 与数据来源](docs/community-apis.md)列出三站的公开接口、授权条件、站内请求和共同上游。
 
 ## 演示档案的媒体
 
