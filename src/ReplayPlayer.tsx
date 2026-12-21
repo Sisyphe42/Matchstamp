@@ -24,7 +24,14 @@ import {
   X,
 } from "lucide-react";
 import { clock, parseClock } from "./mediaCore";
-import { cueTime, iconPitch, placeCues, type Cue } from "./reelTimeline";
+import {
+  adjacentTime,
+  cueAt,
+  cueTime,
+  iconPitch,
+  placeCues,
+  type Cue,
+} from "./reelTimeline";
 import type { Segment } from "./videoSignals";
 import "./replayPlayer.css";
 import { CueIcon } from "./CueIcon";
@@ -60,6 +67,7 @@ function Timeline({
   loop,
 }: Pick<Props, "cues" | "duration" | "position" | "jump" | "scrub" | "loop">) {
   const rail = useRef<HTMLDivElement>(null);
+  const activeTime = cueAt(cues, position);
   const [width, resize] = useState(0);
   const { positions, lanes } = useMemo(
     () => placeCues(cues, duration, width),
@@ -92,12 +100,19 @@ function Timeline({
                 <button
                   key={point.kind + "-" + point.time + "-" + i}
                   type="button"
+                  aria-current={activeTime === point.time ? "time" : undefined}
                   data-kind={point.kind}
                   data-time={point.time}
                   className="reel-event"
                   aria-label={label}
                   style={{ left: x, bottom: lane * iconPitch + 1 }}
-                  onClick={() => jump(point.time)}
+                  onClick={(e) => {
+                    if (e.detail)
+                      rail.current
+                        ?.closest<HTMLElement>(".ml-screen")
+                        ?.focus({ preventScroll: true });
+                    jump(point.time);
+                  }}
                 >
                   <CueIcon cue={point} />
                 </button>
@@ -239,7 +254,26 @@ export function ReplayPlayer(props: Props) {
     const field = e.target as HTMLElement;
     if (field.matches("input,select,textarea")) return;
     const key = e.key.toLowerCase();
-    if (key === "arrowleft") skip(-5);
+    if (key === "[" || key === "]") {
+      const target = adjacentTime(
+        props.cues,
+        video.current?.currentTime ?? position,
+        key === "[" ? -1 : 1,
+      );
+      if (target != null) {
+        root.current?.focus({ preventScroll: true });
+        jump(target);
+        const rows = root.current?.querySelector(".reel-rows");
+        const marker = rows?.querySelector('[data-time="' + target + '"]');
+        if (rows && marker) {
+          const box = marker.getBoundingClientRect();
+          const view = rows.getBoundingClientRect();
+          if (box.top < view.top) rows.scrollTop += box.top - view.top;
+          else if (box.bottom > view.bottom)
+            rows.scrollTop += box.bottom - view.bottom;
+        }
+      }
+    } else if (key === "arrowleft") skip(-5);
     else if (key === "arrowright") skip(5);
     else if (key === "k" || (key === " " && !field.closest("button"))) toggle();
     else if (key === "m") addBookmark();
@@ -254,6 +288,7 @@ export function ReplayPlayer(props: Props) {
       tabIndex={0}
       role="region"
       aria-label="录像播放器"
+      aria-keyshortcuts="[ ] K M F"
       onKeyDown={keys}
     >
       <div

@@ -58,6 +58,18 @@ export function cueTime(cue: Cue) {
   return clock(cue.time) + (cue.end != null ? " – " + clock(cue.end) : "");
 }
 
+// Markers at the same timestamp are a single stop for keyboard navigation.
+export function cueAt(cues: Cue[], position: number) {
+  const t = cues.findLast((c) => c.time <= position)?.time;
+  return t != null && position - t < 1.25 ? t : undefined;
+}
+
+export function adjacentTime(cues: Cue[], position: number, direction: -1 | 1) {
+  if (direction === 1) return cues.find((c) => c.time > position)?.time;
+  const before = cueAt(cues, position) ?? position;
+  return cues.findLast((c) => c.time < before)?.time;
+}
+
 export const iconPitch = 26;
 
 // Interval partitioning: only move vertically so every icon points to its

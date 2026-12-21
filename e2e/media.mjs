@@ -262,12 +262,16 @@ try {
     await chooser;
   }
   await replaceSource(false);
-  await expect(page.getByText("sample.mp4", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "sample.mp4", exact: true }),
+  ).toBeVisible();
   await expect(
     page.locator("button").filter({ hasText: "对应局内" }),
   ).toHaveCount(2);
   await replaceSource(true);
-  await expect(page.getByText("different.mp4", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "different.mp4", exact: true }),
+  ).toBeVisible();
   await expect(
     page.locator("button").filter({ hasText: "对应局内" }),
   ).toHaveCount(0);

@@ -4,6 +4,9 @@ import {
   Image,
   Ticket,
   FolderOpen,
+  Search,
+  ListFilter,
+  FileSymlink,
   BookmarkPlus,
   Link2,
   Plus,
@@ -101,6 +104,8 @@ function Library(props: Props) {
   const [busy, setBusy] = useState(false);
   const [loadingFilms, setLoadingFilms] = useState(() => hasDemoFilms(p));
   const [credits, setCredits] = useState(() => new Map<string, string>());
+  // Only completed detections survive an editor switch in this library.
+  const [scans] = useState(() => new WeakMap<File, Scan>());
   const [revision, refresh] = useState(0);
   const active = useRef(true);
   const picker = useRef<HTMLInputElement>(null);
@@ -395,177 +400,201 @@ function Library(props: Props) {
             );
         }}
       />
-      <div className="ml-actions">
-        <input
-          type="search"
-          placeholder={
-            p.game ? "查找素材、标签、角色或笔记" : "查找素材、标签、武器或笔记"
-          }
-          aria-label="搜索素材"
-          value={search}
-          onChange={(e) => filter(e.target.value)}
-        />
-        <select
-          aria-label="筛选媒体"
-          value={kind}
-          onChange={(e) => setKind(e.target.value)}
-        >
-          <option value="all">全部素材 · {p.media.length}</option>
-          <option value="video">录像</option>
-          <option value="image">截图</option>
-          <option value="code">回放码</option>
-          <option value="loose">待关联</option>
-          <option value="offline">未连接</option>
-        </select>
-        <button className="btn" onClick={() => setCode("")}>
-          <Ticket /> 记回放码
-        </button>
-        <button
-          className="btn primary"
-          disabled={busy}
-          onClick={() => choose()}
-        >
-          <FolderOpen /> {busy ? "正在读取…" : "打开录像或截图"}
-        </button>
-      </div>
-      {code !== null && (
-        <form
-          className="panel ml-actions"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const v = code.trim().toUpperCase();
-            if (!v) return;
-            const match = p.media.find((m) => m.code === v),
-              id = match?.id ?? uuid();
-            if (!match)
-              update((d) => {
-                d.media.unshift({
-                  id,
-                  kind: "code",
-                  code: v,
-                  name: "主机回放 " + v.slice(-4),
-                  marks: [],
-                  links: [],
-                });
-              });
-            select(id);
-            setCode(null);
-            filter("");
-            setKind("all");
-          }}
-        >
-          <input
-            autoFocus
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            aria-label="回放码"
-            placeholder="输入回放码，在主机内查看"
-            maxLength={80}
-          />
-          <button className="btn primary" disabled={!code.trim()}>
-            保存回放码
-          </button>
-          <button type="button" className="btn" onClick={() => setCode(null)}>
-            取消
-          </button>
-        </form>
-      )}
-      {p.media.length === 0 ? (
-        <div className="panel ml-empty">
-          <Film size={38} />
-          <h3>把录像或截图拖到这里</h3>
-          <p>导入视频后可以解析画面、定位转场，再按区间关联对局。</p>
-          <p className="muted">仅在本机引用原文件，推荐 MP4 / H.264。</p>
-        </div>
-      ) : (
-        <div className="ml-grid">
-          <nav className="panel ml-list" aria-label="素材列表">
-            {!visible.length && <p>没有匹配的素材</p>}
-            {visible.slice(0, limit).map((m) => {
-              const Icon = icons[m.kind];
-              return (
-                <button
-                  key={m.id}
-                  aria-current={m.id === selected}
-                  onClick={() => select(m.id)}
-                >
-                  <Icon />
-                  <span>
-                    {m.name}
-                    <small>
-                      {m.kind === "code"
-                        ? "仅索引"
-                        : mediaStatus(p.id, m.id) === "error"
-                          ? "读取失败"
-                          : localFiles.has(mediaKey(p.id, m.id))
-                            ? m.duration
-                              ? clock(m.duration)
-                              : "已连接"
-                            : "未连接"}{" "}
-                      · {new Set(m.links.map((l) => l.battleId)).size} 局 ·{" "}
-                      {m.marks.length} 标记
-                    </small>
-                  </span>
-                </button>
-              );
-            })}
-            {visible.length > limit && (
-              <button onClick={() => more(limit + 60)}>更多素材</button>
-            )}
-          </nav>
-          {media && key && visible.some((m) => m.id === selected) ? (
-            <Editor
-              key={key + media.fingerprint}
-              {...props}
-              media={media}
-              source={credits.get(media.fingerprint ?? "")}
-              file={localFiles.get(key)}
-              byId={byId}
-              choose={() => choose(media)}
-              authorize={
-                handle
-                  ? async () => {
-                      try {
-                        if ((await handle.requestPermission()) === "granted")
-                          await attach(
-                            [{ file: await handle.getFile(), handle }],
-                            media,
-                          );
-                        else notify("尚未授权，可手动重连");
-                      } catch {
-                        notify("文件不可访问，请手动重连");
-                      }
-                    }
-                  : undefined
-              }
-              remove={() => {
-                if (
-                  !confirm(
-                    "从本档案移除该素材、" +
-                      media.marks.length +
-                      " 条标记及 " +
-                      media.links.length +
-                      " 处关联？保留外部原片和对局。",
-                  )
-                )
-                  return;
-                update(
-                  (d) => {
-                    d.media = d.media.filter((x) => x.id !== media.id);
-                  },
-                  () =>
-                    void forgetMedia(p.id, media.id).catch(() =>
-                      notify("本机的文件授权缓存清理失败"),
-                    ),
-                );
-                select(p.media.find((m) => m.id !== media.id)?.id);
-              }}
+      <div className="ml-grid">
+        <div className="panel ml-browser">
+          <div className="ml-collection">
+            <h3>素材库</h3>
+            <label className="ml-filter">
+              <ListFilter size={16} aria-hidden />
+              <select
+                aria-label="筛选媒体"
+                value={kind}
+                onChange={(e) => setKind(e.target.value)}
+              >
+                <option value="all">全部素材 · {p.media.length}</option>
+                <option value="video">录像</option>
+                <option value="image">截图</option>
+                <option value="code">回放码</option>
+                <option value="loose">待关联</option>
+                <option value="offline">未连接</option>
+              </select>
+            </label>
+          </div>
+          <label className="ml-filter-text">
+            <Search aria-hidden size={15} />
+            <input
+              type="search"
+              placeholder="搜索素材"
+              aria-label="搜索素材"
+              value={search}
+              onChange={(e) => filter(e.target.value)}
             />
-          ) : (
-            <div className="panel ml-empty">请选择一份素材</div>
+          </label>
+          <div className="ml-import">
+            <button
+              className="btn primary"
+              disabled={busy}
+              onClick={() => choose()}
+              aria-label={busy ? "正在读取…" : "打开录像或截图"}
+              title="打开录像或截图"
+            >
+              <FolderOpen />
+              <span>{busy ? "正在读取…" : "打开素材"}</span>
+            </button>
+            <button
+              className="btn"
+              onClick={() => setCode("")}
+              aria-label="记回放码"
+              title="记回放码"
+            >
+              <Ticket />
+              <span>记回放码</span>
+            </button>
+          </div>
+          {code !== null && (
+            <form
+              className="ml-actions ml-code-input"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const v = code.trim().toUpperCase();
+                if (!v) return;
+                const match = p.media.find((m) => m.code === v),
+                  id = match?.id ?? uuid();
+                if (!match)
+                  update((d) => {
+                    d.media.unshift({
+                      id,
+                      kind: "code",
+                      code: v,
+                      name: "主机回放 " + v.slice(-4),
+                      marks: [],
+                      links: [],
+                    });
+                  });
+                select(id);
+                setCode(null);
+                filter("");
+                setKind("all");
+              }}
+            >
+              <input
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                aria-label="回放码"
+                placeholder="输入回放码，在主机内查看"
+                maxLength={80}
+              />
+              <button className="btn primary" disabled={!code.trim()}>
+                保存回放码
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setCode(null)}
+              >
+                取消
+              </button>
+            </form>
+          )}
+          {p.media.length > 0 && (
+            <nav className="ml-list" aria-label="素材列表">
+              {!visible.length && <p>没有匹配的素材</p>}
+              {visible.slice(0, limit).map((m) => {
+                const Icon = icons[m.kind];
+                return (
+                  <button
+                    key={m.id}
+                    title={m.name}
+                    aria-current={m.id === selected}
+                    onClick={() => select(m.id)}
+                  >
+                    <Icon />
+                    <span>
+                      <b>{m.name}</b>
+                      <small>
+                        {m.kind === "code"
+                          ? "仅索引"
+                          : mediaStatus(p.id, m.id) === "error"
+                            ? "读取失败"
+                            : localFiles.has(mediaKey(p.id, m.id))
+                              ? m.duration
+                                ? clock(Math.floor(m.duration))
+                                : "已连接"
+                              : "未连接"}{" "}
+                        · {new Set(m.links.map((l) => l.battleId)).size} 局 ·{" "}
+                        {m.marks.length} 标记
+                      </small>
+                    </span>
+                  </button>
+                );
+              })}
+              {visible.length > limit && (
+                <button onClick={() => more(limit + 60)}>更多素材</button>
+              )}
+            </nav>
           )}
         </div>
-      )}
+        {p.media.length === 0 ? (
+          <div className="panel ml-empty">
+            <Film size={38} />
+            <h3>把录像或截图拖到这里</h3>
+            <p>打开素材后，可在时间轴上打书签、截取片段或关联对局。</p>
+            <p className="muted">仅在本机引用原文件，推荐 MP4 / H.264。</p>
+          </div>
+        ) : media && key && visible.some((m) => m.id === selected) ? (
+          <Editor
+            key={key + media.fingerprint}
+            {...props}
+            media={media}
+            source={credits.get(media.fingerprint ?? "")}
+            file={localFiles.get(key)}
+            scans={scans}
+            byId={byId}
+            choose={() => choose(media)}
+            authorize={
+              handle
+                ? async () => {
+                    try {
+                      if ((await handle.requestPermission()) === "granted")
+                        await attach(
+                          [{ file: await handle.getFile(), handle }],
+                          media,
+                        );
+                      else notify("尚未授权，可手动重连");
+                    } catch {
+                      notify("文件不可访问，请手动重连");
+                    }
+                  }
+                : undefined
+            }
+            remove={() => {
+              if (
+                !confirm(
+                  "从本档案移除该素材、" +
+                    media.marks.length +
+                    " 条标记及 " +
+                    media.links.length +
+                    " 处关联？保留外部原片和对局。",
+                )
+              )
+                return;
+              update(
+                (d) => {
+                  d.media = d.media.filter((x) => x.id !== media.id);
+                },
+                () =>
+                  void forgetMedia(p.id, media.id).catch(() =>
+                    notify("本机的文件授权缓存清理失败"),
+                  ),
+              );
+              select(p.media.find((m) => m.id !== media.id)?.id);
+            }}
+          />
+        ) : (
+          <div className="panel ml-empty">请选择一份素材</div>
+        )}
+      </div>
     </div>
   );
 }
@@ -574,6 +603,7 @@ type EditorProps = Props & {
   media: Media;
   source?: string;
   file?: File;
+  scans: WeakMap<File, Scan>;
   byId: Map<string, Battle>;
   choose: () => void;
   authorize?: () => void;
@@ -587,6 +617,7 @@ function Editor({
   source,
   target,
   file,
+  scans,
   byId,
   choose,
   authorize,
@@ -596,10 +627,15 @@ function Editor({
   const video = useRef<HTMLVideoElement>(null);
   const key = mediaKey(p.id, m.id);
   const isVideo = m.kind === "video";
-  const [url, setUrl] = useState("");
+  const [opened, setOpened] = useState<{
+    file: File;
+    url: string;
+    scan?: Scan;
+  }>();
+  const url = opened?.file === file ? opened?.url : undefined;
   const [broken, setBroken] = useState(false);
   const [pos, position] = useState(m.position ?? 0);
-  const [scan, setScan] = useState<Scan>();
+  const scan = url ? opened?.scan : undefined;
   const cues = useMemo(
     () =>
       collectCues(m, scan, (id) => {
@@ -633,16 +669,17 @@ function Editor({
   }
   useEffect(() => {
     setBroken(false);
-    setUrl("");
     repeat("");
-    setScan(undefined);
-    if (!file) return;
+    if (!file) {
+      setOpened(undefined);
+      return;
+    }
     const src = URL.createObjectURL(file);
-    setUrl(src);
+    setOpened({ file, url: src, scan: scans.get(file) });
     return () => {
       URL.revokeObjectURL(src);
     };
-  }, [file]);
+  }, [file, scans]);
   useEffect(() => {
     if (target?.id === m.id && target.time != null) {
       jumpTo(target.time);
@@ -910,18 +947,38 @@ function Editor({
   return (
     <section className="ml-work">
       <div className="panel ml-preview">
-        <div className="ml-actions">
-          <h3>{m.name}</h3>
-          <button className="btn" onClick={() => showMeta(!meta)}>
+        <div className="ml-actions ml-file">
+          <div className="ml-file-title">
+            <h3>{m.name}</h3>
+            {source && <small>来源 · {source}</small>}
+          </div>
+          <button
+            className="btn"
+            aria-label="资料"
+            title="资料"
+            aria-expanded={meta}
+            onClick={() => showMeta(!meta)}
+          >
             <Pencil />
-            资料
+            <span>资料</span>
           </button>
           {m.kind !== "code" && (
-            <button className="btn" onClick={choose}>
-              重连原文件
+            <button
+              className="btn"
+              aria-label="重连原文件"
+              title="重连原文件"
+              onClick={choose}
+            >
+              <FileSymlink />
+              <span>重连原文件</span>
             </button>
           )}
-          <button className="btn" onClick={remove} aria-label="移除素材">
+          <button
+            className="btn"
+            onClick={remove}
+            aria-label="移除素材"
+            title="移除素材"
+          >
             <Trash2 />
           </button>
         </div>
@@ -952,8 +1009,6 @@ function Editor({
             <button className="btn primary">保存资料</button>
           </form>
         )}
-        {source && <small>来源 · {source}</small>}
-        {m.notes && !meta && <p className="ml-text">{m.notes}</p>}
         {m.kind === "code" ? (
           <div className="ml-empty ml-code">
             <Ticket />
@@ -991,7 +1046,10 @@ function Editor({
                   file={file}
                   autoStart={!!source}
                   scan={scan}
-                  setScan={setScan}
+                  setScan={(result) => {
+                    scans.set(file, result);
+                    setOpened({ file, url, scan: result });
+                  }}
                 />
               )
             }
@@ -1078,6 +1136,7 @@ function Editor({
             onError={fail}
           />
         )}
+        {m.notes && !meta && <p className="ml-text">{m.notes}</p>}
       </div>
 
       <div className="panel">

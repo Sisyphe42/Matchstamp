@@ -38,9 +38,30 @@ export async function demoSamples(file: File, signal: AbortSignal) {
   return readVideo(name, signal);
 }
 
-async function readFilm(name: Recording, signal: AbortSignal) {
+// Remember only the fingerprint. File lifetime and ownership remain with
+// localFiles, keyed by profile and media ID, including after a rename.
+const known = new Map<Recording, string>();
+
+async function readFilm(
+  name: Recording,
+  profile: Profile,
+  seeded: Set<string>,
+  signal: AbortSignal,
+) {
+  const fp = known.get(name);
+  if (fp && seeded.has(fp)) {
+    const item = profile.media.find(
+      (m) => m.kind === "video" && m.fingerprint === fp,
+    );
+    if (!item) return;
+    const file = localFiles.get(mediaKey(profile.id, item.id));
+    if (file) return { file, fingerprint: fp, source: sources[name] };
+  }
   const file = await readVideo(name, signal);
-  return { file, fingerprint: await fingerprint(file), source: sources[name] };
+  const id = await fingerprint(file);
+  signal.throwIfAborted();
+  known.set(name, id);
+  return { file, fingerprint: id, source: sources[name] };
 }
 
 export function hasDemoFilms(profile: Profile) {
@@ -55,18 +76,18 @@ export function hasDemoFilms(profile: Profile) {
 // Seed once per fingerprint. The ordinary media record owns all subsequent
 // edits; a renamed item reconnects, and deleting it never recreates it.
 export async function loadDemoFilms(profile: Profile, signal: AbortSignal) {
-  const results = await Promise.allSettled(
-    recordings.map((name) => readFilm(name, signal)),
-  );
-  signal.throwIfAborted();
   const seeded = new Set(
     (profile.prefs.demoFilms as string[] | undefined) ?? [],
   );
+  const results = await Promise.allSettled(
+    recordings.map((name) => readFilm(name, profile, seeded, signal)),
+  );
+  signal.throwIfAborted();
   const additions: Media[] = [];
   let upgrade: { id: string; fingerprint: string } | undefined;
   const credits = new Map<string, string>();
   for (const result of results) {
-    if (result.status !== "fulfilled") continue;
+    if (result.status !== "fulfilled" || !result.value) continue;
     const { file, fingerprint: fp, source } = result.value;
     credits.set(fp, source);
     let item = profile.media.find(

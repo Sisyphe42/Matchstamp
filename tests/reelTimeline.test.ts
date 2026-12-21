@@ -4,6 +4,8 @@ import type { Media } from "../src/model";
 import type { Scan } from "../src/VideoScan";
 import {
   collectCues,
+  adjacentTime,
+  cueAt,
   cueTime,
   iconPitch,
   placeCues,
@@ -83,4 +85,21 @@ test("密集事件在不同宽度下均按时间排布，同一行图标互不�
       last.set(lane, x);
     }
   }
+});
+
+test("前后跳转跳过同一时刻的图标，离开事件后可回看最近一次", () => {
+  const cues = collectCues(
+    media,
+    { ...scan, graphs: [0, 4.5, 5, 8] },
+    () => "对局",
+  );
+  assert.equal(cueAt(cues, 4.9), 4.5);
+  assert.equal(cueAt(cues, 5), 5);
+  assert.equal(cueAt(cues, 6.5), undefined);
+  assert.equal(adjacentTime(cues, 5.1, -1), 4.5);
+  assert.equal(adjacentTime(cues, 5, 1), 8);
+  assert.equal(adjacentTime(cues, 6.5, -1), 5);
+  assert.equal(adjacentTime(cues, 0, -1), undefined);
+  assert.equal(adjacentTime(cues, 9, 1), undefined);
+  assert.equal(adjacentTime([], 0, 1), undefined);
 });

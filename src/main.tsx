@@ -602,7 +602,7 @@ function App({ initial }: { initial: Vault }) {
           </button>
         </header>
 
-        {p.demo && page !== "home" && (
+        {p.demo && page !== "home" && page !== "media" && (
           <div className="demoNote">
             <FlaskConical size={15} />
             演示档案中的记录仅供体验。保存个人记录前，请先退出演示。

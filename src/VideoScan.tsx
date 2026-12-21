@@ -12,7 +12,7 @@ export type Scan = {
 };
 type Props = {
   scan?: Scan;
-  setScan: (result: Scan | undefined) => void;
+  setScan: (result: Scan) => void;
   file: File;
   autoStart?: boolean;
 };
@@ -22,7 +22,7 @@ export function VideoScan({ scan, setScan, file, autoStart }: Props) {
   const [error, setError] = useState("");
   const job = useRef<AbortController | null>(null);
   useEffect(() => {
-    if (autoStart) void start();
+    if (autoStart && !scan) void start();
     return () => {
       job.current?.abort();
       job.current = null;
@@ -46,7 +46,7 @@ export function VideoScan({ scan, setScan, file, autoStart }: Props) {
       const { samples, hud, width, height, step } = await (proxy
         ? read(proxy).catch(() => read(file))
         : read(file));
-      if (job.current !== task) return;
+      if (job.current !== task || task.signal.aborted) return;
       setScan({
         events: battleEvents(hud, step),
         graphs: graphMoments(samples, width, height, step),

@@ -101,7 +101,29 @@ try {
   ).toHaveCount(3);
   await expect(player.locator(".reel-event[data-kind=kill]")).toHaveCount(13);
   await expect(player.locator(".reel-event[data-kind=death]")).toHaveCount(3);
+  if (hd)
+    await expect(
+      player.locator(".reel-event[data-kind=result]"),
+    ).toHaveAttribute("data-time", "209.5");
   const fullCount = await markers.count();
+  for (const [width, height] of [
+    [1280, 720],
+    [1366, 768],
+    [1024, 768],
+    [390, 844],
+    [360, 730],
+    [1440, 950],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect
+      .poll(async () => {
+        const box = await player.boundingBox();
+        return box.y >= 0 && box.y + box.height <= height;
+      })
+      .toBe(true);
+    await checkMarkerLayout();
+  }
   await page.mouse.move(0, 0);
   await checkMarkerLayout();
   const double = player
@@ -130,6 +152,16 @@ try {
       ),
     )
     .toBe(true);
+  await expect(double).toHaveAttribute("aria-current", "time");
+  await page.keyboard.press("Space");
+  await expect(video).toHaveJSProperty("paused", true);
+  await page.keyboard.press("]");
+  await expect(
+    player.locator('[aria-current="time"][data-kind=death]'),
+  ).toHaveCount(1);
+  await expect(video).toHaveJSProperty("paused", false);
+  await page.keyboard.press("[");
+  await expect(double).toHaveAttribute("aria-current", "time");
   await page.setViewportSize({ width: 390, height: 840 });
   await page.mouse.move(0, 0);
   await expect(markers).toHaveCount(fullCount);
@@ -155,10 +187,29 @@ try {
     )
     .toBe(true);
   await expect(button("重新解析")).toBeVisible({ timeout: 40000 });
+  const previous = files.length;
+  await list.first().click();
+  await expect(markers).toHaveCount(fullCount);
+  await expect(progress).toHaveCount(0);
+  expect(files.length).toBe(previous);
+  await button("重新解析").click();
+  await button("取消解析").click();
+  await expect(progress).toHaveCount(0);
+  await expect(markers).toHaveCount(fullCount);
+  await list.filter({ hasText: "nawabari-short.mp4" }).click();
+  await expect.poll(() => video.evaluate((v) => v.duration)).toBeLessThan(26);
+  await expect(progress).toHaveCount(0);
   page.once("dialog", (d) => d.accept());
   await button("移除素材").click();
   await expect(list).toHaveCount(1);
   await expect(page.locator(".local")).toHaveText("已保存到本地");
+  const countMovies = () =>
+    files.filter((path) => !path.endsWith(".scan.mp4")).length;
+  const opened = countMovies();
+  await button("总览").click();
+  await button("媒体").click();
+  await expect(progress).toBeVisible();
+  expect(countMovies()).toBe(opened);
   await page.goto(origin + "/#watch");
   await expect(list).toHaveCount(1);
   await page.reload();

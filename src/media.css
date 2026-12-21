@@ -70,16 +70,68 @@
 }
 .ml .ml-grid {
   display: grid;
-  grid-template-columns: minmax(188px, 24%) minmax(0, 1fr);
+  grid-template-columns: clamp(248px, 25%, 312px) minmax(0, 1fr);
   align-items: start;
   gap: 16px;
 }
+.ml .panel.ml-browser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  position: sticky;
+  top: 16px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+.ml-collection,
+.ml-import,
+.ml-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ml-collection {
+  justify-content: space-between;
+}
+.ml-filter {
+  color: #59567a;
+  gap: 2px;
+}
+.ml-filter select {
+  border: none;
+  color: inherit;
+  font-size: 13px;
+  padding: 4px 0;
+}
+.ml-filter-text {
+  position: relative;
+}
+.ml-filter-text svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.ml .ml-filter-text input[type="search"] {
+  width: 100%;
+  padding: 8px 8px 8px 33px;
+  font-size: 13px;
+}
+.ml-import .btn {
+  flex: 1;
+  font-size: 13px;
+  padding: 8px 4px;
+  white-space: nowrap;
+}
 .ml .ml-list {
-  padding: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
   display: grid;
   gap: 3px;
   grid-template-columns: minmax(0, 1fr);
-  max-height: 72vh;
+  min-height: 85px;
   overflow: auto;
 }
 .ml .ml-list button,
@@ -99,8 +151,20 @@
 .ml .ml-list button {
   display: flex;
   gap: 10px;
-  align-items: flex-start;
-  padding: 12px;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 10px;
+}
+.ml .ml-list button > span {
+  min-width: 0;
+}
+.ml .ml-list button b {
+  font-size: 13px;
+  font-weight: 650;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ml .ml-list button:hover,
 .ml .ml-name:enabled:hover {
@@ -115,7 +179,7 @@
   flex-shrink: 0;
   width: 18px;
   height: 18px;
-  margin-top: 2px;
+  margin-top: 0;
 }
 .ml small {
   display: block;
@@ -151,6 +215,36 @@
   display: grid;
   gap: 12px;
   grid-template-columns: minmax(0, 1fr);
+}
+.ml .ml-work > .ml-preview {
+  padding: 14px;
+}
+.ml .ml-file {
+  flex-wrap: nowrap;
+  padding-inline: 2px;
+}
+.ml-file-title {
+  flex: 1;
+  min-width: 0;
+}
+.ml .ml-file .btn {
+  flex: none;
+  padding: 6px 9px;
+  font-size: 13px;
+}
+.ml .ml-file .btn:last-child {
+  color: var(--muted);
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.ml .ml-file .btn:last-child:hover {
+  background: #fff0ec;
+  color: #b82f29;
+}
+.ml .ml-file-title small {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
 }
 .ml .ml-work p {
   margin: 0;
@@ -211,8 +305,56 @@
   .ml .ml-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .ml .ml-grid {
+    gap: 10px;
+  }
+  .ml .panel.ml-browser {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    position: static;
+    max-height: none;
+    padding: 10px;
+    gap: 8px;
+  }
+  .ml-filter-text {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .ml-collection {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .ml-collection h3 {
+    display: none;
+  }
+  .ml-import {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .ml-import .btn {
+    padding: 8px;
+  }
+  .ml-code-input,
   .ml .ml-list {
-    max-height: 180px;
+    grid-column: 1/-1;
+  }
+  .ml .ml-list {
+    display: flex;
+    min-height: 0;
+    border: 0;
+    padding: 0;
+    scrollbar-width: thin;
+  }
+  .ml .ml-list button {
+    flex: none;
+    max-width: min(270px, 86%);
+    padding: 6px 9px;
+  }
+  .ml .ml-list small {
+    margin-top: 1px;
+    white-space: nowrap;
+  }
+  .ml .ml-list p {
+    margin: 4px;
   }
   .ml .ml-actions > input {
     flex-basis: 100%;
@@ -220,7 +362,53 @@
   .ml .ml-actions small {
     margin-left: 0;
   }
+  .ml .ml-work .ml-screen {
+    order: -1;
+  }
   .ml .ml-work > .panel {
     padding: 12px;
+  }
+}
+
+@media (max-width: 650px) {
+  .ml .ml-file .btn span,
+  .ml-import .btn span,
+  .ml-filter svg {
+    display: none;
+  }
+  .ml .ml-file .btn {
+    padding: 7px;
+  }
+  .ml .ml-file {
+    gap: 4px;
+    padding: 0;
+  }
+  .ml .ml-file-title h3 {
+    font-size: 14px;
+  }
+  .ml .ml-file-title small {
+    font-size: 11px;
+  }
+  .ml .ml-work > .ml-preview {
+    padding: 9px;
+    gap: 8px;
+  }
+  .ml .panel.ml-browser {
+    gap: 6px;
+    padding: 8px;
+  }
+  .ml-filter select {
+    max-width: 96px;
+    font-size: 12px;
+  }
+  .ml-import {
+    gap: 4px;
+  }
+  .ml .ml-filter-text input[type="search"] {
+    font-size: 12px;
+    padding-left: 27px;
+  }
+  .ml-filter-text svg {
+    left: 7px;
   }
 }
