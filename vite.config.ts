@@ -2,6 +2,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
+import { communityServer } from "./communityServer";
+import http from "node:http";
 
 function notices() {
   return [
@@ -32,6 +34,12 @@ export default defineConfig(({ mode, command, isPreview }) => {
   // Only the explicit local demo build may include the two known recordings.
   // Never expose the working directory or copy other footage and analysis files.
   const demo = mode === "demo";
+  if (
+    command === "serve" &&
+    (!isPreview || demo) &&
+    (process.env.HTTPS_PROXY || process.env.https_proxy)
+  )
+    http.setGlobalProxyFromEnv?.();
   const outDir = demo ? "video-lab/web" : "dist";
   const films =
     demo || (command === "serve" && !isPreview)
@@ -51,10 +59,20 @@ export default defineConfig(({ mode, command, isPreview }) => {
       : "";
   return {
     define: {
+      "import.meta.env.LOCAL_SYNC": JSON.stringify(demo || command === "serve"),
       "import.meta.env.DEMO_FILMS": JSON.stringify(films),
       "import.meta.env.DEMO_SAMPLES": JSON.stringify(samples),
     },
     plugins: [
+      {
+        name: "local-community-reader",
+        configureServer(server) {
+          server.middlewares.use(communityServer());
+        },
+        configurePreviewServer(server) {
+          if (demo) server.middlewares.use(communityServer());
+        },
+      },
       react(),
       viteSingleFile(),
       {
@@ -67,7 +85,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
         transformIndexHtml: {
           order: "post",
           handler(html) {
-            const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; base-uri 'none'; form-action 'none'; connect-src ${films.length ? "'self'" : "'none'"}`;
+            const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; base-uri 'none'; form-action 'none'; connect-src ${demo ? "'self'" : "'none'"}`;
             return html
               .replace(
                 "<head>",
