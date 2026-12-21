@@ -1,3 +1,4 @@
+import { hudWidth, hudHeight, readHud, type HudFrame } from "./battleEvents";
 import type { Sample } from "./videoSignals";
 
 type Scan = {
@@ -6,6 +7,7 @@ type Scan = {
   height: number;
   step: number;
   samples: Sample[];
+  hud: HudFrame[];
   thumbs: { time: number; src: string }[];
 };
 
@@ -65,6 +67,7 @@ export async function sampleVideo(
   signal: AbortSignal,
   progress: (done: number, total: number) => void,
   onPreview?: (thumbs: Scan["thumbs"]) => void,
+  splatoon = false,
 ): Promise<Scan> {
   signal.throwIfAborted();
   // A separate decoder keeps playback, audio and the user's playhead untouched.
@@ -91,6 +94,11 @@ export async function sampleVideo(
         Math.round((i * (total - 1)) / Math.max(1, count - 1)),
       ),
     );
+    const hud: HudFrame[] = [];
+    const overlay =
+      splatoon && Math.abs(width / height - 16 / 9) < 0.035
+        ? canvas(hudWidth, hudHeight)
+        : null;
     const small = canvas(96, 54);
     const preview = canvas(240, 135);
     const scale = Math.min(240 / width, 135 / height);
@@ -111,6 +119,13 @@ export async function sampleVideo(
         });
       }
       try {
+        if (overlay) {
+          overlay.drawImage(video, 0, 0, hudWidth, hudHeight);
+          hud[i] = readHud(
+            overlay.getImageData(0, 0, hudWidth, hudHeight).data,
+            time,
+          );
+        }
         small.drawImage(video, 0, 0, 96, 54);
         samples[i] = { time, pixels: small.getImageData(0, 0, 96, 54).data };
         if (previews.has(i)) {
@@ -127,7 +142,7 @@ export async function sampleVideo(
       progress(index + 1, total);
     }
     signal.throwIfAborted();
-    return { duration, width, height, step, samples, thumbs };
+    return { duration, width, height, step, samples, hud, thumbs };
   } finally {
     video.removeAttribute("src");
     video.load();

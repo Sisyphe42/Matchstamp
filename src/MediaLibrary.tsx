@@ -36,13 +36,11 @@ import {
   type LocalHandle,
 } from "./mediaCore";
 import { modeName } from "./labels";
-import { localFilm, readFilm } from "./localFilm";
-import { FilmCover } from "./MatchFilm";
+import { hasDemoFilms, loadDemoFilms } from "./localFilm";
 import { VideoScan } from "./VideoScan";
 import "./media.css";
 
 type Props = Actions & {
-  watch?: () => void;
   target?: { id: string; time?: number; token: number };
 };
 type Selection = { file: File; handle?: LocalHandle };
@@ -99,6 +97,8 @@ function Library(props: Props) {
   const [kind, setKind] = useState("all");
   const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadingFilms, setLoadingFilms] = useState(() => hasDemoFilms(p));
+  const [credits, setCredits] = useState(() => new Map<string, string>());
   const [revision, refresh] = useState(0);
   const active = useRef(true);
   const picker = useRef<HTMLInputElement>(null);
@@ -122,8 +122,45 @@ function Library(props: Props) {
       setKind("all");
     }
   }, [target?.token]);
+  // Library is keyed by profile. Only opening a demo library reads its clips.
   useEffect(() => {
-    if (!media || media.kind === "code" || !key || localFiles.has(key)) return;
+    if (!loadingFilms) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    void loadDemoFilms(p, signal)
+      .then(({ additions, credits, seeded, failed }) => {
+        if (signal.aborted) return;
+        if (
+          additions.length ||
+          seeded.length !==
+            ((p.prefs.demoFilms as string[] | undefined)?.length ?? 0)
+        ) {
+          update((d) => {
+            d.media.unshift(...additions);
+            d.prefs.demoFilms = seeded;
+          });
+          select((previous) => previous ?? additions[0]?.id);
+        }
+        setCredits(credits);
+        if (failed) notify("部分演示录像无法读取，请检查本地文件");
+      })
+      .catch(() => {
+        if (!signal.aborted) notify("演示录像读取失败，请检查本地文件");
+      })
+      .finally(() => {
+        if (!signal.aborted) setLoadingFilms(false);
+      });
+    return () => controller.abort();
+  }, [loadingFilms]);
+  useEffect(() => {
+    if (
+      loadingFilms ||
+      !media ||
+      media.kind === "code" ||
+      !key ||
+      localFiles.has(key)
+    )
+      return;
     let current = true;
     const restore = async () => {
       const h = await storedHandle(key);
@@ -148,7 +185,7 @@ function Library(props: Props) {
     return () => {
       current = false;
     };
-  }, [key, media?.fingerprint, revision]);
+  }, [key, media?.fingerprint, revision, loadingFilms]);
 
   async function attach(items: Selection[], old?: Media) {
     if (!active.current || busy || !items.length) return;
@@ -240,19 +277,6 @@ function Library(props: Props) {
       if (active.current) setBusy(false);
     }
   }
-  const demoName = props.watch && (localFilm(true) || localFilm(false));
-  async function loadDemo(name: string) {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const file = await readFilm(name);
-      if (active.current) await attach([{ file }]);
-    } catch {
-      if (active.current) notify("载入样片失败，请检查本地视频文件");
-    } finally {
-      if (active.current) setBusy(false);
-    }
-  }
   async function choose(old?: Media) {
     reconnect.current = old;
     const open = (window as Window & { showOpenFilePicker?: Picker })
@@ -327,6 +351,12 @@ function Library(props: Props) {
   });
   const [limit, more] = useState(60);
   const handle = permission?.key === key ? permission?.handle : undefined;
+  if (loadingFilms)
+    return (
+      <div className="panel" role="status">
+        正在读取本地录像…
+      </div>
+    );
   return (
     <div
       className="ml"
@@ -377,22 +407,6 @@ function Library(props: Props) {
           <option value="loose">待关联</option>
           <option value="offline">未连接</option>
         </select>
-        {demoName && (
-          <button
-            className="btn"
-            disabled={busy}
-            onClick={() => loadDemo(demoName)}
-          >
-            <Film />
-            载入本地样片
-          </button>
-        )}
-        {props.watch && !!p.media.length && (
-          <button className="btn" onClick={props.watch}>
-            <Film />
-            官方对局
-          </button>
-        )}
         <button className="btn" onClick={() => setCode("")}>
           <Ticket /> 记回放码
         </button>
@@ -446,7 +460,6 @@ function Library(props: Props) {
           </button>
         </form>
       )}
-      {props.watch && !p.media.length && <FilmCover open={props.watch} />}
       {p.media.length === 0 ? (
         <div className="panel ml-empty">
           <Film size={38} />
@@ -495,6 +508,7 @@ function Library(props: Props) {
               key={key + media.fingerprint}
               {...props}
               media={media}
+              source={credits.get(media.fingerprint ?? "")}
               file={localFiles.get(key)}
               byId={byId}
               choose={() => choose(media)}
@@ -548,6 +562,7 @@ function Library(props: Props) {
 
 type EditorProps = Props & {
   media: Media;
+  source?: string;
   file?: File;
   byId: Map<string, Battle>;
   choose: () => void;
@@ -559,6 +574,7 @@ function Editor({
   update,
   notify,
   media: m,
+  source,
   target,
   file,
   byId,
@@ -585,8 +601,8 @@ function Editor({
   const [markTitle, name] = useState(m.name);
   const [notes, note] = useState(m.notes || "");
   const [meta, showMeta] = useState(false);
-  const pending = useRef<number | undefined>(
-    target?.id === m.id ? target?.time : undefined,
+  const pending = useRef<{ time: number; play: boolean } | undefined>(
+    undefined,
   );
   const last = useRef(m.position ?? 0);
   const scene = gameTimeAt(m.links, pos);
@@ -613,9 +629,7 @@ function Editor({
   }, [file]);
   useEffect(() => {
     if (target?.id === m.id && target.time != null) {
-      pending.current = target.time;
-      repeat("");
-      if (video.current?.readyState) seek(target.time);
+      jumpTo(target.time);
     }
   }, [target?.token]);
   function remember(seconds: number) {
@@ -627,7 +641,18 @@ function Editor({
       item.position = t;
     });
   }
-  function seek(t: number) {
+  function jumpTo(time: number) {
+    repeat("");
+    seek(time, true);
+    video.current?.scrollIntoView({ block: "nearest" });
+  }
+  function startPlayback(v: HTMLVideoElement) {
+    void v.play().catch((error) => {
+      if (v === video.current && error.name !== "AbortError")
+        notify("浏览器未能开始播放，请点击播放器继续");
+    });
+  }
+  function seek(t: number, play = false) {
     const v = video.current;
     if (
       !Number.isFinite(t) ||
@@ -638,12 +663,13 @@ function Editor({
       return;
     }
     if (!v || v.readyState === 0) {
-      pending.current = t;
+      pending.current = { time: t, play };
       position(t);
       return;
     }
     pending.current = undefined;
     v.currentTime = t;
+    if (play) startPlayback(v);
     position(t);
     remember(t);
   }
@@ -823,8 +849,7 @@ function Editor({
       return;
     }
     if (times.length === 1) {
-      repeat("");
-      seek(times[0]);
+      jumpTo(times[0]);
       setOptions([]);
     } else setOptions(times);
   }
@@ -918,6 +943,7 @@ function Editor({
             <button className="btn primary">保存资料</button>
           </form>
         )}
+        {source && <small>来源 · {source}</small>}
         {m.notes && !meta && <p className="ml-text">{m.notes}</p>}
         {m.kind === "code" ? (
           <div className="ml-empty ml-code">
@@ -989,10 +1015,12 @@ function Editor({
                     item.duration = v.duration;
                   });
                 v.playbackRate = speed;
-                const t = pending.current ?? m.position ?? 0;
+                const request = pending.current;
+                const t = request?.time ?? m.position ?? 0;
                 pending.current = undefined;
                 v.currentTime = t < v.duration ? t : 0;
                 position(v.currentTime);
+                if (request?.play && t < v.duration) startPlayback(v);
               }}
               onLoadedData={() => markStatus(key, "ready")}
               onError={fail}
@@ -1015,8 +1043,7 @@ function Editor({
                 className="ml-seek"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  repeat("");
-                  seek(parseClock(precise));
+                  jumpTo(parseClock(precise));
                 }}
               >
                 <input
@@ -1080,10 +1107,7 @@ function Editor({
                           m.duration! +
                         "%",
                     }}
-                    onClick={() => {
-                      repeat("");
-                      seek(l.start);
-                    }}
+                    onClick={() => jumpTo(l.start)}
                   />
                 ),
             )}
@@ -1096,10 +1120,7 @@ function Editor({
                     aria-label={x.title}
                     className="ml-pin"
                     style={{ left: (100 * x.time) / m.duration! + "%" }}
-                    onClick={() => {
-                      repeat("");
-                      seek(x.time);
-                    }}
+                    onClick={() => jumpTo(x.time)}
                   />
                 ),
             )}
@@ -1111,10 +1132,11 @@ function Editor({
         <VideoScan
           key={url}
           file={file}
+          autoStart={!!source}
           splatoon={!p.game}
           links={m.links}
           position={pos}
-          jump={preview}
+          jump={jumpTo}
           repeating={
             typeof loop === "string"
               ? undefined
@@ -1290,10 +1312,7 @@ function Editor({
                 <button
                   className="ml-name"
                   disabled={!ready || !!error}
-                  onClick={() => {
-                    repeat("");
-                    seek(x.time);
-                  }}
+                  onClick={() => jumpTo(x.time)}
                 >
                   {m.kind !== "image" && (
                     <b>
@@ -1506,14 +1525,7 @@ function Editor({
               <>
                 多处匹配
                 {options.map((t) => (
-                  <button
-                    className="btn"
-                    key={t}
-                    onClick={() => {
-                      repeat("");
-                      seek(t);
-                    }}
-                  >
+                  <button className="btn" key={t} onClick={() => jumpTo(t)}>
                     {clock(t)}
                   </button>
                 ))}
@@ -1565,10 +1577,7 @@ function Editor({
                 <button
                   className="ml-name"
                   disabled={!ready}
-                  onClick={() => {
-                    repeat("");
-                    seek(l.start);
-                  }}
+                  onClick={() => jumpTo(l.start)}
                 >
                   {clock(l.start)} – {l.end == null ? "片尾" : clock(l.end)} ·{" "}
                   {l.offset == null ? "未校时" : "对应局内 " + clock(l.offset)}

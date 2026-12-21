@@ -92,6 +92,7 @@ try {
   for (const [i, time] of [12, 22].entries()) {
     await cuts.nth(i).click();
     await expect.poll(async () => near(await position(), time)).toBe(true);
+    await expect.poll(() => player.evaluate((v) => !v.paused)).toBe(true);
   }
   const cutLoop = results.locator(".cutLoop").first();
   await cutLoop.click();

@@ -83,7 +83,23 @@ try {
     .filter({ hasText: "第二局" })
     .getByRole("button", { name: "按局内时间跳转" })
     .click();
-  await expect(page.getByText("视频 00:20", { exact: true })).toBeVisible();
+  const playingAt = async (start) => {
+    await expect
+      .poll(() =>
+        page
+          .locator("video")
+          .evaluate(
+            (v, s) => !v.paused && v.currentTime >= s && v.currentTime < s + 2,
+            start,
+          ),
+      )
+      .toBe(true);
+    await page.locator("video").evaluate((v, s) => {
+      v.pause();
+      v.currentTime = s;
+    }, start);
+  };
+  await playingAt(20);
   await expect(page.getByText("局内 00:05", { exact: true })).toBeVisible();
   await button("截取前 8 后 5 秒").click();
   await expect(page.getByLabel("视频起点", { exact: true })).toHaveValue(
@@ -115,9 +131,7 @@ try {
   ).toBeVisible();
   await choose("重连原文件");
   await page.locator("button.ml-name").filter({ hasText: "防守回看" }).click();
-  await expect
-    .poll(() => page.locator("video").evaluate((v) => v.currentTime))
-    .toBe(15);
+  await playingAt(15);
   await page.locator(".ml-screen").focus();
   await page.keyboard.press("ArrowRight");
   await expect

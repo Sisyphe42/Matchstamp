@@ -9,7 +9,7 @@
     "test": "tsx --test tests/*.test.ts",
     "preview": "vite preview",
     "build:demo": "tsc --noEmit && vite build --mode demo",
-    "demo": "npm run build:demo && vite preview --mode demo --host 127.0.0.1 --port 4173 --strictPort --open /#watch"
+    "demo": "npm run build:demo && vite preview --mode demo --host 127.0.0.1 --port 4173 --strictPort --open /#demo-media"
   },
   "dependencies": {
     "@fontsource/archivo-black": "5.3.1",

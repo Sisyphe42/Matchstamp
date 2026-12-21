@@ -78,6 +78,7 @@ const scope = shape({
   limit: maybe((v) => integer(v) && v !== 0),
 });
 const preferences = shape({
+  demoFilms: maybe(strings),
   start: maybe(
     oneOf("home", "battles", "analysis", "media", "notes", "settings"),
   ),

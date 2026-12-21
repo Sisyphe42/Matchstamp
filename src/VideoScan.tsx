@@ -11,9 +11,11 @@ import {
   MonitorPlay,
   ArrowRight,
 } from "lucide-react";
+import { battleEvents, type BattleEvent } from "./battleEvents";
 import { sampleVideo } from "./videoFrames";
 import {
   detectCuts,
+  describeChange,
   suggestSegments,
   type Cut,
   type Segment,
@@ -29,7 +31,8 @@ type Scan = {
   duration: number;
   step: number;
   thumbs: { time: number; src: string }[];
-  cuts: Cut[];
+  cuts: (Cut & { label: string })[];
+  events: BattleEvent[];
   segments: Segment[];
   graphs: number[];
 };
@@ -90,7 +93,7 @@ export function VideoScan({
     setProgress({ done: 0, total: 0 });
     setError("");
     try {
-      const { samples, thumbs, width, height, duration, step } =
+      const { samples, hud, thumbs, width, height, duration, step } =
         await sampleVideo(
           file,
           task.signal,
@@ -100,9 +103,21 @@ export function VideoScan({
           (thumbs) => {
             if (job.current === task) setEarly(thumbs);
           },
+          splatoon,
         );
       if (job.current !== task) return;
-      const cuts = detectCuts(samples, duration);
+      const events = battleEvents(hud, step);
+      const cuts = detectCuts(samples, duration).map((c) => {
+        const i = Math.round(c.time / step);
+        const nearby = events.find(
+          (e) => Math.abs(e.time - c.time) <= Math.min(step * 2, 1),
+        );
+        return {
+          ...c,
+          label:
+            nearby?.title ?? describeChange(samples[i - 1], samples[i], c.kind),
+        };
+      });
       const segments = suggestSegments(cuts, duration);
       const graphs = splatoon ? graphMoments(samples, width, height, step) : [];
       setScan({
@@ -112,6 +127,7 @@ export function VideoScan({
         step,
         thumbs,
         cuts,
+        events,
         segments,
         graphs,
       });
@@ -201,7 +217,8 @@ export function VideoScan({
       {error && <p role="alert">{error}</p>}
       {!scan && !progress && (
         <p className="muted">
-          在本机提取预览帧，查找黑场和切镜{splatoon ? "，定位回放趋势图" : ""}
+          在本机提取预览帧，查找黑场和切镜
+          {splatoon ? "，识别击杀、阵亡提示与回放趋势图" : ""}
           。解析结果仅在当前素材打开期间保留。
         </p>
       )}
@@ -216,6 +233,13 @@ export function VideoScan({
             <span>仅本次查看</span>
           </div>
           {reel}
+          {!!scan.events.length && (
+            <EventList
+              key={scan.events[0].time}
+              events={scan.events}
+              jump={jump}
+            />
+          )}
           {!!scan.graphs.length && (
             <div className="scanGraphs">
               <h4>
@@ -246,7 +270,7 @@ export function VideoScan({
             {!!scan.cuts.length && (
               <small>
                 {!scan.segments.length && "未发现可靠分段。"}
-                点时间定位，点循环图标预览前后各 1.5 秒。
+                点时间播放，点循环图标预览前后各 1.5 秒。
               </small>
             )}
             {scan.cuts.length ? (
@@ -260,7 +284,7 @@ export function VideoScan({
                   return (
                     <div key={c.time} className="cutControls">
                       <button className="scanCut" onClick={() => jump(c.time)}>
-                        <span>{c.kind === "dark" ? "黑场结束" : "切镜"}</span>
+                        <span>{c.label}</span>
                         {clock(c.time)}
                       </button>
                       <button
@@ -339,6 +363,68 @@ export function VideoScan({
           )}
         </div>
       )}
+    </section>
+  );
+}
+
+function EventList({
+  events,
+  jump,
+}: {
+  events: BattleEvent[];
+  jump: (time: number) => void;
+}) {
+  const [filter, setFilter] = useState<"all" | "kill" | "death">("all");
+  const groups = [
+    ["all", "全部"],
+    ["kill", "击杀"],
+    ["death", "阵亡"],
+  ] as const;
+  const count = (k: string) =>
+    events.filter((e) => k === "all" || e.kind === k).length;
+  const switches = events.some((e) => e.kind === "switch");
+  return (
+    <section className="battleEvents" aria-label="对战事件">
+      <div className="eventHeader">
+        <h4>对战事件</h4>
+        <div role="group" aria-label="筛选对战事件">
+          {groups.map(([k, label]) => (
+            <button
+              key={k}
+              aria-pressed={filter === k}
+              disabled={!count(k)}
+              onClick={() => setFilter(k)}
+            >
+              {label} {count(k)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <small>
+        {switches
+          ? "录像包含多方视角，按各自画面提示计数。"
+          : "按当前视角的画面提示计数。"}
+        连杀需提示叠加且相邻不超过 5 秒。点击事件播放。
+      </small>
+      <div className="eventRows" key={filter}>
+        {events
+          .filter((e) => filter === "all" || e.kind === filter)
+          .map((e) => (
+            <button
+              className="eventRow"
+              data-kind={e.kind}
+              key={e.time + ":" + e.kind}
+              onClick={() => jump(e.time)}
+            >
+              <span>
+                <Play size={12} fill="currentColor" />
+                {clock(e.time)}
+              </span>
+              <b>{e.title}</b>
+              <small>{e.evidence}</small>
+            </button>
+          ))}
+      </div>
     </section>
   );
 }

@@ -18,7 +18,6 @@ import {
   example,
 } from "./core";
 import { day, clock, modeName, lobbyName, duration } from "./labels";
-import { MatchFilm } from "./MatchFilm";
 import { Home, Modal, Result } from "./Home";
 import { Battles, Detail } from "./Battles";
 import { Analysis } from "./Analysis";
@@ -211,17 +210,19 @@ function App({ initial }: { initial: Vault }) {
       token: number;
     }>();
   const [stageView, setStageView] = useState(initialStages);
-  const [watching, watch] = useState(() => location.hash === "#watch");
+  // The old #watch bookmark now opens the ordinary demo library.
   useEffect(() => {
-    const route = () => watch(location.hash === "#watch");
-    window.addEventListener("hashchange", route);
-    return () => window.removeEventListener("hashchange", route);
-  }, []);
-  function closeFilm() {
-    if (location.hash === "#watch")
+    const enter = () => {
+      if (!["#watch", "#demo-media"].includes(location.hash)) return;
       history.replaceState(history.state, "", location.href.split("#")[0]);
-    watch(false);
-  }
+      const demo = db.profiles.find((x) => x.demo && !x.game);
+      if (demo && demo.id !== p.id) switchTo(demo);
+      go("media");
+    };
+    enter();
+    window.addEventListener("hashchange", enter);
+    return () => window.removeEventListener("hashchange", enter);
+  }, [p.id, db.profiles]);
   const [gameOpen, setGameOpen] = useState(false);
   const [rich, setRich] = useState(
     () => localStorage.getItem("ink-theme") !== "simple",
@@ -829,7 +830,6 @@ function App({ initial }: { initial: Vault }) {
           )}
           {!p.game && page === "home" && !!rows.length && (
             <Home
-              watch={p.demo ? () => watch(true) : undefined}
               a={a}
               stageView={stageView}
               changeStage={setStageView}
@@ -852,13 +852,7 @@ function App({ initial }: { initial: Vault }) {
           {!p.game && page === "analysis" && !!rows.length && (
             <Analysis {...a} compare={compare} />
           )}
-          {page === "media" && (
-            <MediaLibrary
-              {...a}
-              target={target}
-              watch={p.demo && !p.game ? () => watch(true) : undefined}
-            />
-          )}
+          {page === "media" && <MediaLibrary {...a} target={target} />}
           {!p.game && page === "notes" && (
             <div className="stack">
               <section className="panel notePaper">
@@ -1429,7 +1423,6 @@ function App({ initial }: { initial: Vault }) {
           </button>
         </Modal>
       )}
-      {watching && <MatchFilm close={closeFilm} />}
       {toast && (
         <button className="toast" role="status" onClick={() => show("")}>
           {toast}
