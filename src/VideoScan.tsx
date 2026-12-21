@@ -25,7 +25,7 @@ import { clock } from "./mediaCore";
 import type { Link } from "./model";
 import "./videoScan.css";
 
-type Scan = {
+export type Scan = {
   width: number;
   height: number;
   duration: number;
@@ -37,6 +37,8 @@ type Scan = {
   graphs: number[];
 };
 type Props = {
+  scan?: Scan;
+  setScan: (result: Scan | undefined) => void;
   file: File;
   splatoon: boolean;
   links: Link[];
@@ -50,6 +52,8 @@ type Props = {
 };
 
 export function VideoScan({
+  scan,
+  setScan,
   file,
   autoStart,
   splatoon,
@@ -63,7 +67,6 @@ export function VideoScan({
 }: Props) {
   const [progress, setProgress] = useState<{ done: number; total: number }>();
   const [early, setEarly] = useState<Scan["thumbs"]>([]);
-  const [scan, setScan] = useState<Scan>();
   const [error, setError] = useState("");
   const [more, showMore] = useState(false);
   const job = useRef<AbortController | null>(null);

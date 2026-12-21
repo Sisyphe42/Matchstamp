@@ -63,6 +63,48 @@ try {
   }
   await openLibrary();
   await choose("打开录像或截图");
+  const screen = page.locator(".ml-screen"),
+    movie = screen.locator("video");
+  await expect(movie).toHaveJSProperty("controls", false);
+  await button("播放").click();
+  await expect
+    .poll(() => movie.evaluate((v) => v.currentTime))
+    .toBeGreaterThan(0);
+  await button("暂停").click();
+  await expect(movie).toHaveJSProperty("paused", true);
+  await button("静音").click();
+  await expect(movie).toHaveJSProperty("muted", true);
+  await button("取消静音").click();
+  await expect(movie).toHaveJSProperty("muted", false);
+  const volume = screen.getByLabel("音量");
+  await expect(volume).toHaveValue("1");
+  await volume.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(movie).toHaveJSProperty("volume", 0.99);
+  const speed = screen.getByLabel("播放速度");
+  await speed.selectOption("1.5");
+  await expect(movie).toHaveJSProperty("playbackRate", 1.5);
+  await speed.selectOption("1");
+  await button("指定播放时间").click();
+  await page.getByLabel("指定视频时间").fill("00:09");
+  await button("确认跳转").click();
+  await expect
+    .poll(() => movie.evaluate((v) => v.currentTime >= 9 && !v.paused))
+    .toBe(true);
+  await button("暂停").click();
+  await screen.getByLabel("播放进度").click();
+  await expect
+    .poll(() => movie.evaluate((v) => Math.abs(v.currentTime - 15) < 0.2))
+    .toBe(true);
+  await button("全屏").click();
+  await expect
+    .poll(() => screen.evaluate((el) => document.fullscreenElement === el))
+    .toBe(true);
+  await button("退出全屏").click();
+  await expect
+    .poll(() => page.evaluate(() => !document.fullscreenElement))
+    .toBe(true);
+  await movie.evaluate((v) => (v.currentTime = 0));
   for (const [title, start, end] of [
     ["第一局", "00:00", "00:15"],
     ["第二局", "00:15", "00:30"],
@@ -111,6 +153,15 @@ try {
   await page.getByLabel("私人笔记", { exact: true }).fill("不应出现在导出中");
   await button("保存标记").click();
   await expect(page.getByText("#救场 #例外")).toBeVisible();
+  await expect(screen.locator("[data-kind=link]")).toHaveCount(2);
+  const marker = screen.locator("button[data-kind=mark]");
+  await marker.hover();
+  await expect(screen.getByRole("tooltip")).toContainText("防守回看");
+  await expect(screen.getByRole("tooltip")).not.toContainText(
+    "不应出现在导出中",
+  );
+  await marker.click();
+  await playingAt(15);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     button("导出清单").click(),

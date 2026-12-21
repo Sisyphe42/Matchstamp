@@ -37,7 +37,9 @@ import {
 } from "./mediaCore";
 import { modeName } from "./labels";
 import { hasDemoFilms, loadDemoFilms } from "./localFilm";
-import { VideoScan } from "./VideoScan";
+import { ReplayPlayer } from "./ReplayPlayer";
+import { collectCues } from "./reelTimeline";
+import { VideoScan, type Scan } from "./VideoScan";
 import "./media.css";
 
 type Props = Actions & {
@@ -589,12 +591,19 @@ function Editor({
   const [url, setUrl] = useState("");
   const [broken, setBroken] = useState(false);
   const [pos, position] = useState(m.position ?? 0);
-  const [speed, rate] = useState(1);
+  const [scan, setScan] = useState<Scan>();
+  const cues = useMemo(
+    () =>
+      collectCues(m, scan, (id) => {
+        const battle = byId.get(id);
+        return battle ? label(battle, !!p.game) : "关联记录已移除";
+      }),
+    [m.duration, m.links, m.marks, scan, byId, p.game],
+  );
   const [mark, setMark] = useState<typeof blankMark>();
   const [link, setLink] = useState<typeof blankLink>();
   const [findBattle, setFindBattle] = useState("");
   const [loop, repeat] = useState<string | { time: number; end: number }>("");
-  const [precise, setPrecise] = useState("");
   const [markSearch, setSearch] = useState("");
   const [jump, setJump] = useState("");
   const [options, setOptions] = useState<number[]>([]);
@@ -619,7 +628,7 @@ function Editor({
     setBroken(false);
     setUrl("");
     repeat("");
-    setPrecise("");
+    setScan(undefined);
     if (!file) return;
     const src = URL.createObjectURL(file);
     setUrl(src);
@@ -967,26 +976,39 @@ function Editor({
             )}
           </div>
         ) : isVideo ? (
-          <div
-            className="ml-screen"
-            tabIndex={0}
-            aria-label="播放器。方向键跳转五秒，空格播放或暂停，M 添加标记"
-            onKeyDown={(e) => {
-              if (e.ctrlKey || e.altKey || e.metaKey) return;
+          <ReplayPlayer
+            key={url}
+            video={video}
+            duration={m.duration ?? 0}
+            position={pos}
+            scene={scene}
+            cues={cues}
+            jump={jumpTo}
+            skip={skip}
+            scrub={(time) => {
+              repeat("");
               const v = video.current;
-              if (!v) return;
-              if (e.key === "ArrowLeft") skip(-5);
-              else if (e.key === "ArrowRight") skip(5);
-              else if (e.key === " ") {
-                if (v.paused) void v.play().catch(() => notify("无法播放"));
-                else v.pause();
-              } else if (e.key.toLowerCase() === "m") markNow();
-              else return;
-              e.preventDefault();
+              if (v) {
+                v.currentTime = time;
+                position(time);
+              }
             }}
+            bookmark={() => {
+              markNow();
+              requestAnimationFrame(() =>
+                markForm.current?.scrollIntoView({ block: "center" }),
+              );
+            }}
+            notify={notify}
+            loop={
+              looped?.end == null
+                ? undefined
+                : { start: looped.time, end: looped.end }
+            }
+            stopLoop={() => repeat("")}
           >
             <video
-              controls
+              playsInline
               preload="metadata"
               src={url}
               ref={video}
@@ -1014,7 +1036,6 @@ function Editor({
                   modify((item) => {
                     item.duration = v.duration;
                   });
-                v.playbackRate = speed;
                 const request = pending.current;
                 const t = request?.time ?? m.position ?? 0;
                 pending.current = undefined;
@@ -1036,52 +1057,7 @@ function Editor({
                 }
               }}
             />
-            <div className="ml-actions">
-              <b>视频 {clock(pos)}</b>
-              <span>局内 {scene == null ? "未校时" : clock(scene)}</span>
-              <form
-                className="ml-seek"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  jumpTo(parseClock(precise));
-                }}
-              >
-                <input
-                  placeholder="分:秒"
-                  aria-label="指定视频时间"
-                  value={precise}
-                  onChange={(e) => setPrecise(e.target.value)}
-                />
-                <button className="btn">跳转</button>
-              </form>
-              <button className="btn" onClick={() => skip(-5)}>
-                −5 秒
-              </button>
-              <button className="btn" onClick={() => skip(5)}>
-                +5 秒
-              </button>
-              <select
-                aria-label="播放速度"
-                value={speed}
-                onChange={(e) => {
-                  const n = Number(e.target.value);
-                  rate(n);
-                  if (video.current) video.current.playbackRate = n;
-                }}
-              >
-                {[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map((x) => (
-                  <option key={x} value={x}>
-                    {x}×
-                  </option>
-                ))}
-              </select>
-              {looped && (
-                <button className="btn" onClick={() => repeat("")}>
-                  停止循环
-                </button>
-              )}
-            </div>
-          </div>
+          </ReplayPlayer>
         ) : (
           <img
             src={url}
@@ -1090,46 +1066,12 @@ function Editor({
             onError={fail}
           />
         )}
-        {isVideo && m.duration != null && (
-          <div className="ml-timeline" aria-label="对局与书签">
-            {m.links.map(
-              (l, i) =>
-                l.start < m.duration! && (
-                  <button
-                    key={i}
-                    aria-label={"区间 " + clock(l.start)}
-                    style={{
-                      left: (100 * l.start) / m.duration! + "%",
-                      width:
-                        (100 *
-                          (Math.min(l.end ?? m.duration!, m.duration!) -
-                            l.start)) /
-                          m.duration! +
-                        "%",
-                    }}
-                    onClick={() => jumpTo(l.start)}
-                  />
-                ),
-            )}
-            {m.marks.map(
-              (x) =>
-                x.time < m.duration! && (
-                  <button
-                    key={x.id}
-                    title={x.title}
-                    aria-label={x.title}
-                    className="ml-pin"
-                    style={{ left: (100 * x.time) / m.duration! + "%" }}
-                    onClick={() => jumpTo(x.time)}
-                  />
-                ),
-            )}
-          </div>
-        )}
       </div>
 
       {ready && file && m.duration != null && (
         <VideoScan
+          scan={scan}
+          setScan={setScan}
           key={url}
           file={file}
           autoStart={!!source}

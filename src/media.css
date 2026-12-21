@@ -164,13 +164,6 @@
 .ml [role="alert"] {
   color: #a51d45;
 }
-.ml .ml-screen {
-  font-variant-numeric: tabular-nums;
-}
-.ml .ml-screen b {
-  font-size: 14px;
-}
-.ml .ml-screen > video,
 .ml .ml-preview img {
   background: #171523;
   object-fit: contain;
@@ -178,9 +171,6 @@
   max-height: 50vh;
   width: 100%;
   border-radius: 9px;
-}
-.ml .ml-screen > video {
-  margin-bottom: 12px;
 }
 .ml .ml-code,
 .ml .ml-lost {
@@ -217,37 +207,6 @@
   border-top: 1px solid #e6e5f0;
   padding-top: 10px;
 }
-.ml .ml-timeline {
-  position: relative;
-  height: 14px;
-  background: #f1eff8;
-  border-radius: 4px;
-  margin: 5px 0;
-}
-.ml .ml-timeline button {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  padding: 0;
-  border-radius: 4px;
-  background: #c6bafb;
-  border: 1px solid white;
-  cursor: pointer;
-  max-width: 100%;
-}
-.ml .ml-timeline button:hover {
-  background: #6042df;
-}
-.ml .ml-timeline button.ml-pin {
-  width: 5px;
-  height: 22px;
-  top: -4px;
-  background: #df4f4c;
-  transform: translateX(-2px);
-}
-.ml .ml-timeline button.ml-pin:focus-visible {
-  z-index: 1;
-}
 @media (max-width: 960px) {
   .ml .ml-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -264,12 +223,4 @@
   .ml .ml-work > .panel {
     padding: 12px;
   }
-}
-.ml .ml-seek {
-  display: flex;
-  gap: 6px;
-  min-width: 0;
-}
-.ml .ml-seek input {
-  width: 88px;
 }

@@ -1,0 +1,457 @@
+.ml .ml-screen {
+  --deck: #191930;
+  --rail: #9991ff;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  isolation: isolate;
+  container-type: inline-size;
+  border-radius: 12px;
+  background: var(--deck);
+  color: #f6f6ff;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+.ml-screen .reel-stage {
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: #080812;
+  cursor: pointer;
+  min-height: 0;
+}
+.reel-stage video {
+  width: 100%;
+  display: block;
+  object-fit: contain;
+  max-height: min(50vh, 680px);
+  aspect-ratio: 16/9;
+}
+.ml .ml-screen:fullscreen {
+  width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+}
+.ml-screen:fullscreen .reel-stage {
+  flex: 1;
+}
+.ml-screen:fullscreen video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+.reel-center,
+.reel-wait {
+  position: absolute;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  background: #111127ba;
+  border: 1px solid #ffffff59;
+  box-shadow: 0 3px 18px #0402184f;
+  backdrop-filter: blur(8px);
+}
+.reel-center {
+  width: clamp(46px, 8cqi, 68px);
+  aspect-ratio: 1;
+  padding-left: 3px;
+}
+.reel-stage:hover .reel-center {
+  background: #5542d9e6;
+}
+.reel-wait {
+  font-size: 13px;
+  border-radius: 9px;
+  padding: 7px 15px;
+}
+.reel-console {
+  position: relative;
+  padding: 10px 12px 12px;
+  flex: none;
+  background: linear-gradient(180deg, #21213c, var(--deck));
+  border-top: 1px solid #ffffff1f;
+}
+.reel-console button,
+.reel-rate {
+  min-width: 0;
+  padding: 0;
+  color: #ececfc;
+  border: 0;
+  background: transparent;
+}
+.reel-console button:not(:disabled):hover,
+.reel-rate:hover {
+  background: #ffffff1c;
+  color: white;
+}
+.reel-console :focus-visible,
+.reel-rate:focus-within {
+  outline: 2px solid #d8d4ff;
+  outline-offset: 1px;
+}
+.reel-timeline,
+.reel-points {
+  position: relative;
+}
+.reel-rows {
+  display: flex;
+  flex-direction: column-reverse;
+  overflow: auto;
+  scrollbar-width: none;
+  max-height: min(192px, 26vh);
+}
+.reel-rows::-webkit-scrollbar {
+  display: none;
+}
+.reel-points {
+  flex: none;
+  background: repeating-linear-gradient(
+      to right,
+      #b6b4d91c 0 1px,
+      transparent 1px 5%
+    )
+    center bottom / calc(100% - 24px) 5px no-repeat;
+}
+.reel-console [data-kind] {
+  --event: #c3b4ff;
+}
+.reel-console [data-kind="kill"] {
+  --event: #58f0c3;
+}
+.reel-console [data-kind="death"] {
+  --event: #ff849a;
+}
+.reel-console [data-kind="result"],
+.reel-console [data-kind="mark"] {
+  --event: #ffcf60;
+}
+.reel-console [data-kind="cut"] {
+  --event: #acb1ce;
+}
+.reel-console [data-kind="switch"] {
+  --event: #8ecaff;
+}
+.reel-console [data-kind="link"],
+.reel-console [data-kind="graph"] {
+  --event: #f4a9ff;
+}
+.reel-guide {
+  position: absolute;
+  top: -8px;
+  bottom: 10px;
+  width: 1px;
+  background: #d9d5ff77;
+  pointer-events: none;
+}
+.reel-console .reel-event {
+  position: absolute;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  transform: translateX(-50%);
+  border-radius: 6px;
+  color: var(--event);
+  background: color-mix(in srgb, var(--event) 11%, var(--deck));
+}
+.reel-console .reel-event:is(:hover, :focus-visible):not(:disabled) {
+  color: #121329;
+  background: var(--event);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--event) 24%, transparent);
+}
+.reel-console .reel-event:focus-visible {
+  outline-offset: -2px;
+}
+.reel-tip,
+.reel-hover {
+  position: absolute;
+  z-index: 3;
+  background: #101024f7;
+  border: 1px solid #ffffff3d;
+  box-shadow: 0 6px 20px #0004;
+  color: #fafaff;
+  font-size: 12px;
+  border-radius: 9px;
+  pointer-events: none;
+}
+.reel-tip {
+  width: min(244px, 100%);
+  bottom: calc(100% + 8px);
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+.reel-tip > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--event);
+}
+.reel-tip svg {
+  flex: none;
+}
+.reel-tip strong {
+  font-size: 14px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.reel-tip time {
+  margin-left: auto;
+  color: #fff;
+  flex: none;
+  font-weight: 600;
+}
+.reel-tip span {
+  color: #dbdbf0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.reel-seek {
+  height: 24px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 1px;
+}
+.reel-track {
+  height: 5px;
+  position: relative;
+  background: #494967;
+  border-radius: 8px;
+  margin: 0 12px;
+  flex: 1;
+}
+.reel-track i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.reel-elapsed {
+  background: var(--rail);
+}
+.reel-track i.reel-span {
+  background: #d5c7ff78;
+  top: -2px;
+  height: 2px;
+}
+.reel-track i.reel-loop {
+  background: #72e2cb;
+  box-shadow: 0 0 0 1px #72e2cb;
+}
+.reel-track i.reel-head {
+  width: 12px;
+  height: 12px;
+  top: 50%;
+  right: auto;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  box-shadow:
+    0 0 0 3px #a193ff55,
+    0 2px 6px #09071680;
+}
+.reel-seek input {
+  appearance: none;
+  background: none;
+  margin: 0;
+  width: 100%;
+  height: 24px;
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.reel-seek input::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  background: transparent;
+}
+.reel-seek input::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  border: 0;
+}
+.reel-hover {
+  bottom: 16px;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+.reel-tools,
+.reel-volume,
+.reel-rate,
+.reel-clock,
+.reel-precise {
+  display: flex;
+  align-items: center;
+}
+.reel-tools {
+  gap: 5px;
+  padding: 0 6px;
+  position: relative;
+}
+.reel-tools button,
+.reel-rate {
+  height: 32px;
+  min-width: 32px;
+  border-radius: 8px;
+}
+.reel-tools button svg {
+  width: 18px;
+  height: 18px;
+}
+.reel-tools .reel-play {
+  background: #eeeaff;
+  color: #30205e;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+.reel-tools .reel-play:not(:disabled):hover {
+  background: white;
+  color: var(--accent);
+}
+.reel-skip {
+  position: relative;
+}
+.reel-skip span {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 700;
+  top: 10px;
+}
+.reel-tools .reel-skip svg {
+  width: 21px;
+  height: 21px;
+}
+.reel-space {
+  flex: 1;
+}
+.reel-clock {
+  gap: 5px;
+  min-width: 0;
+}
+.reel-clock button {
+  font-size: 13px;
+  font-weight: 650;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+.reel-clock button span,
+.reel-clock > span {
+  color: #bcb9d8;
+}
+.reel-clock > span {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.reel-volume input {
+  accent-color: var(--rail);
+  width: 66px;
+  margin: 0 6px 0 2px;
+  cursor: pointer;
+}
+.reel-rate {
+  position: relative;
+  font-weight: 650;
+  justify-content: center;
+  cursor: pointer;
+  min-width: 48px;
+}
+.reel-rate select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+.reel-tools .reel-stop {
+  color: #72e2cb;
+  background: #72e2cb1f;
+}
+.reel-precise {
+  position: absolute;
+  z-index: 4;
+  left: 8px;
+  bottom: calc(100% + 6px);
+  padding: 6px;
+  background: #272649;
+  border: 1px solid #ffffff42;
+  border-radius: 10px;
+  box-shadow: 0 4px 20px #09091a44;
+}
+.ml .reel-precise input[type="text"] {
+  padding: 4px 8px;
+  background: #16162b;
+  border-color: #5e5c86;
+  width: 114px;
+}
+@container (max-width:650px) {
+  .reel-clock > span {
+    display: none;
+  }
+  .reel-tools {
+    gap: 2px;
+    padding: 0;
+  }
+  .reel-volume input {
+    width: 44px;
+  }
+}
+@container (max-width:480px) {
+  .reel-console {
+    padding: 6px 5px 8px;
+  }
+  .reel-volume input {
+    display: none;
+  }
+  .reel-tools .reel-play {
+    margin: 0;
+  }
+  .reel-tools {
+    padding: 0 3px;
+    gap: 1px;
+  }
+  .reel-tools button {
+    min-width: 30px;
+  }
+  .reel-clock button {
+    font-size: 12px;
+    gap: 3px;
+    padding: 0 3px;
+  }
+  .reel-rate {
+    font-size: 12px;
+    min-width: 40px;
+  }
+}
+@container (max-width:365px) {
+  .reel-tools .reel-skip {
+    display: none;
+  }
+}
+@container (max-width:325px) {
+  .reel-tools {
+    flex-wrap: wrap;
+  }
+  .reel-tools button {
+    min-width: 26px;
+  }
+  .reel-tools .reel-play {
+    min-width: 30px;
+    height: 30px;
+  }
+}
+@media (max-height: 460px) {
+  .ml-screen:fullscreen .reel-rows {
+    max-height: 72px;
+  }
+}
