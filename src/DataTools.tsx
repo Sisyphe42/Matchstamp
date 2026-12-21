@@ -10,7 +10,10 @@ import {
   updateBattle,
   validity,
 } from "./importer";
-import type { Choice, PlanItem } from "./importer";
+import { CommunityPanel, type Site } from "./CommunityPanel";
+import { isLoopback } from "./communityHost";
+import { isSplatNet, parseSplatNet } from "./splatnetExport";
+import type { Choice, PlanItem, Parsed } from "./importer";
 import { clock, day, lobbies, modes, modeName } from "./labels";
 import type { Actions, Battle } from "./model";
 import "./data.css";
@@ -115,36 +118,71 @@ function ImportPanel(props: Props) {
     },
     [],
   );
-  async function load(file?: File) {
-    if (!file) return;
-    const request = ++generation.current;
-    setBusy(true);
+  const [site, setSite] = useState<"file" | Site>("file");
+  const online =
+    import.meta.env.LOCAL_SYNC &&
+    location.protocol === "http:" &&
+    isLoopback(location.host);
+  function reset() {
+    generation.current++;
+    sessionStorage.removeItem(marker);
+    setBusy(false);
     setPlan([]);
     setErrors([]);
     setBlocked("");
-    setName(file.name);
+    setName("");
     setFilter("all");
     setLimit(40);
     setChoices({});
+  }
+  function preview(name: string, { rows, errors }: Parsed) {
+    setName(name);
+    setErrors(errors);
     sessionStorage.setItem(marker, "1");
     try {
-      if (!/\.json$/i.test(file.name))
-        throw Error("不支持此文件。请选择 stat.ink 个人 JSON 或手录模板。");
-      if (file.size > 128 * 1024 * 1024)
-        throw Error("文件超过 128 MB，请拆成多个 JSON 文件。");
-      const raw = await file.text();
-      if (request !== generation.current) return;
-      const input: unknown = JSON.parse(raw.replace(/^\uFEFF/, ""));
-      const { rows, errors } = parseInput(input);
-      if (request !== generation.current) return;
-      setErrors(errors);
-      try {
-        setPlan(planImport(props.profile.battles, rows));
-      } catch (error) {
-        setBlocked(
-          error instanceof Error ? error.message : "无法校验账号，请检查来源。",
-        );
+      setPlan(planImport(props.profile.battles, rows));
+    } catch (error) {
+      setBlocked(
+        error instanceof Error ? error.message : "无法校验账号，请检查来源。",
+      );
+    }
+  }
+  async function load(list: FileList | null) {
+    if (!list?.length) return;
+    const files = Array.from(list);
+    reset();
+    const request = generation.current;
+    setBusy(true);
+    const label =
+      files.length === 1
+        ? files[0].name
+        : "s3si.ts · " + files.length + " 个文件";
+    setName(label);
+    sessionStorage.setItem(marker, "1");
+    try {
+      if (files.some((f) => !/[.]json$/i.test(f.name)))
+        throw Error("请选择 JSON 战绩文件。");
+      if (files.reduce((n, f) => n + f.size, 0) > 128 * 1024 * 1024)
+        throw Error("文件合计超过 128 MB，请分批导入。");
+      const parsed: Parsed = { rows: [], errors: [] };
+      for (const file of files) {
+        const raw = await file.text();
+        if (request !== generation.current) return;
+        const input: unknown = JSON.parse(raw.replace(/^\uFEFF/, ""));
+        const vs = isSplatNet(input);
+        if (files.length > 1 && !vs)
+          throw Error("多选仅支持 s3si.ts 对战文件，其他格式请单独导入。");
+        const result = vs ? await parseSplatNet(input) : parseInput(input);
+        if (request !== generation.current) return;
+        if (files.length === 1) {
+          preview(label, result);
+          return;
+        }
+        for (const row of result.rows) parsed.rows.push(row);
+        for (const issue of result.errors)
+          parsed.errors.push(file.name + " · " + issue);
       }
+      preview(label, parsed);
     } catch (e) {
       if (request === generation.current)
         setErrors([
@@ -214,69 +252,113 @@ function ImportPanel(props: Props) {
             上次导入可能中断。请检查已保存的批次，需要时重新选择文件。
           </p>
         )}
-        <input
-          type="file"
-          ref={fileInput}
-          accept=".json,application/json"
-          hidden
-          onChange={(e) => {
-            void load(e.target.files?.[0]);
-            e.currentTarget.value = "";
-          }}
-        />
-        <button
-          className="dt-drop"
-          type="button"
-          disabled={busy}
-          onClick={() => fileInput.current?.click()}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            void load(e.dataTransfer.files[0]);
-          }}
-        >
-          <ArrowUpFromLine size={24} />
-          <strong>{busy ? "正在检查…" : name || "选择或拖入战绩文件"}</strong>
-          <span>stat.ink 个人列表 JSON 或手录模板 · 仅在本机读取</span>
-        </button>
-        <div className="dt-between">
-          <button className="btn" onClick={downloadTemplate}>
-            <Download size={15} /> 下载手录模板
-          </button>
-          {!busy && !name && (
-            <button className="textBtn" onClick={() => props.goto("media")}>
-              去媒体库导入录像或截图
+        {online && (
+          <div
+            className="dt-chips dt-sources"
+            role="group"
+            aria-label="导入来源"
+          >
+            {(["file", "stat.ink", "sendou.ink"] as const).map((value) => (
+              <button
+                type="button"
+                key={value}
+                aria-pressed={site === value}
+                onClick={() => {
+                  if (site !== value) {
+                    reset();
+                    setSite(value);
+                  }
+                }}
+              >
+                {value === "file"
+                  ? "本地文件"
+                  : value === "stat.ink"
+                    ? "stat.ink 同步"
+                    : "Sendou 查询"}
+              </button>
+            ))}
+          </div>
+        )}
+        {site === "file" ? (
+          <>
+            <input
+              type="file"
+              multiple
+              ref={fileInput}
+              accept=".json,application/json"
+              hidden
+              onChange={(e) => {
+                void load(e.target.files);
+                e.currentTarget.value = "";
+              }}
+            />
+            <button
+              className="dt-drop"
+              type="button"
+              disabled={busy}
+              onClick={() => fileInput.current?.click()}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                void load(e.dataTransfer.files);
+              }}
+            >
+              <ArrowUpFromLine size={24} />
+              <strong>
+                {busy ? "正在检查…" : name || "选择或拖入战绩文件"}
+              </strong>
+              <span>
+                stat.ink 个人列表、s3si.ts 对战 JSON（可多选）或手录模板
+              </span>
             </button>
-          )}
-          <span className="muted">确认后写入「{props.profile.name}」</span>
-        </div>
-        {plan[0]?.row.source === "stat.ink" && (
+            <div className="dt-between">
+              <button className="btn" onClick={downloadTemplate}>
+                <Download size={15} /> 下载手录模板
+              </button>
+              {!busy && !name && (
+                <button className="textBtn" onClick={() => props.goto("media")}>
+                  去媒体库导入录像或截图
+                </button>
+              )}
+              <span className="muted">确认后写入「{props.profile.name}」</span>
+            </div>
+            <details>
+              <summary>怎样准备手录文件？</summary>
+              <p>
+                复制模板中的比赛对象，每局使用不同 id。time
+                填带时区的开局时间，duration 为秒。kills
+                填纯击倒，无法确认的数字请删除。confirmed
+                只有在双队完整且无掉线时才填 true。
+              </p>
+              <p>
+                规则　
+                {Object.entries(modes)
+                  .map(([k, v]) => k + " " + v)
+                  .join(" / ")}
+              </p>
+              <p>
+                队列　
+                {Object.entries(lobbies)
+                  .map(([k, v]) => k + " " + v)
+                  .join(" / ")}
+              </p>
+            </details>
+          </>
+        ) : (
+          <CommunityPanel
+            site={site}
+            key={site}
+            batches={props.profile.batches}
+            reset={reset}
+            preview={preview}
+          />
+        )}
+        {plan[0]?.row.account && (
           <p className="muted">
-            stat.ink 账号 · {plan[0].row.account}
-            　单个档案仅接收同一账号的战绩。
+            {plan[0].row.source} 账号 · {plan[0].row.account}
+            　同一来源的不同账号请分档案导入。
           </p>
         )}
-        <details>
-          <summary>怎样准备手录文件？</summary>
-          <p>
-            复制模板中的比赛对象，每局使用不同 id。time
-            填带时区的开局时间，duration 为秒。kills
-            填纯击倒，无法确认的数字请删除。confirmed
-            只有在双队完整且无掉线时才填 true。
-          </p>
-          <p>
-            规则　
-            {Object.entries(modes)
-              .map(([k, v]) => k + " " + v)
-              .join(" / ")}
-          </p>
-          <p>
-            队列　
-            {Object.entries(lobbies)
-              .map(([k, v]) => k + " " + v)
-              .join(" / ")}
-          </p>
-        </details>
         {blocked && (
           <p role="alert" className="dt-warning">
             {blocked}
@@ -316,7 +398,7 @@ function ImportPanel(props: Props) {
               )}
             </div>
             <p className="muted">
-              文件中有 {excluded}{" "}
+              {site === "file" ? "文件中有" : "本次有"} {excluded}{" "}
               条仅归档。重复和冲突保留现有记录，待确认项默认跳过。
             </p>
             {filtered.slice(0, limit).map((i) => (
@@ -372,25 +454,35 @@ function ImportPanel(props: Props) {
           </>
         )}
       </section>
-      <footer>
-        <span>
-          {busy
-            ? "尚未写入数据"
-            : name
-              ? "将写入 " + selected.length + " 条"
-              : "请先选择文件"}
-        </span>
-        <button className="btn" onClick={props.close}>
-          取消
-        </button>
-        <button
-          className="btn primary"
-          onClick={save}
-          disabled={busy || !selected.length || !!blocked}
-        >
-          确认导入
-        </button>
-      </footer>
+      {site === "sendou.ink" ? (
+        <footer>
+          <button className="btn" onClick={props.close}>
+            完成
+          </button>
+        </footer>
+      ) : (
+        <footer>
+          <span>
+            {busy
+              ? "尚未写入数据"
+              : name
+                ? "将写入 " + selected.length + " 条"
+                : site === "file"
+                  ? "请先选择文件"
+                  : "确认后写入「" + props.profile.name + "」"}
+          </span>
+          <button className="btn" onClick={props.close}>
+            取消
+          </button>
+          <button
+            className="btn primary"
+            onClick={save}
+            disabled={busy || !selected.length || !!blocked}
+          >
+            确认导入
+          </button>
+        </footer>
+      )}
     </>
   );
 }

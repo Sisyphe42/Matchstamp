@@ -1,0 +1,169 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { planImport, parseStatInk } from "../src/importer";
+import { isSplatNet, parseSplatNet } from "../src/splatnetExport";
+
+const match = "20260102T120000_11111111-1111-1111-1111-111111111111";
+function team(ours: boolean) {
+  return {
+    players: Array.from({ length: 4 }, (_, i) => ({
+      name: "Player " + i,
+      isMyself: ours && i === 1,
+      weapon: { name: "weapon " + i },
+      paint: 891,
+      result: { kill: 7 + i, assist: 3, death: 2, special: 4 },
+    })),
+    result: { score: ours ? 99 : 89, paintRatio: null },
+  };
+}
+function sample(overrides: Record<string, unknown> = {}) {
+  return {
+    type: "VS",
+    s3siVersion: "0.6.2",
+    data: {
+      type: "VsInfo",
+      detail: {
+        id: btoa("VsHistoryDetail-u-abc:RECENT:" + match),
+        vsMode: { mode: "BANKARA" },
+        bankaraMatch: { mode: "OPEN" },
+        vsRule: { rule: "LOFT" },
+        vsStage: { name: "场地" },
+        playedTime: "2026-01-02T12:00:00Z",
+        duration: 315,
+        judgement: "WIN",
+        knockout: "NEITHER",
+        myTeam: team(true),
+        otherTeams: [team(false)],
+        ...overrides,
+      },
+    },
+  };
+}
+test("VS export keeps its account and strips assists from each player's total", async () => {
+  assert.ok(isSplatNet(sample()));
+  assert.ok(isSplatNet([sample()]));
+  assert.ok(!isSplatNet([{ id: 1, user: { id: 2 } }]));
+  const {
+    rows: [b],
+    errors,
+  } = await parseSplatNet(sample());
+  assert.deepEqual(errors, []);
+  assert.equal(b.source, "SplatNet 3");
+  assert.equal(b.account, "splatnet:u-abc");
+  assert.equal(b.sourceId, "splatnet:" + match);
+  assert.equal(b.time, Date.parse("2026-01-02T12:00:00Z"));
+  assert.equal(b.duration, 315);
+  assert.equal(b.issue, undefined);
+  assert.deepEqual(
+    [b.weapon, b.mode, b.lobby, b.stage],
+    ["weapon 1", "yagura", "bankara_open", "场地"],
+  );
+  assert.deepEqual(
+    [b.kills, b.totalKills, b.assists, b.deaths, b.specials, b.ink],
+    [5, 8, 3, 2, 4, 891],
+  );
+  assert.equal(b.players?.[1][3].kills, 7);
+  assert.deepEqual([b.ours, b.theirs, b.ko, b.result], [99, 89, false, "win"]);
+});
+test("One match in multiple lists shares a source ID and can be reconciled with stat.ink", async () => {
+  const { rows } = await parseSplatNet([
+    sample(),
+    sample({ id: btoa("VsHistoryDetail-u-abc:BANKARA:" + match) }),
+  ]);
+  assert.deepEqual(
+    planImport([], rows).map((i) => i.type),
+    ["new", "repeat"],
+  );
+  assert.equal(planImport([rows[0]], [rows[1]])[0].type, "repeat");
+  const same = {
+    ...rows[0],
+    source: "stat.ink",
+    account: "3",
+    sourceId: "external",
+  };
+  assert.equal(planImport([same], [rows[1]])[0].type, "candidate");
+});
+test("Splatfest uses ratios, no KO, and a null player result marks a disconnect", async () => {
+  const opponent = team(false);
+  Object.assign(opponent.players[0], { result: null });
+  const {
+    rows: [b],
+  } = await parseSplatNet(
+    sample({
+      vsMode: { mode: "FEST", id: btoa("VsMode-7") },
+      vsRule: { rule: "TURF_WAR" },
+      myTeam: { ...team(true), result: { paintRatio: 0.5 } },
+      otherTeams: [{ ...opponent, result: { paintRatio: 0.375 } }],
+    }),
+  );
+  assert.deepEqual(
+    [b.lobby, b.ours, b.theirs, b.ko, b.scoreUnit],
+    ["splatfest_challenge", 50, 37.5, undefined, "%"],
+  );
+  assert.equal(b.players?.[1][0].kills, undefined);
+  assert.equal(b.issue, "存在掉线");
+});
+test("Rejects unsupported envelopes, missing identities and unreliable results without affecting good rows", async () => {
+  const missing = team(true);
+  Object.assign(missing.players[1], { result: undefined });
+  const ambiguous = team(true);
+  ambiguous.players[0].isMyself = true;
+  const inconsistent = team(true);
+  inconsistent.players[0].result.assist = 99;
+  const { rows, errors } = await parseSplatNet([
+    { type: "COOP", s3siVersion: "0.6.2" },
+    sample({ id: "broken" }),
+    sample({ myTeam: team(false) }),
+    sample({ otherTeams: [team(true)] }),
+    sample({ myTeam: ambiguous }),
+    sample({ myTeam: missing }),
+    sample({ playedTime: "2026-01-02T12:00:00" }),
+    sample({ duration: -10 }),
+    sample({ myTeam: inconsistent }),
+    sample({ vsMode: { mode: "UNKNOWN" } }),
+    sample({ judgement: "EXEMPTED_LOSE" }),
+  ]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].result, "other");
+  assert.ok(rows[0].issue);
+  assert.equal(errors.length, 10);
+  assert.match(errors[8], /^第 9 条 · .*合计冲突/);
+});
+
+test("SplatNet source identities are isolated even after a manual merge", async () => {
+  const [row] = (await parseSplatNet(sample())).rows;
+  const other = { ...row, account: "splatnet:u-different" };
+  assert.throws(() => planImport([row], [other]), /账号与当前档案不一致/);
+  assert.throws(() => planImport([], [row, other]), /多个 SplatNet 3 账号/);
+  const manual = {
+    ...row,
+    source: "手录",
+    extra: {
+      关联来源: JSON.stringify([
+        JSON.stringify([row.source, row.account, row.sourceId]),
+      ]),
+    },
+  };
+  assert.throws(() => planImport([manual], [other]), /账号与当前档案不一致/);
+});
+
+test("different languages with the same upload ID require confirmation", async () => {
+  const { rows } = await parseSplatNet(sample());
+  const uuid = "d0c722b6-726b-5838-91b1-c2126c67544f";
+  assert.equal(rows[0].extra?.["上传编号"], uuid);
+  const stat = parseStatInk([
+    {
+      user: { id: 1 },
+      id: "server-id",
+      uuid,
+      lobby: { key: "bankara_open" },
+      rule: { key: "yagura" },
+      result: "win",
+      stage: { key: "different" },
+      our_team_members: [],
+      their_team_members: [],
+    },
+  ]);
+  assert.equal(planImport(rows, stat.rows)[0].type, "candidate");
+  assert.equal(planImport(stat.rows, rows)[0].type, "candidate");
+});

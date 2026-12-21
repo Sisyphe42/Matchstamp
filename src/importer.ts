@@ -103,6 +103,11 @@ function parseRow(raw: unknown): Battle {
   const turf = mode === "nawabari" || mode === "tricolor";
   const extra: Record<string, string> = {};
   for (const [label, value] of Object.entries({
+    上传编号: /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
+      text(d.uuid),
+    )
+      ? text(d.uuid).toLowerCase()
+      : undefined,
     地图键: key(d.stage),
     武器键: key(d.weapon),
     原始结果: text(d.result),
@@ -402,43 +407,54 @@ function linked(b: Battle): string[] {
     return [];
   }
 }
-// Profiles may also contain stat.ink battles merged into manual records.
+// Battles from either provider may have been merged into manual records.
 // Their linked identities must constrain subsequent imports in exactly the
 // same way as primary source IDs.
 function checkAccounts(existing: Battle[], rows: Battle[]) {
-  const incoming = new Set(
-    rows.filter((b) => b.source === "stat.ink").map((b) => b.account),
-  );
-  if (!incoming.size) return;
-  if (incoming.size > 1)
-    throw Error("文件包含多个 stat.ink 账号，请按账号拆分并分别导入独立档案。");
-  const check = (id: unknown) => {
-    if (typeof id !== "string" || !incoming.has(id))
+  for (const source of ["stat.ink", "SplatNet 3"]) {
+    const incoming = new Set(
+      rows.filter((b) => b.source === source).map((b) => b.account),
+    );
+    if (!incoming.size) continue;
+    if (incoming.size > 1)
       throw Error(
-        "stat.ink 账号与当前档案不一致。请先切换或创建独立档案，未写入任何记录。",
+        "文件包含多个 " + source + " 账号，请按账号拆分并分别导入独立档案。",
       );
-  };
-  for (const b of existing) {
-    if (b.source === "stat.ink") check(b.account);
-    for (const key of linked(b)) {
-      let identity: unknown;
-      try {
-        identity = JSON.parse(key);
-      } catch {
-        continue;
+    const check = (id: unknown) => {
+      if (typeof id !== "string" || !incoming.has(id))
+        throw Error(
+          source +
+            " 账号与当前档案不一致。请先切换或创建独立档案，未写入任何记录。",
+        );
+    };
+    for (const b of existing) {
+      if (b.source === source) check(b.account);
+      for (const key of linked(b)) {
+        let identity: unknown;
+        try {
+          identity = JSON.parse(key);
+        } catch {
+          continue;
+        }
+        if (Array.isArray(identity) && identity[0] === source)
+          check(identity[1]);
       }
-      if (Array.isArray(identity) && identity[0] === "stat.ink")
-        check(identity[1]);
     }
   }
 }
 export function planImport(existing: Battle[], rows: Battle[]): PlanItem[] {
   checkAccounts(existing, rows);
   const byId = new Map<string, Battle>(),
-    byMatch = new Map<string, Battle[]>();
+    byMatch = new Map<string, Battle[]>(),
+    byUpload = new Map<string, Battle[]>();
   for (const b of existing) {
     if (b.sourceId) byId.set(keyOf(b), b);
     for (const k of linked(b)) byId.set(k, b);
+    const upload = b.extra?.["上传编号"];
+    if (upload) {
+      if (!byUpload.has(upload)) byUpload.set(upload, []);
+      byUpload.get(upload)!.push(b);
+    }
     const sig = signature(b);
     if (sig) {
       if (!byMatch.has(sig)) byMatch.set(sig, []);
@@ -476,16 +492,24 @@ export function planImport(existing: Battle[], rows: Battle[]): PlanItem[] {
         fields,
       };
     }
-    const candidates = byMatch
-      .get(signature(row))
-      ?.filter(
-        (b) =>
-          b.source !== row.source &&
-          Math.abs(b.time! - row.time!) <= 60000 &&
-          (!b.duration ||
-            !row.duration ||
-            Math.abs(b.duration - row.duration) <= 5),
-      );
+    // The same game can have different localized names in the two exports.
+    // Still require explicit confirmation, even when client UUIDs match.
+    const upload = row.extra?.["上传编号"];
+    const matched = upload
+      ? byUpload.get(upload)?.filter((b) => b.source !== row.source)
+      : undefined;
+    const candidates = matched?.length
+      ? matched
+      : byMatch
+          .get(signature(row))
+          ?.filter(
+            (b) =>
+              b.source !== row.source &&
+              Math.abs(b.time! - row.time!) <= 60000 &&
+              (!b.duration ||
+                !row.duration ||
+                Math.abs(b.duration - row.duration) <= 5),
+          );
     if (candidates?.length) {
       const target = candidates.length === 1 ? candidates[0] : undefined;
       return {
