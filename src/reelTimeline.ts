@@ -4,44 +4,27 @@ import type { Scan } from "./VideoScan";
 import { clock } from "./mediaCore";
 
 export type Cue = {
-  kind: BattleEvent["kind"] | "cut" | "graph" | "segment" | "mark" | "link";
+  kind: BattleEvent["kind"] | "graph" | "mark" | "link";
   time: number;
   end?: number;
   title: string;
   evidence: string;
 };
 
-// Include separate signals at the same instant: a cut can coincide with a
-// death or a bookmark. Filters on the analysis list must not hide these.
+// Include separate signals at the same instant: a bookmark can coincide with a
+// death or a linked match.
 export function collectCues(
   media: Media,
   scan: Scan | undefined,
   battleLabel: (id: string) => string,
 ): Cue[] {
   const points: Cue[] = [...(scan?.events ?? [])];
-  for (const cut of scan?.cuts ?? []) {
-    points.push({
-      kind: "cut",
-      time: cut.time,
-      title: cut.kind === "dark" ? "黑场结束" : "画面变化",
-      evidence: cut.kind === "dark" ? "黑场结束后重新出现画面" : cut.label,
-    });
-  }
   for (const time of scan?.graphs ?? []) {
     points.push({
       kind: "graph",
       time,
       title: "疑似回放趋势图",
       evidence: "连续画面符合双队趋势图布局",
-    });
-  }
-  for (const { start, end } of scan?.segments ?? []) {
-    points.push({
-      kind: "segment",
-      time: start,
-      end,
-      title: "候选区间",
-      evidence: "按画面转场划分，尚未确认",
     });
   }
   for (const link of media.links) {
@@ -75,7 +58,7 @@ export function cueTime(cue: Cue) {
   return clock(cue.time) + (cue.end != null ? " – " + clock(cue.end) : "");
 }
 
-export const iconPitch = 24;
+export const iconPitch = 26;
 
 // Interval partitioning: only move vertically so every icon points to its
 // exact playback position, including two or more identical timestamps.

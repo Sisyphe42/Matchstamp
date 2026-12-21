@@ -9,16 +9,8 @@ import {
   type RefObject,
 } from "react";
 import {
-  ArrowLeftRight,
-  Bookmark,
   BookmarkPlus,
-  ChartSpline,
   Check,
-  Clapperboard,
-  Crosshair,
-  Flag,
-  FlagTriangleRight,
-  Link2,
   Maximize,
   Minimize,
   Pause,
@@ -26,9 +18,6 @@ import {
   Repeat,
   RotateCcw,
   RotateCw,
-  Scissors,
-  Skull,
-  Trophy,
   Volume1,
   Volume2,
   VolumeX,
@@ -38,9 +27,11 @@ import { clock, parseClock } from "./mediaCore";
 import { cueTime, iconPitch, placeCues, type Cue } from "./reelTimeline";
 import type { Segment } from "./videoSignals";
 import "./replayPlayer.css";
+import { CueIcon } from "./CueIcon";
 
 type Props = {
   children: ReactNode;
+  scanner?: ReactNode;
   video: RefObject<HTMLVideoElement | null>;
   position: number;
   duration: number;
@@ -55,49 +46,6 @@ type Props = {
   notify: (message: string) => void;
 };
 
-const glyphs = {
-  kill: Crosshair,
-  death: Skull,
-  switch: ArrowLeftRight,
-  start: FlagTriangleRight,
-  finish: Flag,
-  result: Trophy,
-  cut: Scissors,
-  graph: ChartSpline,
-  segment: Clapperboard,
-  mark: Bookmark,
-  link: Link2,
-};
-
-function CueIcon({ cue }: { cue: Cue }) {
-  const Icon = glyphs[cue.kind];
-  const level =
-    cue.kind === "kill"
-      ? ["", "", "双杀", "三杀", "四杀"].indexOf(cue.title)
-      : -1;
-  if (level < 2) return <Icon size={15} strokeWidth={2.3} aria-hidden />;
-  return (
-    <svg
-      aria-hidden
-      width="16"
-      height="16"
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {Array.from({ length: level }, (_, n) => (
-        <path
-          key={n}
-          transform={"translate(0 " + (8 + (n - (level - 1) / 2) * 4.4) + ")"}
-          d="M4 4L10 0L16 4"
-        />
-      ))}
-    </svg>
-  );
-}
 const percent = (time: number, duration: number) =>
   duration > 0
     ? Math.min(100, Math.max(0, (time / duration) * 100)) + "%"
@@ -113,14 +61,10 @@ function Timeline({
 }: Pick<Props, "cues" | "duration" | "position" | "jump" | "scrub" | "loop">) {
   const rail = useRef<HTMLDivElement>(null);
   const [width, resize] = useState(0);
-  const [active, show] = useState<Cue>();
-  const [hover, hoverAt] = useState<number>();
-  const [touch, tap] = useState<Cue>();
   const { positions, lanes } = useMemo(
     () => placeCues(cues, duration, width),
     [cues, duration, width],
   );
-  const selected = positions.find((p) => p.point === (active ?? touch));
   useLayoutEffect(() => {
     const el = rail.current!;
     const measure = () => resize(el.clientWidth);
@@ -129,31 +73,21 @@ function Timeline({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  useEffect(() => {
-    if (!touch) return;
-    const timer = window.setTimeout(() => {
-      tap(undefined);
-      show((cue) => (cue === touch ? undefined : cue));
-    }, 2600);
-    return () => clearTimeout(timer);
-  }, [touch]);
   return (
-    <div
-      className="reel-timeline"
-      ref={rail}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          show(undefined);
-          tap(undefined);
-        }
-      }}
-    >
+    <div className="reel-timeline" ref={rail}>
       {lanes > 0 && width > 0 && (
         <div className="reel-rows" role="group" aria-label="时间轴事件">
           <div className="reel-points" style={{ height: lanes * iconPitch }}>
             {positions.map(({ point, x, lane }, i) => {
-              const label =
-                cueTime(point) + " " + point.title + " · " + point.evidence;
+              const label = [
+                cueTime(point),
+                point.title,
+                point.kind === "link" || point.kind === "mark"
+                  ? point.evidence
+                  : "",
+              ]
+                .join(" ")
+                .trim();
               return (
                 <button
                   key={point.kind + "-" + point.time + "-" + i}
@@ -163,18 +97,6 @@ function Timeline({
                   className="reel-event"
                   aria-label={label}
                   style={{ left: x, bottom: lane * iconPitch + 1 }}
-                  onPointerEnter={(e) => {
-                    if (e.pointerType !== "touch") {
-                      tap(undefined);
-                      show(point);
-                    }
-                  }}
-                  onPointerLeave={() => show(undefined)}
-                  onFocus={() => show(point)}
-                  onBlur={() => show(undefined)}
-                  onPointerDown={(e) => {
-                    if (e.pointerType === "touch") tap(point);
-                  }}
                   onClick={() => jump(point.time)}
                 >
                   <CueIcon cue={point} />
@@ -182,23 +104,6 @@ function Timeline({
               );
             })}
           </div>
-        </div>
-      )}
-      {selected && (
-        <i aria-hidden className="reel-guide" style={{ left: selected.x }} />
-      )}
-      {selected && (
-        <div
-          className="reel-tip"
-          role="tooltip"
-          style={{ left: Math.max(0, Math.min(width - 244, selected.x - 122)) }}
-        >
-          <div data-kind={selected.point.kind}>
-            <CueIcon cue={selected.point} />
-            <strong>{selected.point.title}</strong>
-            <time>{cueTime(selected.point)}</time>
-          </div>
-          <span>{selected.point.evidence}</span>
         </div>
       )}
       <div className="reel-seek">
@@ -232,17 +137,6 @@ function Timeline({
             className="reel-head"
             style={{ left: percent(position, duration) }}
           />
-          {hover != null && !selected && (
-            <span
-              className="reel-hover"
-              style={{
-                left:
-                  "clamp(36px," + percent(hover, duration) + ",100% - 36px)",
-              }}
-            >
-              {clock(hover)}
-            </span>
-          )}
         </div>
         <input
           type="range"
@@ -253,16 +147,6 @@ function Timeline({
           disabled={!duration}
           aria-label="播放进度"
           aria-valuetext={clock(position) + " / " + clock(duration)}
-          onPointerMove={(e) => {
-            const box = e.currentTarget.getBoundingClientRect();
-            const ratio =
-              (e.clientX - box.left - iconPitch / 2) /
-              Math.max(1, box.width - iconPitch);
-            hoverAt(
-              Math.round(duration * Math.max(0, Math.min(1, ratio)) * 10) / 10,
-            );
-          }}
-          onPointerLeave={() => hoverAt(undefined)}
           onChange={(e) => scrub(e.currentTarget.valueAsNumber)}
           onKeyDown={(e) => {
             if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
@@ -472,6 +356,7 @@ export function ReplayPlayer(props: Props) {
             </form>
           )}
           <div className="reel-space" />
+          {props.scanner}
           {loop && (
             <button
               className="reel-stop"

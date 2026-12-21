@@ -164,7 +164,7 @@
 .ml [role="alert"] {
   color: #a51d45;
 }
-.ml .ml-preview img {
+.ml .ml-preview > img {
   background: #171523;
   object-fit: contain;
   display: block;

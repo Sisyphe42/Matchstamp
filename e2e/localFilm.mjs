@@ -18,7 +18,7 @@ try {
       errors.push(url.origin);
       return route.abort();
     }
-    if (url.pathname.endsWith(".mp4")) files.push(url.pathname);
+    if (/\.(mp4|webm)$/.test(url.pathname)) files.push(url.pathname);
     return route.continue();
   });
   const button = (name) => page.getByRole("button", { name, exact: true });
@@ -60,7 +60,7 @@ try {
   expect(files).toEqual([]);
   await button("媒体").click();
   await expect(list).toHaveCount(2);
-  await expect(page.locator(".ml-preview")).toContainText("3DJuegos");
+  await expect(page.locator(".ml-preview")).toContainText("任天堂");
   await expect(page.locator(".ml a,iframe,.filmCover,.watchMatch")).toHaveCount(
     0,
   );
@@ -69,56 +69,51 @@ try {
     .toBeGreaterThan(200);
   await expect(video).toHaveJSProperty("controls", false);
   await expect(player.locator('input[aria-label="播放进度"]')).toBeVisible();
-  const frames = page.locator(".ml .scanFrame");
-  await expect(frames).toHaveCount(12, { timeout: 30000 });
-  await frames.nth(5).click();
+  const progress = player.getByRole("progressbar", { name: "解析进度" });
+  await expect(progress).toBeVisible();
+  expect(
+    await progress.evaluate(
+      (el) =>
+        el.getBoundingClientRect().top -
+        el.closest(".ml-screen").getBoundingClientRect().top,
+    ),
+  ).toBeLessThan(6);
+  const hd = files.includes("/nawabari.webm");
+  if (hd) {
+    await expect(video).toHaveJSProperty("videoWidth", 1920);
+    await expect(video).toHaveJSProperty("videoHeight", 1080);
+  }
+  await button("播放").click();
   await expect
-    .poll(() => video.evaluate((v) => !v.paused && v.currentTime > 90))
+    .poll(() => video.evaluate((v) => !v.paused && v.currentTime > 0))
     .toBe(true);
-  await expect(page.locator(".scanResults")).toBeVisible({ timeout: 100000 });
-  const events = page.locator(".eventRow");
-  console.log(await events.allTextContents());
-  if (process.env.FILM_SCREENSHOT) {
-    await page.locator(".scanResults").scrollIntoViewIfNeeded();
-    await page.screenshot({ path: process.env.FILM_SCREENSHOT });
-  }
-  await expect(page.locator('.eventRow[data-kind="kill"]')).toHaveCount(13);
-  await expect(page.locator('.eventRow[data-kind="death"]')).toHaveCount(3);
-  await expect(events.filter({ hasText: "双杀" })).toHaveCount(3);
-  await expect(events.filter({ hasText: "三杀" })).toHaveCount(0);
-  const kinds = await events.evaluateAll((nodes) =>
-    nodes.map((n) => n.dataset.kind),
-  );
-  for (const kind of new Set(kinds)) {
-    await expect(
-      player.locator(`button.reel-event[data-kind="${kind}"]`),
-    ).toHaveCount(kinds.filter((k) => k === kind).length);
-  }
-  await expect(player.locator('.reel-event[data-kind="cut"]')).toHaveCount(
-    await page.locator(".scanCut").count(),
-  );
+  await button("暂停").click();
+  await expect(button("重新解析")).toBeVisible({ timeout: 150000 });
+  await expect(progress).toHaveCount(0);
+  await expect(
+    page.locator(
+      ".scanResults,.scanFrame,.scanCut,.scanSegment,.eventRow,.reel-event[data-kind=cut],.reel-event[data-kind=segment]",
+    ),
+  ).toHaveCount(0);
+  await expect(markers).toHaveCount(27);
+  await expect(
+    markers.filter({ has: page.locator(".cue-art[data-streak='2']") }),
+  ).toHaveCount(3);
+  await expect(player.locator(".reel-event[data-kind=kill]")).toHaveCount(13);
+  await expect(player.locator(".reel-event[data-kind=death]")).toHaveCount(3);
   const fullCount = await markers.count();
   await page.mouse.move(0, 0);
   await checkMarkerLayout();
   const double = player
     .locator('button.reel-event[data-kind="kill"][aria-label*="双杀"]')
     .first();
-  const firstTime = await events
-    .filter({ hasText: "双杀" })
-    .first()
-    .locator("span")
-    .innerText();
-  await video.evaluate((v) => v.pause());
   await double.hover();
+  await expect(tip).toHaveCount(0);
+  await expect(double).not.toHaveAttribute("title");
+  await double.focus();
+  await expect(tip).toHaveCount(0);
   if (process.env.PLAYER_SHOT)
     await player.screenshot({ path: process.env.PLAYER_SHOT });
-  await expect(tip).toBeVisible();
-  await expect(tip).toContainText("双杀");
-  await expect(tip).toContainText(firstTime.trim());
-  await page.mouse.move(0, 0);
-  await expect(tip).toBeHidden();
-  await double.focus();
-  await expect(tip).toContainText("双杀");
   const timestamp = Number(await double.getAttribute("data-time"));
   expect(timestamp).toBeGreaterThan(50);
   expect(timestamp).toBeLessThan(55);
@@ -135,17 +130,6 @@ try {
       ),
     )
     .toBe(true);
-  await button("击杀 13").click();
-  await expect(events).toHaveCount(13);
-  await video.evaluate((v) => v.pause());
-  await events.filter({ hasText: "双杀" }).first().click();
-  await expect
-    .poll(() =>
-      video.evaluate(
-        (v) => !v.paused && v.currentTime > 50 && v.currentTime < 55,
-      ),
-    )
-    .toBe(true);
   await page.setViewportSize({ width: 390, height: 840 });
   await page.mouse.move(0, 0);
   await expect(markers).toHaveCount(fullCount);
@@ -156,7 +140,7 @@ try {
   await video.evaluate((v) => v.pause());
   await player.scrollIntoViewIfNeeded();
   await double.hover();
-  await expect(tip).toContainText("双杀");
+  await expect(tip).toHaveCount(0);
   if (process.env.PLAYER_NARROW_SHOT) {
     await player.screenshot({ path: process.env.PLAYER_NARROW_SHOT });
   }
@@ -170,7 +154,7 @@ try {
       ),
     )
     .toBe(true);
-  await expect(page.locator(".scanResults")).toBeVisible({ timeout: 40000 });
+  await expect(button("重新解析")).toBeVisible({ timeout: 40000 });
   page.once("dialog", (d) => d.accept());
   await button("移除素材").click();
   await expect(list).toHaveCount(1);
@@ -190,7 +174,7 @@ try {
   expect(files.length).toBe(before);
   expect(errors).toEqual([]);
   console.log(
-    "演示媒体、事件图标与悬浮详情、跳转播放、窄屏、重连与个人档案隔离测试通过。",
+    "演示媒体、高清播放、进度条与无悬浮层事件图标、跳转播放、窄屏、重连与个人档案隔离测试通过。",
   );
 } finally {
   await browser.close();

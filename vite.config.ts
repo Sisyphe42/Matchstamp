@@ -35,12 +35,25 @@ export default defineConfig(({ mode, command, isPreview }) => {
   const outDir = demo ? "video-lab/web" : "dist";
   const films =
     demo || (command === "serve" && !isPreview)
-      ? ["nawabari.mp4", "nawabari-short.mp4"].filter((name) =>
-          existsSync("video-lab/" + name),
-        )
+      ? [
+          existsSync("video-lab/nawabari.webm")
+            ? "nawabari.webm"
+            : "nawabari.mp4",
+          "nawabari-short.mp4",
+        ].filter((name) => existsSync("video-lab/" + name))
       : [];
+  // Optional, local-only keyframes for the known 1080p recording.
+  const sampleName =
+    "1224117476b4950177a5299138763e9ab1d97cacdf0e42c0f7661945d148e49edb78e817b.scan.mp4";
+  const samples =
+    films.includes("nawabari.webm") && existsSync("video-lab/" + sampleName)
+      ? sampleName
+      : "";
   return {
-    define: { "import.meta.env.DEMO_FILMS": JSON.stringify(films) },
+    define: {
+      "import.meta.env.DEMO_FILMS": JSON.stringify(films),
+      "import.meta.env.DEMO_SAMPLES": JSON.stringify(samples),
+    },
     plugins: [
       react(),
       viteSingleFile(),
@@ -48,7 +61,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
         name: "offline-delivery",
         apply: "build",
         writeBundle() {
-          for (const name of films)
+          for (const name of samples ? [...films, samples] : films)
             copyFileSync("video-lab/" + name, outDir + "/" + name);
         },
         transformIndexHtml: {

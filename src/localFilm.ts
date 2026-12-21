@@ -1,7 +1,12 @@
 import { fingerprint, localFiles, mediaKey } from "./mediaCore";
 import type { Media, Profile } from "./model";
 
+// Previous 480p demo. Retain the user's title, bookmarks and opt-out when
+// reconnecting this same edit of the trailer in HD.
+const legacy =
+  "27463314c0959e8eaa47740d151ab0082140da79ef0f82eaa3483412a92b6cfb9b2fe90e";
 const sources = {
+  "nawabari.webm": "任天堂美国《斯普拉遁 3》发售日预告 · 1080p 60 帧",
   "nawabari.mp4": "任天堂《斯普拉遁 3》美版发售日预告 · 3DJuegos México 发布",
   "nawabari-short.mp4": "任天堂日本官网 · 涂地对战短片",
 };
@@ -10,7 +15,7 @@ const recordings = (Object.keys(sources) as Recording[]).filter((name) =>
   import.meta.env.DEMO_FILMS?.includes(name),
 );
 
-async function readFilm(name: Recording, signal: AbortSignal) {
+async function readVideo(name: string, signal: AbortSignal) {
   const response = await fetch(
     (import.meta.env.DEV ? "./video-lab/" : "./") + name,
     {
@@ -19,13 +24,22 @@ async function readFilm(name: Recording, signal: AbortSignal) {
       redirect: "error",
     },
   );
-  if (
-    !response.ok ||
-    !response.headers.get("Content-Type")?.startsWith("video/mp4")
-  )
+  const type = name.endsWith(".webm") ? "video/webm" : "video/mp4";
+  if (!response.ok || !response.headers.get("Content-Type")?.startsWith(type))
     throw new Error("本地样片缺失");
   const blob = await response.blob();
-  const file = new File([blob], name, { type: "video/mp4" });
+  return new File([blob], name, { type });
+}
+
+// Never attach the sparse keyframe file to a player or a personal archive.
+export async function demoSamples(file: File, signal: AbortSignal) {
+  const name = import.meta.env.DEMO_SAMPLES;
+  if (!name || name !== (await fingerprint(file)) + ".scan.mp4") return;
+  return readVideo(name, signal);
+}
+
+async function readFilm(name: Recording, signal: AbortSignal) {
+  const file = await readVideo(name, signal);
   return { file, fingerprint: await fingerprint(file), source: sources[name] };
 }
 
@@ -49,6 +63,7 @@ export async function loadDemoFilms(profile: Profile, signal: AbortSignal) {
     (profile.prefs.demoFilms as string[] | undefined) ?? [],
   );
   const additions: Media[] = [];
+  let upgrade: { id: string; fingerprint: string } | undefined;
   const credits = new Map<string, string>();
   for (const result of results) {
     if (result.status !== "fulfilled") continue;
@@ -57,6 +72,19 @@ export async function loadDemoFilms(profile: Profile, signal: AbortSignal) {
     let item = profile.media.find(
       (m) => m.kind === "video" && m.fingerprint === fp,
     );
+    if (
+      !item &&
+      file.name === "nawabari.webm" &&
+      seeded.has(legacy) &&
+      !seeded.has(fp)
+    ) {
+      item = profile.media.find(
+        (m) => m.kind === "video" && m.fingerprint === legacy,
+      );
+      seeded.add(fp);
+      if (!item) continue;
+      upgrade = { id: item.id, fingerprint: fp };
+    }
     if (!item) {
       if (seeded.has(fp)) continue;
       item = {
@@ -71,10 +99,12 @@ export async function loadDemoFilms(profile: Profile, signal: AbortSignal) {
     }
     seeded.add(fp);
     const key = mediaKey(profile.id, item.id);
-    if (!localFiles.has(key)) localFiles.set(key, file);
+    if (item.id === upgrade?.id || !localFiles.has(key))
+      localFiles.set(key, file);
   }
   return {
     additions,
+    upgrade,
     credits,
     seeded: [...seeded],
     failed: results.some((result) => result.status === "rejected"),

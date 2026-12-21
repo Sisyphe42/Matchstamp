@@ -8,7 +8,6 @@ type Scan = {
   step: number;
   samples: Sample[];
   hud: HudFrame[];
-  thumbs: { time: number; src: string }[];
 };
 
 function ready(
@@ -66,8 +65,6 @@ export async function sampleVideo(
   file: File,
   signal: AbortSignal,
   progress: (done: number, total: number) => void,
-  onPreview?: (thumbs: Scan["thumbs"]) => void,
-  splatoon = false,
 ): Promise<Scan> {
   signal.throwIfAborted();
   // A separate decoder keeps playback, audio and the user's playhead untouched.
@@ -88,29 +85,15 @@ export async function sampleVideo(
     // Limit raw RGBA storage to ~24 MiB even for multi-hour recordings.
     const step = Math.max(1, Math.ceil(duration / 600)) / 2;
     const total = Math.min(1200, Math.ceil(duration / step));
-    const count = Math.min(12, total);
-    const previews = new Set(
-      Array.from({ length: count }, (_, i) =>
-        Math.round((i * (total - 1)) / Math.max(1, count - 1)),
-      ),
-    );
     const hud: HudFrame[] = [];
     const overlay =
-      splatoon && Math.abs(width / height - 16 / 9) < 0.035
+      Math.abs(width / height - 16 / 9) < 0.035
         ? canvas(hudWidth, hudHeight)
         : null;
     const small = canvas(96, 54);
-    const preview = canvas(240, 135);
-    const scale = Math.min(240 / width, 135 / height);
-    const w = width * scale,
-      h = height * scale;
     const samples: Sample[] = [];
-    const thumbs: Scan["thumbs"] = [];
     progress(0, total);
-    // Decode the overview first. Store samples by time, not by seek order.
-    const order = [...previews];
-    for (let i = 0; i < total; i++) if (!previews.has(i)) order.push(i);
-    for (const [index, i] of order.entries()) {
+    for (let i = 0; i < total; i++) {
       signal.throwIfAborted();
       const time = i * step;
       if (i) {
@@ -128,21 +111,13 @@ export async function sampleVideo(
         }
         small.drawImage(video, 0, 0, 96, 54);
         samples[i] = { time, pixels: small.getImageData(0, 0, 96, 54).data };
-        if (previews.has(i)) {
-          preview.drawImage(video, (240 - w) / 2, (135 - h) / 2, w, h);
-          thumbs.push({
-            time,
-            src: preview.canvas.toDataURL("image/jpeg", 0.8),
-          });
-        }
       } catch {
         throw new Error("无法读取录像画面，请检查原文件并重新解析。");
       }
-      if (index + 1 === count) onPreview?.(thumbs);
-      progress(index + 1, total);
+      progress(i + 1, total);
     }
     signal.throwIfAborted();
-    return { duration, width, height, step, samples, hud, thumbs };
+    return { duration, width, height, step, samples, hud };
   } finally {
     video.removeAttribute("src");
     video.load();

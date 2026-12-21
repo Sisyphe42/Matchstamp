@@ -143,37 +143,3 @@ export function suggestSegments(cuts: Cut[], duration: number): Segment[] {
     end,
   }));
 }
-
-// Explain unclassified transitions with observable differences only.
-export function describeChange(
-  before: Sample | undefined,
-  after: Sample,
-  kind: Cut["kind"],
-) {
-  if (kind === "dark" || !before) return "黑场结束";
-  const tone = ({ pixels }: Sample) => {
-    let r = 0,
-      g = 0,
-      b = 0;
-    for (let i = 0; i < pixels.length; i += 4) {
-      r += pixels[i];
-      g += pixels[i + 1];
-      b += pixels[i + 2];
-    }
-    const n = pixels.length / 4;
-    return {
-      light: (0.299 * r + 0.587 * g + 0.114 * b) / n,
-      warmth: (r - b) / n,
-      saturation: (Math.max(r, g, b) - Math.min(r, g, b)) / n,
-    };
-  };
-  const a = tone(before),
-    b = tone(after);
-  if (Math.abs(b.light - a.light) >= 18)
-    return b.light > a.light ? "画面变亮" : "画面变暗";
-  if (Math.abs(b.warmth - a.warmth) >= 24)
-    return b.warmth > a.warmth ? "转为暖色" : "转为冷色";
-  if (Math.abs(b.saturation - a.saturation) >= 16)
-    return b.saturation > a.saturation ? "色彩增强" : "色彩减弱";
-  return "画面构图变化";
-}

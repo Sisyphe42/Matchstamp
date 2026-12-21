@@ -43,14 +43,15 @@
 - © 2023 hacceuee，[s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons)，依赖锁定为 @hacceuee/s3-pixel-icons 3.2.1。[stat.ink](https://stat.ink/index?_lang_=en-US) 也使用这套像素图。原始图像按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 署名，限非商业使用。使用了游戏徽章、174 张武器图、5 张统计配图和 6 种规则图标，界面做了尺寸和投影调整。指标以文字为准，助攻使用 Inkling 作提示，特殊武器使用 Special Charge Up，涂地量使用 Turf War。
 - src/weaponNames.json 对照 [stat.ink 武器目录](https://stat.ink/api/v3/weapon)与 [Leanny/splat3 语言文件](https://github.com/Leanny/splat3/tree/main/data/language) 的 USen、CNzh 武器名。仅做显示匹配，不改原始战绩。四种文件名差异已显式对照，包括两个双重清洁枪套装、秩序射击枪和竹筒枪甲。
 - 通用主题采用 [Game-icons.net](https://game-icons.net/) 的 [Joystick](https://game-icons.net/1x1/delapouite/joystick.html)（Delapouite）、[Race car](https://game-icons.net/1x1/skoll/race-car.html) 与 [Chess knight](https://game-icons.net/1x1/skoll/chess-knight.html)（Skoll）、[Trophy](https://game-icons.net/1x1/lorc/trophy.html)（Lorc），采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。保留路径，调整颜色、比例、旋转、描边、阴影并配上几何背景。
-- 软件侧的通用操作图标来自 Lucide，数字字体为 Archivo Black。应用在「资料与设置」保留简要署名，构建时将依赖许可证内嵌进 third-party-licenses。浏览器无须在线取图。
+- 播放器时间轴使用上述 s3-pixel-icons 的 Splats、Splatted、Inkling、Octoling、Gold Medal 和 Turf War，调整颜色、尺寸与投影，并组合视角切换图标和连杀数字。软件侧的通用操作图标来自 Lucide，数字字体为 Archivo Black。应用在「资料与设置」保留简要署名，构建时将依赖许可证内嵌进 third-party-licenses。浏览器无须在线取图。
 
 ## 官方对局演示
 
 | 内容 | 发布方及出处 | 回场中的使用方式 |
 | --- | --- | --- |
 | 《斯普拉遁 3》鳗鲶区涂地对战，约 3 分 50 秒 | Nintendo 公式チャンネル [完整对局](https://www.youtube.com/watch?v=sdI6COLDMEo) · [香港官网](https://www.nintendo.com.hk/switch/av5ja/battle-nawabari/index.html) · [日本官网公告](https://www.nintendo.com/jp/topics/article/cfaa5449-634e-422d-b925-87a58b62bf1d) | 仅作文档对照。 |
-| 美版《Splatoon 3 – Release Date Revealed》，约 3 分 50 秒 | Nintendo 制作，[3DJuegos México 发布的完整预告](https://www.dailymotion.com/video/x8a8vev) · [任天堂对鳗鲶区这场比赛的介绍](https://www.nintendo.com/my/news/article/2qvZKIahlH7xyuXESBlLXO) | 本机开发样片 `video-lab/nawabari.mp4`，848 × 480，H.264 / AAC。与日版为同一场比赛，语言和片尾不同。 |
+| 美版《Splatoon 3 – Release Date Revealed》，约 3 分 50 秒 | [Nintendo of America 官方视频](https://www.youtube.com/watch?v=Rkz-PjCQjWk) · [本机使用的存档](https://archive.org/details/youtube-Rkz-PjCQjWk) | `video-lab/nawabari.webm`，1920 × 1080，60 fps，VP9 / Opus。播放器直接播放原片，仅扫描可选用本地抽帧副本。 |
+| 美版《Splatoon 3 – Release Date Revealed》，约 3 分 50 秒 | Nintendo 制作，[3DJuegos México 发布的完整预告](https://www.dailymotion.com/video/x8a8vev) · [任天堂对鳗鲶区这场比赛的介绍](https://www.nintendo.com/my/news/article/2qvZKIahlH7xyuXESBlLXO) | 缺少 WebM 时兼容旧版开发样片 `video-lab/nawabari.mp4`，848 × 480，H.264 / AAC。与日版为同一场比赛，语言和片尾不同。 |
 | 涂地对战短片，约 25 秒 | Nintendo [日本官网](https://www.nintendo.com/jp/switch/av5ja/index.html) · [官网短片](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/movie/nawabari_pc.mp4) | 本机短片 `video-lab/nawabari-short.mp4`，996 × 560，无音轨。 |
 
 [任天堂视频与图片分享指引](https://www.nintendo.co.jp/networkservice_guideline/en/index.html)的问答第 1 项列出直接复制宣传片或赛事录像等情况。本次未确认上述视频有随源码再分发的许可。Git 记录来源说明和代码。媒体页只展示本机文件与纯文字来源。
@@ -61,7 +62,7 @@
 
 原始录像、开发样片、抽帧及解析输出均不随项目分发。事件识别与交互参考见[视频解析说明](docs/video-analysis.md)。
 
-- 参考 [PySceneDetect 的场景图像导出](https://www.scenedetect.com/docs/latest/cli.html#save-images)核对镜头边界的思路。回场在浏览器中先提取整段预览，再逐点循环核对切镜，无需安装 PySceneDetect。
+- 参考 [PySceneDetect 的场景图像导出](https://www.scenedetect.com/docs/latest/cli.html#save-images)核对镜头边界的思路。当前播放器不再展示普通转场。
 
 - Inkipedia 的[真格蛤蜊趋势图](https://cdn.wikimg.net/en/splatoonwiki/images/6/69/S3_Battle_Replay_Graph_Clam_Blitz.png)、[涂地趋势图](https://cdn.wikimg.net/en/splatoonwiki/images/4/47/S3_Battle_Replay_Graph_Turf_War.png)和[普通回放画面](https://cdn.wikimg.net/en/splatoonwiki/images/e/e8/S3_Replay_EN.jpg)用于核对全屏回放布局。[定位逻辑](src/replayGraph.ts)只检测画面区域特征。
 - [2024 世界锦标赛](https://www.nintendo.com/jp/wcs2024/splatoon/index.html)及[真格王总决赛](https://www.nintendo.com/jp/bankara-king/grandfinal/index.html)可供了解赛事。查看[任天堂视频与图片分享指引](https://www.nintendo.co.jp/networkservice_guideline/ja/index.html)后，未确认可随软件再分发完整赛事录像。

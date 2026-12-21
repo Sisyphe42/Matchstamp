@@ -130,7 +130,7 @@ function Library(props: Props) {
     const controller = new AbortController();
     const { signal } = controller;
     void loadDemoFilms(p, signal)
-      .then(({ additions, credits, seeded, failed }) => {
+      .then(({ additions, upgrade, credits, seeded, failed }) => {
         if (signal.aborted) return;
         if (
           additions.length ||
@@ -138,6 +138,14 @@ function Library(props: Props) {
             ((p.prefs.demoFilms as string[] | undefined)?.length ?? 0)
         ) {
           update((d) => {
+            if (upgrade) {
+              const item = d.media.find((m) => m.id === upgrade.id);
+              if (item) {
+                item.fingerprint = upgrade.fingerprint;
+                if (item.name === "nawabari.mp4") item.name = "nawabari.webm";
+                item.duration = undefined;
+              }
+            }
             d.media.unshift(...additions);
             d.prefs.demoFilms = seeded;
           });
@@ -603,7 +611,7 @@ function Editor({
   const [mark, setMark] = useState<typeof blankMark>();
   const [link, setLink] = useState<typeof blankLink>();
   const [findBattle, setFindBattle] = useState("");
-  const [loop, repeat] = useState<string | { time: number; end: number }>("");
+  const [loop, repeat] = useState("");
   const [markSearch, setSearch] = useState("");
   const [jump, setJump] = useState("");
   const [options, setOptions] = useState<number[]>([]);
@@ -615,8 +623,7 @@ function Editor({
   );
   const last = useRef(m.position ?? 0);
   const scene = gameTimeAt(m.links, pos);
-  const looped =
-    typeof loop === "string" ? m.marks.find((x) => x.id === loop) : loop;
+  const looped = m.marks.find((x) => x.id === loop);
   const ready = isVideo && !!url && !broken;
   function modify(fn: (item: Media) => void) {
     update((d) => {
@@ -716,14 +723,7 @@ function Editor({
     if (!looped && Math.abs(v.currentTime - last.current) >= 5)
       remember(v.currentTime);
   }
-  const linkForm = useRef<HTMLFormElement>(null);
   const markForm = useRef<HTMLFormElement>(null);
-  function preview(t: number) {
-    video.current?.pause();
-    repeat("");
-    seek(t);
-    video.current?.scrollIntoView({ block: "nearest" });
-  }
   function markNow(clip = false) {
     video.current?.pause();
     const t = video.current?.currentTime ?? pos;
@@ -983,6 +983,18 @@ function Editor({
             position={pos}
             scene={scene}
             cues={cues}
+            scanner={
+              file &&
+              m.duration != null &&
+              !p.game && (
+                <VideoScan
+                  file={file}
+                  autoStart={!!source}
+                  scan={scan}
+                  setScan={setScan}
+                />
+              )
+            }
             jump={jumpTo}
             skip={skip}
             scrub={(time) => {
@@ -1068,57 +1080,6 @@ function Editor({
         )}
       </div>
 
-      {ready && file && m.duration != null && (
-        <VideoScan
-          scan={scan}
-          setScan={setScan}
-          key={url}
-          file={file}
-          autoStart={!!source}
-          splatoon={!p.game}
-          links={m.links}
-          position={pos}
-          jump={jumpTo}
-          repeating={
-            typeof loop === "string"
-              ? undefined
-              : { start: loop.time, end: loop.end }
-          }
-          playback={(span) => {
-            if (!span) {
-              if (typeof loop !== "string") {
-                video.current?.pause();
-                repeat("");
-              }
-              return;
-            }
-            preview(span.start);
-            repeat({ time: span.start, end: span.end });
-            void video.current?.play().catch(() => {
-              repeat("");
-              notify("无法播放，请重连录像后再试");
-            });
-          }}
-          draft={({ start, end }) => {
-            if (link && !confirm("替换尚未保存的关联草稿？")) return;
-            preview(start);
-            setFindBattle("");
-            setOptions([]);
-            setLink({ ...blankLink, start: clock(start), end: clock(end) });
-            requestAnimationFrame(() =>
-              linkForm.current?.scrollIntoView({ block: "center" }),
-            );
-          }}
-          bookmark={(time, title) => {
-            if (mark && !confirm("替换尚未保存的标记草稿？")) return;
-            preview(time);
-            setMark({ ...blankMark, title, start: clock(time) });
-            requestAnimationFrame(() =>
-              markForm.current?.scrollIntoView({ block: "center" }),
-            );
-          }}
-        />
-      )}
       <div className="panel">
         <div className="ml-actions">
           <h3>标记与片段 · {m.marks.length}</h3>
@@ -1340,7 +1301,6 @@ function Editor({
         </div>
         {link && (
           <form
-            ref={linkForm}
             className="ml-form"
             onSubmit={(e) => {
               e.preventDefault();

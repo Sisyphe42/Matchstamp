@@ -156,10 +156,9 @@ try {
   await expect(screen.locator("[data-kind=link]")).toHaveCount(2);
   const marker = screen.locator("button[data-kind=mark]");
   await marker.hover();
-  await expect(screen.getByRole("tooltip")).toContainText("防守回看");
-  await expect(screen.getByRole("tooltip")).not.toContainText(
-    "不应出现在导出中",
-  );
+  await expect(marker).toHaveAccessibleName(/防守回看/);
+  await expect(screen.getByRole("tooltip")).toHaveCount(0);
+  await expect(marker).not.toHaveAccessibleName("不应出现在导出中");
   await marker.click();
   await playingAt(15);
   const [download] = await Promise.all([
