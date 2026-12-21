@@ -1,0 +1,97 @@
+import { chromium, expect } from "@playwright/test";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+
+const browser = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL || "msedge",
+});
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1360, height: 840 },
+  });
+  const rail = page.locator(".rail"),
+    nav = rail.locator("nav"),
+    buttons = nav.locator("button");
+  const button = (name) => rail.getByRole("button", { name, exact: true });
+  const width = async (n) =>
+    expect
+      .poll(async () => Math.round((await rail.boundingBox()).width))
+      .toBe(n);
+  const centers = () =>
+    buttons.evaluateAll((items) =>
+      items.map((item) => {
+        const a = item.getBoundingClientRect(),
+          b = item.querySelector("svg").getBoundingClientRect();
+        const x = b.left + b.width / 2,
+          y = b.top + b.height / 2;
+        return [x, y, x - a.left - a.width / 2, y - a.top - a.height / 2];
+      }),
+    );
+  const url = pathToFileURL(resolve("dist/index.html")).href;
+  await page.goto(url);
+  await expect(button("收起侧栏")).toBeVisible();
+  const wide = await centers();
+  await button("收起侧栏").click();
+  await width(73);
+  await button("对局").hover();
+  await expect(button("取消固定")).toHaveCount(0);
+  const narrow = await centers();
+  expect(narrow.map((n) => n.slice(0, 2))).toEqual(
+    wide.map((n) => n.slice(0, 2)),
+  );
+  expect(narrow.every((n) => n[2] === 0 && n[3] === 0)).toBe(true);
+  if (process.env.RAIL_SHOT)
+    await rail.screenshot({ path: process.env.RAIL_SHOT });
+  await page.reload();
+  await expect(button("展开侧栏")).toBeVisible();
+  await width(73);
+  await button("展开侧栏").click();
+  await width(223);
+  await button("取消固定").click();
+  await page.mouse.move(800, 650);
+  await width(73);
+  const left = async () => (await page.locator(".desk").boundingBox()).x;
+  const before = await left();
+  await page.mouse.move(30, 190);
+  await width(223);
+  await page.mouse.move(130, 190);
+  expect(await left()).toBe(before);
+  await width(223);
+  await page.mouse.move(500, 250);
+  await width(73);
+  await page.keyboard.press("Shift+Tab");
+  await width(223);
+  await expect(button("固定侧栏")).toBeVisible();
+  await button("固定侧栏").click();
+  await width(223);
+  await page.setViewportSize({ width: 1200, height: 370 });
+  await button("收起侧栏").scrollIntoViewIfNeeded();
+  await expect(button("收起侧栏")).toBeInViewport();
+  await button("收起侧栏").click();
+  await width(73);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expect(button("展开侧栏")).toBeHidden();
+  await buttons.last().dispatchEvent("click");
+  await expect(buttons.last()).toBeInViewport({ ratio: 1 });
+  await expect(buttons.last().locator("svg")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+  await page.setViewportSize({ width: 1360, height: 840 });
+  await width(73);
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("Unavailable");
+      },
+    }),
+  );
+  await page.reload();
+  await button("收起侧栏").click();
+  await width(73);
+  console.log(
+    "PASS: navigation geometry, modes, focus, scrolling and blocked storage",
+  );
+} finally {
+  await browser.close();
+}

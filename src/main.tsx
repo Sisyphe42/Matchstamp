@@ -39,6 +39,8 @@ import {
   Search,
   Upload,
   ChevronDown,
+  Pin,
+  PinOff,
   SlidersHorizontal,
   ArrowLeft,
   Undo2,
@@ -59,6 +61,7 @@ import { activate, gameId, profilesFor, renameGame, gamesIn } from "./games";
 import "./app.css";
 import "./themes.css";
 import "./workspace.css";
+import "./navigation.css";
 
 const icons = {
   home: LayoutDashboard,
@@ -70,6 +73,15 @@ const icons = {
 };
 
 type Compare = { a: string[]; b: string[]; token: number };
+type RailMode = "pinned" | "compact" | "floating";
+
+function preference(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
 
 const root = createRoot(document.getElementById("root")!);
 function newVault() {
@@ -224,9 +236,36 @@ function App({ initial }: { initial: Vault }) {
     return () => window.removeEventListener("hashchange", enter);
   }, [p.id, db.profiles]);
   const [gameOpen, setGameOpen] = useState(false);
-  const [rich, setRich] = useState(
-    () => localStorage.getItem("ink-theme") !== "simple",
-  );
+  const [rail, setRail] = useState<RailMode>(() => {
+    const pref = preference("matchreel-rail");
+    return pref === "compact" || pref === "floating" ? pref : "pinned";
+  });
+  const navigation = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navigation.current;
+    if (!nav) return;
+    const reveal = () => {
+      const item = nav.querySelector("button[aria-current]");
+      if (!item || nav.scrollWidth <= nav.clientWidth) return;
+      const box = item.getBoundingClientRect();
+      const view = nav.getBoundingClientRect();
+      if (box.left < view.left) nav.scrollLeft += box.left - view.left;
+      else if (box.right > view.right) nav.scrollLeft += box.right - view.right;
+    };
+    const observer = new ResizeObserver(reveal);
+    observer.observe(nav);
+    reveal();
+    return () => observer.disconnect();
+  }, [page]);
+  function changeRail(mode: RailMode) {
+    setRail(mode);
+    try {
+      localStorage.setItem("matchreel-rail", mode);
+    } catch {
+      notify("无法记住侧栏偏好");
+    }
+  }
+  const [rich, setRich] = useState(() => preference("ink-theme") !== "simple");
   function toggle(value: boolean) {
     setRich(value);
     try {
@@ -430,6 +469,7 @@ function App({ initial }: { initial: Vault }) {
         "shell " + (rich ? (p.game ? "game-mode" : "ink-mode") : "simple")
       }
       data-skin={p.game?.style || "ink"}
+      data-rail={rail}
     >
       <aside className="rail">
         <div className="logo">
@@ -445,30 +485,45 @@ function App({ initial }: { initial: Vault }) {
               <circle cx="34" cy="5" r="4" fill="#ef624a" />
             </g>
           </svg>
-          回场 <span className="brandEn">MatchReel</span>
+          <span>回场</span>
+          <span className="brandEn">MatchReel</span>
         </div>
         <GameButton p={p} show={() => setGameOpen(true)} />
-        <nav aria-label="工作区">
+        <nav ref={navigation} aria-label="工作区">
           {(Object.keys(pages) as Page[]).map((pg) => {
             const Icon = icons[pg];
             return (
               <button
                 key={pg}
+                aria-label={pages[pg]}
+                title={rail === "compact" ? pages[pg] : undefined}
+                onFocus={(e) => {
+                  const b = e.currentTarget;
+                  b.style.setProperty(
+                    "--hint-y",
+                    b.getBoundingClientRect().top + "px",
+                  );
+                }}
                 aria-current={page === pg ? "page" : undefined}
                 onClick={() => go(pg)}
               >
                 <Icon size={19} />
-                {pages[pg]}
+                <span>{pages[pg]}</span>
               </button>
             );
           })}
         </nav>
         <div className="railBottom">
-          <div className="local" aria-live="polite">
+          <div className="local" aria-live="polite" title={saveState}>
             <ShieldCheck size={16} />
-            {saveState}
+            <span>{saveState}</span>
           </div>
-          <button className="profile" onClick={() => swOpen(true)}>
+          <button
+            className="profile"
+            title={p.name}
+            aria-label={"切换档案 " + p.name}
+            onClick={() => swOpen(true)}
+          >
             <i>{p.name[0]}</i>
             <span>
               {p.name}
@@ -476,6 +531,32 @@ function App({ initial }: { initial: Vault }) {
             </span>
             <ChevronDown size={16} />
           </button>
+          <div className="railControls">
+            {rail !== "floating" && (
+              <button
+                aria-label={rail === "compact" ? "展开侧栏" : "收起侧栏"}
+                title={rail === "compact" ? "展开侧栏" : "收起侧栏"}
+                aria-expanded={rail !== "compact"}
+                onClick={() =>
+                  changeRail(rail === "compact" ? "pinned" : "compact")
+                }
+              >
+                {rail === "compact" ? "»" : "«"}
+              </button>
+            )}
+            {rail !== "compact" && (
+              <button
+                aria-label={rail === "floating" ? "固定侧栏" : "取消固定"}
+                title={rail === "floating" ? "固定侧栏" : "取消固定"}
+                aria-pressed={rail === "pinned"}
+                onClick={() =>
+                  changeRail(rail === "floating" ? "pinned" : "floating")
+                }
+              >
+                {rail === "floating" ? <Pin size={16} /> : <PinOff size={16} />}
+              </button>
+            )}
+          </div>
         </div>
       </aside>
       <main className="desk">
