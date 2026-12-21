@@ -87,3 +87,68 @@ test("isolated HUD, gaps and a title card alone cannot create a result", () => {
   rows[2].teams = [100, 120, 0];
   assert.deepEqual(battleEvents(rows, 0.5), []);
 });
+
+function scoreOverlay() {
+  const pixels = new Uint8ClampedArray(hudWidth * hudHeight * 4);
+  const paint = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    color = [255, 255, 255],
+  ) => {
+    for (let j = y; j < y + h; j++)
+      for (let i = x; i < x + w; i++) pixels.set(color, 4 * (j * hudWidth + i));
+  };
+  const left = [190, 30, 210],
+    right = [15, 200, 190];
+  paint(200, 12, 10, 5); // Noise in the clock region.
+  paint(28, 190, 42, 12);
+  paint(320, 190, 42, 12);
+  paint(28, 218, 190, 8, left);
+  paint(218, 218, 178, 8, right);
+  return { pixels, paint, left, right };
+}
+
+test("a clock-like flash requires the result banner and both sides of a completed tally", () => {
+  const { pixels, paint, left, right } = scoreOverlay();
+  const read = () => readHud(pixels, 0);
+  assert.equal(read().result, false);
+  paint(7, 7, 40, 8);
+  assert.equal(read().result, true);
+  paint(320, 190, 76, 18, [0, 0, 0]);
+  assert.equal(read().result, false);
+  paint(320, 190, 42, 12);
+  paint(218, 218, 178, 8, left);
+  assert.equal(read().result, false);
+  paint(218, 218, 178, 8, right);
+  paint(172, 218, 80, 8, [0, 0, 0]);
+  assert.equal(read().result, false);
+  paint(172, 218, 80, 8, left);
+  paint(116, 6, 76, 18, left);
+  paint(233, 6, 76, 18, right);
+  assert.ok(read().teams);
+  assert.equal(read().result, false);
+});
+
+test("tally confirmation preserves the first banner timestamp and rejects sampling gaps", () => {
+  const { pixels, paint } = scoreOverlay();
+  paint(7, 7, 40, 8);
+  const tally = readHud(pixels, 12.5);
+  paint(200, 12, 10, 5, [0, 0, 0]);
+  const banner = readHud(pixels, 11);
+  const frames = [
+    ...sequence(Array(18).fill(0)),
+    banner,
+    { ...banner, time: 11.5 },
+    { ...banner, time: 12 },
+    tally,
+  ];
+  const results = () =>
+    battleEvents(frames, 0.5)
+      .filter((e) => e.kind === "result")
+      .map((e) => e.time);
+  assert.deepEqual(results(), [11]);
+  tally.time = 14;
+  assert.deepEqual(results(), []);
+});

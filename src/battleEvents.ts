@@ -23,7 +23,7 @@ export function readHud(p: Uint8ClampedArray, time: number): HudFrame {
     y: number,
     w: number,
     h: number,
-    mode: "light" | "dark" | "clock" = "light",
+    mode: "light" | "dark" | "clock" | "white" = "light",
   ) {
     let n = 0;
     for (let j = y; j < y + h; j++)
@@ -37,22 +37,26 @@ export function readHud(p: Uint8ClampedArray, time: number): HudFrame {
             ? Math.max(r, g, b) < 96
             : mode === "clock"
               ? Math.min(r, g) > 138
-              : Math.min(r, g, b) > 138
+              : Math.min(r, g, b) > (mode === "white" ? 190 : 138)
         )
           n++;
       }
     return n / (w * h);
   }
-  // Read saturated pixels from the two player strips. A sign reversal in
-  // the RGB difference indicates swapped teams, independent of ink color.
-  function team(x: number): Color | undefined {
+  function ink(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    min: number,
+  ): Color | undefined {
     let r = 0,
       g = 0,
       b = 0,
       n = 0;
-    for (let y = 6; y < 24; y++)
-      for (let i = x; i < x + 76; i++) {
-        const k = 4 * (y * hudWidth + i);
+    for (let j = y; j < y + h; j++)
+      for (let i = x; i < x + w; i++) {
+        const k = 4 * (j * hudWidth + i);
         const a = p[k],
           c = p[k + 1],
           d = p[k + 2];
@@ -62,24 +66,50 @@ export function readHud(p: Uint8ClampedArray, time: number): HudFrame {
         b += d;
         n++;
       }
-    return n >= 140 ? [r / n, g / n, b / n] : undefined;
+    return n >= min ? [r / n, g / n, b / n] : undefined;
+  }
+  // During the tally both numbers are already visible, but the bar has
+  // a dark gap in the middle. Confirm two distinct inks and a filled center.
+  function scoreBar() {
+    if (
+      ratio(28, 190, 76, 18, "white") < 0.18 ||
+      ratio(320, 190, 76, 18, "white") < 0.18
+    )
+      return false;
+    const left = ink(28, 218, 70, 8, 390);
+    const right = ink(326, 218, 70, 8, 390);
+    return (
+      !!left &&
+      !!right &&
+      Math.hypot(left[0] - right[0], left[1] - right[1], left[2] - right[2]) >=
+        80 &&
+      !!ink(172, 218, 80, 6, 320)
+    );
   }
   const frame: HudFrame = { time, banners: 0, ouch: false, result: false };
   if (p.length !== hudWidth * hudHeight * 4) return frame;
   const clock =
     ratio(200, 12, 24, 10, "clock") > 0.085 &&
     ratio(200, 10, 24, 13, "dark") > 0.33;
-  if (!clock) {
+  if (clock) {
+    // A sign reversal in the RGB difference indicates swapped teams,
+    // independent of ink color. A real HUD takes precedence over a tally.
+    const a = ink(116, 6, 76, 18, 140),
+      b = ink(233, 6, 76, 18, 140);
+    if (a && b) {
+      const diff: Color = [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+      if (Math.hypot(...diff) >= 80) frame.teams = diff;
+    }
+  }
+  if (!frame.teams) {
+    // Moving confetti can resemble clock digits. Require additional score
+    // evidence in that case rather than interrupting the banner sequence.
     frame.result =
-      ratio(7, 7, 72, 12) > 0.23 && ratio(6, 4, 76, 19, "dark") > 0.32;
+      ratio(7, 7, 72, 12) > 0.23 &&
+      ratio(6, 4, 76, 19, "dark") > 0.32 &&
+      (!clock || scoreBar());
     return frame;
   }
-  const a = team(116),
-    b = team(233);
-  if (!a || !b) return frame;
-  const diff: Color = [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  if (Math.hypot(...diff) < 80) return frame;
-  frame.teams = diff;
   // Stacked black banners, each with a bright splat icon and a line of text.
   // The status of an enemy player alone cannot identify who splatted them.
   for (let row = 0; row < 4; row++) {
@@ -149,7 +179,14 @@ export function battleEvents(frames: HudFrame[], step: number): BattleEvent[] {
       if (
         f.result &&
         time - finished <= 18 &&
-        frames.slice(i, i + 4).filter((x) => x.result).length === 4
+        i + 3 < frames.length &&
+        frames
+          .slice(i, i + 4)
+          .every(
+            (x, j) =>
+              x.result &&
+              (j === 0 || x.time - frames[i + j - 1].time <= step * 1.6),
+          )
       ) {
         out.push({
           time,
