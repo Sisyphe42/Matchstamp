@@ -93,6 +93,21 @@ try {
     await cuts.nth(i).click();
     await expect.poll(async () => near(await position(), time)).toBe(true);
   }
+  const cutLoop = results.locator(".cutLoop").first();
+  await cutLoop.click();
+  await expect
+    .poll(() =>
+      player.evaluate(
+        (v) => !v.paused && v.currentTime >= 10.5 && v.currentTime < 13.6,
+      ),
+    )
+    .toBe(true);
+  await player.evaluate((v) => (v.currentTime = 13.6));
+  await expect
+    .poll(() => player.evaluate((v) => v.currentTime < 12))
+    .toBe(true);
+  await cutLoop.click();
+  await expect.poll(() => player.evaluate((v) => v.paused)).toBe(true);
   const middle = segments.nth(1);
   await button("循环预览", middle).click();
   await expect

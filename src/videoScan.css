@@ -131,6 +131,28 @@
   padding: 4px;
   margin: -4px;
 }
+.cutControls {
+  display: flex;
+  align-items: stretch;
+  border-radius: 7px;
+  background: #f0effb;
+}
+.cutControls .cutLoop {
+  border-radius: 0 7px 7px 0;
+  border-left: 1px solid #dcd9f3;
+  color: var(--accent);
+  width: 32px;
+}
+.cutControls .cutLoop[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.cutControls .scanCut {
+  background: transparent;
+}
+.scanProgress + .scanReel {
+  margin-top: 12px;
+}
 .scanCut {
   font-variant-numeric: tabular-nums;
   font-size: 13px;

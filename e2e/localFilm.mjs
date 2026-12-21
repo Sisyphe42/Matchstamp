@@ -29,7 +29,7 @@ try {
     .poll(() => video.evaluate((v) => v.currentTime))
     .toBeGreaterThan(0);
   await expect(frames).toHaveCount(12, { timeout: 90000 });
-  console.log(await page.locator(".localFilm .scanResults").innerText());
+  await expect(page.locator(".localFilm .scanProgress")).toBeVisible();
   await frames.nth(5).click();
   await expect
     .poll(() => video.evaluate((v) => v.currentTime))
@@ -37,6 +37,18 @@ try {
   await expect
     .poll(() => video.evaluate((v) => v.paused && !v.seeking))
     .toBe(true);
+  await expect(page.locator(".localFilm .scanResults")).toBeVisible({
+    timeout: 90000,
+  });
+  console.log("cut count", await page.locator(".localFilm .scanCut").count());
+  const loop = page.locator(".cutLoop").first();
+  await loop.click();
+  await expect(loop).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => video.evaluate((v) => !v.paused)).toBe(true);
+  await loop.click();
+  await expect.poll(() => video.evaluate((v) => v.paused)).toBe(true);
+  await frames.nth(5).click();
+  await expect.poll(() => video.evaluate((v) => !v.seeking)).toBe(true);
   if (process.env.FILM_SCREENSHOT)
     await page.screenshot({ path: process.env.FILM_SCREENSHOT });
   await page.setViewportSize({ width: 390, height: 840 });
@@ -48,6 +60,9 @@ try {
   await button("官网短片 · 25 秒").click();
   await expect.poll(() => video.evaluate((v) => v.duration)).toBeLessThan(26);
   await expect(frames).toHaveCount(12, { timeout: 30000 });
+  await expect(page.locator(".localFilm .scanResults")).toBeVisible({
+    timeout: 30000,
+  });
   await page.keyboard.press("Escape");
   await expect(page.locator(".localFilm")).toHaveCount(0);
   await page.setViewportSize({ width: 1440, height: 920 });
@@ -62,7 +77,7 @@ try {
   await expect(button("载入本地样片")).toBeEnabled();
   await expect(page.locator(".ml-list button")).toHaveCount(1);
   await button("解析视频").click();
-  await expect(page.locator(".ml .scanFrame")).toHaveCount(12, {
+  await expect(page.locator(".ml .scanResults .scanFrame")).toHaveCount(12, {
     timeout: 90000,
   });
   await page.reload();

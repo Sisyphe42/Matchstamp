@@ -230,7 +230,7 @@ function LocalPlayer({
             links={[]}
             position={position}
             jump={jump}
-            repeating={loop?.start}
+            repeating={loop}
             playback={playback}
           />
         </div>

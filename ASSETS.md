@@ -59,7 +59,9 @@
 
 ## 视频解析参考
 
-仅保留参考链接，原始录像、开发样片、抽帧及解析输出均不随项目分发。
+原始录像、开发样片、抽帧及解析输出均不随项目分发。
+
+- 参考 [PySceneDetect 的场景图像导出](https://www.scenedetect.com/docs/latest/cli.html#save-images)核对镜头边界的思路。回场在浏览器中先提取整段预览，再逐点循环核对切镜，无需安装 PySceneDetect。
 
 - Inkipedia 的[真格蛤蜊趋势图](https://cdn.wikimg.net/en/splatoonwiki/images/6/69/S3_Battle_Replay_Graph_Clam_Blitz.png)、[涂地趋势图](https://cdn.wikimg.net/en/splatoonwiki/images/4/47/S3_Battle_Replay_Graph_Turf_War.png)和[普通回放画面](https://cdn.wikimg.net/en/splatoonwiki/images/e/e8/S3_Replay_EN.jpg)用于核对全屏回放布局。[定位逻辑](src/replayGraph.ts)只检测画面区域特征。
 - [2024 世界锦标赛](https://www.nintendo.com/jp/wcs2024/splatoon/index.html)及[真格王总决赛](https://www.nintendo.com/jp/bankara-king/grandfinal/index.html)可供了解赛事。查看[任天堂视频与图片分享指引](https://www.nintendo.co.jp/networkservice_guideline/ja/index.html)后，未确认可随软件再分发完整赛事录像。

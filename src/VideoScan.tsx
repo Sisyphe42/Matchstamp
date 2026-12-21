@@ -39,7 +39,7 @@ type Props = {
   links: Link[];
   position: number;
   jump: (time: number) => void;
-  repeating?: number;
+  repeating?: Segment;
   playback: (span?: Segment) => void;
   autoStart?: boolean;
   draft?: (span: Segment) => void;
@@ -59,6 +59,7 @@ export function VideoScan({
   bookmark,
 }: Props) {
   const [progress, setProgress] = useState<{ done: number; total: number }>();
+  const [early, setEarly] = useState<Scan["thumbs"]>([]);
   const [scan, setScan] = useState<Scan>();
   const [error, setError] = useState("");
   const [more, showMore] = useState(false);
@@ -67,11 +68,13 @@ export function VideoScan({
     job.current?.abort();
     job.current = null;
     setProgress(undefined);
+    setEarly([]);
   }
   useEffect(() => {
     setScan(undefined);
     setError("");
     setProgress(undefined);
+    setEarly([]);
     showMore(false);
     if (autoStart) void start();
     return () => {
@@ -88,9 +91,16 @@ export function VideoScan({
     setError("");
     try {
       const { samples, thumbs, width, height, duration, step } =
-        await sampleVideo(file, task.signal, (done, total) => {
-          if (job.current === task) setProgress({ done, total });
-        });
+        await sampleVideo(
+          file,
+          task.signal,
+          (done, total) => {
+            if (job.current === task) setProgress({ done, total });
+          },
+          (thumbs) => {
+            if (job.current === task) setEarly(thumbs);
+          },
+        );
       if (job.current !== task) return;
       const cuts = detectCuts(samples, duration);
       const segments = suggestSegments(cuts, duration);
@@ -115,11 +125,31 @@ export function VideoScan({
       if (job.current === task) {
         job.current = null;
         setProgress(undefined);
+        setEarly([]);
       }
     }
   }
-  const active = scan?.thumbs.findLastIndex((t) => t.time <= position) ?? -1;
-  const frames = scan?.thumbs || [];
+  const frames = scan?.thumbs ?? early;
+  const active = frames.findLastIndex((t) => t.time <= position);
+  const playing = (span: Segment) =>
+    repeating?.start === span.start && repeating.end === span.end;
+  const reel = (
+    <div className="scanReel" aria-label="按时间预览">
+      {frames.map(({ src, time }, i) => (
+        <button
+          key={i}
+          className="scanFrame"
+          aria-current={active === i ? "true" : undefined}
+          onClick={() => jump(time)}
+          title={"跳到 " + clock(time)}
+          aria-label={"预览 " + clock(time)}
+        >
+          <img src={src} alt="" />
+          <span>{clock(time)}</span>
+        </button>
+      ))}
+    </div>
+  );
   return (
     <section className="panel videoScan" aria-label="录像解析">
       <div className="ml-actions scanTools">
@@ -167,6 +197,7 @@ export function VideoScan({
           </small>
         </div>
       )}
+      {!scan && progress && early.length > 0 && reel}
       {error && <p role="alert">{error}</p>}
       {!scan && !progress && (
         <p className="muted">
@@ -184,21 +215,7 @@ export function VideoScan({
             <span>每 {Number(scan.step.toFixed(2))} 秒采样</span>
             <span>仅本次查看</span>
           </div>
-          <div className="scanReel" aria-label="按时间预览">
-            {frames.map(({ src, time }, i) => (
-              <button
-                key={i}
-                className="scanFrame"
-                aria-current={active === i ? "true" : undefined}
-                onClick={() => jump(time)}
-                title={"跳到 " + clock(time)}
-                aria-label={"预览 " + clock(time)}
-              >
-                <img src={src} alt="" />
-                <span>{clock(time)}</span>
-              </button>
-            ))}
-          </div>
+          {reel}
           {!!scan.graphs.length && (
             <div className="scanGraphs">
               <h4>
@@ -226,18 +243,38 @@ export function VideoScan({
           )}
           <div className="scanSection">
             <h4>画面变化 · {scan.cuts.length}</h4>
+            {!!scan.cuts.length && (
+              <small>
+                {!scan.segments.length && "未发现可靠分段。"}
+                点时间定位，点循环图标预览前后各 1.5 秒。
+              </small>
+            )}
             {scan.cuts.length ? (
               <div className="cutList">
-                {scan.cuts.map((c) => (
-                  <button
-                    className="scanCut"
-                    key={c.time}
-                    onClick={() => jump(c.time)}
-                  >
-                    <span>{c.kind === "dark" ? "黑场结束" : "切镜"}</span>
-                    {clock(c.time)}
-                  </button>
-                ))}
+                {scan.cuts.map((c) => {
+                  const span = {
+                    start: Math.max(0, c.time - 1.5),
+                    end: Math.min(scan.duration, c.time + 1.5),
+                  };
+                  const current = playing(span);
+                  return (
+                    <div key={c.time} className="cutControls">
+                      <button className="scanCut" onClick={() => jump(c.time)}>
+                        <span>{c.kind === "dark" ? "黑场结束" : "切镜"}</span>
+                        {clock(c.time)}
+                      </button>
+                      <button
+                        className="cutLoop"
+                        aria-label={"循环预览 " + clock(c.time) + " 前后画面"}
+                        aria-pressed={current}
+                        title={current ? "停止预览" : "循环预览前后各 1.5 秒"}
+                        onClick={() => playback(current ? undefined : span)}
+                      >
+                        <Repeat size={15} />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <small>未发现明显转场。可点预览帧定位，再手动标记。</small>
@@ -278,13 +315,11 @@ export function VideoScan({
                     </small>
                     <button
                       className="textBtn scanLoop"
-                      aria-pressed={repeating === s.start}
-                      onClick={() =>
-                        playback(repeating === s.start ? undefined : s)
-                      }
+                      aria-pressed={playing(s)}
+                      onClick={() => playback(playing(s) ? undefined : s)}
                     >
                       <Repeat size={15} />
-                      {repeating === s.start ? "停止预览" : "循环预览"}
+                      {playing(s) ? "停止预览" : "循环预览"}
                     </button>
                     {draft && (
                       <button className="btn" onClick={() => draft(s)}>

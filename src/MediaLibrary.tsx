@@ -1115,7 +1115,11 @@ function Editor({
           links={m.links}
           position={pos}
           jump={preview}
-          repeating={typeof loop === "string" ? undefined : loop.time}
+          repeating={
+            typeof loop === "string"
+              ? undefined
+              : { start: loop.time, end: loop.end }
+          }
           playback={(span) => {
             if (!span) {
               if (typeof loop !== "string") {

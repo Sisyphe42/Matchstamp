@@ -64,6 +64,7 @@ export async function sampleVideo(
   file: File,
   signal: AbortSignal,
   progress: (done: number, total: number) => void,
+  onPreview?: (thumbs: Scan["thumbs"]) => void,
 ): Promise<Scan> {
   signal.throwIfAborted();
   // A separate decoder keeps playback, audio and the user's playhead untouched.
@@ -98,7 +99,10 @@ export async function sampleVideo(
     const samples: Sample[] = [];
     const thumbs: Scan["thumbs"] = [];
     progress(0, total);
-    for (let i = 0; i < total; i++) {
+    // Decode the overview first. Store samples by time, not by seek order.
+    const order = [...previews];
+    for (let i = 0; i < total; i++) if (!previews.has(i)) order.push(i);
+    for (const [index, i] of order.entries()) {
       signal.throwIfAborted();
       const time = i * step;
       if (i) {
@@ -108,7 +112,7 @@ export async function sampleVideo(
       }
       try {
         small.drawImage(video, 0, 0, 96, 54);
-        samples.push({ time, pixels: small.getImageData(0, 0, 96, 54).data });
+        samples[i] = { time, pixels: small.getImageData(0, 0, 96, 54).data };
         if (previews.has(i)) {
           preview.drawImage(video, (240 - w) / 2, (135 - h) / 2, w, h);
           thumbs.push({
@@ -119,7 +123,8 @@ export async function sampleVideo(
       } catch {
         throw new Error("无法读取录像画面，请检查原文件并重新解析。");
       }
-      progress(i + 1, total);
+      if (index + 1 === count) onPreview?.(thumbs);
+      progress(index + 1, total);
     }
     signal.throwIfAborted();
     return { duration, width, height, step, samples, thumbs };
