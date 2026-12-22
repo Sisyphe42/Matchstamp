@@ -61,9 +61,21 @@ try {
   await button("退出演示").click();
   await button("导入").click();
   await button("stat.ink 同步").click();
+  await expect(button("确认导入")).toHaveCount(0);
+  await expect(token).toBeHidden();
+  await name.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("用户名");
+  await expect(name).toBeFocused();
+  expect(calls).toEqual([]);
   await name.fill("@demo_user");
-  await token.fill("stat-example");
+  await page.locator(".dt-sync summary").click();
+  await page.getByLabel("起始页", { exact: true }).fill("0");
   await button("同步预览").click();
+  await expect(page.getByRole("alert")).toContainText("起始页");
+  await page.getByLabel("起始页", { exact: true }).fill("1");
+  await token.fill("stat-example");
+  await token.press("Enter");
+  await expect(page.getByRole("heading", { name: "核对战绩" })).toBeFocused();
   await expect(button("新增 1")).toBeVisible();
   expect(calls).toEqual([
     ["stat.ink", "/api/v3/s3s/uuid-list", "Bearer stat-example"],
@@ -77,12 +89,22 @@ try {
   await button("同步预览").click();
   await expect(button("重复 1")).toBeVisible();
   await expect(button("新增 1")).toBeVisible();
+  await expect(name).toBeHidden();
+  await button("重复 1").click();
+  await expect(page.locator(".dt-record")).toHaveCount(1);
+  await button("调整同步").click();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue("demo_user");
   await name.fill("different");
-  await expect(button("确认导入")).toBeDisabled();
+  await expect(button("确认导入")).toHaveCount(0);
   pause = true;
   await button("同步预览").click();
   await button("取消读取").click();
   await expect(page.getByText("已取消读取。")).toBeVisible();
+  await page.locator(".dt-sync summary").click();
+  await token.fill("temporary");
+  await button("清空密钥").click();
+  await expect(token).toHaveValue("");
   await token.fill("stat-example");
   await button("Sendou 查询").click();
   await expect(token).toHaveValue("");
@@ -90,7 +112,7 @@ try {
   await token.fill("sendou-example");
   const id = page.getByPlaceholder("数字选手编号");
   await id.fill("42");
-  await button("查询").click();
+  await id.press("Enter");
   await expect(page.getByText("测试选手 · #42")).toBeVisible();
   expect(calls.at(-1)).toEqual([
     "sendou.ink",
@@ -108,6 +130,9 @@ try {
       .locator(".dt-body")
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);
+  await button("同步预览").click();
+  await expect(page.locator(".dt-record").first()).toBeInViewport();
+  await expect(button("确认导入")).toBeInViewport();
   await button("取消").click();
   await page.setViewportSize({ width: 1280, height: 850 });
   await button("资料与设置").click();
@@ -153,13 +178,23 @@ try {
   }
   await file.setInputFiles([vs("a", 1), vs("b", 2)]);
   await expect(page.getByText(/多个 SplatNet 3 账号/)).toBeVisible();
-  await expect(button("确认导入")).toBeDisabled();
-  await file.setInputFiles([vs("a", 1), vs("a", 2)]);
+  await expect(button("确认导入")).toHaveCount(0);
+  await file.setInputFiles([
+    vs("a", 1),
+    {
+      name: "broken.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{"),
+    },
+    vs("a", 2),
+  ]);
+  await expect(page.getByText(/broken.json.*JSON 语法错误/)).toBeVisible();
   await expect(button("新增 2")).toBeVisible();
   await button("确认导入").click();
   await button("导入").click();
   await file.setInputFiles(vs("a", 1));
   await expect(button("重复 1")).toBeVisible();
+  await expect(page.getByText(/这批战绩都已导入/)).toBeVisible();
   await expect(button("确认导入")).toBeDisabled();
   await button("取消").click();
   expect(errors).toEqual([]);

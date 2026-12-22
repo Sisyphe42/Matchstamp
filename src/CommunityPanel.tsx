@@ -1,8 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { RefreshCw, ShieldCheck } from "lucide-react";
+import {
+  ChevronDown,
+  ExternalLink,
+  KeyRound,
+  LoaderCircle,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import type { Parsed } from "./importer";
 import type { Batch } from "./model";
-import { localRead, readStatInk } from "./communitySync";
+import { localRead, readStatInk, screenName } from "./communitySync";
 import { readSendou, type SendouQuery, type SendouSummary } from "./sendou";
 import { stageName } from "./stageArt";
 import { day, clock } from "./labels";
@@ -18,13 +27,12 @@ export function CommunityPanel({
   site: Site;
   batches: Batch[];
   reset: () => void;
-  preview: (name: string, parsed: Parsed) => void;
+  preview: (name: string, parsed: Parsed, status: string) => void;
 }) {
   const stat = site === "stat.ink";
   const previous = batches.find((b) => /^stat\.ink @\w+ · 第 /.test(b.name));
-  const [user, setUser] = useState(
-    stat ? (previous?.name.split("@")[1].split(" ")[0] ?? "") : "",
-  );
+  const account = previous?.name.split("@")[1].split(" ")[0] ?? "";
+  const [user, setUser] = useState(stat ? account : "");
   const [page, setPage] = useState("1");
   const [pages, setPages] = useState(1);
   const [query, setQuery] = useState<SendouQuery>("user");
@@ -32,9 +40,18 @@ export function CommunityPanel({
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [summary, setSummary] = useState<SendouSummary>();
+  const [hasKey, setHasKey] = useState(false);
   const token = useRef<HTMLInputElement>(null);
+  const identity = useRef<HTMLInputElement>(null);
+  const start = useRef<HTMLInputElement>(null);
+  const advanced = useRef<HTMLDetailsElement>(null);
   const pending = useRef<AbortController>(null);
+  const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => () => pending.current?.abort(), []);
+  useEffect(() => {
+    if (error || summary)
+      feedback.current?.scrollIntoView({ block: "nearest" });
+  }, [error, summary]);
   function clear() {
     setError("");
     setStatus("");
@@ -46,14 +63,42 @@ export function CommunityPanel({
     setBusy(false);
     setStatus("已取消读取。");
   }
+  function invalid(el: HTMLInputElement | null, message: string) {
+    if (el && advanced.current?.contains(el)) advanced.current.open = true;
+    el?.focus();
+    setError(message);
+  }
   async function run() {
     if (busy) return;
     clear();
-    const key = token.current?.value.trim() || "";
-    if (!stat && !key) {
-      setError("请填写 Sendou 读取令牌。");
-      return;
+    if (stat) {
+      try {
+        screenName(user);
+      } catch {
+        return invalid(
+          identity.current,
+          "请输入 stat.ink 用户名或个人主页地址。",
+        );
+      }
+      if (!start.current?.checkValidity())
+        return invalid(start.current, "起始页需填 1 至 99995 之间的整数。");
+    } else if (
+      !/^[1-9]\d*$/.test(user.trim()) ||
+      !Number.isSafeInteger(Number(user))
+    ) {
+      return invalid(
+        identity.current,
+        player ? "请输入数字选手编号。" : "请输入单场比赛的数字编号。",
+      );
     }
+    const key = token.current?.value.trim() || "";
+    if (!stat && !key)
+      return invalid(token.current, "请填写 Sendou 读取令牌。");
+    if (key && !/^[!-~]{1,2048}$/.test(key))
+      return invalid(
+        token.current,
+        "请只粘贴密钥本身，去掉空格与 Bearer 前缀。",
+      );
     const controller = new AbortController();
     pending.current = controller;
     const { signal } = controller;
@@ -73,8 +118,8 @@ export function CommunityPanel({
           },
         );
         if (signal.aborted) return;
-        preview(result.name, result.parsed);
-        setStatus(result.status);
+        preview(result.name, result.parsed, result.status);
+        setStatus("");
       } else {
         setStatus("正在查询比赛资料…");
         const data = await readSendou(query, user, get, stageName);
@@ -85,6 +130,7 @@ export function CommunityPanel({
     } catch (e) {
       if (signal.aborted) return;
       setStatus("");
+      if (hasKey && advanced.current) advanced.current.open = true;
       setError(
         e instanceof Error &&
           !(e instanceof TypeError || e instanceof SyntaxError)
@@ -96,41 +142,74 @@ export function CommunityPanel({
     }
   }
   const player = query === "user" || query === "active";
-  return (
-    <div className="dt-sync">
-      <div className="dt-between">
-        <strong>{stat ? "同步个人战绩" : "查询选手与比赛"}</strong>
-        {stat && previous && (
-          <span className="muted">
-            上次导入 · {day(previous.time)} {clock(previous.time)}
-          </span>
+  const secret = (
+    <div className="dt-secret">
+      <label htmlFor="community-key">
+        {stat ? "stat.ink API 密钥（选填）" : "Sendou 读取令牌"}
+      </label>
+      {!stat && (
+        <a href="https://sendou.ink/api" target="_blank" rel="noreferrer">
+          获取令牌 <ExternalLink size={13} />
+        </a>
+      )}
+      <div>
+        <KeyRound size={16} />
+        <input
+          id="community-key"
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          ref={token}
+          onChange={(e) => setHasKey(!!e.target.value.trim())}
+          placeholder={
+            stat ? "留空读取公开战绩" : "粘贴 sendou.ink/api 签发的读取令牌"
+          }
+        />
+        {hasKey && (
+          <button
+            type="button"
+            aria-label="清空密钥"
+            onClick={() => {
+              token.current!.value = "";
+              setHasKey(false);
+              clear();
+              token.current!.focus();
+            }}
+          >
+            <X size={15} />
+          </button>
         )}
       </div>
-      <p className="muted">
-        {stat
-          ? "读取已上传到 stat.ink 的战绩，每页最多 100 局。重复同步会保留原有笔记和修订。"
-          : "读取 Sendou 站内资料，仅在此处展示。赛事结果不计入个人战绩。请按站方要求先确认用途。"}
-      </p>
-      <fieldset disabled={busy} className="dt-fields" onChange={clear}>
+    </div>
+  );
+  return (
+    <div className="dt-sync">
+      <fieldset
+        disabled={busy}
+        className="dt-fields"
+        onChange={clear}
+        onKeyDown={(e) => {
+          if (
+            e.key === "Enter" &&
+            e.target instanceof HTMLInputElement &&
+            !e.nativeEvent.isComposing &&
+            !e.repeat
+          ) {
+            e.preventDefault();
+            void run();
+          }
+        }}
+      >
         {stat ? (
           <>
             <label>
               stat.ink 用户名
               <input
+                ref={identity}
                 autoComplete="off"
                 placeholder="@用户名或主页地址"
                 value={user}
                 onChange={(e) => setUser(e.target.value)}
-              />
-            </label>
-            <label>
-              起始页
-              <input
-                type="number"
-                min={1}
-                max={99995}
-                value={page}
-                onChange={(e) => setPage(e.target.value)}
               />
             </label>
             <label>
@@ -141,11 +220,51 @@ export function CommunityPanel({
               >
                 {[1, 3, 5].map((n) => (
                   <option key={n} value={n}>
-                    {n} 页 · 最多 {100 * n} 局
+                    {page === "1"
+                      ? "最近 " + n * 100 + " 局"
+                      : "从第 " + page + " 页起，最多 " + n * 100 + " 局"}
                   </option>
                 ))}
               </select>
             </label>
+            <p className="dt-wide muted">
+              {previous && user === account
+                ? "上次导入于 " +
+                  day(previous.time) +
+                  " " +
+                  clock(previous.time) +
+                  "。"
+                : ""}
+              只读取已上传的战绩，预览后再决定是否导入。
+            </p>
+            <details className="dt-wide" ref={advanced}>
+              <summary>
+                <ChevronDown size={16} /> 起始页与 API 密钥
+                <span>
+                  {page !== "1" && page ? "第 " + page + " 页" : ""}
+                  {hasKey ? " 已按密钥筛选" : ""}
+                </span>
+              </summary>
+              <div className="dt-advanced">
+                <label>
+                  起始页
+                  <input
+                    type="number"
+                    min={1}
+                    max={99995}
+                    required
+                    ref={start}
+                    value={page}
+                    onChange={(e) => setPage(e.target.value)}
+                  />
+                </label>
+                {secret}
+              </div>
+              <p className="muted">
+                每页最多 100 局。填写密钥后只保留与最近 500
+                个上传编号匹配的对局，补录旧局请留空。
+              </p>
+            </details>
           </>
         ) : (
           <>
@@ -154,8 +273,10 @@ export function CommunityPanel({
               <select
                 value={query}
                 onChange={(e) => {
-                  setQuery(e.target.value as SendouQuery);
-                  setUser("");
+                  const next = e.target.value as SendouQuery;
+                  if (!player || (next !== "user" && next !== "active"))
+                    setUser("");
+                  setQuery(next);
                 }}
               >
                 <option value="user">选手资料</option>
@@ -167,62 +288,62 @@ export function CommunityPanel({
             <label>
               {player ? "站内选手 ID" : "单场比赛 ID"}
               <input
+                ref={identity}
                 inputMode="numeric"
                 value={user}
                 onChange={(e) => setUser(e.target.value)}
                 placeholder={player ? "数字选手编号" : "数字比赛编号"}
               />
             </label>
+            <div className="dt-wide">{secret}</div>
+            <p className="dt-wide muted">
+              查询结果仅在此处显示，不计入个人战绩。使用前请与站方确认用途。
+            </p>
           </>
         )}
-        <label className="dt-wide">
-          {stat ? "stat.ink API 密钥（选填）" : "Sendou 读取令牌"}
-          <input
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            ref={token}
-            maxLength={2048}
-            placeholder={
-              stat ? "留空读取公开战绩" : "粘贴 sendou.ink/api 签发的读取令牌"
-            }
-          />
-        </label>
       </fieldset>
-      {stat && (
-        <p className="muted">
-          填写密钥后，仅预览与该密钥最近 500
-          个上传编号匹配的对局。补录更早的战绩时请留空。
-        </p>
-      )}
-      <div className="dt-between">
-        <span className="muted">
-          <ShieldCheck size={15} /> 仅经本机服务发往 {site}
-          ，关闭或换来源即清空密钥。
-        </span>
-        <button
-          type="button"
-          className="btn primary"
-          onClick={busy ? cancel : run}
-        >
-          <RefreshCw size={15} />
-          {busy ? "取消读取" : stat ? "同步预览" : "查询"}
-        </button>
-      </div>
-      {error && (
-        <p className="dt-warning" role="alert">
-          {error}
-        </p>
-      )}
-      {status && <p role="status">{status}</p>}
-      {summary && (
-        <div className="dt-result" role="status">
-          <strong>{summary.title}</strong>
-          {summary.lines.map((line, i) => (
-            <p key={i}>{line}</p>
-          ))}
+      <div ref={feedback}>
+        {error && (
+          <p className="dt-warning" role="alert">
+            {error}
+          </p>
+        )}
+        {summary && (
+          <div className="dt-result" role="status">
+            <strong>{summary.title}</strong>
+            {summary.lines.map((line, i) => (
+              <p key={i}>{line}</p>
+            ))}
+          </div>
+        )}
+        <div className="dt-between dt-run">
+          <div className="muted" role="status">
+            {busy ? (
+              <LoaderCircle className="dt-spin" size={16} />
+            ) : (
+              <ShieldCheck size={16} />
+            )}
+            {status ||
+              (stat && !hasKey
+                ? "公开战绩无需密钥"
+                : "密钥仅发往 " + site + "，切换来源或关闭时清空")}
+          </div>
+          <button
+            type="button"
+            className={busy ? "btn" : "btn primary"}
+            onClick={busy ? cancel : run}
+          >
+            {busy ? (
+              <X size={16} />
+            ) : stat ? (
+              <RefreshCw size={16} />
+            ) : (
+              <Search size={16} />
+            )}
+            {busy ? "取消读取" : stat ? "同步预览" : "查询"}
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 }

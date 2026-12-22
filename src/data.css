@@ -89,36 +89,6 @@
   color: #68637d;
   font-size: 13px;
 }
-.dt-body .dt-drop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: auto;
-  width: 100%;
-  text-align: center;
-  border: 1px dashed #998adf;
-  border-radius: 14px;
-  background: #f7f5ff;
-  padding: 30px 12px;
-  margin-bottom: 14px;
-  gap: 8px;
-  color: #5941cb;
-  cursor: pointer;
-}
-.dt-drop span {
-  color: #68637d;
-  font-size: 13px;
-}
-.dt-drop strong {
-  font-weight: 650;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  max-width: 100%;
-}
-.dt-body .dt-drop:hover {
-  background: #efebff;
-}
 .dt-body .dt-warning {
   background: #fff4e2;
   border-radius: 10px;
@@ -133,23 +103,6 @@
   max-height: 180px;
   font-size: 13px;
   overflow: auto;
-}
-.dt-chips {
-  display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-.dt-chips button {
-  border-radius: 8px;
-  font-size: 13px;
-  color: #554d6c;
-  background: #f2f1f7;
-  padding: 6px 10px;
-  border: none;
-}
-.dt-chips button[aria-pressed="true"] {
-  background: #6042df;
-  color: white;
 }
 .dt-preview {
   display: grid;
@@ -251,45 +204,595 @@
   }
 }
 
+/* The import sheet keeps its destination and actions in view. */
+.dt-importer {
+  --pad: 24px;
+  width: min(710px, calc(100vw - 24px));
+  max-height: min(92dvh, 900px);
+  color: var(--ink);
+}
+.dt-importer .dt-heading {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  padding: 16px var(--pad);
+  gap: 10px;
+}
+.dt-heading:has(+ .dt-sources) {
+  border-bottom: 0;
+  padding-bottom: 6px;
+}
+.dt-heading h2 {
+  flex: none;
+  outline: none;
+}
+.dt-heading button {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  color: var(--muted);
+}
+.dt-heading button:last-child {
+  margin-left: auto;
+  margin-right: -6px;
+}
+.dt-heading button:first-child {
+  margin-left: -7px;
+}
+.dt-destination {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 13px;
+}
 .dt-sources {
-  margin-bottom: 18px;
-  padding: 4px;
-  border-radius: 12px;
-  background: #f2f1f7;
+  display: flex;
+  padding: 0 var(--pad);
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
 }
 .dt-sources button {
-  flex: 1;
+  padding: 10px 4px;
   font-weight: 600;
-  padding: 8px 3px;
+  color: var(--muted);
+  border-radius: 0;
+  margin-bottom: -1px;
+  border-bottom: 3px solid transparent;
+}
+.dt-sources button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.dt-sources button:not(:disabled):hover {
+  background: none;
+  color: var(--accent);
+}
+.dt-import {
+  min-height: 0;
+  padding: 22px var(--pad);
+}
+.dt-importer .dt-drop {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+  overflow: hidden;
+  padding: 25px;
+  width: 100%;
+  background: #f5f4ff;
+  border: 1px dashed #998adf;
+  border-radius: 14px;
+}
+.dt-drop > * {
+  pointer-events: none;
+}
+.dt-drop strong {
+  font-size: 18px;
+  line-height: 1.4;
+}
+.dt-drop span {
+  font-size: 13px;
+  color: #585875;
+  line-height: 1.75;
+}
+.dt-drop b {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  color: white;
+  background: var(--accent);
+  border-radius: 9px;
+  margin-top: 8px;
+  font-weight: 600;
+}
+.dt-drop img {
+  display: none;
+}
+.ink-mode .dt-drop img {
+  display: block;
+  position: absolute;
+  top: 2%;
+  right: 1%;
+  height: 113%;
+  z-index: -1;
+  filter: drop-shadow(0 4px 1px #3f287422);
+  transition: transform 0.2s ease-out;
+}
+.ink-mode .dt-drop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(#c5bbf8 1.1px, transparent 1.5px) 0 0 / 9px 9px;
+  mask-image: linear-gradient(115deg, transparent 50%, black);
+}
+.dt-importer .dt-drop:not(:disabled):hover,
+.dt-importer .dt-drop.dragging {
+  background: #eeebff;
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.dt-importer .dt-drop.dragging {
+  outline: 2px solid var(--accent);
+}
+.dt-drop:is(:hover, .dragging) img {
+  transform: translate(-4px, -3px) rotate(-2deg);
+}
+.dt-file-tools {
+  margin-top: 12px;
+  gap: 4px 8px;
+}
+.dt-file-tools button {
+  color: var(--accent);
+  padding: 7px 2px;
+  font-size: 13px;
+}
+.dt-import .dt-manual {
+  margin: 10px 0 0;
 }
 .dt-sync fieldset {
+  border: none;
   min-width: 0;
   padding: 0;
-  border: 0;
-  margin: 15px 0;
+  margin: 0;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px 16px;
 }
-.dt-sync .dt-fields:has(input[inputmode="numeric"]) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.dt-sync .dt-fields label,
+.dt-secret label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  gap: 6px;
 }
-.dt-sync .dt-between .muted svg {
-  vertical-align: -3px;
-  color: #528073;
+.dt-sync .dt-fields :is(input, select) {
+  height: 41px;
+  font-weight: 400;
 }
-.dt-sync .dt-between button {
+.dt-sync .dt-fields > p {
+  margin: 0;
+}
+.dt-sync details {
+  margin: 2px 0;
+  padding: 0;
+  background: #f6f7fb;
+}
+.dt-sync summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 14px;
+  font-weight: 600;
+}
+.dt-sync summary::-webkit-details-marker {
+  display: none;
+}
+.dt-sync details:not([open]) summary svg {
+  transform: rotate(-90deg);
+}
+.dt-sync summary span {
   margin-left: auto;
+  color: var(--accent);
+  font-weight: 500;
 }
-.dt-sync [role="status"] {
-  background: #f2efff;
-  color: #473299;
-  padding: 10px 14px;
+.dt-advanced {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 14px;
+}
+.dt-sync details p {
+  padding: 0 14px 12px;
+  margin: 8px 0 0;
+}
+.dt-secret {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  min-width: 0;
+  align-items: center;
+}
+.dt-secret a {
+  font-size: 13px;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  text-decoration: none;
+}
+.dt-secret > div {
+  position: relative;
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+}
+.dt-secret > div svg {
+  color: var(--muted);
+}
+.dt-secret > div > svg {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+}
+.dt-secret > div button {
+  position: absolute;
+  right: 5px;
+  width: 30px;
+  height: 30px;
+}
+.dt-sync .dt-secret > div input[type="password"] {
+  padding-inline: 35px 38px;
+}
+.dt-sync .dt-run {
+  padding-top: 16px;
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  flex-wrap: nowrap;
+}
+.dt-run > div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.dt-run > div svg {
+  flex: none;
+  color: #087464;
+}
+.dt-run button {
+  flex: none;
+  min-width: 112px;
+}
+.dt-sync .dt-warning,
+.dt-result {
+  margin: 16px 0 0;
+}
+.dt-result {
+  padding: 14px 16px;
+  background: #f4f3fd;
   border-radius: 10px;
-  margin: 12px 0;
 }
-@media (max-width: 550px) {
-  .dt-sync .dt-fields label:first-child {
+.dt-result p:last-child {
+  margin-bottom: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dt-spin {
+    animation: dt-turn 1s linear infinite;
+  }
+  @keyframes dt-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-mode .dt-drop img {
+    transition: none;
+    transform: none;
+  }
+}
+.dt-summary {
+  padding: 14px var(--pad) 12px;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+  background: #fafaff;
+}
+.dt-origin,
+.dt-repeat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent);
+}
+.dt-origin > div {
+  flex: 1;
+  min-width: 0;
+}
+.dt-origin strong,
+.dt-origin small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.dt-origin strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+.dt-origin small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.dt-origin button,
+.dt-save > div button {
+  font-size: 13px;
+  color: var(--accent);
+  padding: 5px 3px;
+}
+.dt-repeat {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #087464;
+}
+.dt-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.dt-chips button {
+  font-size: 13px;
+  padding: 5px 10px;
+  color: #535570;
+  background: #edecf6;
+  border-radius: 7px;
+}
+.dt-chips button[aria-pressed="true"],
+.dt-chips button[aria-pressed="true"]:hover {
+  background: #5136cc;
+  color: white;
+}
+.dt-review {
+  padding-block: 0;
+  scrollbar-gutter: stable;
+}
+.dt-record {
+  display: grid;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+  grid-template-columns: 62px minmax(0, 1.45fr) minmax(0, 1fr) 36px 116px;
+  padding: 12px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dt-record + .dt-record {
+  border-top: 1px solid #ededf5;
+}
+.dt-kind {
+  color: var(--muted);
+  font-weight: 600;
+}
+.dt-record.new .dt-kind {
+  color: #087464;
+}
+.dt-record.update .dt-kind {
+  color: var(--accent);
+}
+.dt-record:is(.candidate, .conflict) .dt-kind {
+  color: #994b0e;
+}
+.dt-game {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.dt-game > div {
+  min-width: 0;
+}
+.dt-game strong {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+}
+.dt-game span,
+.dt-when {
+  color: var(--muted);
+}
+.ink-mode .dt-game .ruleIcon {
+  flex: none;
+  margin: 0;
+  width: 24px;
+  height: 24px;
+}
+.dt-outcome {
+  font-weight: 700;
+  text-align: center;
+}
+.dt-outcome.win {
+  color: #5230c5;
+}
+.dt-outcome.lose {
+  color: #bc402e;
+}
+.dt-when {
+  text-align: right;
+  font-size: 12px;
+}
+.dt-risk,
+.dt-diff,
+.dt-match {
+  grid-column: 2/-1;
+}
+.dt-diff {
+  color: var(--muted);
+}
+.dt-match {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: #764911;
+  background: #fff6e5;
+  padding: 10px;
+  border-radius: 8px;
+}
+.dt-match span {
+  flex: 1 1 220px;
+}
+.dt-more {
+  display: flex;
+  margin: 12px auto;
+}
+.dt-save > div {
+  flex: 1;
+  min-width: 0;
+}
+.dt-save > div strong {
+  display: block;
+  font-weight: 600;
+}
+.dt-save > div button {
+  padding: 2px 0;
+}
+.dt-importer .dt-save {
+  flex-wrap: nowrap;
+  padding: 14px var(--pad);
+}
+@media (max-width: 690px) {
+  .dt-importer {
+    --pad: 16px;
+  }
+  .dt-sources {
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .dt-sources button {
+    padding: 11px 2px;
+    font-size: 13px;
+  }
+  .ink-mode .dt-drop img {
+    height: auto;
+    width: 48%;
+    top: 10%;
+    right: 0;
+  }
+  .dt-importer .dt-drop {
+    padding: 20px;
+  }
+  .dt-record {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "kind game result" "when when weapon";
+    column-gap: 10px;
+  }
+  .dt-record .dt-kind {
+    grid-area: kind;
+  }
+  .dt-game {
+    grid-area: game;
+  }
+  .dt-weapon {
+    grid-area: weapon;
+    text-align: right;
+    max-width: 36vw;
+    font-size: 12px;
+  }
+  .dt-outcome {
+    grid-area: result;
+    text-align: right;
+  }
+  .dt-when {
+    grid-area: when;
+    text-align: left;
+  }
+  .dt-match,
+  .dt-risk,
+  .dt-diff {
     grid-column: 1/-1;
   }
-  .dt-sync .dt-fields label:has(input[inputmode="numeric"]) {
-    grid-column: 1/-1;
+  .dt-importer .dt-save {
+    gap: 8px;
+  }
+}
+@media (max-width: 520px) {
+  .dt-importer {
+    --pad: 14px;
+  }
+  .dt-sources button svg {
+    display: none;
+  }
+  .dt-sources {
+    gap: 4px;
+  }
+  .dt-importer .dt-heading {
+    gap: 6px;
+    padding-top: 10px;
+  }
+  .dt-import {
+    padding-block: 15px;
+  }
+  .dt-importer .dt-drop {
+    padding: 16px;
+  }
+  .dt-drop strong {
+    font-size: 16px;
+  }
+  .ink-mode .dt-drop img {
+    width: 45%;
+    right: -4%;
+    top: auto;
+    bottom: -5%;
+    mask-image: linear-gradient(90deg, transparent 0%, black 34%);
+  }
+  .dt-sync .dt-fields,
+  .dt-advanced {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dt-sync .dt-run {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+  .dt-run button {
+    width: 100%;
+  }
+  .dt-review {
+    padding-block: 0;
+  }
+  .dt-chips button {
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+  .dt-save > div {
+    font-size: 13px;
+  }
+  .dt-save .btn {
+    padding: 7px 10px;
+  }
+  .dt-save > div button {
+    text-align: left;
+    font-size: 12px;
+  }
+}
+@media (max-height: 550px) {
+  .dt-importer {
+    max-height: 98dvh;
+  }
+  .dt-importer .dt-heading,
+  .dt-importer .dt-save,
+  .dt-summary {
+    padding-block: 6px;
+  }
+  .dt-summary {
+    max-height: 30dvh;
+    overflow: auto;
+  }
+  .dt-chips {
+    margin-top: 5px;
   }
 }
