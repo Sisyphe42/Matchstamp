@@ -1,3 +1,4 @@
+import { parseEnv } from "node:util";
 import { isLoopback } from "./src/communityHost";
 import type { Connect } from "vite";
 
@@ -10,7 +11,7 @@ export function destination(site: string, path: string, auth: string) {
   )
     return "https://stat.ink" + path;
   if (!/^Bearer [!-~]{1,2048}$/.test(auth)) return;
-  if (site === "stat.ink" && path === "/api/v3/s3s/uuid-list")
+  if (site === "stat.ink" && path === uuidPath)
     return "https://stat.ink" + path;
   if (
     site === "sendou.ink" &&
@@ -45,11 +46,30 @@ async function readJson(response: Response) {
   return body;
 }
 
-export function communityServer(fetcher = fetch): Connect.NextHandleFunction {
+const uuidPath = "/api/v3/s3s/uuid-list";
+export function statSettings(source: string, defaultUsername = "") {
+  const env = parseEnv(source);
+  const key = env["stat-ink-api-key"] || env.STAT_INK_API_KEY || "";
+  const user =
+    env["stat-ink-username"] || env.STAT_INK_USERNAME || defaultUsername;
+  return {
+    key: /^[!-~]{1,2048}$/.test(key) ? key : "",
+    username:
+      /^@?\w{1,64}$/.test(user) && user.replace(/^@/, "") !== key
+        ? user.replace(/^@/, "")
+        : "",
+  };
+}
+
+export function communityServer(
+  fetcher = fetch,
+  settings = () => statSettings(""),
+): Connect.NextHandleFunction {
   let readingStat = false;
   let nextStat = 0;
   return async (req, res, next) => {
-    if (req.url !== "/__matchreel/read") return next();
+    const config = req.url === "/__matchreel/stat-config";
+    if (!config && req.url !== "/__matchreel/read") return next();
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Type", "application/json");
     const fail = (code: number) => {
@@ -67,12 +87,27 @@ export function communityServer(fetcher = fetch): Connect.NextHandleFunction {
       )
     )
       return fail(403);
+    if (config) {
+      const { key, username } = settings();
+      return res.end(JSON.stringify({ configured: !!key, username }));
+    }
     const site = String(req.headers["x-matchreel-site"] ?? "");
-    const url = destination(
-      site,
-      String(req.headers["x-matchreel-path"] ?? ""),
-      authorization,
-    );
+    const path = String(req.headers["x-matchreel-path"] ?? "");
+    const local = req.headers["x-matchreel-local-key"];
+    let auth = authorization;
+    if (local !== undefined) {
+      if (
+        local !== "stat.ink" ||
+        site !== "stat.ink" ||
+        path !== uuidPath ||
+        authorization
+      )
+        return fail(400);
+      const { key } = settings();
+      if (!key) return fail(409);
+      auth = "Bearer " + key;
+    }
+    const url = destination(site, path, auth);
     if (!url) return fail(400);
     const stat = site === "stat.ink";
     if (stat && readingStat) return fail(429);
@@ -93,7 +128,7 @@ export function communityServer(fetcher = fetch): Connect.NextHandleFunction {
         headers: {
           Accept: "application/json",
           "User-Agent": "MatchReel/0.5 (user-initiated read)",
-          ...(authorization ? { Authorization: authorization } : {}),
+          ...(auth ? { Authorization: auth } : {}),
         },
         redirect: "error",
         signal,
@@ -106,7 +141,22 @@ export function communityServer(fetcher = fetch): Connect.NextHandleFunction {
             : 502,
         );
       }
-      res.end(await readJson(response));
+      const body = await readJson(response);
+      if (local) {
+        const ids: unknown = JSON.parse(body.toString());
+        if (
+          !Array.isArray(ids) ||
+          ids.some(
+            (id) =>
+              typeof id !== "string" ||
+              !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) ||
+              id === auth.slice(7),
+          )
+        )
+          return fail(502);
+        return res.end(JSON.stringify(ids));
+      }
+      res.end(body);
     } catch {
       if (!res.destroyed) fail(signal.aborted ? 504 : 502);
     } finally {

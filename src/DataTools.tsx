@@ -119,6 +119,11 @@ function ImportPanel(props: Props) {
     try {
       const result = planImport(props.profile.battles, rows);
       setPlan(result);
+      if (
+        result.some((i) => i.type === "repeat") &&
+        result.some((i) => i.type !== "repeat")
+      )
+        setFilter("changes");
       if (result.length) sessionStorage.setItem(marker, "1");
       else sessionStorage.removeItem(marker);
     } catch (error) {
@@ -204,12 +209,24 @@ function ImportPanel(props: Props) {
     const write = writes.get(i);
     return write?.before ? diff(write.before, write.after) : "";
   }
+  const archiveReasons = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { row } of plan) {
+      if (row.issue) counts.set(row.issue, (counts.get(row.issue) ?? 0) + 1);
+    }
+    return Array.from(counts).sort((a, b) => b[1] - a[1]);
+  }, [plan]);
   const filtered =
     filter === "all"
       ? plan
-      : filter === "archive"
-        ? plan.filter((i) => i.row.issue)
-        : plan.filter((i) => i.type === filter);
+      : filter === "changes"
+        ? plan.filter((i) => i.type !== "repeat")
+        : filter === "archive"
+          ? plan.filter((i) => i.row.issue)
+          : filter.startsWith("issue:")
+            ? plan.filter((i) => i.row.issue === filter.slice(6))
+            : plan.filter((i) => i.type === filter);
+  const repeats = plan.filter((i) => i.type === "repeat").length;
   const excluded = plan.filter((i) => i.row.issue).length;
   const pending = plan.filter(
     (i) => i.type === "candidate" && !choices[i.line],
@@ -327,6 +344,11 @@ function ImportPanel(props: Props) {
           <div className="dt-chips" role="group" aria-label="筛选预览">
             {[
               { key: "all", label: "全部", n: plan.length },
+              {
+                key: "changes",
+                label: "非重复",
+                n: repeats ? plan.length - repeats : 0,
+              },
               ...counts,
               { key: "archive", label: "仅归档", n: excluded },
             ]
@@ -334,7 +356,10 @@ function ImportPanel(props: Props) {
               .map((c) => (
                 <button
                   key={c.key}
-                  aria-pressed={filter === c.key}
+                  aria-pressed={
+                    filter === c.key ||
+                    (c.key === "archive" && filter.startsWith("issue:"))
+                  }
                   onClick={() => chooseFilter(c.key)}
                 >
                   {c.label} {c.n}
@@ -427,6 +452,7 @@ function ImportPanel(props: Props) {
               site={site}
               key={site}
               batches={props.profile.batches}
+              battles={props.profile.battles}
               reset={reset}
               preview={preview}
             />
@@ -480,10 +506,27 @@ function ImportPanel(props: Props) {
         {reviewing && (
           <>
             {!!excluded && (
-              <p className="muted">
+              <div className="dt-reasons muted">
                 {site === "file" ? "文件中有" : "本次有"} {excluded}{" "}
                 条仅归档，不计入双队统计。
-              </p>
+                <div role="group" aria-label="按仅归档原因筛选">
+                  {archiveReasons.map(([reason, count]) => (
+                    <button
+                      key={reason}
+                      aria-pressed={filter === "issue:" + reason}
+                      onClick={() =>
+                        chooseFilter(
+                          filter === "issue:" + reason
+                            ? "archive"
+                            : "issue:" + reason,
+                        )
+                      }
+                    >
+                      {reason} {count}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
             {plan.some((i) => i.type === "conflict") && (
               <p className="muted">冲突记录会跳过，保留档案中的数据。</p>

@@ -15,6 +15,7 @@ try {
   page.on("dialog", (d) => d.accept());
   page.setDefaultTimeout(5000);
   let pause = false;
+  let localConfig = false;
   const team = Array.from({ length: 4 }, (_, i) => ({
     name: "player" + i,
     disconnected: false,
@@ -33,10 +34,21 @@ try {
       errors.push("external call");
       return route.abort();
     }
+    if (request.url() === origin + "/__matchreel/stat-config")
+      return route.fulfill({
+        json: {
+          configured: localConfig,
+          username: localConfig ? "demo_user" : "",
+        },
+      });
     if (request.url() !== origin + "/__matchreel/read") return route.continue();
     const h = await request.allHeaders();
     const path = h["x-matchreel-path"];
     calls.push([h["x-matchreel-site"], path, h.authorization]);
+    if (localConfig && path === "/api/v3/s3s/uuid-list") {
+      expect(h["x-matchreel-local-key"]).toBe("stat.ink");
+      expect(h.authorization).toBeUndefined();
+    } else expect(h["x-matchreel-local-key"]).toBeUndefined();
     if (pause) {
       await new Promise((r) => setTimeout(r, 500));
     }
@@ -62,6 +74,7 @@ try {
   await button("导入").click();
   await button("stat.ink 同步").click();
   await expect(button("确认导入")).toHaveCount(0);
+  await expect(button("同步预览")).toBeEnabled();
   await expect(token).toBeHidden();
   await name.press("Enter");
   await expect(page.getByRole("alert")).toContainText("用户名");
@@ -93,6 +106,10 @@ try {
   await expect(button("重复 1")).toBeVisible();
   await expect(button("新增 1")).toBeVisible();
   await expect(name).toBeHidden();
+  await expect(button("非重复 1")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".dt-record")).toHaveCount(1);
+  await button("全部 2").click();
+  await expect(page.locator(".dt-record")).toHaveCount(2);
   await button("重复 1").click();
   await expect(page.locator(".dt-record")).toHaveCount(1);
   await button("调整同步").click();
@@ -138,6 +155,27 @@ try {
   await expect(button("确认导入")).toBeInViewport();
   await button("取消").click();
   await page.setViewportSize({ width: 1280, height: 850 });
+  localConfig = true;
+  await button("导入").click();
+  await button("stat.ink 同步").click();
+  await expect(button("本机密钥")).toHaveAttribute("aria-pressed", "true");
+  await expect(token).toHaveCount(0);
+  await button("检查密钥").click();
+  await expect(page.getByText(/密钥有效/)).toBeVisible();
+  await button("同步预览").click();
+  await expect(button("重复 1")).toBeVisible();
+  await expect(page.getByText(/近期上传匹配 1 \/ 1/)).toBeVisible();
+  await button("调整同步").click();
+  await button("公开列表 / 其他密钥").click();
+  await expect(token).toHaveValue("");
+  const start = calls.length;
+  await button("同步预览").click();
+  await expect(button("新增 1")).toBeVisible();
+  expect(calls.slice(start)).toEqual([
+    ["stat.ink", "/@demo_user/spl3/index.json?page=1", undefined],
+  ]);
+  await button("取消").click();
+  localConfig = false;
   await button("资料与设置").click();
   const download = page.waitForEvent("download");
   await button("备份当前档案").click();

@@ -355,6 +355,40 @@
 .dt-sync .dt-fields > p {
   margin: 0;
 }
+.dt-local,
+.dt-verify {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dt-local {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.dt-local .dt-chips {
+  margin-top: 0;
+}
+.dt-verify {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 13px;
+  min-height: 32px;
+}
+.dt-verified {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  background: #e9f8f3;
+  color: #087464;
+}
+.dt-verified span {
+  margin-left: auto;
+}
 .dt-sync details {
   margin: 2px 0;
   padding: 0;
@@ -536,6 +570,27 @@
 .dt-review {
   padding-block: 0;
   scrollbar-gutter: stable;
+}
+.dt-reasons {
+  margin: 12px 0;
+  font-size: 13px;
+}
+.dt-reasons > div {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  gap: 6px;
+}
+.dt-reasons button {
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #fff5e4;
+  color: #815115;
+  font-size: 12px;
+}
+.dt-reasons button[aria-pressed="true"] {
+  background: #815115;
+  color: #fff;
 }
 .dt-record {
   display: grid;

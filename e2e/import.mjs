@@ -66,6 +66,16 @@ try {
   await button("取消", modal).click();
   await preview();
   await expect(modal.getByText("新增 100", { exact: true })).toBeVisible();
+  const reason = modal
+    .getByRole("group", { name: "按仅归档原因筛选" })
+    .getByRole("button")
+    .first();
+  const total = Number((await reason.innerText()).split(" ").at(-1));
+  await reason.click();
+  await expect(modal.locator(".dt-record")).toHaveCount(total);
+  await reason.click();
+  await expect(modal.locator(".dt-record")).toHaveCount(23);
+  await expect(modal.locator(".dt-save")).toContainText("将写入 100 条");
   await button("确认导入", modal).click();
   await expect(modal).toHaveCount(0);
   await button("对局").click();

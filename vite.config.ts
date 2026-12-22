@@ -2,8 +2,20 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
-import { communityServer } from "./communityServer";
+import { communityServer, statSettings } from "./communityServer";
 import http from "node:http";
+
+// Read only for loopback requests. Never pass server credentials to Vite define.
+function localStatSettings() {
+  try {
+    return statSettings(
+      readFileSync(".env", "utf8"),
+      process.env.STAT_INK_USERNAME,
+    );
+  } catch {
+    return statSettings("");
+  }
+}
 
 function notices() {
   return [
@@ -67,10 +79,11 @@ export default defineConfig(({ mode, command, isPreview }) => {
       {
         name: "local-community-reader",
         configureServer(server) {
-          server.middlewares.use(communityServer());
+          server.middlewares.use(communityServer(fetch, localStatSettings));
         },
         configurePreviewServer(server) {
-          if (demo) server.middlewares.use(communityServer());
+          if (demo)
+            server.middlewares.use(communityServer(fetch, localStatSettings));
         },
       },
       react(),
