@@ -54,6 +54,7 @@ import {
   FlaskConical,
   Database,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { Generic, GenericEditor } from "./Generic";
 import { GameButton, GamePicker, ThemeSwitch, builtin } from "./GamePicker";
@@ -129,10 +130,12 @@ function App({ initial }: { initial: Vault }) {
       : "",
   );
   const timeout = useRef(0);
-  const notify = useCallback((s: string) => {
+  const [savedBatch, setSavedBatch] = useState<string>();
+  const notify = useCallback((s: string, batch?: string) => {
+    setSavedBatch(batch);
     show(s);
     window.clearTimeout(timeout.current);
-    timeout.current = window.setTimeout(() => show(""), 4200);
+    timeout.current = window.setTimeout(() => show(""), batch ? 9000 : 4200);
   }, []);
   const [writer] = useState(() => new Writer());
   useEffect(() => {
@@ -359,6 +362,20 @@ function App({ initial }: { initial: Vault }) {
     });
     setPage("battles");
     window.scrollTo(0, 0);
+  }
+  function openBatch(batch: string) {
+    const ids = new Set(
+      p.history
+        .filter((r) => r.id.startsWith(batch + ":"))
+        .map((r) => r.after?.id),
+    );
+    const list = p.battles.filter((b) => ids.has(b.id));
+    if (!list.length) {
+      notify("本批对局已移除或撤销。");
+      return;
+    }
+    show("");
+    drill(list, "本批导入");
   }
   function detail(id: string) {
     searchOpen(false);
@@ -1329,7 +1346,17 @@ function App({ initial }: { initial: Vault }) {
         />
       )}
       {!p.game && tool && (
-        <DataTools {...a} {...tool} close={() => open(undefined)} />
+        <DataTools
+          {...a}
+          {...tool}
+          close={() => open(undefined)}
+          openBatch={openBatch}
+          onImported={(batch, count) => {
+            const vault = current.current;
+            if (vault.current === p.id)
+              notify("已导入 " + count + " 条", batch);
+          }}
+        />
       )}
       {find && (
         <Modal title="搜索当前档案" close={() => searchOpen(false)}>
@@ -1504,11 +1531,26 @@ function App({ initial }: { initial: Vault }) {
           </button>
         </Modal>
       )}
-      {toast && (
-        <button className="toast" role="status" onClick={() => show("")}>
-          {toast}
-        </button>
-      )}
+      {toast &&
+        (savedBatch ? (
+          p.batches.some(
+            (b) => b.id === savedBatch && !b.message?.startsWith("已撤销"),
+          ) && (
+            <div className="toast import-toast">
+              <span role="status">{toast}</span>
+              <button onClick={() => openBatch(savedBatch)}>
+                查看本批对局 <ArrowRight size={15} />
+              </button>
+              <button aria-label="关闭导入提示" onClick={() => show("")}>
+                <X size={16} />
+              </button>
+            </div>
+          )
+        ) : (
+          <button className="toast" role="status" onClick={() => show("")}>
+            {toast}
+          </button>
+        ))}
     </div>
   );
 }

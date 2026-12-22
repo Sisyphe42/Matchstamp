@@ -38,6 +38,8 @@ type Props = Actions & {
   mode: "import" | "edit" | "history";
   battle?: Battle;
   close: () => void;
+  onImported: (batch: string, count: number) => void;
+  openBatch: (batch: string) => void;
 };
 const marker = "ink-import-pending";
 const fieldNames: Record<string, string> = {
@@ -283,15 +285,16 @@ function ImportPanel(props: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   function save() {
     if (!selected.length || blocked || busy) return;
+    let batch = "";
     const message = report + " · 跳过待确认 " + pending;
     try {
       props.update(
         (p) => {
-          commitImport(p, plan, name, choices, message);
+          batch = commitImport(p, plan, name, choices, message);
         },
         () => {
           sessionStorage.removeItem(marker);
-          props.notify("已导入 " + selected.length + " 条，详见导入批次");
+          props.onImported(batch, selected.length);
         },
       );
     } catch (error) {
@@ -1051,8 +1054,11 @@ function HistoryPanel(props: Props) {
             <p className="muted">{b.message}</p>
             {!b.message?.startsWith("已撤销") && (
               <div className="row">
+                <button className="btn" onClick={() => props.openBatch(b.id)}>
+                  查看本批对局
+                </button>
                 <button className="btn" onClick={() => setScope(b.id)}>
-                  查看批次 · {b.count}
+                  查看修订 · {b.count}
                 </button>
                 <button
                   className="btn"

@@ -82,6 +82,9 @@ try {
     ["stat.ink", "/@demo_user/spl3/index.json?page=1", undefined],
   ]);
   await button("确认导入").click();
+  await button("查看本批对局").click();
+  await expect(page.getByText("本批导入 · 1 局")).toBeVisible();
+  await button("返回总览").click();
   await button("导入").click();
   await button("stat.ink 同步").click();
   await expect(name).toHaveValue("demo_user");
@@ -197,6 +200,14 @@ try {
   await expect(page.getByText(/这批战绩都已导入/)).toBeVisible();
   await expect(button("确认导入")).toBeDisabled();
   await button("取消").click();
+  await button("资料与设置").click();
+  await button("批次与修订").click();
+  await page
+    .locator("dialog.dt-modal")
+    .getByRole("button", { name: "查看本批对局" })
+    .first()
+    .click();
+  await expect(page.getByText("本批导入 · 2 局")).toBeVisible();
   expect(errors).toEqual([]);
   console.log(
     "Verified sync preview, UUID filter, repeat, cancellation, token isolation, Sendou, backup, narrow layout, multi-file imports and account isolation.",

@@ -796,3 +796,25 @@
     margin-top: 5px;
   }
 }
+
+.toast.import-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: max-content;
+  padding: 9px 10px 9px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.import-toast button {
+  min-height: 34px;
+  color: white;
+}
+.import-toast button:first-of-type {
+  color: #baf7e8;
+  font-weight: 600;
+}
+.import-toast button:not(:disabled):hover {
+  background: #ffffff20;
+  color: white;
+}
