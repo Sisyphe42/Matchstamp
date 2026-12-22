@@ -539,6 +539,35 @@ export function revision(
   });
 }
 
+// Earlier rows in the same file may already have filled some of the fields.
+export function planWrites(
+  plan: PlanItem[],
+  choices: Record<number, Choice>,
+  current: (target: Battle) => Battle | undefined = (target) => target,
+) {
+  const latest = new Map<string, Battle>();
+  const writes = new Map<PlanItem, { before?: Battle; after: Battle }>();
+  for (const item of plan) {
+    const { type, row, line, target } = item;
+    if (
+      type === "new" ||
+      (type === "candidate" && choices[line] === "separate")
+    ) {
+      writes.set(item, { after: row });
+    } else if (
+      target &&
+      (type === "update" || (type === "candidate" && choices[line] === "merge"))
+    ) {
+      const before = latest.get(target.id) ?? current(target);
+      if (!before) continue;
+      const { next } = combine(before, row, type === "candidate");
+      latest.set(target.id, next);
+      writes.set(item, { before, after: next });
+    }
+  }
+  return writes;
+}
+
 export function commitImport(
   p: Profile,
   plan: PlanItem[],
@@ -552,36 +581,27 @@ export function commitImport(
   );
   const batch = uid();
   const index = new Map(p.battles.map((b, i) => [b.id, i]));
-  let count = 0;
-  for (const item of plan) {
-    const { type, row, line, target } = item;
-    if (
-      type === "new" ||
-      (type === "candidate" && choices[line] === "separate")
-    ) {
-      const added = { ...row, batch };
+  const writes = planWrites(plan, choices, (target) => {
+    const ix = index.get(target.id);
+    return ix === undefined ? undefined : p.battles[ix];
+  });
+  for (const [{ type }, { before, after }] of writes) {
+    if (!before) {
+      const added = { ...after, batch };
       p.battles.push(added);
       revision(p, "导入新增", undefined, added, batch + ":");
-      count++;
-    } else if (
-      target &&
-      (type === "update" || (type === "candidate" && choices[line] === "merge"))
-    ) {
-      const ix = index.get(target.id);
-      if (ix === undefined) continue;
-      const before = p.battles[ix];
-      const { next } = combine(before, row, type === "candidate");
-      p.battles[ix] = next;
+    } else {
+      p.battles[index.get(before.id)!] = after;
       revision(
         p,
         type === "candidate" ? "确认合并" : "补全字段",
         before,
-        next,
+        after,
         batch + ":",
       );
-      count++;
     }
   }
+  const count = writes.size;
   p.batches.unshift({ id: batch, time: Date.now(), name, count, message });
   return batch;
 }

@@ -7,6 +7,7 @@ import {
   parseStatInk,
   template,
   planImport,
+  planWrites,
   previewUndoBatch,
   restoreRevision,
   commitImport,
@@ -241,6 +242,26 @@ test("undo preview predicts each saved outcome and preserves the original profil
   assert.deepEqual(actual.media, p.media);
   assert.deepEqual(previewUndoBatch(actual, batch), []);
   assert.deepEqual(previewUndoBatch(actual, "unknown"), []);
+});
+
+test("merge preview accounts for earlier choices on the same battle", () => {
+  const p = blank("test");
+  const original = parseStatInk([stub()]).rows[0];
+  p.battles.push(original);
+  const plan = planImport(p.battles, [
+    { ...original, source: "site-a", deaths: 5 },
+    { ...original, source: "site-b", deaths: 4, specials: 7 },
+  ]);
+  const choices = { 1: "merge", 2: "merge" } as const;
+  assert.equal(planWrites(plan, {}).size, 0);
+  assert.equal(planWrites(plan, { 2: "merge" }).get(plan[1])?.after.deaths, 4);
+  const writes = planWrites(plan, choices);
+  assert.equal(writes.get(plan[1])?.before?.deaths, 5);
+  assert.equal(writes.get(plan[1])?.after.deaths, 5);
+  assert.equal(writes.get(plan[1])?.after.specials, 7);
+  assert.equal(original.deaths, undefined);
+  commitImport(p, plan, "merge", choices, "");
+  assert.deepEqual(p.battles[0], writes.get(plan[1])?.after);
 });
 
 test("undo preview folds multiple merges into one result and skips missing battles", () => {
