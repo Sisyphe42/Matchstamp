@@ -1,0 +1,241 @@
+.history-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--ink);
+  --history-red: #ad392e;
+}
+.history-view .dt-body {
+  padding: 0 var(--pad);
+  min-height: 0;
+  scrollbar-gutter: stable;
+}
+.history-view .dt-heading {
+  flex: none;
+}
+.history-origin,
+.history-impact,
+.history-find {
+  padding: 12px var(--pad);
+  background: #f9f9fd;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.history-origin {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.history-view small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.history-find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  background: white;
+}
+.history-find > svg {
+  flex: none;
+}
+.history-find input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+  border-color: transparent;
+}
+.history-find input[type="search"]:hover {
+  border-color: var(--line);
+}
+.history-line,
+.history-match {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.history-line > div:first-of-type,
+.history-match > div {
+  min-width: 0;
+  flex: 1;
+}
+.history-line > svg {
+  color: var(--accent);
+  flex: none;
+}
+.history-date {
+  text-align: right;
+  font-size: 13px;
+  flex: none;
+  color: var(--muted);
+}
+.ink-mode .history-match .ruleIcon {
+  margin: 0;
+  flex: none;
+}
+.history-match strong {
+  font-size: 14px;
+}
+.history-item {
+  padding: 17px 0;
+}
+.history-item + .history-item {
+  border-top: 1px solid var(--line);
+}
+.history-item p,
+.history-restore p {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+.history-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 10px;
+}
+.history-actions button {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 13px;
+  min-height: 34px;
+}
+.history-actions .btn {
+  padding: 6px 10px;
+}
+.history-actions .history-undo {
+  margin-left: auto;
+  color: var(--history-red);
+  font-weight: 500;
+}
+.history-item details {
+  background: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+.history-item summary {
+  font-size: 12px;
+  color: var(--muted);
+  width: fit-content;
+}
+.history-empty {
+  min-height: 168px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  color: var(--muted);
+}
+.history-effect {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+  flex: none;
+}
+.history-effect.remove,
+.history-impact b {
+  color: var(--history-red);
+}
+.history-effect.keep {
+  color: #087464;
+}
+.history-effect.revert {
+  color: var(--accent);
+}
+.history-view .history-notice {
+  padding: 10px 14px;
+  background: #e4f8f0;
+  color: #086646;
+  border-radius: 8px;
+}
+.history-view .history-danger {
+  border-color: #aa352b;
+  background: #aa352b;
+  color: white;
+}
+.history-view .history-danger:not(:disabled):hover {
+  background: #922d25;
+  color: white;
+}
+.history-restore {
+  padding: 19px 0;
+}
+.history-restore .history-match {
+  margin-bottom: 14px;
+}
+.history-diff {
+  padding: 9px 12px;
+  border-radius: 8px;
+  margin: 10px 0;
+  background: #f6f7fb;
+  font-size: 13px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+}
+.history-diff b {
+  display: inline-block;
+  min-width: 5em;
+  color: var(--muted);
+  font-weight: 500;
+}
+.history-diff span {
+  color: var(--muted);
+}
+@media (max-width: 520px) {
+  .history-view .dt-sources {
+    justify-content: flex-start;
+    gap: 16px;
+  }
+  .history-view .dt-body {
+    scrollbar-gutter: auto;
+  }
+  .history-item {
+    padding: 13px 0;
+  }
+  .history-line,
+  .history-match {
+    gap: 8px;
+  }
+  .history-line:has(.history-date) {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+  .history-date {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .history-actions {
+    gap: 4px;
+  }
+  .history-actions button {
+    padding: 6px 3px;
+  }
+  .history-origin,
+  .history-impact,
+  .history-find {
+    padding-block: 9px;
+  }
+  .history-find {
+    gap: 5px;
+  }
+}
+@media (max-height: 550px) {
+  .history-origin,
+  .history-impact,
+  .history-find {
+    padding-block: 4px;
+    max-height: 24dvh;
+    overflow: auto;
+  }
+  .history-view footer {
+    padding: 6px var(--pad);
+  }
+}

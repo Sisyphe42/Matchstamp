@@ -124,6 +124,35 @@ try {
     await button("地图矩阵").click();
     await expect(page.locator(".ia-grid tbody tr")).toHaveCount(19);
   });
+  await button("资料与设置").click();
+  await button("批次与修订").click();
+  const items = dialog.locator(".history-item");
+  await measure("万局批次修订", async () => {
+    await button("查看修订", dialog).click();
+    await waitForText("10000 条", dialog);
+    await expect(items).toHaveCount(30);
+  });
+  await button("再显示 50 条", dialog).click();
+  await expect(items).toHaveCount(80);
+  await measure("万局批次搜索", async () => {
+    await dialog.getByLabel("搜索历史").fill("武器 72");
+    await waitForText("136 条", dialog);
+    await expect(items).toHaveCount(30);
+    await expect(items.first()).toContainText("武器 72");
+    await expect
+      .poll(() => dialog.locator(".dt-body").evaluate((el) => el.scrollTop))
+      .toBe(0);
+  });
+  await page.keyboard.press("Escape");
+  await measure("万局撤销预览", async () => {
+    await button("撤销批次", dialog).click();
+    await expect(button("移除 10000", dialog)).toBeVisible();
+    await expect(items).toHaveCount(30);
+  });
+  await button("取消", dialog).click();
+  await button("关闭", dialog).click();
+  await button("对局").click();
+  await waitForText("对局记录 · 10000");
   expect(errors).toEqual([]);
   console.log(
     "万局验收通过。含 Playwright 动作等待与两次动画帧，单次观察，不设硬时延断言。",

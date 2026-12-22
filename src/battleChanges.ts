@@ -1,0 +1,87 @@
+import { day, duration, lobbyName, modeName } from "./labels";
+import type { Battle } from "./model";
+import { stageName } from "./stageArt";
+
+export const fieldNames: Record<string, string> = {
+  time: "开局时间",
+  stage: "地图",
+  weapon: "武器",
+  mode: "规则",
+  lobby: "队列",
+  duration: "局时",
+  version: "版本",
+  result: "结果",
+  ko: "KO",
+  kills: "纯击倒",
+  totalKills: "合计",
+  assists: "助攻",
+  deaths: "阵亡",
+  specials: "特殊武器",
+  ink: "涂地量",
+  ours: "己方分数",
+  theirs: "对方分数",
+  scoreUnit: "计分单位",
+  players: "队伍成员",
+  issue: "有效性",
+  title: "标题",
+  notes: "笔记",
+  tags: "标签",
+  favorite: "收藏",
+  session: "场次",
+};
+
+function summary(b: Battle, key: keyof Battle) {
+  const value = b[key];
+  if (key === "issue" && !value) return "可计入双队统计";
+  if (value == null || value === "") return "未填";
+  switch (key) {
+    case "time":
+      return day(b.time) + " " + new Date(b.time!).toTimeString().slice(0, 8);
+    case "duration":
+      return duration(b.duration);
+    case "mode":
+      return modeName(b.mode);
+    case "stage":
+      return stageName(b.stage);
+    case "lobby":
+      return lobbyName(b.lobby);
+    case "result":
+      return value === "win" ? "胜" : value === "lose" ? "负" : "其他";
+    case "tags":
+      return b.tags?.join("、") || "无";
+    case "players":
+      return b.players?.map((t) => t.length).join(" 对 ") || "无";
+  }
+  if (typeof value === "boolean") return value ? "是" : "否";
+  return String(value);
+}
+export function changes(a: Battle, b: Battle, keys = Object.keys(fieldNames)) {
+  const result: { field: string; before: string; after: string }[] = [];
+  for (const key of keys) {
+    const k = key as keyof Battle;
+    if (JSON.stringify(a[k]) === JSON.stringify(b[k])) continue;
+    const before = summary(a, k),
+      after = summary(b, k);
+    if (before === after && key === "players") {
+      const changed = b.players?.flatMap((team, i) =>
+        team.filter(
+          (p, j) => JSON.stringify(a.players?.[i]?.[j]) !== JSON.stringify(p),
+        ),
+      ).length;
+      if (changed)
+        result.push({
+          field: "成员资料",
+          before: "原阵容",
+          after: "更新 " + changed + " 名成员",
+        });
+    } else if (before !== after) {
+      result.push({ field: fieldNames[k] || k, before, after });
+    }
+  }
+  return result;
+}
+export function diff(a: Battle, b: Battle, keys?: string[]) {
+  return changes(a, b, keys)
+    .map((item) => item.field + " " + item.before + " → " + item.after)
+    .join("，");
+}

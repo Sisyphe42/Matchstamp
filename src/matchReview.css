@@ -1,0 +1,89 @@
+.match-review {
+  grid-column: 2 / -1;
+  min-width: 0;
+  margin-top: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: white;
+}
+.match-reason {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  background: #fff6e5;
+  color: #764911;
+  font-weight: 600;
+}
+.match-reason svg {
+  flex: none;
+}
+.match-review table {
+  white-space: normal;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.match-review th,
+.match-review td {
+  padding: 5px 12px;
+  vertical-align: top;
+  background: white;
+  border: none;
+  color: var(--muted);
+}
+.match-review th:first-child {
+  width: 90px;
+}
+.match-review thead th {
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.match-review .different td {
+  color: var(--ink);
+  font-weight: 600;
+}
+.match-review > p {
+  color: var(--muted);
+  padding-inline: 12px;
+}
+.match-decision {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  background: #f8f8fc;
+}
+.match-decision select {
+  min-width: 170px;
+  color: var(--ink);
+}
+.match-decision span {
+  flex: 1 1 210px;
+  color: var(--muted);
+}
+.match-decision strong {
+  display: block;
+  margin-top: 3px;
+  color: #087464;
+}
+@media (max-width: 690px) {
+  .match-review {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 510px) {
+  .match-review th,
+  .match-review td {
+    padding-inline: 6px;
+  }
+  .match-review th:first-child {
+    width: 65px;
+  }
+  .match-decision select {
+    min-width: 0;
+    width: 100%;
+  }
+}

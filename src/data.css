@@ -104,24 +104,6 @@
   font-size: 13px;
   overflow: auto;
 }
-.dt-preview {
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr);
-  align-items: start;
-  gap: 6px;
-  border-top: 1px solid #eeeef6;
-  padding: 12px 0;
-}
-.dt-preview > :first-child {
-  font-size: 13px;
-  color: #60597b;
-}
-.dt-preview strong {
-  font-weight: 600;
-}
-.dt-preview select {
-  margin-top: 6px;
-}
 .dt-fields {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -193,9 +175,6 @@
   }
   .dt-fields label:has(input[type="datetime-local"]) {
     grid-column: 1/-1;
-  }
-  .dt-preview {
-    grid-template-columns: 1fr;
   }
   .dt-player {
     grid-template-columns: 1fr 1fr;
@@ -622,26 +601,11 @@
   font-size: 12px;
 }
 .dt-risk,
-.dt-diff,
-.dt-match {
+.dt-diff {
   grid-column: 2/-1;
 }
 .dt-diff {
   color: var(--muted);
-}
-.dt-match {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  color: #764911;
-  background: #fff6e5;
-  padding: 10px;
-  border-radius: 8px;
-}
-.dt-match span {
-  flex: 1 1 220px;
 }
 .dt-more {
   display: flex;
@@ -708,7 +672,6 @@
     grid-area: when;
     text-align: left;
   }
-  .dt-match,
   .dt-risk,
   .dt-diff {
     grid-column: 1/-1;

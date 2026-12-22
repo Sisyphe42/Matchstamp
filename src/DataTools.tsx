@@ -9,7 +9,6 @@ import {
   FolderOpen,
   LoaderCircle,
   Search,
-  Undo2,
   Video,
   X,
 } from "lucide-react";
@@ -17,9 +16,8 @@ import {
   commitImport,
   parseInput,
   planImport,
-  restoreRevision,
+  planWrites,
   template,
-  undoBatch,
   updateBattle,
   validity,
 } from "./importer";
@@ -33,6 +31,9 @@ import { RuleIcon } from "./RuleIcon";
 import { stageName } from "./stageArt";
 import leap from "./art/index-pc-battle-img_2.png";
 import "./data.css";
+import { diff, fieldNames } from "./battleChanges";
+import { HistoryPanel } from "./HistoryPanel";
+import { MatchReview } from "./MatchReview";
 
 type Props = Actions & {
   mode: "import" | "edit" | "history";
@@ -42,72 +43,6 @@ type Props = Actions & {
   openBatch: (batch: string) => void;
 };
 const marker = "ink-import-pending";
-const fieldNames: Record<string, string> = {
-  time: "开局时间",
-  stage: "地图",
-  weapon: "武器",
-  mode: "规则",
-  lobby: "队列",
-  duration: "局时",
-  version: "版本",
-  result: "结果",
-  ko: "KO",
-  kills: "纯击倒",
-  totalKills: "合计",
-  assists: "助攻",
-  deaths: "阵亡",
-  specials: "特殊武器",
-  ink: "涂地量",
-  ours: "己方分数",
-  theirs: "对方分数",
-  scoreUnit: "计分单位",
-  players: "队伍成员",
-  issue: "有效性",
-  title: "标题",
-  notes: "笔记",
-  tags: "标签",
-  favorite: "收藏",
-  session: "场次",
-};
-function title(b: Battle) {
-  return [
-    day(b.time),
-    b.time ? clock(b.time) : "",
-    b.title || modeName(b.mode),
-    b.stage,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-function summary(v: unknown) {
-  if (v === undefined || v === null || v === "") return "未填";
-  if (typeof v === "object")
-    return Array.isArray(v) && v.length && Array.isArray(v[0])
-      ? "成员资料"
-      : String(v);
-  return String(v);
-}
-function diff(a: Battle, b: Battle, keys = Object.keys(fieldNames)) {
-  return keys
-    .filter(
-      (k) =>
-        JSON.stringify(a[k as keyof Battle]) !==
-        JSON.stringify(b[k as keyof Battle]),
-    )
-    .map(
-      (k) =>
-        fieldNames[k] +
-        " " +
-        (k === "issue" && !a.issue
-          ? "可计入双队统计"
-          : summary(a[k as keyof Battle])) +
-        " → " +
-        (k === "issue" && !b.issue
-          ? "可计入双队统计"
-          : summary(b[k as keyof Battle])),
-    )
-    .join("，");
-}
 function downloadTemplate() {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(
@@ -264,12 +199,11 @@ function ImportPanel(props: Props) {
     ...counts.map((c) => c.label + " " + c.n),
     "拒收 " + errors.length,
   ].join(" · ");
-  const selected = plan.filter(
-    (i) =>
-      i.type === "new" ||
-      i.type === "update" ||
-      (i.type === "candidate" && !!choices[i.line]),
-  );
+  const writes = useMemo(() => planWrites(plan, choices), [plan, choices]);
+  function writeSummary(i: PlanItem) {
+    const write = writes.get(i);
+    return write?.before ? diff(write.before, write.after) : "";
+  }
   const filtered =
     filter === "all"
       ? plan
@@ -284,7 +218,7 @@ function ImportPanel(props: Props) {
     reviewing && plan.every((i) => i.type === "repeat") && !errors.length;
   const fileInput = useRef<HTMLInputElement>(null);
   function save() {
-    if (!selected.length || blocked || busy) return;
+    if (!writes.size || blocked || busy) return;
     let batch = "";
     const message = report + " · 跳过待确认 " + pending;
     try {
@@ -294,7 +228,7 @@ function ImportPanel(props: Props) {
         },
         () => {
           sessionStorage.removeItem(marker);
-          props.onImported(batch, selected.length);
+          props.onImported(batch, writes.size);
         },
       );
     } catch (error) {
@@ -585,37 +519,27 @@ function ImportPanel(props: Props) {
                 {i.row.issue && (
                   <div className="dt-risk">仅归档 · {i.row.issue}</div>
                 )}
-                {!!i.fields?.length && i.target && (
+                {i.type !== "candidate" && !!i.fields?.length && i.target && (
                   <div className="dt-diff">
-                    {diff(i.target, i.row, i.fields)}
+                    {i.type === "update"
+                      ? writeSummary(i) || "已由本批其他记录补全"
+                      : diff(i.target, i.row, i.fields) || "来源数据有差异"}
                   </div>
                 )}
                 {i.type === "candidate" && (
-                  <div className="dt-match">
-                    <span>
-                      {i.target
-                        ? "档案中已有相近记录「" +
-                          title(i.target) +
-                          "」，合并只补空值。"
-                        : "找到多个相近记录，请跳过后手动核对。"}
-                    </span>
-                    <select
-                      aria-label="处理相近对局"
-                      value={choices[i.line] || ""}
-                      onChange={(e) =>
-                        setChoices({
-                          ...choices,
-                          [i.line]: e.target.value as Choice,
-                        })
-                      }
-                    >
-                      <option value="">本次跳过</option>
-                      {i.target && (
-                        <option value="merge">确认同局 · 合并来源</option>
-                      )}
-                      <option value="separate">确认不同 · 单独入库</option>
-                    </select>
-                  </div>
+                  <MatchReview
+                    item={i}
+                    choice={choices[i.line]}
+                    summary={writeSummary(i)}
+                    onChange={(choice) => {
+                      setChoices((current) => {
+                        const next = { ...current };
+                        if (choice) next[i.line] = choice;
+                        else delete next[i.line];
+                        return next;
+                      });
+                    }}
+                  />
                 )}
               </div>
             ))}
@@ -636,8 +560,8 @@ function ImportPanel(props: Props) {
             <strong>
               {blocked
                 ? "无法导入"
-                : selected.length
-                  ? "将写入 " + selected.length + " 条"
+                : writes.size
+                  ? "将写入 " + writes.size + " 条"
                   : "没有待写入的战绩"}
             </strong>
             {!!pending && (
@@ -652,7 +576,7 @@ function ImportPanel(props: Props) {
           <button
             className="btn primary"
             onClick={save}
-            disabled={busy || !selected.length || !!blocked}
+            disabled={busy || !writes.size || !!blocked}
           >
             确认导入
           </button>
@@ -1031,132 +955,6 @@ function EditPanel(props: Props) {
   );
 }
 
-function HistoryPanel(props: Props) {
-  const { profile } = props;
-  const [limit, setLimit] = useState(30);
-  const [scope, setScope] = useState("");
-  const revisions = profile.history
-    .filter((r) => (scope ? r.id.startsWith(scope + ":") : r.before && r.after))
-    .reverse();
-  return (
-    <section className="dt-body">
-      <h3>导入批次</h3>
-      {!profile.batches.length && <p className="muted">暂时没有导入记录。</p>}
-      {profile.batches.map((b) => (
-        <div key={b.id} className="dt-preview">
-          <div>
-            {day(b.time)}
-            <br />
-            {clock(b.time)}
-          </div>
-          <div>
-            <strong>{b.name}</strong>
-            <p className="muted">{b.message}</p>
-            {!b.message?.startsWith("已撤销") && (
-              <div className="row">
-                <button className="btn" onClick={() => props.openBatch(b.id)}>
-                  查看本批对局
-                </button>
-                <button className="btn" onClick={() => setScope(b.id)}>
-                  查看修订 · {b.count}
-                </button>
-                <button
-                  className="btn"
-                  onClick={() => {
-                    if (
-                      confirm(
-                        "撤销此批次？未修改的新增记录将移除。后续修订、笔记与媒体关联会保留，需重新确认有效性。",
-                      )
-                    ) {
-                      props.update((p) => undoBatch(p, b.id));
-                      props.notify("已撤销导入");
-                      setScope("");
-                    }
-                  }}
-                >
-                  <Undo2 size={14} />
-                  撤销批次
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      ))}
-      <div className="dt-between">
-        <h3>
-          {scope ? "本批记录" : "字段修订"} · {revisions.length}
-        </h3>
-        {scope && (
-          <button className="btn" onClick={() => setScope("")}>
-            全部修订
-          </button>
-        )}
-      </div>
-      {revisions.slice(0, limit).map((r) => {
-        const b = r.after || r.before;
-        if (!b) return null;
-        const current = profile.battles.find((x) => x.id === b.id);
-        return (
-          <div className="dt-preview" key={r.id}>
-            <div>
-              {day(r.time)}
-              <br />
-              {clock(r.time)}
-            </div>
-            <div>
-              <strong>
-                {r.label} · {title(b)}
-              </strong>
-              {r.before && r.after && (
-                <p className="muted">
-                  {diff(r.before, r.after) || "来源关联变更"}
-                </p>
-              )}
-              {current && (
-                <div className="row">
-                  <button
-                    className="btn"
-                    onClick={() => {
-                      props.close();
-                      props.detail(b.id);
-                    }}
-                  >
-                    打开对局
-                  </button>
-                  {r.before && (
-                    <button
-                      className="btn"
-                      onClick={() => {
-                        if (
-                          confirm(
-                            "恢复到此修订前的战绩和来源？保留当前笔记、收藏与标签。恢复操作也将记入历史。",
-                          )
-                        ) {
-                          const restored = restoreRevision(current, r);
-                          props.update((p) =>
-                            updateBattle(p, restored, "恢复修订"),
-                          );
-                          props.notify("已恢复战绩");
-                        }
-                      }}
-                    >
-                      恢复修订前
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        );
-      })}
-      {revisions.length > limit && (
-        <button className="btn" onClick={() => setLimit(limit + 50)}>
-          显示更多
-        </button>
-      )}
-    </section>
-  );
-}
 export function DataTools(props: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -1166,20 +964,14 @@ export function DataTools(props: Props) {
   }, []);
   return (
     <dialog
-      className={props.mode === "import" ? "dt-modal dt-importer" : "dt-modal"}
+      className={props.mode === "edit" ? "dt-modal" : "dt-modal dt-importer"}
       ref={ref}
       aria-labelledby="dt-title"
       onCancel={props.close}
     >
-      {props.mode !== "import" && (
+      {props.mode === "edit" && (
         <header>
-          <h2 id="dt-title">
-            {props.mode === "edit"
-              ? props.battle
-                ? "修订对局"
-                : "手记一局"
-              : "批次与修订"}
-          </h2>
+          <h2 id="dt-title">{props.battle ? "修订对局" : "手记一局"}</h2>
           <button className="btn" aria-label="关闭" onClick={props.close}>
             <X size={18} />
           </button>

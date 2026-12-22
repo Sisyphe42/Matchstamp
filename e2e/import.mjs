@@ -103,8 +103,23 @@ try {
     page.getByRole("heading", { name: /恢复$/ }).first(),
   ).toBeVisible();
   await button("批次与修订").click();
+  await modal.getByRole("button", { name: /字段修订/ }).click();
   await expect(modal.getByText(/保留修订标题/).first()).toBeVisible();
+  await modal.getByLabel("搜索历史").fill("保留修订标题");
+  await button("恢复修订前", modal).click();
+  await expect(
+    modal.getByRole("heading", { name: "核对恢复内容" }),
+  ).toBeVisible();
+  await button("取消", modal).click();
+  await expect(modal.getByLabel("搜索历史")).toHaveValue("保留修订标题");
+  await modal.getByRole("button", { name: /导入批次/ }).click();
   await button("撤销批次", modal).click();
+  await expect(button("移除 99", modal)).toBeVisible();
+  await button("转为手录 1", modal).click();
+  await expect(modal.getByText(/保留修订标题/).first()).toBeVisible();
+  await button("取消", modal).click();
+  await button("撤销批次", modal).click();
+  await button("确认撤销整批", modal).click();
   await expect(modal.getByText(/已撤销/).first()).toBeVisible();
   await button("关闭", modal).click();
   await button("对局").click();
@@ -113,6 +128,24 @@ try {
   await expect(page.getByPlaceholder("这局有哪些值得回看的地方？")).toHaveValue(
     "撤销导入后仍在",
   );
+  await page.keyboard.press("Escape");
+  await button("资料与设置").click();
+  await button("批次与修订").click();
+  await modal.getByRole("button", { name: /字段修订/ }).click();
+  await button("恢复修订前", modal).click();
+  await expect(modal.locator(".history-diff")).toContainText("保留修订标题");
+  await button("确认恢复", modal).click();
+  await expect(modal.getByText(/已恢复战绩/)).toBeVisible();
+  await button("关闭", modal).click();
+  const finalDownload = page.waitForEvent("download");
+  await button("备份当前档案").click();
+  const finalBuffer = await readFile(await (await finalDownload).path());
+  const restored = JSON.parse(finalBuffer.toString()).profile;
+  expect(restored.battles[0].notes).toBe("撤销导入后仍在");
+  expect(restored.battles[0].title).not.toBe("保留修订标题");
+  expect(restored.battles[0].source).toBe("手录");
+  expect(restored.battles[0].sourceId).toBeUndefined();
+  expect(restored.history.at(-1).label).toBe("恢复修订");
   expect(errors).toEqual([]);
   console.log(
     "Import workflow verified: 100 inputs, 23 archived, interruption, cancellation, deduplication, edits, backup, restore, undo.",
