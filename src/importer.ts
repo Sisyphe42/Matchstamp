@@ -628,29 +628,48 @@ export function restoreRevision(current: Battle, rev: Revision): Battle {
     session: current.session,
   };
 }
-export function undoBatch(p: Profile, batch: string) {
+export type UndoBatchItem = {
+  battle: Battle;
+  linked: boolean;
+} & (
+  | { action: "remove"; after?: undefined }
+  | { action: "keep" | "revert" | "unchanged"; after: Battle }
+);
+
+// A batch can touch the same battle more than once. Replay its changes
+// backwards before classifying the final effect on that battle.
+function planBatchUndo(p: Profile, batch: string) {
   const record = p.batches.find((b) => b.id === batch);
   if (!record || record.message?.startsWith("已撤销")) return;
-  const revisions = p.history
-    .filter((r) => r.id.startsWith(batch + ":"))
-    .reverse();
-  const indices = new Map(p.battles.map((b, i) => [b.id, i]));
-  const removed = new Set<string>();
+  const revisions = new Map<string, Revision[]>();
+  for (const r of p.history) {
+    if (!r.after || !r.id.startsWith(batch + ":")) continue;
+    const previous = revisions.get(r.after.id);
+    if (previous) previous.push(r);
+    else revisions.set(r.after.id, [r]);
+  }
   const linkedIds = new Set(
     p.media.flatMap((m) => m.links.map((l) => l.battleId)),
   );
-  for (const r of revisions) {
-    if (!r.after) continue;
-    const i = indices.get(r.after.id);
-    if (i === undefined) continue;
-    const current = p.battles[i];
-    if (r.before) {
-      p.battles[i] = revert(current, r);
-    } else if (same(current, r.after) && !linkedIds.has(current.id)) {
-      removed.add(current.id);
-    } else {
-      p.battles[i] = {
-        ...current,
+  const changes = new Map<string, UndoBatchItem>();
+  for (const battle of p.battles) {
+    const history = revisions.get(battle.id);
+    if (!history) continue;
+    const linked = linkedIds.has(battle.id);
+    let after = battle;
+    let added = false;
+    for (const r of history.reverse()) {
+      if (r.before) {
+        after = revert(after, r);
+        continue;
+      }
+      if (!linked && same(after, r.after)) {
+        changes.set(battle.id, { battle, linked, action: "remove" });
+        break;
+      }
+      added = true;
+      after = {
+        ...after,
         sourceId: undefined,
         account: undefined,
         batch: undefined,
@@ -658,12 +677,36 @@ export function undoBatch(p: Profile, batch: string) {
         issue: "导入已撤销，保留关联或修订，待确认",
       };
     }
+    if (!changes.has(battle.id)) {
+      const action = added
+        ? "keep"
+        : same(battle, after)
+          ? "unchanged"
+          : "revert";
+      changes.set(battle.id, { battle, linked, action, after });
+    }
   }
-  p.battles = p.battles.filter((b) => !removed.has(b.id));
+  return { record, changes };
+}
+
+export function previewUndoBatch(p: Profile, batch: string): UndoBatchItem[] {
+  const plan = planBatchUndo(p, batch);
+  return plan ? Array.from(plan.changes.values()) : [];
+}
+
+export function undoBatch(p: Profile, batch: string) {
+  const plan = planBatchUndo(p, batch);
+  if (!plan) return;
+  const { record, changes } = plan;
+  p.battles = p.battles.flatMap((battle) => {
+    const item = changes.get(battle.id);
+    if (item?.action === "remove") return [];
+    return item?.after ?? battle;
+  });
   p.history = p.history.filter(
     (r) =>
       !r.id.startsWith(batch + ":") &&
-      !removed.has(r.after?.id ?? r.before?.id ?? ""),
+      changes.get(r.after?.id ?? r.before?.id ?? "")?.action !== "remove",
   );
   record.message = "已撤销 · " + (record.message || "");
 }

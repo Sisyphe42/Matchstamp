@@ -7,6 +7,7 @@ import {
   parseStatInk,
   template,
   planImport,
+  previewUndoBatch,
   restoreRevision,
   commitImport,
   undoBatch,
@@ -188,6 +189,87 @@ test("undo import preserves linked media records", () => {
   });
   assert.equal(next.battles.length, 1);
   assert.equal(next.battles[0].id, id);
+});
+
+test("undo preview predicts each saved outcome and preserves the original profile", () => {
+  const rows = parseStatInk([
+    { ...stub(), death: 1 },
+    { ...stub(2), death: 2 },
+    stub(3),
+    stub(4),
+    stub(5),
+  ]).rows;
+  const p = produce(imported(), (d) => {
+    commitImport(d, planImport(d.battles, rows), "second", {}, "");
+    updateBattle(d, { ...d.battles[0], notes: "保留笔记" });
+    updateBattle(d, { ...d.battles[1], deaths: 9 });
+    updateBattle(d, { ...d.battles[3], favorite: true });
+    d.media.push({
+      id: "video",
+      name: "video",
+      kind: "video",
+      marks: [],
+      links: [{ battleId: d.battles[4].id, start: 0 }],
+    });
+  });
+  const batch = p.batches[0].id;
+  const snapshot = structuredClone(p);
+  const items = previewUndoBatch(p, batch);
+  assert.deepEqual(p, snapshot);
+  assert.deepEqual(
+    items.map((i) => i.action),
+    ["revert", "unchanged", "remove", "keep", "keep"],
+  );
+  assert.deepEqual(
+    items.map((i) => i.linked),
+    [false, false, false, false, true],
+  );
+  assert.equal(items[0].after?.deaths, undefined);
+  assert.equal(items[0].after?.notes, "保留笔记");
+  assert.equal(items[1].after?.deaths, 9);
+  assert.equal(items[2].after, undefined);
+  assert.equal(items[3].after?.favorite, true);
+  assert.equal(items[4].after?.source, "手录");
+  assert.equal(items[4].after?.sourceId, undefined);
+  const actual = produce(p, (d) => undoBatch(d, batch));
+  for (const item of items) {
+    assert.deepEqual(
+      actual.battles.find((b) => b.id === item.battle.id),
+      item.after,
+    );
+  }
+  assert.deepEqual(actual.media, p.media);
+  assert.deepEqual(previewUndoBatch(actual, batch), []);
+  assert.deepEqual(previewUndoBatch(actual, "unknown"), []);
+});
+
+test("undo preview folds multiple merges into one result and skips missing battles", () => {
+  const p = blank("test");
+  const original = parseStatInk([stub()]).rows[0];
+  p.battles.push(original);
+  const rows = [
+    { ...original, source: "site-a", deaths: 5 },
+    { ...original, source: "site-b", specials: 7 },
+  ];
+  const batch = commitImport(
+    p,
+    planImport(p.battles, rows),
+    "merge",
+    { 1: "merge", 2: "merge" },
+    "",
+  );
+  assert.equal(p.batches[0].count, 2);
+  assert.equal(p.battles[0].deaths, 5);
+  assert.equal(p.battles[0].specials, 7);
+  const items = previewUndoBatch(p, batch);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].action, "revert");
+  assert.equal(items[0].after?.deaths, undefined);
+  assert.equal(items[0].after?.specials, undefined);
+  assert.deepEqual(previewUndoBatch({ ...p, battles: [] }, batch), []);
+  undoBatch(p, batch);
+  assert.deepEqual(p.battles[0], items[0].after);
+  assert.equal(planImport(p.battles, rows)[0].type, "candidate");
 });
 
 test("restore backed up revisions without resurrecting a withdrawn source", () => {
