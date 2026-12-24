@@ -1335,41 +1335,78 @@
 }
 .ink-mode .battleDetailBody .richRow + .richMedals {
   border-top: 1px dashed #3d3766;
+  padding-top: 12px;
 }
 .ink-mode .battleDetailBody .richMedals {
-  gap: 8px;
-  padding-inline: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 4px 6px 4px 12px;
 }
 .ink-mode .battleDetailBody .richMedal {
-  border-radius: 6px;
-  padding: 4px 11px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 5px 18px 5px 28px;
+  border-radius: 3px;
+  border: 1px solid #dad8ce;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 4px,
+      rgba(25, 23, 36, 0.025) 4px 5px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 4px,
+      rgba(25, 23, 36, 0.025) 4px 5px
+    ),
+    linear-gradient(180deg, #faf9f5 0%, #edebe4 100%);
+  color: #191724;
+  font-size: 12.5px;
   font-weight: 800;
-  transform: skewX(-6deg);
-  box-shadow: 2px 2px 0 #0a0816;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  transform: rotate(-1.4deg);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.65),
+    0 3px 8px rgba(5, 4, 14, 0.45);
+}
+.ink-mode .battleDetailBody .richMedal:nth-child(2n) {
+  transform: rotate(-0.7deg);
+}
+.ink-mode .battleDetailBody .richMedal::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 14px;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(25, 23, 36, 0.42) 0 2px,
+    transparent 2px 4px
+  );
+  border-radius: 1px;
+  pointer-events: none;
+}
+.ink-mode .battleDetailBody .richMedal .medalPxIcon {
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px !important;
+  height: 28px !important;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
 }
 .ink-mode .battleDetailBody .richMedal.gold {
-  background: linear-gradient(
-    125deg,
-    #ffe678 0%,
-    #f3ba2f 38%,
-    #fff4b8 54%,
-    #d49514 100%
-  );
-  color: #2c1900;
-  border: 1px solid #fff2a8;
-  text-shadow: 0 1px 0 #fff7cc80;
+  border-color: #e4d8a6;
 }
 .ink-mode .battleDetailBody .richMedal.silver {
-  background: linear-gradient(
-    125deg,
-    #eef2fc 0%,
-    #b6c0da 40%,
-    #f7faff 56%,
-    #95a1bf 100%
-  );
-  color: #181c2e;
-  border: 1px solid #e7eeff;
-  text-shadow: 0 1px 0 #ffffff80;
+  border-color: #cfd4df;
 }
 
 /* 4. Dual-Team Bar & Dark NSO Roster Scoreboard */
