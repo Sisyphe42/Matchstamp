@@ -80,6 +80,7 @@ import "./themes.css";
 import "./workspace.css";
 import "./navigation.css";
 import "./settings.css";
+import "./motion.css";
 
 const icons = {
   home: LayoutDashboard,
@@ -1043,7 +1044,10 @@ function App({ initial }: { initial: Vault }) {
               )}
             </div>
           ))}
-        <div key={p.id}>
+        <div
+          key={`${p.id}:${page}:${recordKind}:${settingsTab}`}
+          className="pageStage"
+        >
           {p.game && page !== "media" && page !== "settings" && (
             <Generic key={drilled ? "drill" : "full"} {...a} page={page} />
           )}

@@ -13,6 +13,17 @@ import type { Actions, CoopScales, CoopShift } from "./model";
 import { coopRuleName, coopSummary, coopTideName } from "./coopImport";
 import { clock, day } from "./labels";
 import { Modal } from "./Home";
+import {
+  CoopBossIcon,
+  CoopRuleIcon,
+  CoopStageIcon,
+  EggIcon,
+  HazardMaxIcon,
+  RescueIcon,
+  ScaleIcon,
+  TideIcon,
+} from "./GameIcons";
+import { WeaponSticker } from "./Stickers";
 import "./coop.css";
 
 const PAGE_SIZE = 30;
@@ -51,15 +62,15 @@ function ScalesInline({ scales }: { scales?: CoopScales }) {
       aria-label={`金 ${gold} 银 ${silver} 铜 ${bronze}`}
     >
       <span className="coopScaleItem" title="金鳞片">
-        <i className="scaleDot gold" aria-hidden="true" />
+        <ScaleIcon kind="gold" size={16} />
         {gold}
       </span>
       <span className="coopScaleItem" title="银鳞片">
-        <i className="scaleDot silver" aria-hidden="true" />
+        <ScaleIcon kind="silver" size={16} />
         {silver}
       </span>
       <span className="coopScaleItem" title="铜鳞片">
-        <i className="scaleDot bronze" aria-hidden="true" />
+        <ScaleIcon kind="bronze" size={16} />
         {bronze}
       </span>
     </span>
@@ -134,8 +145,15 @@ function CoopDetail({
             {shiftStatusText(shift)}
           </span>
           <span className={"coopRuleTag " + shift.rule}>
+            <CoopRuleIcon rule={shift.rule} size={15} />
             {coopRuleName(shift.rule)}
           </span>
+          {shift.stage && (
+            <span className="coopMetaChip coopStageChip">
+              <CoopStageIcon stage={shift.stage} size={18} />
+              {shift.stage}
+            </span>
+          )}
           {shift.time && (
             <b className="coopMetaChip">
               {day(shift.time)} {clock(shift.time)}
@@ -189,25 +207,35 @@ function CoopDetail({
 
         <div className="coopMetrics">
           <div className="coopMetricGolden">
-            <span>金蛋</span>
+            <span className="coopMetricLabel">
+              <EggIcon kind="golden" size={15} />
+              金蛋
+            </span>
             <strong>{shift.goldenEggs ?? "—"}</strong>
           </div>
           <div className="coopMetricPower">
-            <span>红蛋</span>
+            <span className="coopMetricLabel">
+              <EggIcon kind="power" size={15} />
+              红蛋
+            </span>
             <strong>{shift.powerEggs ?? "—"}</strong>
           </div>
           <div className="coopMetricHazard">
-            <span>危险度</span>
-            <strong>
+            <span className="coopMetricLabel">危险度</span>
+            <strong className="coopValueWithIcon">
               {shift.hazardLevel != null
                 ? `${formatNum(shift.hazardLevel)}%`
                 : "—"}
+              {shift.hazardLevel != null && shift.hazardLevel >= 200 && (
+                <HazardMaxIcon size={18} />
+              )}
             </strong>
           </div>
           {(shift.king || shift.kingDefeated != null) && (
             <div className="coopMetricKing">
-              <span>头目鲑鱼</span>
-              <strong>
+              <span className="coopMetricLabel">头目鲑鱼</span>
+              <strong className="coopValueWithIcon">
+                <CoopBossIcon name={shift.king} size={20} />
                 {shift.king || "头目"}
                 {shift.kingDefeated != null
                   ? shift.kingDefeated
@@ -219,7 +247,7 @@ function CoopDetail({
           )}
           {shift.scales && (
             <div>
-              <span>鳞片</span>
+              <span className="coopMetricLabel">鳞片</span>
               <strong>
                 <ScalesInline scales={shift.scales} />
               </strong>
@@ -266,6 +294,7 @@ function CoopDetail({
                         <td>
                           {w.tide ? (
                             <span className={"coopTide " + tideClass(w.tide)}>
+                              <TideIcon tide={tideClass(w.tide)} size={16} />
                               {coopTideName(w.tide)}
                             </span>
                           ) : (
@@ -328,9 +357,26 @@ function CoopDetail({
                   <tr>
                     <th>成员</th>
                     <th>武器</th>
-                    <th>金蛋</th>
-                    <th>红蛋</th>
-                    <th>救援 / 被救</th>
+                    <th>
+                      <span className="coopThIcon">
+                        <EggIcon kind="golden" size={14} />
+                        金蛋
+                      </span>
+                    </th>
+                    <th>
+                      <span className="coopThIcon">
+                        <EggIcon kind="power" size={14} />
+                        红蛋
+                      </span>
+                    </th>
+                    <th>
+                      <span className="coopThIcon">
+                        <RescueIcon kind="rescue" size={14} />
+                        救援 /
+                        <RescueIcon kind="rescued" size={14} />
+                        被救
+                      </span>
+                    </th>
                     <th>击倒 Boss</th>
                   </tr>
                 </thead>
@@ -348,7 +394,18 @@ function CoopDetail({
                         {p.disconnected ? " · 掉线" : ""}
                       </td>
                       <td>
-                        {p.weapons?.length ? p.weapons.join(" / ") : "—"}
+                        {p.weapons?.length ? (
+                          <span className="coopWeaponList">
+                            {p.weapons.map((w, wi) => (
+                              <span key={wi} className="coopWeaponItem">
+                                <WeaponSticker name={w} inline />
+                                <span>{w}</span>
+                              </span>
+                            ))}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
                       </td>
                       <td>
                         {p.golden ?? "—"}
@@ -356,9 +413,21 @@ function CoopDetail({
                       </td>
                       <td>{p.power ?? "—"}</td>
                       <td>
-                        {p.rescues != null || p.rescued != null
-                          ? `${p.rescues ?? "—"} / ${p.rescued ?? "—"}`
-                          : "—"}
+                        {p.rescues != null || p.rescued != null ? (
+                          <span className="coopRescuePair">
+                            <span className="coopRescueVal">
+                              <RescueIcon kind="rescue" size={14} />
+                              {p.rescues ?? "—"}
+                            </span>
+                            <span className="coopRescueSep">/</span>
+                            <span className="coopRescueVal">
+                              <RescueIcon kind="rescued" size={14} />
+                              {p.rescued ?? "—"}
+                            </span>
+                          </span>
+                        ) : (
+                          "—"
+                        )}
                       </td>
                       <td>{p.bosses ?? "—"}</td>
                     </tr>
@@ -375,7 +444,10 @@ function CoopDetail({
             <div className="coopBossGrid">
               {shift.bosses.map((boss, i) => (
                 <div key={boss.name + "-" + i} className="coopBossCard">
-                  <b>{boss.name}</b>
+                  <div className="coopBossHead">
+                    <CoopBossIcon name={boss.name} size={20} />
+                    <b>{boss.name}</b>
+                  </div>
                   <span>
                     出现 {boss.appearances ?? "—"} · 队击倒{" "}
                     {boss.teamDefeated ?? "—"} · 个人 {boss.defeated ?? "—"}
@@ -596,7 +668,10 @@ export function CoopView({
             </small>
           </div>
           <div className="coopStatCard">
-            <span>平均金蛋</span>
+            <span className="coopStatLabel">
+              <EggIcon kind="golden" size={14} />
+              平均金蛋
+            </span>
             <strong>
               {summary.total ? summary.avgGolden.toFixed(1) : "—"}
             </strong>
@@ -638,12 +713,18 @@ export function CoopView({
                   }}
                 >
                   <span className="coopStageHead">
-                    <b title={s.stage}>{s.stage}</b>
+                    <span className="coopStageTitle">
+                      <CoopStageIcon stage={s.stage} size={18} />
+                      <b title={s.stage}>{s.stage}</b>
+                    </span>
                     <span className="coopStageCount">{s.total} 班</span>
                   </span>
                   <span className="coopStageMeta">
                     <span>{rate}% 通关</span>
-                    <span>均 {s.avgGolden.toFixed(1)} 金蛋</span>
+                    <span className="coopStageEgg">
+                      <EggIcon kind="golden" size={13} />
+                      均 {s.avgGolden.toFixed(1)} 金蛋
+                    </span>
                   </span>
                   <span className="coopStageBar" aria-hidden="true">
                     <i style={{ width: `${rate}%` }} />
@@ -673,6 +754,7 @@ export function CoopView({
                   setOffset(0);
                 }}
               >
+                {k !== "all" && <CoopRuleIcon rule={k} size={14} />}
                 {label}
               </button>
             ))}
@@ -790,8 +872,12 @@ export function CoopView({
                       >
                         {shiftStatusText(c)}
                       </span>
-                      <span className="coopStage">{c.stage}</span>
+                      <span className="coopStage">
+                        <CoopStageIcon stage={c.stage} size={18} />
+                        {c.stage}
+                      </span>
                       <span className={"coopRuleTag " + c.rule}>
+                        <CoopRuleIcon rule={c.rule} size={15} />
                         {coopRuleName(c.rule)}
                       </span>
                       {hasNote && (
@@ -808,14 +894,15 @@ export function CoopView({
                       {c.hazardLevel != null && (
                         <span className="coopMetric">
                           危险度 <b>{formatNum(c.hazardLevel)}%</b>
+                          {c.hazardLevel >= 200 && <HazardMaxIcon size={16} />}
                         </span>
                       )}
                       <span className="coopMetric" title="金蛋">
-                        <i className="coopEgg golden" aria-hidden="true" />
+                        <EggIcon kind="golden" size={16} />
                         <b>{c.goldenEggs ?? "—"}</b>
                       </span>
                       <span className="coopMetric" title="红蛋">
-                        <i className="coopEgg power" aria-hidden="true" />
+                        <EggIcon kind="power" size={15} />
                         {c.powerEggs ?? "—"}
                       </span>
                       {(c.king || c.kingDefeated != null) && (
@@ -824,6 +911,7 @@ export function CoopView({
                             "coopKing" + (c.kingDefeated ? " defeated" : "")
                           }
                         >
+                          <CoopBossIcon name={c.king} size={18} />
                           {c.king || "头目"}
                           {c.kingDefeated ? " · 击倒" : ""}
                         </span>

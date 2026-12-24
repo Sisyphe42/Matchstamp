@@ -25,6 +25,13 @@
   color: var(--muted);
   font-weight: 600;
 }
+.coopStatLabel,
+.coopMetricLabel,
+.coopCardLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
 .coopStatCard strong {
   font-size: 21px;
   line-height: 1.25;
@@ -77,6 +84,13 @@
   gap: 6px;
   min-width: 0;
 }
+.coopStageTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
 .coopStageHead b {
   font-size: 13px;
   font-weight: 700;
@@ -84,6 +98,12 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.coopStageEgg {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
 }
 .coopStageCount {
   flex-shrink: 0;
@@ -237,6 +257,9 @@
   min-width: 0;
 }
 .coopStage {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 14px;
   font-weight: 700;
   color: var(--ink);
@@ -268,6 +291,7 @@
 .coopRuleTag {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   padding: 2px 7px;
   border-radius: 6px;
   font-size: 11.5px;
@@ -419,6 +443,55 @@
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+.coopValueWithIcon {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.coopStageChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+}
+.coopThIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.coopWeaponList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.coopWeaponItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.coopWeaponItem .inlineWeapon {
+  width: 22px;
+  height: 20px;
+  margin-right: 0;
+}
+.coopRescuePair {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.coopRescueVal {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.coopRescueSep {
+  opacity: 0.5;
+}
 .coopDelta {
   font-size: 12px;
   font-weight: 600;
@@ -438,6 +511,7 @@
 .coopTide {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   padding: 1px 7px;
   border-radius: 5px;
   font-size: 11.5px;
@@ -495,13 +569,19 @@
 .coopBossCard {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   padding: 8px 10px;
   border-radius: 9px;
   border: 1px solid var(--line);
   background: #fafafe;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.coopBossHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 .coopBossCard b {
   font-size: 12.5px;
@@ -695,7 +775,7 @@
   padding: 5px 13px;
   border-radius: 6px;
   transform: skewX(-10deg) rotate(-1deg);
-  font-family: "Archivo Black", "Microsoft YaHei UI", sans-serif;
+  font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   font-style: italic;
   font-size: 14px;
   letter-spacing: 0.03em;
@@ -796,7 +876,8 @@
 }
 .ink-mode .coopDetailBody .coopMetrics strong {
   font:
-    400 20px/1.25 "Archivo Black",
+    400 20px/1.25 "Splatoon",
+    "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
   color: #ffffff;
@@ -873,7 +954,7 @@
   background: #283042;
 }
 .ink-mode .coopDetailBody .coopTable .coopWaveNum {
-  font-family: "Archivo Black", "Microsoft YaHei UI", sans-serif;
+  font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   font-weight: 400;
   color: #ff8e47;
 }

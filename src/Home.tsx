@@ -26,6 +26,14 @@ import {
 } from "./metrics";
 import { mediaStatus } from "./mediaCore";
 import { coopRuleName, coopSummary } from "./coopImport";
+import {
+  CoopBossIcon,
+  CoopRuleIcon,
+  CoopStageIcon,
+  EggIcon,
+  HazardMaxIcon,
+  ScaleIcon,
+} from "./GameIcons";
 import "./coop.css";
 
 export function Modal({
@@ -616,7 +624,10 @@ export function Home({
         return (
           <section className="panel full coopCard">
             <div className="row between wrap">
-              <h2>打工近况</h2>
+              <h2>
+                <CoopRuleIcon rule="regular" size={18} />
+                打工近况
+              </h2>
               <button className="textBtn" onClick={() => openCoop?.()}>
                 查看打工记录 <ChevronRight size={16} />
               </button>
@@ -635,7 +646,10 @@ export function Home({
                 </small>
               </div>
               <div className="coopCardItem">
-                <span>平均金蛋</span>
+                <span className="coopCardLabel">
+                  <EggIcon kind="golden" size={14} />
+                  平均金蛋
+                </span>
                 <strong>{cs.avgGolden.toFixed(1)}</strong>
                 <small>最高 {cs.maxGolden}</small>
               </div>
@@ -653,15 +667,15 @@ export function Home({
                 <strong>
                   <span className="coopScales">
                     <span className="coopScaleItem" title="金鳞片">
-                      <i className="scaleDot gold" aria-hidden="true" />
+                      <ScaleIcon kind="gold" size={15} />
                       {cs.scales.gold}
                     </span>
                     <span className="coopScaleItem" title="银鳞片">
-                      <i className="scaleDot silver" aria-hidden="true" />
+                      <ScaleIcon kind="silver" size={15} />
                       {cs.scales.silver}
                     </span>
                     <span className="coopScaleItem" title="铜鳞片">
-                      <i className="scaleDot bronze" aria-hidden="true" />
+                      <ScaleIcon kind="bronze" size={15} />
                       {cs.scales.bronze}
                     </span>
                   </span>
@@ -685,8 +699,12 @@ export function Home({
                       ? `W${latest.clearedWaves + 1} 失败`
                       : "失败"}
                 </span>
-                <b className="coopStage">{latest.stage}</b>
+                <b className="coopStage">
+                  <CoopStageIcon stage={latest.stage} size={18} />
+                  {latest.stage}
+                </b>
                 <span className={"coopRuleTag " + latest.rule}>
+                  <CoopRuleIcon rule={latest.rule} size={14} />
                   {coopRuleName(latest.rule)}
                 </span>
               </span>
@@ -700,11 +718,12 @@ export function Home({
                         : latest.hazardLevel.toFixed(1)}
                       %
                     </b>
+                    {latest.hazardLevel >= 200 && <HazardMaxIcon size={15} />}
                   </span>
                 )}
                 {latest.goldenEggs != null && (
                   <span className="coopMetric">
-                    <i className="coopEgg golden" aria-hidden="true" />
+                    <EggIcon kind="golden" size={15} />
                     <b>{latest.goldenEggs}</b>
                   </span>
                 )}
@@ -714,6 +733,7 @@ export function Home({
                       "coopKing" + (latest.kingDefeated ? " defeated" : "")
                     }
                   >
+                    <CoopBossIcon name={latest.king} size={18} />
                     {latest.king}
                     {latest.kingDefeated ? " · 击倒" : ""}
                   </span>

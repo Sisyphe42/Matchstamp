@@ -1,0 +1,176 @@
+/* ==========================================================================
+   MatchReel Site-Wide Motion System
+   Restrained, GPU-composited micro-interactions strictly governed by
+   data-motion="auto" | "on" | "off" and prefers-reduced-motion.
+   ========================================================================== */
+
+@keyframes mrPageIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mrDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mrFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mrBarGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes mrToastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes mrSyncNoticeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Main workspace page entrance */
+.pageStage {
+  animation: mrPageIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Dialog / Modal entrance */
+dialog.sheet[open],
+dialog.dt-modal[open],
+dialog.ia-evidence[open] {
+  animation: mrDialogIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+dialog[open]::backdrop {
+  animation: mrFadeIn 180ms ease-out both;
+}
+
+/* Score gauges & wave progress bars */
+.ink-mode .scoreGaugeBar,
+.coopWaveBar i {
+  transform-origin: left center;
+  animation: mrBarGrow 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Ink-mode medal micro-lift */
+.ink-mode .richMedal {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+}
+.ink-mode .richMedal:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 10px #1e12481f;
+}
+
+/* Cards & list rows tactile lift (hover-only, zero resting layout shift) */
+.ink-mode .battleCard,
+.coopStageCard,
+.noteItem,
+.coopRowOpen {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.ink-mode .battleCard:hover,
+.coopStageCard:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+
+.noteItem:not(:disabled):hover,
+.coopRowOpen:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+/* Toast & sync notice */
+.toast {
+  animation: mrToastIn 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.syncNotice {
+  animation: mrSyncNoticeIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Crisp press feedback on standard buttons and segmented controls
+   (intentionally excludes .rail nav button and .ia-sections nav button) */
+.btn:not(:disabled),
+.segControl button:not(:disabled) {
+  transition:
+    transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.btn:active:not(:disabled),
+.segControl button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Tri-state motion control: hard off */
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after,
+:root[data-motion="off"] *::backdrop,
+.shell[data-motion="off"] *,
+.shell[data-motion="off"] *::before,
+.shell[data-motion="off"] *::after,
+.shell[data-motion="off"] *::backdrop {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Tri-state motion control: auto respects prefers-reduced-motion; on overrides it */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]) *,
+  :root:not([data-motion="on"]) *::before,
+  :root:not([data-motion="on"]) *::after,
+  :root:not([data-motion="on"]) *::backdrop,
+  .shell:not([data-motion="on"]) *,
+  .shell:not([data-motion="on"]) *::before,
+  .shell:not([data-motion="on"]) *::after,
+  .shell:not([data-motion="on"]) *::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

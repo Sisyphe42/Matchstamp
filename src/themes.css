@@ -1,9 +1,22 @@
 @font-face {
+  font-family: "Splatoon";
+  font-display: swap;
+  src: url("./fonts/BlitzMain.woff2") format("woff2");
+  font-weight: 400;
+}
+@font-face {
   font-family: "Archivo Black";
   font-display: swap;
   src: url("@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2")
     format("woff2");
   font-weight: 400;
+}
+.pxIcon {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
 [data-skin="ink"] {
   --night: #25185c;
@@ -535,17 +548,18 @@
 }
 .ink-mode .winBig {
   font:
-    400 clamp(58px, 9.4cqi, 103px)/1 "Archivo Black",
+    400 clamp(58px, 9.4cqi, 103px)/1 "Splatoon",
+    "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
-  letter-spacing: -0.08em;
+  letter-spacing: -0.04em;
   transform: skewX(-10deg);
   text-shadow: 3px 5px #170b3e;
   margin: 8px 0 0;
 }
 .ink-mode .winBig small {
   font-size: 0.48em;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
 }
 .ink-mode .breakdown {
   margin: 0 0 5px;
@@ -554,7 +568,8 @@
 }
 .ink-mode .breakdown > div {
   font:
-    italic 800 clamp(18px, 2.5cqi, 28px)/1.25 "Archivo Black",
+    italic 800 clamp(18px, 2.5cqi, 28px)/1.25 "Splatoon",
+    "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
   white-space: nowrap;
@@ -665,9 +680,11 @@
 .ink-mode .totals strong,
 .ink-mode .quickStats strong {
   font:
-    400 24px/1.3 "Archivo Black",
+    400 24px/1.3 "Splatoon",
+    "Archivo Black",
+    "Microsoft YaHei UI",
     sans-serif;
-  letter-spacing: -1px;
+  letter-spacing: -0.02em;
 }
 .ink-mode .totals .chosen:after {
   left: 25%;
@@ -951,7 +968,7 @@
   max-width: 46%;
 }
 .ink-mode .ia-analysis .ia-stats button {
-  font-family: "Archivo Black", "Microsoft YaHei UI", sans-serif;
+  font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   font-weight: 400;
 }
 .ink-mode .quickStats > div {
@@ -1297,11 +1314,12 @@
 }
 .ink-mode .coopCardItem strong {
   font:
-    400 21px/1.25 "Archivo Black",
+    400 21px/1.25 "Splatoon",
+    "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
   color: #ffffff;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 .ink-mode .coopCardItem small {
   color: #a9abc8;
@@ -1344,11 +1362,12 @@
 }
 .ink-mode .coopView .coopSummary .coopStatCard strong {
   font:
-    400 22px/1.25 "Archivo Black",
+    400 22px/1.25 "Splatoon",
+    "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
   color: #ffffff;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 .ink-mode .coopView .coopSummary .coopStatCard small {
   color: #a9abc8;
@@ -1389,7 +1408,8 @@
 }
 .ink-mode .coopMetrics strong {
   font:
-    400 18px/1.3 "Archivo Black",
+    400 18px/1.3 "Splatoon",
+    "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
   color: #ffffff;
