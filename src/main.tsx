@@ -49,6 +49,8 @@ import {
   Search,
   Upload,
   ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pin,
   PinOff,
   SlidersHorizontal,
@@ -70,6 +72,7 @@ import {
 } from "lucide-react";
 import { Generic, GenericEditor } from "./Generic";
 import { GameButton, GamePicker, ThemeSwitch, builtin } from "./GamePicker";
+import { AppSettings, upgradeVault, type RailMode } from "./AppSettings";
 import { activate, gameId, profilesFor, renameGame, gamesIn } from "./games";
 import "./app.css";
 import "./themes.css";
@@ -86,7 +89,6 @@ const icons = {
 };
 
 type Compare = { a: string[]; b: string[]; token: number };
-type RailMode = "pinned" | "compact" | "floating";
 
 function preference(key: string) {
   try {
@@ -97,7 +99,6 @@ function preference(key: string) {
 }
 
 const root = createRoot(document.getElementById("root")!);
-const OLD_DEMO_NOTE = "最后一波推进时和队友一起进场，想再看一次。";
 function buildFreshDemo(prev: Profile, keepPrefs: readonly string[]): Profile {
   const fresh = example();
   fresh.id = prev.id;
@@ -107,43 +108,6 @@ function buildFreshDemo(prev: Profile, keepPrefs: readonly string[]): Profile {
   }
   fresh.prefs = prefs;
   return fresh;
-}
-function isUntouchedOldDemo(p: Profile): boolean {
-  if (p.id !== "demo-splatoon3" || !p.demo || p.game) return false;
-  if (p.coops?.length) return false;
-  if (p.name !== "演示档案") return false;
-  if (p.history.length || p.batches.length || p.media.length) return false;
-  if (Array.isArray(p.prefs.views) && p.prefs.views.length > 0) return false;
-  if (p.battles.length !== 60) return false;
-  return p.battles.every((b) => {
-    const m = /^sample-(\d+)$/.exec(b.id);
-    if (!m) return false;
-    const expectedFav = Number(m[1]) % 20 === 18;
-    const notesOk = !b.notes || b.notes === OLD_DEMO_NOTE;
-    const tagsOk =
-      !b.tags?.length || (b.tags.length === 1 && b.tags[0] === "推进");
-    return (
-      b.source === "演示" &&
-      !b.title &&
-      Boolean(b.favorite) === expectedFav &&
-      notesOk &&
-      tagsOk
-    );
-  });
-}
-function upgradeVault(v: Vault): Vault {
-  const idx = v.profiles.findIndex(isUntouchedOldDemo);
-  if (idx < 0) return v;
-  const fresh = buildFreshDemo(v.profiles[idx], [
-    "demoFilms",
-    "scope",
-    "columns",
-    "dense",
-  ]);
-  if (!fresh.coops?.length) return v;
-  const profiles = v.profiles.slice();
-  profiles[idx] = fresh;
-  return { ...v, profiles };
 }
 function newVault() {
   const demo = example();
@@ -293,6 +257,7 @@ function App({ initial }: { initial: Vault }) {
   }>();
   const [recordKind, setRecordKind] = useState<"vs" | "coop">("vs");
   const [coopTarget, setCoopTarget] = useState<string>();
+  const [settingsTab, setSettingsTab] = useState<"profile" | "app">("profile");
   const online =
     Boolean(import.meta.env.LOCAL_SYNC) &&
     location.protocol === "http:" &&
@@ -370,6 +335,11 @@ function App({ initial }: { initial: Vault }) {
       notify("无法记住外观偏好");
     }
   }
+  function resetUiPrefs() {
+    toggle(true);
+    changeRail("pinned");
+    notify("已恢复默认界面设置");
+  }
   const [sw, swOpen] = useState(false);
   const [undo, setUndo] = useState<Scope>();
   const sorted = useMemo(() => sortRows(p.battles), [p.battles]);
@@ -419,6 +389,7 @@ function App({ initial }: { initial: Vault }) {
     drilling(undefined);
     setRecordKind("vs");
     setCoopTarget(undefined);
+    setSettingsTab("profile");
     setPage(pg);
     window.scrollTo(0, 0);
     if (pg === "battles" && page !== "battles") {
@@ -429,6 +400,10 @@ function App({ initial }: { initial: Vault }) {
       scopeSet({ ...scope, kind: "standard" });
       setUndo(undefined);
     }
+  }
+  function openAppSettings() {
+    go("settings");
+    setSettingsTab("app");
   }
   function openCoopShift(id: string) {
     setStageView(initialStages);
@@ -660,6 +635,7 @@ function App({ initial }: { initial: Vault }) {
           <div className="railControls">
             {rail !== "floating" && (
               <button
+                className="railPrimary"
                 aria-label={rail === "compact" ? "展开侧栏" : "收起侧栏"}
                 title={rail === "compact" ? "展开侧栏" : "收起侧栏"}
                 aria-expanded={rail !== "compact"}
@@ -667,11 +643,16 @@ function App({ initial }: { initial: Vault }) {
                   changeRail(rail === "compact" ? "pinned" : "compact")
                 }
               >
-                {rail === "compact" ? "»" : "«"}
+                {rail === "compact" ? (
+                  <PanelLeftOpen size={17} />
+                ) : (
+                  <PanelLeftClose size={17} />
+                )}
               </button>
             )}
             {rail !== "compact" && (
               <button
+                className={rail === "floating" ? "railPrimary" : "railAux"}
                 aria-label={rail === "floating" ? "固定侧栏" : "取消固定"}
                 title={rail === "floating" ? "固定侧栏" : "取消固定"}
                 aria-pressed={rail === "pinned"}
@@ -680,6 +661,21 @@ function App({ initial }: { initial: Vault }) {
                 }
               >
                 {rail === "floating" ? <Pin size={16} /> : <PinOff size={16} />}
+              </button>
+            )}
+            {rail !== "compact" && (
+              <button
+                className="railAux railAppSettings"
+                aria-label="软件设置"
+                title="软件设置"
+                aria-current={
+                  page === "settings" && settingsTab === "app"
+                    ? "page"
+                    : undefined
+                }
+                onClick={openAppSettings}
+              >
+                <SlidersHorizontal size={16} />
               </button>
             )}
           </div>
@@ -1301,7 +1297,41 @@ function App({ initial }: { initial: Vault }) {
             );
           })()}
           {page === "settings" && (
-            <div className="stack">
+            <>
+              <div className="recordTabs" role="group" aria-label="设置分类">
+                <button
+                  type="button"
+                  aria-pressed={settingsTab === "profile"}
+                  onClick={() => setSettingsTab("profile")}
+                >
+                  档案资料
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={settingsTab === "app"}
+                  onClick={() => setSettingsTab("app")}
+                >
+                  软件设置
+                </button>
+              </div>
+              {settingsTab === "app" ? (
+                <AppSettings
+                  db={db}
+                  rail={rail}
+                  onChangeRail={changeRail}
+                  onResetUiPrefs={resetUiPrefs}
+                  online={online}
+                  autoSyncActive={!p.demo && !p.game}
+                  autoSyncPrefs={autoSyncPrefs}
+                  onAutoSyncPrefsChange={updateAutoSyncPrefs}
+                  autoSync={autoSync}
+                  onCheckAutoSync={autoSync.checkNow}
+                  notify={notify}
+                  themeSwitch={<ThemeSwitch rich={rich} toggle={toggle} />}
+                  artCredits={<ArtCredits />}
+                />
+              ) : (
+                <div className="stack">
               <section className="panel">
                 <h2>
                   {p.game?.name || builtin} · {p.name}
@@ -1593,6 +1623,8 @@ function App({ initial }: { initial: Vault }) {
               </section>
               <ArtCredits />
             </div>
+              )}
+            </>
           )}
         </div>
       </main>

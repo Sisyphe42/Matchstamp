@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   backup,
+  blank,
   example,
   filterRows,
   sessionIndex,
   sortRows,
 } from "../src/core";
+import { upgradeDemoProfile, upgradeVault } from "../src/AppSettings";
+import type { Vault } from "../src/storage";
 import { validateBackup } from "../src/validation";
 
 test("demo profile passes strict validateBackup round-trip", () => {
@@ -227,4 +230,127 @@ test("demo media replay codes, marks and preset views avoid stage keyword collis
   assert.equal(views.length, 2);
   assert.equal(views[0].name, "复盘收藏");
   assert.equal(views[1].name, "KO 速胜");
+});
+
+test("upgradeVault losslessly upgrades legacy demo-splatoon3 even with media and user edits", () => {
+  const fresh = example();
+  const strippedBattles = fresh.battles.map((b) => {
+    const copy = { ...b };
+    delete copy.rankBefore;
+    delete copy.rankAfter;
+    delete copy.rankExpChange;
+    delete copy.rankUp;
+    delete copy.powerBefore;
+    delete copy.powerAfter;
+    delete copy.powerKind;
+    delete copy.medals;
+    delete copy.replayCode;
+    delete copy.teams;
+    copy.players = copy.players?.map((team) =>
+      team.map((pl) => {
+        const pCopy = { ...pl };
+        delete pCopy.tag;
+        delete pCopy.title;
+        delete pCopy.crown;
+        delete pCopy.gear;
+        return pCopy;
+      }),
+    );
+    if (copy.id === "sample-12") {
+      copy.notes = "用户自定义复盘笔记";
+      copy.tags = ["手写标签"];
+      copy.favorite = true;
+      copy.title = "自定义标题";
+      copy.session = "手动场次";
+      copy.extra = { 备注: "保留我" };
+    }
+    return copy;
+  });
+
+  const legacyDemo = {
+    ...fresh,
+    id: "demo-splatoon3",
+    name: "我的演示改名",
+    coops: undefined,
+    battles: strippedBattles,
+    media: [
+      {
+        id: "demo-film-1",
+        kind: "video" as const,
+        name: "nawabari.webm",
+        links: [{ battleId: "sample-59", start: 0 }],
+        marks: [],
+      },
+    ],
+    prefs: {
+      demoFilms: ["nawabari.webm"],
+      scope: { kind: "archive" },
+      columns: ["stage", "weapon"],
+      dense: true,
+    },
+  };
+
+  const personal = blank("我的档案");
+  const vault: Vault = {
+    profiles: [personal, legacyDemo],
+    current: legacyDemo.id,
+    rev: 3,
+  };
+
+  const upgraded = upgradeVault(vault);
+  assert.notEqual(upgraded, vault);
+  assert.equal(upgraded.profiles[0], personal);
+
+  const demo = upgraded.profiles[1];
+  assert.equal(demo.coops?.length, 12);
+  assert.equal(demo.battles.length, 60);
+  assert.equal(demo.name, "我的演示改名");
+  assert.equal(demo.media.length, 1);
+  assert.equal(demo.media[0].id, "demo-film-1");
+  assert.deepEqual(demo.prefs.demoFilms, ["nawabari.webm"]);
+  assert.deepEqual(demo.prefs.scope, { kind: "archive" });
+  assert.deepEqual(demo.prefs.columns, ["stage", "weapon"]);
+  assert.equal(demo.prefs.dense, true);
+  assert.equal((demo.prefs.views as unknown[])?.length, 2);
+
+  for (const b of demo.battles) {
+    assert.ok(b.rankBefore && b.rankAfter);
+    assert.equal(typeof b.rankExpChange, "number");
+    assert.equal(b.powerKind, "蛮颓开放分");
+    assert.equal(typeof b.powerBefore, "number");
+    assert.equal(typeof b.powerAfter, "number");
+    assert.ok(b.medals && b.medals.length >= 1);
+    assert.equal(b.teams?.length, 2);
+    for (const team of b.players ?? []) {
+      for (const pl of team) {
+        assert.match(pl.tag ?? "", /^\d{4}$/);
+        assert.ok(pl.title);
+        assert.equal(pl.gear?.length, 3);
+      }
+    }
+  }
+
+  const edited = demo.battles.find((b) => b.id === "sample-12")!;
+  assert.equal(edited.notes, "用户自定义复盘笔记");
+  assert.deepEqual(edited.tags, ["手写标签"]);
+  assert.equal(edited.favorite, true);
+  assert.equal(edited.title, "自定义标题");
+  assert.equal(edited.session, "手动场次");
+  assert.deepEqual(edited.extra, { 备注: "保留我" });
+  assert.ok(edited.replayCode);
+
+  // Calling upgradeVault a second time is idempotent
+  assert.equal(upgradeVault(upgraded), upgraded);
+});
+
+test("upgradeDemoProfile respects explicitly cleared coops [] and views []", () => {
+  const demo = example();
+  demo.id = "demo-splatoon3";
+  demo.coops = [];
+  demo.prefs = { views: [] };
+
+  const upgraded = upgradeDemoProfile(demo);
+  assert.equal(upgraded, demo);
+  assert.deepEqual(upgraded.coops, []);
+  assert.deepEqual(upgraded.prefs.views, []);
 });

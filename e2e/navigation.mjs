@@ -30,6 +30,13 @@ try {
   const url = pathToFileURL(resolve("dist/index.html")).href;
   await page.goto(url);
   await expect(button("收起侧栏")).toBeVisible();
+  await expect(button("收起侧栏").locator("svg")).toHaveCount(1);
+  expect((await button("收起侧栏").innerText()).trim()).toBe("");
+  expect(
+    await page
+      .locator(".shell")
+      .evaluate((el) => getComputedStyle(el).transitionDuration),
+  ).not.toBe("0s");
   const wide = await centers();
   await button("收起侧栏").click();
   await width(73);
@@ -50,10 +57,20 @@ try {
   await button("取消固定").click();
   await page.mouse.move(800, 650);
   await width(73);
+  expect(
+    await rail.evaluate((el) => getComputedStyle(el).transitionDuration),
+  ).not.toBe("0s");
+  const pinCollapsedX = Math.round(
+    (await button("固定侧栏").boundingBox()).x,
+  );
   const left = async () => (await page.locator(".desk").boundingBox()).x;
   const before = await left();
   await page.mouse.move(30, 190);
   await width(223);
+  const pinExpandedX = Math.round(
+    (await button("固定侧栏").boundingBox()).x,
+  );
+  expect(pinExpandedX).toBe(pinCollapsedX);
   await page.mouse.move(130, 190);
   expect(await left()).toBe(before);
   await width(223);

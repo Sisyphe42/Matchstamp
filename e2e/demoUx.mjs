@@ -146,9 +146,34 @@ try {
   await expect(page.locator(".shell")).toHaveClass(/simple/);
   await page.getByLabel("游戏主题", { exact: true }).check();
 
+  // 6. Global App Settings page via tab & sidebar shortcut
+  await button("软件设置", page.locator(".desk")).click();
+  await expect(page.getByRole("heading", { name: "外观与导航" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "自动同步与本机服务" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "全局存储与维护" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "关于回场 · MatchReel" }),
+  ).toBeVisible();
+
+  await button("悬浮展开").click();
+  await expect(page.locator(".shell")).toHaveAttribute("data-rail", "floating");
+  await button("固定收起").click();
+  await expect(page.locator(".shell")).toHaveAttribute("data-rail", "compact");
+  await button("恢复默认界面设置").click();
+  await expect(page.locator(".shell")).toHaveAttribute("data-rail", "pinned");
+  await expect(page.locator(".shell")).not.toHaveClass(/simple/);
+
+  await button("总览", page.locator(".rail")).click();
+  await button("软件设置", page.locator(".rail")).click();
+  await expect(page.getByRole("heading", { name: "外观与导航" })).toBeVisible();
+
   expect(errors).toEqual([]);
   console.log(
-    "Verified rich demo data, battle rich detail/gear preview (360px fit), Salmon Run 12 shifts/stage filter/prev-next/wave bars (360px fit), notes coop jump, bookmarks, and theme toggle.",
+    "Verified rich demo data, battle rich detail/gear preview (360px fit), Salmon Run 12 shifts/stage filter/prev-next/wave bars (360px fit), notes coop jump, bookmarks, theme toggle, and global app settings.",
   );
 } finally {
   await browser.close();
