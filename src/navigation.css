@@ -4,30 +4,48 @@
     --wide: 223px;
     --narrow: 73px;
     --column: 48px;
-    grid-template-columns: var(--wide) minmax(0, 1fr);
-    transition: grid-template-columns 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .shell:not([data-rail="pinned"]) {
-    grid-template-columns: var(--narrow) minmax(0, 1fr);
+    display: flex;
+    align-items: flex-start;
   }
   .shell .rail {
-    width: 100%;
+    width: var(--wide);
+    flex: 0 0 auto;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
     padding: 22px 12px 12px;
     z-index: 6;
     overflow-x: hidden;
     scrollbar-width: none;
     overscroll-behavior: contain;
     white-space: nowrap;
+    transition:
+      width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms ease;
+  }
+  .shell .desk {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 1510px;
+    margin: 0 auto;
+  }
+  .shell[data-rail="compact"] .rail {
+    width: var(--narrow);
+  }
+  .shell[data-rail="floating"] {
+    padding-left: var(--narrow);
   }
   .shell[data-rail="floating"] .rail {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100dvh;
     width: var(--narrow);
-    transition:
-      width 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 220ms ease;
+    z-index: 20;
   }
   .shell[data-rail="floating"] .rail:is(:hover, :has(:focus-visible)) {
     width: var(--wide);
-    box-shadow: 10px 0 28px #21184619;
+    box-shadow: 12px 0 32px #1c154022;
   }
   .rail > * {
     flex: none;
@@ -140,16 +158,8 @@
     order: 0;
     width: var(--column);
   }
-  .railControls .railAppSettings {
-    order: 1;
-    margin-left: auto;
-  }
-  .railControls .railAux:not(.railAppSettings) {
-    order: 2;
-  }
   .railControls button:hover,
-  .railControls button:focus-visible,
-  .railControls button[aria-current="page"] {
+  .railControls button:focus-visible {
     background: #efedff;
     color: var(--accent);
   }
@@ -159,19 +169,21 @@
     transform: translateX(0);
     visibility: visible;
     transition:
-      opacity 160ms ease 50ms,
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1) 40ms,
+      opacity 180ms ease 60ms,
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1) 40ms,
       visibility 0s linear 0s;
   }
   .railControls .railAux {
+    order: 1;
+    margin-left: auto;
     opacity: 1;
     transform: translateX(0);
     visibility: visible;
     transition:
       background 0.14s ease,
       color 0.14s ease,
-      opacity 160ms ease 50ms,
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1) 40ms,
+      opacity 180ms ease 60ms,
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1) 40ms,
       visibility 0s linear 0s;
   }
   [data-rail="compact"] .rail,
@@ -180,13 +192,13 @@
     & :is(.gameButton, .profile) > svg,
     & .railControls .railAux {
       opacity: 0;
-      transform: translateX(-6px);
+      transform: translateX(-8px);
       visibility: hidden;
       pointer-events: none;
       transition:
-        opacity 100ms ease,
-        transform 130ms ease,
-        visibility 0s linear 130ms;
+        opacity 140ms ease,
+        transform 160ms ease,
+        visibility 0s linear 160ms;
     }
   }
   [data-rail="compact"] .rail nav button:focus-visible > span {
@@ -227,12 +239,27 @@
     display: none;
   }
 }
+:root[data-motion="off"] .shell .rail,
+:root[data-motion="off"] .rail :is(.logo, nav button, .gameButton, .local, .profile) > span,
+:root[data-motion="off"] .rail :is(.gameButton, .profile) > svg,
+:root[data-motion="off"] .railControls .railAux,
+.shell[data-motion="off"] .rail,
+.shell[data-motion="off"] .rail :is(.logo, nav button, .gameButton, .local, .profile) > span,
+.shell[data-motion="off"] .rail :is(.gameButton, .profile) > svg,
+.shell[data-motion="off"] .railControls .railAux {
+  transition-duration: 0.001ms;
+  transition-delay: 0ms;
+}
 @media (prefers-reduced-motion: reduce) {
-  .shell,
-  .shell[data-rail="floating"] .rail,
-  .rail :is(.logo, nav button, .gameButton, .local, .profile) > span,
-  .rail :is(.gameButton, .profile) > svg,
-  .railControls .railAux {
-    transition: none;
+  :root:not([data-motion="on"]) .shell .rail,
+  :root:not([data-motion="on"]) .rail :is(.logo, nav button, .gameButton, .local, .profile) > span,
+  :root:not([data-motion="on"]) .rail :is(.gameButton, .profile) > svg,
+  :root:not([data-motion="on"]) .railControls .railAux,
+  .shell:not([data-motion="on"]) .rail,
+  .shell:not([data-motion="on"]) .rail :is(.logo, nav button, .gameButton, .local, .profile) > span,
+  .shell:not([data-motion="on"]) .rail :is(.gameButton, .profile) > svg,
+  .shell:not([data-motion="on"]) .railControls .railAux {
+    transition-duration: 0.001ms;
+    transition-delay: 0ms;
   }
 }

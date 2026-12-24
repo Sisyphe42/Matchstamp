@@ -146,7 +146,10 @@ try {
   await expect(page.locator(".shell")).toHaveClass(/simple/);
   await page.getByLabel("游戏主题", { exact: true }).check();
 
-  // 6. Global App Settings page via tab & sidebar shortcut
+  // 6. Global App Settings page via settings tab (no sidebar shortcut)
+  await expect(
+    page.locator(".rail").getByRole("button", { name: "软件设置", exact: true }),
+  ).toHaveCount(0);
   await button("软件设置", page.locator(".desk")).click();
   await expect(page.getByRole("heading", { name: "外观与导航" })).toBeVisible();
   await expect(
@@ -159,6 +162,17 @@ try {
     page.getByRole("heading", { name: "关于回场 · MatchReel" }),
   ).toBeVisible();
 
+  const motionGroup = page.getByRole("group", { name: "动态效果" });
+  await expect(motionGroup).toBeVisible();
+  await expect(button("开启", motionGroup)).toBeVisible();
+  await expect(button("关闭", motionGroup)).toBeVisible();
+  await expect(button("跟随设备", motionGroup)).toBeVisible();
+
+  await button("关闭", motionGroup).click();
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+  await button("开启", motionGroup).click();
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "on");
+
   await button("悬浮展开").click();
   await expect(page.locator(".shell")).toHaveAttribute("data-rail", "floating");
   await button("固定收起").click();
@@ -166,10 +180,7 @@ try {
   await button("恢复默认界面设置").click();
   await expect(page.locator(".shell")).toHaveAttribute("data-rail", "pinned");
   await expect(page.locator(".shell")).not.toHaveClass(/simple/);
-
-  await button("总览", page.locator(".rail")).click();
-  await button("软件设置", page.locator(".rail")).click();
-  await expect(page.getByRole("heading", { name: "外观与导航" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "auto");
 
   expect(errors).toEqual([]);
   console.log(

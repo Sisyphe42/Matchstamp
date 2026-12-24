@@ -28,17 +28,46 @@ try {
       }),
     );
   const url = pathToFileURL(resolve("dist/index.html")).href;
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(url);
+  await expect(button("软件设置")).toHaveCount(0);
   await expect(button("收起侧栏")).toBeVisible();
   await expect(button("收起侧栏").locator("svg")).toHaveCount(1);
   expect((await button("收起侧栏").innerText()).trim()).toBe("");
   expect(
-    await page
-      .locator(".shell")
-      .evaluate((el) => getComputedStyle(el).transitionDuration),
+    await rail.evaluate((el) => getComputedStyle(el).transitionDuration),
   ).not.toBe("0s");
+  const sampleTransition = async (trigger, goal) => {
+    const sampling = rail.evaluate(
+      (el, target) =>
+        new Promise((done) => {
+          const widths = [];
+          const started = performance.now();
+          let settled = 0;
+          const tick = () => {
+            const w = el.getBoundingClientRect().width;
+            widths.push(Math.round(w * 10) / 10);
+            if (Math.abs(w - target) < 0.5) settled++;
+            else settled = 0;
+            if (settled >= 2 || performance.now() - started > 1500) {
+              done(widths);
+              return;
+            }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }),
+      goal,
+    );
+    await trigger();
+    return sampling;
+  };
   const wide = await centers();
-  await button("收起侧栏").click();
+  const collapseFrames = await sampleTransition(
+    () => button("收起侧栏").click(),
+    73,
+  );
+  expect(collapseFrames.some((w) => w > 75 && w < 221)).toBe(true);
   await width(73);
   await button("对局").hover();
   await expect(button("取消固定")).toHaveCount(0);
@@ -52,7 +81,11 @@ try {
   await page.reload();
   await expect(button("展开侧栏")).toBeVisible();
   await width(73);
-  await button("展开侧栏").click();
+  const expandFrames = await sampleTransition(
+    () => button("展开侧栏").click(),
+    223,
+  );
+  expect(expandFrames.some((w) => w > 75 && w < 221)).toBe(true);
   await width(223);
   await button("取消固定").click();
   await page.mouse.move(800, 650);
@@ -81,6 +114,26 @@ try {
   await expect(button("固定侧栏")).toBeVisible();
   await button("固定侧栏").click();
   await width(223);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(
+    await rail.evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration)),
+  ).toBeLessThan(0.01);
+  await page.evaluate(() => {
+    document.documentElement.dataset.motion = "on";
+    document.querySelector(".shell")?.setAttribute("data-motion", "on");
+  });
+  expect(
+    await rail.evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration)),
+  ).toBeGreaterThanOrEqual(0.2);
+  const forcedMotionCollapse = await sampleTransition(
+    () => button("收起侧栏").click(),
+    73,
+  );
+  expect(forcedMotionCollapse.some((w) => w > 75 && w < 221)).toBe(true);
+  await width(73);
+  await button("展开侧栏").click();
+  await width(223);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1200, height: 370 });
   await button("收起侧栏").scrollIntoViewIfNeeded();
   await expect(button("收起侧栏")).toBeInViewport();

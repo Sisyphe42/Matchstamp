@@ -73,11 +73,13 @@ import {
 import { Generic, GenericEditor } from "./Generic";
 import { GameButton, GamePicker, ThemeSwitch, builtin } from "./GamePicker";
 import { AppSettings, upgradeVault, type RailMode } from "./AppSettings";
+import { loadMotionPref, saveMotionPref, type MotionPref } from "./motion";
 import { activate, gameId, profilesFor, renameGame, gamesIn } from "./games";
 import "./app.css";
 import "./themes.css";
 import "./workspace.css";
 import "./navigation.css";
+import "./settings.css";
 
 const icons = {
   home: LayoutDashboard,
@@ -326,6 +328,18 @@ function App({ initial }: { initial: Vault }) {
       notify("无法记住侧栏偏好");
     }
   }
+  const [motion, setMotion] = useState<MotionPref>(() => loadMotionPref());
+  useEffect(() => {
+    document.documentElement.dataset.motion = motion;
+  }, [motion]);
+  function changeMotion(next: MotionPref) {
+    setMotion(next);
+    try {
+      saveMotionPref(next);
+    } catch {
+      notify("无法记住动效偏好");
+    }
+  }
   const [rich, setRich] = useState(() => preference("ink-theme") !== "simple");
   function toggle(value: boolean) {
     setRich(value);
@@ -338,6 +352,7 @@ function App({ initial }: { initial: Vault }) {
   function resetUiPrefs() {
     toggle(true);
     changeRail("pinned");
+    changeMotion("auto");
     notify("已恢复默认界面设置");
   }
   const [sw, swOpen] = useState(false);
@@ -400,10 +415,6 @@ function App({ initial }: { initial: Vault }) {
       scopeSet({ ...scope, kind: "standard" });
       setUndo(undefined);
     }
-  }
-  function openAppSettings() {
-    go("settings");
-    setSettingsTab("app");
   }
   function openCoopShift(id: string) {
     setStageView(initialStages);
@@ -571,6 +582,7 @@ function App({ initial }: { initial: Vault }) {
       }
       data-skin={p.game?.style || "ink"}
       data-rail={rail}
+      data-motion={motion}
     >
       <aside className="rail">
         <div className="logo">
@@ -661,21 +673,6 @@ function App({ initial }: { initial: Vault }) {
                 }
               >
                 {rail === "floating" ? <Pin size={16} /> : <PinOff size={16} />}
-              </button>
-            )}
-            {rail !== "compact" && (
-              <button
-                className="railAux railAppSettings"
-                aria-label="软件设置"
-                title="软件设置"
-                aria-current={
-                  page === "settings" && settingsTab === "app"
-                    ? "page"
-                    : undefined
-                }
-                onClick={openAppSettings}
-              >
-                <SlidersHorizontal size={16} />
               </button>
             )}
           </div>
@@ -1319,6 +1316,8 @@ function App({ initial }: { initial: Vault }) {
                   db={db}
                   rail={rail}
                   onChangeRail={changeRail}
+                  motion={motion}
+                  onChangeMotion={changeMotion}
                   onResetUiPrefs={resetUiPrefs}
                   online={online}
                   autoSyncActive={!p.demo && !p.game}
@@ -1331,298 +1330,386 @@ function App({ initial }: { initial: Vault }) {
                   artCredits={<ArtCredits />}
                 />
               ) : (
-                <div className="stack">
-              <section className="panel">
-                <h2>
-                  {p.game?.name || builtin} · {p.name}
-                </h2>
-                <div className="row wrap">
-                  <button className="btn" onClick={() => swOpen(true)}>
-                    管理档案
-                  </button>
-                  <button
-                    className="btn"
-                    onClick={() => {
-                      const name = prompt("修改档案名称", p.name)?.trim();
-                      if (name)
-                        update((d) => {
-                          d.name = name;
-                        });
-                    }}
-                  >
-                    重命名
-                  </button>
-                  {!p.game && (
-                    <>
-                      <button
-                        className="btn"
-                        onClick={() => open({ mode: "history" })}
-                      >
-                        批次与修订
-                      </button>
-                      <button
-                        className="btn"
-                        onClick={() =>
-                          drill(
-                            sorted.filter((b) => !eligible(b)),
-                            "未纳入常规统计",
-                          )
-                        }
-                      >
-                        待核对 {sorted.filter((b) => !eligible(b)).length} 局
-                      </button>
-                      {p.demo && (
-                        <button
-                          className="btn"
-                          onClick={() => {
-                            if (
-                              !confirm(
-                                "恢复最新的完整演示数据？当前演示档案中的手动修改将被清空。",
-                              )
-                            )
-                              return;
-                            mutate((d) => {
-                              const i = d.profiles.findIndex(
-                                (x) => x.id === p.id,
+                <div className="settingsPage">
+                  <section className="settingsGroup">
+                    <h2 className="settingsGroupTitle">
+                      {p.game?.name || builtin} · {p.name}
+                    </h2>
+                    <div className="settingsCard">
+                      <div className="settingRow">
+                        <div className="settingInfo">
+                          <b>当前档案</b>
+                          <small>
+                            切换档案、修改名称，或检查导入批次与待核对对局
+                          </small>
+                        </div>
+                        <div className="settingControl">
+                          <div className="settingActions">
+                            <button
+                              className="btn settingBtn"
+                              onClick={() => swOpen(true)}
+                            >
+                              管理档案
+                            </button>
+                            <button
+                              className="btn settingBtn"
+                              onClick={() => {
+                                const name = prompt(
+                                  "修改档案名称",
+                                  p.name,
+                                )?.trim();
+                                if (name)
+                                  update((d) => {
+                                    d.name = name;
+                                  });
+                              }}
+                            >
+                              重命名
+                            </button>
+                            {!p.game && (
+                              <>
+                                <button
+                                  className="btn settingBtn"
+                                  onClick={() => open({ mode: "history" })}
+                                >
+                                  批次与修订
+                                </button>
+                                <button
+                                  className="btn settingBtn"
+                                  onClick={() =>
+                                    drill(
+                                      sorted.filter((b) => !eligible(b)),
+                                      "未纳入常规统计",
+                                    )
+                                  }
+                                >
+                                  待核对{" "}
+                                  {sorted.filter((b) => !eligible(b)).length} 局
+                                </button>
+                                {p.demo && (
+                                  <button
+                                    className="btn settingBtn"
+                                    onClick={() => {
+                                      if (
+                                        !confirm(
+                                          "恢复最新的完整演示数据？当前演示档案中的手动修改将被清空。",
+                                        )
+                                      )
+                                        return;
+                                      mutate((d) => {
+                                        const i = d.profiles.findIndex(
+                                          (x) => x.id === p.id,
+                                        );
+                                        if (i >= 0)
+                                          d.profiles[i] = buildFreshDemo(p, [
+                                            "demoFilms",
+                                          ]);
+                                      });
+                                      setStageView(initialStages);
+                                      drilling(undefined);
+                                      scopeSet(def);
+                                      setUndo(undefined);
+                                      comparing(undefined);
+                                      notify("演示数据已更新");
+                                    }}
+                                  >
+                                    <RotateCcw size={14} />
+                                    重置演示数据
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="settingsGroup">
+                    <h2 className="settingsGroupTitle">备份与本机媒体</h2>
+                    <div className="settingsCard">
+                      <div className="settingRow">
+                        <div className="settingInfo">
+                          <b>项目备份与恢复</b>
+                          <small>
+                            仅保存在当前浏览器的本地存储中。备份含私密笔记、回放码、成员信息和自建游戏封面缩略图，不包含原始媒体；恢复后会创建独立档案，需重新连接本地文件。对外分享请选择对局页的脱敏明细。
+                          </small>
+                        </div>
+                        <div className="settingControl">
+                          <div className="settingActions">
+                            <button
+                              className="btn primary settingBtn"
+                              onClick={() =>
+                                download(
+                                  "MatchReel-" + day(Date.now()) + ".json",
+                                  backup(p),
+                                )
+                              }
+                            >
+                              备份当前档案
+                            </button>
+                            <label
+                              className="btn settingBtn"
+                              tabIndex={0}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  e.currentTarget
+                                    .querySelector("input")
+                                    ?.click();
+                                }
+                              }}
+                            >
+                              从备份恢复
+                              <input
+                                hidden
+                                type="file"
+                                accept=".json"
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  e.target.value = "";
+                                  if (!file) return;
+                                  try {
+                                    const next = restore(await file.text());
+                                    const target =
+                                      gamesIn(db).find(
+                                        (g) => g.id === next.game?.id,
+                                      )?.name ||
+                                      next.game?.name ||
+                                      builtin;
+                                    if (
+                                      confirm(
+                                        "确认恢复至「" +
+                                          target +
+                                          "」的新档案？共 " +
+                                          next.battles.length +
+                                          " 条对局、" +
+                                          next.media.length +
+                                          " 项素材",
+                                      )
+                                    )
+                                      switchTo(next, true);
+                                  } catch {
+                                    notify("备份文件无效，未写入数据");
+                                  }
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="settingRow">
+                        <div className="settingInfo">
+                          <b>本机媒体引用</b>
+                          <small>
+                            清除当前档案中缓存的本机文件引用和访问句柄。录像、图片、关联和书签仍然保留，下次使用时需要重新选择文件。
+                          </small>
+                        </div>
+                        <div className="settingControl">
+                          <button
+                            className="btn settingBtn"
+                            disabled={!p.media.some((m) => m.kind !== "code")}
+                            onClick={async () => {
+                              const assets = p.media.filter(
+                                (m) => m.kind !== "code",
                               );
-                              if (i >= 0)
-                                d.profiles[i] = buildFreshDemo(p, [
-                                  "demoFilms",
-                                ]);
-                            });
-                            setStageView(initialStages);
-                            drilling(undefined);
-                            scopeSet(def);
-                            setUndo(undefined);
-                            comparing(undefined);
-                            notify("演示数据已更新");
-                          }}
-                        >
-                          <RotateCcw size={15} />
-                          重置演示数据
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
-              </section>
-              <section className="panel">
-                <h2>本机媒体引用</h2>
-                <p>
-                  清除当前档案中缓存的本机文件引用和访问句柄。录像、图片、关联和书签仍然保留，下次使用时需要重新选择文件。
-                </p>
-                <div>
-                  <button
-                    className="btn"
-                    disabled={!p.media.some((m) => m.kind !== "code")}
-                    onClick={async () => {
-                      const assets = p.media.filter((m) => m.kind !== "code");
-                      if (
-                        !confirm(
-                          "清除 " +
-                            assets.length +
-                            " 个本机媒体引用缓存？将需要手动重连。",
-                        )
-                      )
-                        return;
-                      const results = await Promise.allSettled(
-                        assets.map((m) => forgetMedia(p.id, m.id)),
-                      );
-                      notify(
-                        results.some((x) => x.status === "rejected")
-                          ? "部分引用未清除，请重试"
-                          : "已清除媒体引用缓存",
-                      );
-                    }}
-                  >
-                    清除媒体引用缓存
-                  </button>
-                </div>
-              </section>
-              <section className="panel">
-                <h2>项目备份与恢复</h2>
-                <p>
-                  仅保存在当前浏览器的本地存储中。清理浏览器数据、切换浏览器或移动应用前请备份。
-                </p>
-                <p>
-                  项目备份含私密笔记、回放码、成员信息和自建游戏的封面缩略图，不包含原始媒体。恢复后会创建独立档案，需重新连接本地文件。对外分享请选择对局页的脱敏明细。
-                </p>
-                <div className="row wrap">
-                  <button
-                    className="btn primary"
-                    onClick={() =>
-                      download(
-                        "MatchReel-" + day(Date.now()) + ".json",
-                        backup(p),
-                      )
-                    }
-                  >
-                    备份当前档案
-                  </button>
-                  <label
-                    className="btn"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        e.currentTarget.querySelector("input")?.click();
-                      }
-                    }}
-                  >
-                    从备份恢复
-                    <input
-                      hidden
-                      type="file"
-                      accept=".json"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = "";
-                        if (!file) return;
-                        try {
-                          const next = restore(await file.text());
-                          const target =
-                            gamesIn(db).find((g) => g.id === next.game?.id)
-                              ?.name ||
-                            next.game?.name ||
-                            builtin;
-                          if (
-                            confirm(
-                              "确认恢复至「" +
-                                target +
-                                "」的新档案？共 " +
-                                next.battles.length +
-                                " 条对局、" +
-                                next.media.length +
-                                " 项素材",
-                            )
-                          )
-                            switchTo(next, true);
-                        } catch {
-                          notify("备份文件无效，未写入数据");
-                        }
-                      }}
-                    />
-                  </label>
-                </div>
-              </section>
-              <section className="panel">
-                <h2>显示偏好</h2>
-                <ThemeSwitch rich={rich} toggle={toggle} />
-                <div className="row wrap">
-                  <label>
-                    启动页{" "}
-                    <select
-                      value={String(p.prefs.start || "home")}
-                      onChange={(e) =>
-                        update((d) => {
-                          d.prefs.start = e.target.value;
-                          if (
-                            e.target.value !== "battles" &&
-                            (d.prefs.scope as Scope)?.kind === "archive"
-                          )
-                            delete d.prefs.scope;
-                        })
-                      }
-                    >
-                      {Object.entries(pages).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {!p.game && (
-                    <label>
-                      自动分组间隔{" "}
-                      <select
-                        value={Number(p.prefs.gap || 30)}
-                        onChange={(e) =>
-                          update((d) => {
-                            d.prefs.gap = Number(e.target.value);
-                          })
-                        }
-                      >
-                        {[10, 20, 30, 45, 60, 90].map((n) => (
-                          <option key={n} value={n}>
-                            {n} 分钟
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                </div>
-                {!p.game && (
-                  <>
-                    <h3>总览显示</h3>
-                    <div className="row wrap">
-                      {Object.entries({
-                        weapons: "常用武器",
-                        chart: "逐局表现",
-                        coverage: "录像覆盖",
-                        maps: "对战地图",
-                      }).map(([k, v]) => {
-                        const hidden = (p.prefs.hidden as string[]) || [];
-                        return (
-                          <label key={k}>
-                            <input
-                              type="checkbox"
-                              checked={!hidden.includes(k)}
-                              onChange={() =>
+                              if (
+                                !confirm(
+                                  "清除 " +
+                                    assets.length +
+                                    " 个本机媒体引用缓存？将需要手动重连。",
+                                )
+                              )
+                                return;
+                              const results = await Promise.allSettled(
+                                assets.map((m) => forgetMedia(p.id, m.id)),
+                              );
+                              notify(
+                                results.some((x) => x.status === "rejected")
+                                  ? "部分引用未清除，请重试"
+                                  : "已清除媒体引用缓存",
+                              );
+                            }}
+                          >
+                            清除媒体引用缓存
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="settingsGroup">
+                    <h2 className="settingsGroupTitle">显示偏好</h2>
+                    <div className="settingsCard">
+                      <div className="settingRow">
+                        <div className="settingInfo">
+                          <b>外观风格</b>
+                          <small>在专属插画配色与简洁界面间切换</small>
+                        </div>
+                        <div className="settingControl">
+                          <div className="settingThemeSlot">
+                            <ThemeSwitch rich={rich} toggle={toggle} />
+                          </div>
+                        </div>
+                      </div>
+                      <div className="settingRow">
+                        <div className="settingInfo">
+                          <b>启动页</b>
+                          <small>打开本档案时默认进入的工作区</small>
+                        </div>
+                        <div className="settingControl">
+                          <label className="settingSelectLabel">
+                            <select
+                              aria-label="启动页"
+                              value={String(p.prefs.start || "home")}
+                              onChange={(e) =>
                                 update((d) => {
-                                  d.prefs.hidden = hidden.includes(k)
-                                    ? hidden.filter((x) => x !== k)
-                                    : [...hidden, k];
+                                  d.prefs.start = e.target.value;
+                                  if (
+                                    e.target.value !== "battles" &&
+                                    (d.prefs.scope as Scope)?.kind === "archive"
+                                  )
+                                    delete d.prefs.scope;
                                 })
                               }
-                            />
-                            {v}
+                            >
+                              {Object.entries(pages).map(([k, v]) => (
+                                <option key={k} value={k}>
+                                  {v}
+                                </option>
+                              ))}
+                            </select>
                           </label>
-                        );
-                      })}
-                    </div>
-                    <h3>我的视图</h3>
-                    {!views.length && (
-                      <p>在范围栏点保存图标，新建动态筛选视图。</p>
-                    )}
-                    {views.map((v, i) => (
-                      <div key={i} className="row wrap">
-                        <b>{v.name}</b>
-                        <button
-                          onClick={() =>
-                            update((d) => {
-                              d.prefs.views = [
-                                v,
-                                ...views.filter((x) => x !== v),
-                              ];
-                              d.prefs.scope = v.q;
-                              d.prefs.start =
-                                v.q.kind === "archive" ? "battles" : "home";
-                            })
-                          }
-                        >
-                          设为默认
-                        </button>
-                        <button
-                          onClick={() =>
-                            update((d) => {
-                              d.prefs.views = views.filter((x) => x !== v);
-                              if (
-                                JSON.stringify(v.q) ===
-                                JSON.stringify(d.prefs.scope)
-                              )
-                                delete d.prefs.scope;
-                            })
-                          }
-                        >
-                          删除
-                        </button>
+                        </div>
                       </div>
-                    ))}
-                  </>
-                )}
-              </section>
-              <ArtCredits />
-            </div>
+                      {!p.game && (
+                        <div className="settingRow">
+                          <div className="settingInfo">
+                            <b>自动分组间隔</b>
+                            <small>两局间隔超过该时长时自动划分为新场次</small>
+                          </div>
+                          <div className="settingControl">
+                            <label className="settingSelectLabel">
+                              <select
+                                aria-label="自动分组间隔"
+                                value={Number(p.prefs.gap || 30)}
+                                onChange={(e) =>
+                                  update((d) => {
+                                    d.prefs.gap = Number(e.target.value);
+                                  })
+                                }
+                              >
+                                {[10, 20, 30, 45, 60, 90].map((n) => (
+                                  <option key={n} value={n}>
+                                    {n} 分钟
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          </div>
+                        </div>
+                      )}
+                      {!p.game && (
+                        <div className="settingRow stackRow">
+                          <div className="settingInfo">
+                            <b>总览显示</b>
+                            <small>选择在总览页展示的数据模块</small>
+                          </div>
+                          <div className="settingChecks">
+                            {Object.entries({
+                              weapons: "常用武器",
+                              chart: "逐局表现",
+                              coverage: "录像覆盖",
+                              maps: "对战地图",
+                            }).map(([k, v]) => {
+                              const hidden = (p.prefs.hidden as string[]) || [];
+                              return (
+                                <label key={k}>
+                                  <input
+                                    type="checkbox"
+                                    checked={!hidden.includes(k)}
+                                    onChange={() =>
+                                      update((d) => {
+                                        d.prefs.hidden = hidden.includes(k)
+                                          ? hidden.filter((x) => x !== k)
+                                          : [...hidden, k];
+                                      })
+                                    }
+                                  />
+                                  {v}
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                      {!p.game && (
+                        <div className="settingRow stackRow">
+                          <div className="settingInfo">
+                            <b>我的视图</b>
+                            <small>
+                              {views.length
+                                ? "可将常用动态筛选设为默认视图"
+                                : "在范围栏点保存图标，新建动态筛选视图。"}
+                            </small>
+                          </div>
+                          {views.length > 0 && (
+                            <div className="settingList">
+                              {views.map((v, i) => (
+                                <div key={i} className="settingListItem">
+                                  <b>{v.name}</b>
+                                  <div className="settingActions">
+                                    <button
+                                      className="btn settingBtn"
+                                      onClick={() =>
+                                        update((d) => {
+                                          d.prefs.views = [
+                                            v,
+                                            ...views.filter((x) => x !== v),
+                                          ];
+                                          d.prefs.scope = v.q;
+                                          d.prefs.start =
+                                            v.q.kind === "archive"
+                                              ? "battles"
+                                              : "home";
+                                        })
+                                      }
+                                    >
+                                      设为默认
+                                    </button>
+                                    <button
+                                      className="btn settingBtn"
+                                      onClick={() =>
+                                        update((d) => {
+                                          d.prefs.views = views.filter(
+                                            (x) => x !== v,
+                                          );
+                                          if (
+                                            JSON.stringify(v.q) ===
+                                            JSON.stringify(d.prefs.scope)
+                                          )
+                                            delete d.prefs.scope;
+                                        })
+                                      }
+                                    >
+                                      删除
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </section>
+
+                  <section className="settingsGroup">
+                    <div className="settingsCard settingsAboutCard">
+                      <ArtCredits />
+                    </div>
+                  </section>
+                </div>
               )}
             </>
           )}

@@ -924,10 +924,30 @@ details[open] summary {
     display: none;
   }
 }
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after,
+.shell[data-motion="off"] *,
+.shell[data-motion="off"] *::before,
+.shell[data-motion="off"] *::after {
+  transition-duration: 0.001ms !important;
+  transition-delay: 0ms !important;
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-    animation: none !important;
+  :root:not([data-motion="on"]) *,
+  :root:not([data-motion="on"]) *::before,
+  :root:not([data-motion="on"]) *::after,
+  .shell:not([data-motion="on"]) *,
+  .shell:not([data-motion="on"]) *::before,
+  .shell:not([data-motion="on"]) *::after {
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }
 .barResult {
@@ -1235,151 +1255,3 @@ details[open] summary {
   }
 }
 
-.appSettings .appPanelTitle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.appSettings .appPanelTitle svg {
-  color: var(--accent);
-  flex: none;
-}
-.appSettingGroup {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.appSettingRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-}
-.appSettingLabel {
-  font-weight: 600;
-  color: var(--ink);
-}
-.railModeGroup {
-  margin: 0;
-}
-.appStatusRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.appBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  background: #efeff6;
-  color: #4a4c66;
-}
-.appBadge.ok {
-  background: #e6f7f0;
-  color: #1a6d53;
-}
-.appBadge.warn {
-  background: #fdf1d9;
-  color: #825200;
-}
-.appBadge.off {
-  background: #eff0f6;
-  color: #646782;
-}
-.appSyncControls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-}
-.appToggle,
-.appInterval {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.appCheckMeta {
-  margin-right: auto;
-}
-.appStatsGrid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-}
-.appStatCard {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #f7f8fc;
-  border: 1px solid #eaebf4;
-}
-.appStatCard span {
-  font-size: 12px;
-  color: var(--muted);
-}
-.appStatCard strong {
-  font-size: 22px;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-.appAboutMeta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-}
-.appPrivacy {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.appPrivacy svg {
-  color: #268568;
-  flex: none;
-}
-.appLicenses pre {
-  margin: 8px 0 0;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: #f6f7fb;
-  border: 1px solid var(--line);
-  max-height: 260px;
-  overflow: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font:
-    12px/1.6 ui-monospace,
-    "Cascadia Mono",
-    Consolas,
-    monospace;
-  color: #3d3e56;
-}
-.appAbout .credits {
-  padding: 12px 0 0;
-  border: none;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-}
-@media (max-width: 760px) {
-  .appStatsGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (max-width: 480px) {
-  .appStatsGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
