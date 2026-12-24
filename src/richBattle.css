@@ -1526,16 +1526,7 @@
   padding: 9px 14px 9px 0;
 }
 .ink-mode .battleDetailBody .rosterTeamHead::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 270px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 270 52' preserveAspectRatio='none'%3E%3Cg fill='%23090908'%3E%3Cpath d='M126 0c10 4 14 11 19 8 5-3 9-7 13-3 4 4-3 10 3 13 6 3 16-3 19 3 3 6-8 10-4 15 4 5 14 2 15 8 1 5-9 6-14 8H116l10-52z'/%3E%3Cpath d='M162 24c11-4 19-10 23-5 4 5-6 12 2 16 7 3 16-2 17 4 1 6-11 9-18 8-8-1-16-9-24-23z'/%3E%3Ccircle cx='188' cy='10' r='5.5'/%3E%3Ccircle cx='203' cy='16' r='3.5'/%3E%3Ccircle cx='197' cy='28' r='4.8'/%3E%3Ccircle cx='213' cy='24' r='2.6'/%3E%3Ccircle cx='207' cy='38' r='3.2'/%3E%3Ccircle cx='172' cy='7' r='3.2'/%3E%3Ccircle cx='222' cy='34' r='2.2'/%3E%3Ccircle cx='144' cy='46' r='4.2'/%3E%3Ccircle cx='182' cy='44' r='3.4'/%3E%3C/g%3E%3C/svg%3E")
-    no-repeat left center / auto 100%;
-  pointer-events: none;
-  z-index: 0;
+  display: none;
 }
 .ink-mode .battleDetailBody .rosterTeamHead > * {
   position: relative;
@@ -1543,7 +1534,7 @@
 }
 .ink-mode .battleDetailBody .rosterTeamTitleWrap {
   position: relative;
-  padding: 5px 24px 5px 14px;
+  padding: 5px 26px 5px 14px;
   background: color-mix(in srgb, var(--team-ink, #3f76e6) 84%, #141412);
   border: 0;
   border-radius: 0;
@@ -1551,6 +1542,44 @@
   transform: none;
   box-shadow: none;
   gap: 8px;
+}
+.ink-mode .battleDetailBody .rosterTeamTitleWrap::after {
+  content: "";
+  position: absolute;
+  right: -34px;
+  top: 50%;
+  width: 96px;
+  height: 96px;
+  transform: translateY(-50%) rotate(-8deg);
+  background: #0a0a09;
+  -webkit-mask: url("./art/index-pc-battle-ink-4.png") no-repeat center / contain;
+  mask: url("./art/index-pc-battle-ink-4.png") no-repeat center / contain;
+  pointer-events: none;
+  z-index: -1;
+}
+.ink-mode .battleDetailBody .rosterTeamBlock[data-team="1"] .rosterTeamTitleWrap::after {
+  -webkit-mask-image: url("./art/index-pc-battle-ink-2.png");
+  mask-image: url("./art/index-pc-battle-ink-2.png");
+  transform: translateY(-50%) rotate(10deg);
+}
+.ink-mode .battleDetailBody .rosterTeamHead::after {
+  content: "";
+  position: absolute;
+  left: 112px;
+  top: 50%;
+  width: 112px;
+  height: 112px;
+  transform: translateY(-50%) rotate(-12deg);
+  background: #0a0a09;
+  -webkit-mask: url("./art/index-pc-battle-ink-4.png") no-repeat center / contain;
+  mask: url("./art/index-pc-battle-ink-4.png") no-repeat center / contain;
+  pointer-events: none;
+  z-index: 0;
+}
+.ink-mode .battleDetailBody .rosterTeamBlock[data-team="1"] .rosterTeamHead::after {
+  -webkit-mask-image: url("./art/index-pc-battle-ink-2.png");
+  mask-image: url("./art/index-pc-battle-ink-2.png");
+  transform: translateY(-50%) rotate(14deg);
 }
 .ink-mode .battleDetailBody .rosterTeamTitleWrap > * {
   transform: none;

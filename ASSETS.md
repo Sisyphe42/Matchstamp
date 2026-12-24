@@ -24,7 +24,9 @@
 | [fes-pc-hero-main.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/fes/pc/hero/main.png) | 总览主图 | d7cb545e7928 |
 | [index-pc-battle-img_1.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/img_1.png) | 空档案引导 | f5789a3fe6b6 |
 | [index-pc-battle-img_2.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/img_2.png) | 游戏选择器 | 5ffb0e68e3fd |
-| [index-pc-battle-ink-7.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/7.png) | 总览主图 | 2607d5685cea |
+| [index-pc-battle-ink-2.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/2.png) | 单局详情队伍头墨渍贴图 | ebd0df27fd22 |
+| [index-pc-battle-ink-4.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/4.png) | 单局详情队伍头墨渍贴图 | 7de130d134d6 |
+| [index-pc-battle-ink-7.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/7.png) | 总览主图、单局详情涂鸦轮换 | 2607d5685cea |
 | [index-pc-style-img_buki1.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/style/img_buki1.png) | 武器分析 | 6de6e867bc39 |
 | [index-pc-style-img_buki2.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/style/img_buki2.png) | 武器分析 | 09ea34a0de33 |
 | [online-pc-decoration13.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/online/pc/decoration13.png) | 复盘 | 6d4d52a212a9 |
