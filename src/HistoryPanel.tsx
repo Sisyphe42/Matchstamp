@@ -17,8 +17,9 @@ import {
   updateBattle,
 } from "./importer";
 import type { UndoBatchItem } from "./importer";
+import { coopRuleName, undoCoopBatch } from "./coopImport";
 import { clock, day, modeName } from "./labels";
-import type { Actions, Batch, Battle, Revision } from "./model";
+import type { Actions, Batch, Battle, CoopShift, Revision } from "./model";
 import { RuleIcon } from "./RuleIcon";
 import { stageName } from "./stageArt";
 import "./history.css";
@@ -61,6 +62,13 @@ const title = (b: Battle) =>
     .filter(Boolean)
     .join(" · ");
 const gameTime = (b: Battle) => (b.time ? timestamp(b.time) : "时间未记录");
+const shiftTime = (c: CoopShift) => (c.time ? timestamp(c.time) : "时间未记录");
+const shiftResult = (c: CoopShift) =>
+  c.cleared
+    ? "通关"
+    : c.clearedWaves !== undefined
+      ? "Wave " + (c.clearedWaves + 1) + " 失败"
+      : "失败";
 const searchable = (b?: Battle) =>
   b ? [title(b), gameTime(b), b.stage, b.source].join(" ") : "";
 
@@ -73,6 +81,37 @@ function Match({ battle }: { battle: Battle }) {
         <small>{gameTime(battle)}</small>
       </div>
     </div>
+  );
+}
+function CoopShiftRow({
+  shift,
+  effect,
+}: {
+  shift: CoopShift;
+  effect?: string;
+}) {
+  return (
+    <article className="history-item">
+      <div className="history-line">
+        <div>
+          <strong>
+            {shift.stage} · {coopRuleName(shift.rule)}
+          </strong>
+          <small className="history-coop-meta">
+            {shiftResult(shift)}
+            {shift.goldenEggs !== undefined
+              ? " · 金蛋 " + shift.goldenEggs
+              : ""}
+            {shift.hazardLevel !== undefined
+              ? " · 危险度 " + shift.hazardLevel + "%"
+              : ""}
+            {" · "}
+            {shiftTime(shift)}
+          </small>
+        </div>
+        {effect && <b className="history-effect remove">{effect}</b>}
+      </div>
+    </article>
   );
 }
 function Difference({ from, to }: { from: Battle; to: Battle }) {
@@ -133,27 +172,46 @@ export function HistoryPanel({
     () => new Map(profile.battles.map((b) => [b.id, b])),
     [profile.battles],
   );
+  const coopBatchIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const shift of profile.coops ?? []) {
+      if (shift.batch) ids.add(shift.batch);
+    }
+    return ids;
+  }, [profile.coops]);
+  const isCoopBatch = (b: Batch) =>
+    b.kind === "coop" || coopBatchIds.has(b.id);
   const edits = useMemo(
     () => profile.history.filter((r) => r.before && r.after).reverse(),
     [profile.history],
-  );
-  const undo = useMemo(
-    () =>
-      screen.kind === "undo" ? previewUndoBatch(profile, screen.batch.id) : [],
-    [screen, profile],
   );
   const batch =
     screen.kind === "batch" || screen.kind === "undo"
       ? screen.batch
       : undefined;
+  const batchIsCoop = batch ? isCoopBatch(batch) : false;
+  const undo = useMemo(
+    () =>
+      screen.kind === "undo" && !isCoopBatch(screen.batch)
+        ? previewUndoBatch(profile, screen.batch.id)
+        : [],
+    [screen, profile, coopBatchIds],
+  );
+  const batchCoops = useMemo(
+    () =>
+      batch && isCoopBatch(batch)
+        ? (profile.coops ?? []).filter((c) => c.batch === batch.id)
+        : [],
+    [batch, profile.coops, coopBatchIds],
+  );
   const revisions = useMemo(
     () =>
-      screen.kind === "batch"
+      screen.kind === "batch" && !isCoopBatch(screen.batch)
         ? profile.history
             .filter((r) => r.id.startsWith(screen.batch.id + ":"))
             .reverse()
         : edits,
-    [profile.history, screen, edits],
+    [profile.history, screen, edits, coopBatchIds],
   );
   const needle = query.trim().toLocaleLowerCase();
   const batches = useMemo(
@@ -163,6 +221,7 @@ export function HistoryPanel({
             [
               b.name,
               timestamp(b.time),
+              isCoopBatch(b) ? "打工" : "",
               b.message?.startsWith("已撤销") ? "已撤销" : "",
             ]
               .join(" ")
@@ -170,11 +229,29 @@ export function HistoryPanel({
               .includes(needle),
           )
         : profile.batches,
-    [profile.batches, needle, screen.kind],
+    [profile.batches, needle, screen.kind, coopBatchIds],
+  );
+  const filteredCoops = useMemo(
+    () =>
+      needle && screen.kind === "batch" && batchIsCoop
+        ? batchCoops.filter((c) =>
+            [
+              c.stage,
+              coopRuleName(c.rule),
+              shiftResult(c),
+              shiftTime(c),
+              c.king || "",
+            ]
+              .join(" ")
+              .toLocaleLowerCase()
+              .includes(needle),
+          )
+        : batchCoops,
+    [batchCoops, needle, screen.kind, batchIsCoop],
   );
   const filtered = useMemo(
     () =>
-      needle && screen.kind !== "batches"
+      needle && screen.kind !== "batches" && !batchIsCoop
         ? revisions.filter((r) =>
             [
               r.label,
@@ -187,7 +264,7 @@ export function HistoryPanel({
               .includes(needle),
           )
         : revisions,
-    [revisions, needle, screen.kind],
+    [revisions, needle, screen.kind, batchIsCoop],
   );
   const byEffect =
     filter === "all" ? undo : undo.filter((u) => u.action === filter);
@@ -197,8 +274,12 @@ export function HistoryPanel({
     screen.kind === "batches"
       ? batches.length
       : isUndo
-        ? byEffect.length
-        : filtered.length;
+        ? batchIsCoop
+          ? batchCoops.length
+          : byEffect.length
+        : batchIsCoop
+          ? filteredCoops.length
+          : filtered.length;
   const counts = Object.entries(effects).map(([key, label]) => ({
     key,
     label,
@@ -254,10 +335,19 @@ export function HistoryPanel({
   }
   function confirm() {
     if (screen.kind === "undo") {
-      update(
-        (p) => undoBatch(p, screen.batch.id),
-        () => setNotice("已撤销「" + screen.batch.name + "」"),
-      );
+      if (isCoopBatch(screen.batch)) {
+        update(
+          (p) => {
+            undoCoopBatch(p, screen.batch.id);
+          },
+          () => setNotice("已撤销「" + screen.batch.name + "」"),
+        );
+      } else {
+        update(
+          (p) => undoBatch(p, screen.batch.id),
+          () => setNotice("已撤销「" + screen.batch.name + "」"),
+        );
+      }
       setStack([init({ kind: "batches" })]);
     } else if (screen.kind === "restore" && before) {
       update(
@@ -293,7 +383,9 @@ export function HistoryPanel({
             : isRestore
               ? "核对恢复内容"
               : batch
-                ? "本批修订"
+                ? batchIsCoop
+                  ? "本批打工记录"
+                  : "本批修订"
                 : "批次与修订"}
         </h2>
         <span className="dt-destination">{profile.name}</span>
@@ -321,38 +413,59 @@ export function HistoryPanel({
       )}
       {batch && (
         <div className="history-origin">
-          <strong>{batch.name}</strong>
+          <strong>
+            {batch.name}
+            {batchIsCoop && <span className="history-tag">打工</span>}
+          </strong>
           <small>{timestamp(batch.time)} 导入</small>
         </div>
       )}
       {isUndo ? (
         <div className="history-impact">
-          <p>
-            {removed ? (
-              <>
-                将移除 <b>{removed}</b> 局。
-              </>
-            ) : (
-              "所有对局都会保留。"
-            )}
-            {filter !== "all"
-              ? "筛选只影响预览，确认后将撤销整批。"
-              : "撤销仅影响本机档案。"}
-          </p>
-          {!!undo.length && (
-            <div className="dt-chips" role="group" aria-label="按撤销结果筛选">
-              {[{ key: "all", label: "全部", n: undo.length }, ...counts]
-                .filter((c) => c.n)
-                .map((c) => (
-                  <button
-                    key={c.key}
-                    aria-pressed={filter === c.key}
-                    onClick={() => change({ filter: c.key, limit: 30 })}
-                  >
-                    {c.label} {c.n}
-                  </button>
-                ))}
-            </div>
+          {batchIsCoop ? (
+            <p>
+              {batchCoops.length ? (
+                <>
+                  将移除 <b>{batchCoops.length}</b> 场打工记录。撤销仅影响本机档案。
+                </>
+              ) : (
+                "本批打工记录已不在档案中，确认后将清理批次记录。"
+              )}
+            </p>
+          ) : (
+            <>
+              <p>
+                {removed ? (
+                  <>
+                    将移除 <b>{removed}</b> 局。
+                  </>
+                ) : (
+                  "所有对局都会保留。"
+                )}
+                {filter !== "all"
+                  ? "筛选只影响预览，确认后将撤销整批。"
+                  : "撤销仅影响本机档案。"}
+              </p>
+              {!!undo.length && (
+                <div
+                  className="dt-chips"
+                  role="group"
+                  aria-label="按撤销结果筛选"
+                >
+                  {[{ key: "all", label: "全部", n: undo.length }, ...counts]
+                    .filter((c) => c.n)
+                    .map((c) => (
+                      <button
+                        key={c.key}
+                        aria-pressed={filter === c.key}
+                        onClick={() => change({ filter: c.key, limit: 30 })}
+                      >
+                        {c.label} {c.n}
+                      </button>
+                    ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       ) : (
@@ -366,7 +479,9 @@ export function HistoryPanel({
               placeholder={
                 screen.kind === "batches"
                   ? "搜索文件名、用户名或导入日期"
-                  : "搜索标题、场地、武器或日期"
+                  : batchIsCoop
+                    ? "搜索场地、规则、头目或日期"
+                    : "搜索标题、场地、武器或日期"
               }
               onChange={(e) => change({ query: e.target.value, limit: 30 })}
             />
@@ -403,10 +518,14 @@ export function HistoryPanel({
               {needle
                 ? "没有匹配的记录"
                 : isUndo
-                  ? "本批对局已不在档案中"
+                  ? batchIsCoop
+                    ? "本批打工记录已不在档案中"
+                    : "本批对局已不在档案中"
                   : screen.kind === "batches"
                     ? "还没有导入批次"
-                    : "还没有修订记录"}
+                    : batchIsCoop
+                      ? "本批打工记录已不在档案中"
+                      : "还没有修订记录"}
             </strong>
             {needle && (
               <button
@@ -418,19 +537,31 @@ export function HistoryPanel({
             )}
           </div>
         ) : isUndo ? (
-          byEffect
-            .slice(0, limit)
-            .map((item) => <UndoRow item={item} key={item.battle.id} />)
+          batchIsCoop ? (
+            batchCoops
+              .slice(0, limit)
+              .map((shift) => (
+                <CoopShiftRow key={shift.id} shift={shift} effect="移除" />
+              ))
+          ) : (
+            byEffect
+              .slice(0, limit)
+              .map((item) => <UndoRow item={item} key={item.battle.id} />)
+          )
         ) : screen.kind === "batches" ? (
           batches.slice(0, limit).map((b) => {
             const undone = b.message?.startsWith("已撤销");
-            const cloud = b.name.startsWith("stat.ink @");
+            const cloud = b.name.startsWith("stat.ink ");
+            const coop = isCoopBatch(b);
             return (
               <article key={b.id} className="history-item">
                 <div className="history-line">
                   {cloud ? <CloudDownload size={20} /> : <FileJson size={20} />}
                   <div>
-                    <strong>{b.name}</strong>
+                    <strong>
+                      {b.name}
+                      {coop && <span className="history-tag">打工</span>}
+                    </strong>
                     <small>{timestamp(b.time)}</small>
                   </div>
                   <b
@@ -441,23 +572,40 @@ export function HistoryPanel({
                     {undone ? "已撤销" : "写入 " + b.count + " 条"}
                   </b>
                 </div>
-                {!undone && (
-                  <div className="history-actions">
-                    <button className="btn" onClick={() => openBatch(b.id)}>
-                      查看本批对局
-                    </button>
-                    <button onClick={() => push({ kind: "batch", batch: b })}>
-                      查看修订
-                    </button>
-                    <button
-                      className="history-undo"
-                      onClick={() => push({ kind: "undo", batch: b })}
-                    >
-                      <Undo2 size={15} />
-                      撤销批次
-                    </button>
-                  </div>
-                )}
+                {!undone &&
+                  (coop ? (
+                    <div className="history-actions">
+                      <button
+                        className="btn"
+                        onClick={() => push({ kind: "batch", batch: b })}
+                      >
+                        查看批次
+                      </button>
+                      <button
+                        className="history-undo"
+                        onClick={() => push({ kind: "undo", batch: b })}
+                      >
+                        <Undo2 size={15} />
+                        撤销本批
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="history-actions">
+                      <button className="btn" onClick={() => openBatch(b.id)}>
+                        查看本批对局
+                      </button>
+                      <button onClick={() => push({ kind: "batch", batch: b })}>
+                        查看修订
+                      </button>
+                      <button
+                        className="history-undo"
+                        onClick={() => push({ kind: "undo", batch: b })}
+                      >
+                        <Undo2 size={15} />
+                        撤销批次
+                      </button>
+                    </div>
+                  ))}
                 {b.message && (
                   <details>
                     <summary>导入明细</summary>
@@ -467,6 +615,10 @@ export function HistoryPanel({
               </article>
             );
           })
+        ) : batchIsCoop ? (
+          filteredCoops
+            .slice(0, limit)
+            .map((shift) => <CoopShiftRow key={shift.id} shift={shift} />)
         ) : (
           filtered.slice(0, limit).map((r) => {
             const b = r.after || r.before;

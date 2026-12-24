@@ -21,8 +21,21 @@ import {
   updateBattle,
   validity,
 } from "./importer";
-import { CommunityPanel, type Site } from "./CommunityPanel";
+import { CommunityPanel, type BackfillMeta, type Site } from "./CommunityPanel";
 import { isLoopback } from "./communityHost";
+import { loadBackfill, saveBackfill } from "./communitySync";
+import {
+  commitCoopImport,
+  coopRuleName,
+  isSplatNetCoop,
+  isStatInkCoop,
+  parseSplatNetCoop,
+  parseStatInkCoop,
+  planCoopImport,
+  type CoopPlanItem,
+  type ParsedCoop,
+} from "./coopImport";
+import type { AutoSyncPrefs } from "./autoSync";
 import { isSplatNet, parseSplatNet } from "./splatnetExport";
 import type { Choice, PlanItem, Parsed } from "./importer";
 import { clock, day, lobbies, modes, modeName } from "./labels";
@@ -38,9 +51,14 @@ import { MatchReview } from "./MatchReview";
 type Props = Actions & {
   mode: "import" | "edit" | "history";
   battle?: Battle;
+  initialSite?: "file" | Site;
   close: () => void;
-  onImported: (batch: string, count: number) => void;
+  onImported: (batch: string, count: number, note?: string) => void;
+  onCoopImported?: (batch: string, count: number) => void;
   openBatch: (batch: string) => void;
+  autoSyncPrefs?: AutoSyncPrefs;
+  onAutoSyncPrefsChange?: (next: AutoSyncPrefs) => void;
+  onCheckAutoSync?: () => void;
 };
 const marker = "ink-import-pending";
 function downloadTemplate() {
@@ -55,6 +73,9 @@ function downloadTemplate() {
 function ImportPanel(props: Props) {
   const [name, setName] = useState("");
   const [plan, setPlan] = useState<PlanItem[]>([]);
+  const [coopPlan, setCoopPlan] = useState<CoopPlanItem[]>([]);
+  const [coopFilter, setCoopFilter] = useState<"all" | "new" | "repeat">("all");
+  const [backfillMeta, setBackfillMeta] = useState<BackfillMeta | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [blocked, setBlocked] = useState("");
   const [busy, setBusy] = useState(false);
@@ -78,8 +99,15 @@ function ImportPanel(props: Props) {
     },
     [],
   );
-  const [site, setSite] = useState<"file" | Site>("file");
-  const reviewing = plan.length > 0;
+  const online =
+    Boolean(import.meta.env.LOCAL_SYNC) &&
+    location.protocol === "http:" &&
+    isLoopback(location.host);
+  const [site, setSite] = useState<"file" | Site>(() =>
+    online && props.initialSite ? props.initialSite : "file",
+  );
+  const reviewingCoop = coopPlan.length > 0;
+  const reviewing = plan.length > 0 || reviewingCoop;
   const lastReview = useRef(false);
   useLayoutEffect(() => {
     if (body.current) body.current.scrollTop = 0;
@@ -92,10 +120,6 @@ function ImportPanel(props: Props) {
           ?.focus({ preventScroll: true });
     }
   }, [reviewing, site]);
-  const online =
-    import.meta.env.LOCAL_SYNC &&
-    location.protocol === "http:" &&
-    isLoopback(location.host);
   function reset() {
     generation.current++;
     setInterrupted(false);
@@ -105,6 +129,9 @@ function ImportPanel(props: Props) {
     sessionStorage.removeItem(marker);
     setBusy(false);
     setPlan([]);
+    setCoopPlan([]);
+    setCoopFilter("all");
+    setBackfillMeta(null);
     setErrors([]);
     setBlocked("");
     setName("");
@@ -113,6 +140,7 @@ function ImportPanel(props: Props) {
     setChoices({});
   }
   function preview(name: string, { rows, errors }: Parsed, status = "") {
+    setCoopPlan([]);
     setReadStatus(status);
     setName(name);
     setErrors(errors);
@@ -133,6 +161,27 @@ function ImportPanel(props: Props) {
       );
     }
   }
+  function previewCoop(
+    nextName: string,
+    { rows, errors: nextErrors }: ParsedCoop,
+    status = "",
+  ) {
+    setPlan([]);
+    setBackfillMeta(null);
+    setReadStatus(status);
+    setName(nextName);
+    setErrors(nextErrors);
+    const result = planCoopImport(props.profile.coops ?? [], rows);
+    setCoopPlan(result);
+    if (
+      result.some((i) => i.type === "repeat") &&
+      result.some((i) => i.type === "new")
+    )
+      setCoopFilter("new");
+    else setCoopFilter("all");
+    if (result.length) sessionStorage.setItem(marker, "1");
+    else sessionStorage.removeItem(marker);
+  }
   async function load(list: FileList | null) {
     if (!list?.length) return;
     const files = Array.from(list);
@@ -140,6 +189,10 @@ function ImportPanel(props: Props) {
     const request = generation.current;
     setBusy(true);
     const parsed: Parsed = { rows: [], errors: [] };
+    const coopParsed: ParsedCoop = { rows: [], errors: [] };
+    const fileErrors: string[] = [];
+    let detectedKind: "vs" | "coop" | null = null;
+    let mixed = false;
     sessionStorage.setItem(marker, "1");
     try {
       if (files.reduce((n, f) => n + f.size, 0) > 128 * 1024 * 1024) {
@@ -159,14 +212,52 @@ function ImportPanel(props: Props) {
           const raw = await file.text();
           if (request !== generation.current) return;
           const input: unknown = JSON.parse(raw.replace(/^\uFEFF/, ""));
-          const vs = isSplatNet(input);
-          if (files.length > 1 && !vs)
-            throw Error("多选仅支持 s3si.ts 对战文件，其他格式请单独导入。");
-          const result = vs ? await parseSplatNet(input) : parseInput(input);
-          if (request !== generation.current) return;
-          for (const row of result.rows) parsed.rows.push(row);
-          for (const issue of result.errors)
-            parsed.errors.push(file.name + " · " + issue);
+          const splatCoop = isSplatNetCoop(input);
+          const statCoop = !splatCoop && isStatInkCoop(input);
+          const splatVs = !splatCoop && !statCoop && isSplatNet(input);
+          if (files.length > 1) {
+            if (!splatCoop && !splatVs)
+              throw Error(
+                "多选仅支持 s3si.ts 对战或打工文件，其他格式请单独导入。",
+              );
+            const fileKind = splatCoop ? "coop" : "vs";
+            if (detectedKind && detectedKind !== fileKind) {
+              mixed = true;
+              break;
+            }
+            detectedKind = fileKind;
+            if (splatCoop) {
+              const result = await parseSplatNetCoop(input);
+              if (request !== generation.current) return;
+              for (const row of result.rows) coopParsed.rows.push(row);
+              for (const issue of result.errors)
+                coopParsed.errors.push(file.name + " · " + issue);
+            } else {
+              const result = await parseSplatNet(input);
+              if (request !== generation.current) return;
+              for (const row of result.rows) parsed.rows.push(row);
+              for (const issue of result.errors)
+                parsed.errors.push(file.name + " · " + issue);
+            }
+          } else if (splatCoop || statCoop) {
+            detectedKind = "coop";
+            const result = splatCoop
+              ? await parseSplatNetCoop(input)
+              : parseStatInkCoop(input);
+            if (request !== generation.current) return;
+            for (const row of result.rows) coopParsed.rows.push(row);
+            for (const issue of result.errors)
+              coopParsed.errors.push(file.name + " · " + issue);
+          } else {
+            detectedKind = "vs";
+            const result = splatVs
+              ? await parseSplatNet(input)
+              : parseInput(input);
+            if (request !== generation.current) return;
+            for (const row of result.rows) parsed.rows.push(row);
+            for (const issue of result.errors)
+              parsed.errors.push(file.name + " · " + issue);
+          }
         } catch (e) {
           if (request !== generation.current) return;
           const reason =
@@ -175,15 +266,35 @@ function ImportPanel(props: Props) {
               : e instanceof Error
                 ? e.message
                 : "无法打开文件";
-          parsed.errors.push(file.name + " · " + reason);
+          fileErrors.push(file.name + " · " + reason);
         }
       }
-      preview(
-        files.length === 1
-          ? files[0].name
-          : "s3si.ts · " + files.length + " 个文件",
-        parsed,
-      );
+      if (mixed) {
+        setBlocked("不能同时多选对战（VS）和打工（COOP）文件，请分开导入。");
+        sessionStorage.removeItem(marker);
+        return;
+      }
+      if (detectedKind === "coop") {
+        previewCoop(
+          files.length === 1
+            ? files[0].name
+            : "s3si.ts 打工 · " + files.length + " 个文件",
+          {
+            rows: coopParsed.rows,
+            errors: [...coopParsed.errors, ...fileErrors],
+          },
+        );
+      } else {
+        preview(
+          files.length === 1
+            ? files[0].name
+            : "s3si.ts · " + files.length + " 个文件",
+          {
+            rows: parsed.rows,
+            errors: [...parsed.errors, ...fileErrors],
+          },
+        );
+      }
     } finally {
       if (request === generation.current) setBusy(false);
     }
@@ -232,12 +343,24 @@ function ImportPanel(props: Props) {
     (i) => i.type === "candidate" && !choices[i.line],
   ).length;
   const repeatOnly =
-    reviewing && plan.every((i) => i.type === "repeat") && !errors.length;
+    !reviewingCoop &&
+    reviewing &&
+    plan.every((i) => i.type === "repeat") &&
+    !errors.length;
+  const coopNewCount = coopPlan.filter((i) => i.type === "new").length;
+  const coopRepeatCount = coopPlan.filter((i) => i.type === "repeat").length;
+  const coopRepeatOnly =
+    reviewingCoop && coopNewCount === 0 && !errors.length;
+  const coopFiltered =
+    coopFilter === "all"
+      ? coopPlan
+      : coopPlan.filter((i) => i.type === coopFilter);
   const fileInput = useRef<HTMLInputElement>(null);
   function save() {
     if (!writes.size || blocked || busy) return;
     let batch = "";
     const message = report + " · 跳过待确认 " + pending;
+    const activeBackfill = backfillMeta;
     try {
       props.update(
         (p) => {
@@ -245,7 +368,56 @@ function ImportPanel(props: Props) {
         },
         () => {
           sessionStorage.removeItem(marker);
-          props.onImported(batch, writes.size);
+          let note: string | undefined;
+          if (activeBackfill) {
+            if (!activeBackfill.partialError) {
+              const prev = loadBackfill(props.profile.id);
+              const sameUser =
+                prev &&
+                prev.username.toLowerCase() ===
+                  activeBackfill.username.toLowerCase();
+              saveBackfill(props.profile.id, {
+                username: activeBackfill.username,
+                nextPage: activeBackfill.nextPage,
+                pagesDone:
+                  (sameUser ? prev.pagesDone : 0) + activeBackfill.pagesRead,
+                totalRead:
+                  (sameUser ? prev.totalRead : 0) + activeBackfill.totalSeen,
+                reachedEnd: activeBackfill.reachedEnd,
+                updatedAt: Date.now(),
+              });
+            }
+            note = activeBackfill.reachedEnd
+              ? "已完成公开历史补录"
+              : "可在导入中继续第 " + activeBackfill.nextPage + " 页补录";
+          }
+          props.onImported(batch, writes.size, note);
+        },
+      );
+    } catch (error) {
+      setBlocked(error instanceof Error ? error.message : "无法导入，请重试。");
+      return;
+    }
+    pendingWrite.current = true;
+    props.close();
+  }
+  function saveCoop() {
+    if (!coopNewCount || blocked || busy) return;
+    let result = { batch: "", added: 0 };
+    try {
+      props.update(
+        (p) => {
+          result = commitCoopImport(p, coopPlan, name);
+        },
+        () => {
+          sessionStorage.removeItem(marker);
+          if (result.added > 0) {
+            if (props.onCoopImported) {
+              props.onCoopImported(result.batch, result.added);
+            } else {
+              props.notify("已导入 " + result.added + " 条打工记录");
+            }
+          }
         },
       );
     } catch (error) {
@@ -257,6 +429,11 @@ function ImportPanel(props: Props) {
   }
   function chooseFilter(key: string) {
     setFilter(key);
+    setLimit(40);
+    if (body.current) body.current.scrollTop = 0;
+  }
+  function chooseCoopFilter(key: "all" | "new" | "repeat") {
+    setCoopFilter(key);
     setLimit(40);
     if (body.current) body.current.scrollTop = 0;
   }
@@ -277,11 +454,13 @@ function ImportPanel(props: Props) {
           </button>
         )}
         <h2 id="dt-title" ref={heading} tabIndex={-1}>
-          {reviewing
-            ? "核对战绩"
-            : site === "sendou.ink"
-              ? "查询选手与比赛"
-              : "导入战绩"}
+          {reviewingCoop
+            ? "核对打工记录"
+            : reviewing
+              ? "核对战绩"
+              : site === "sendou.ink"
+                ? "查询选手与比赛"
+                : "导入战绩"}
         </h2>
         {site !== "sendou.ink" && (
           <span className="dt-destination" title={props.profile.name}>
@@ -322,8 +501,18 @@ function ImportPanel(props: Props) {
             <div>
               <strong>{name}</strong>
               <small>
-                {readStatus || plan[0].row.source}
-                {plan[0].row.account && " · 账号 " + plan[0].row.account}
+                {reviewingCoop ? (
+                  <>
+                    {readStatus || coopPlan[0].row.source}
+                    {coopPlan[0].row.account &&
+                      " · 账号 " + coopPlan[0].row.account}
+                  </>
+                ) : (
+                  <>
+                    {readStatus || plan[0].row.source}
+                    {plan[0].row.account && " · 账号 " + plan[0].row.account}
+                  </>
+                )}
               </small>
             </div>
             <button
@@ -335,37 +524,72 @@ function ImportPanel(props: Props) {
               {site === "file" ? "更换文件" : "修改范围"}
             </button>
           </div>
+          {!reviewingCoop && backfillMeta?.partialError && (
+            <div role="status" className="dt-partial-banner">
+              第 {backfillMeta.failedPage} 页读取失败（
+              {backfillMeta.partialError}），已保留前 {backfillMeta.pagesRead}{" "}
+              页记录，导入后下次可从第 {backfillMeta.failedPage} 页继续。
+            </div>
+          )}
           {repeatOnly && (
             <div role="status" className="dt-repeat">
               <CheckCircle2 size={17} />
               这批战绩都已导入，无需重复写入。
             </div>
           )}
-          <div className="dt-chips" role="group" aria-label="筛选预览">
-            {[
-              { key: "all", label: "全部", n: plan.length },
-              {
-                key: "changes",
-                label: "非重复",
-                n: repeats ? plan.length - repeats : 0,
-              },
-              ...counts,
-              { key: "archive", label: "仅归档", n: excluded },
-            ]
-              .filter((c) => c.n > 0)
-              .map((c) => (
-                <button
-                  key={c.key}
-                  aria-pressed={
-                    filter === c.key ||
-                    (c.key === "archive" && filter.startsWith("issue:"))
-                  }
-                  onClick={() => chooseFilter(c.key)}
-                >
-                  {c.label} {c.n}
-                </button>
-              ))}
-          </div>
+          {coopRepeatOnly && (
+            <div role="status" className="dt-repeat">
+              <CheckCircle2 size={17} />
+              这批打工记录都已导入，无需重复写入。
+            </div>
+          )}
+          {reviewingCoop ? (
+            <div className="dt-chips" role="group" aria-label="筛选打工预览">
+              {(
+                [
+                  { key: "all", label: "全部", n: coopPlan.length },
+                  { key: "new", label: "新增", n: coopNewCount },
+                  { key: "repeat", label: "重复", n: coopRepeatCount },
+                ] as const
+              )
+                .filter((c) => c.n > 0)
+                .map((c) => (
+                  <button
+                    key={c.key}
+                    aria-pressed={coopFilter === c.key}
+                    onClick={() => chooseCoopFilter(c.key)}
+                  >
+                    {c.label} {c.n}
+                  </button>
+                ))}
+            </div>
+          ) : (
+            <div className="dt-chips" role="group" aria-label="筛选预览">
+              {[
+                { key: "all", label: "全部", n: plan.length },
+                {
+                  key: "changes",
+                  label: "非重复",
+                  n: repeats ? plan.length - repeats : 0,
+                },
+                ...counts,
+                { key: "archive", label: "仅归档", n: excluded },
+              ]
+                .filter((c) => c.n > 0)
+                .map((c) => (
+                  <button
+                    key={c.key}
+                    aria-pressed={
+                      filter === c.key ||
+                      (c.key === "archive" && filter.startsWith("issue:"))
+                    }
+                    onClick={() => chooseFilter(c.key)}
+                  >
+                    {c.label} {c.n}
+                  </button>
+                ))}
+            </div>
+          )}
         </div>
       )}
       <section
@@ -415,8 +639,8 @@ function ImportPanel(props: Props) {
                         : "选择或拖入战绩文件"}
                   </strong>
                   <span>
-                    stat.ink 个人列表、手录模板
-                    <br />或 s3si.ts 对战 JSON（可多选）
+                    stat.ink 个人列表、打工记录、手录模板
+                    <br />或 s3si.ts 对战 / 打工 JSON（可多选）
                   </span>
                   <b>
                     {busy ? (
@@ -451,10 +675,17 @@ function ImportPanel(props: Props) {
             <CommunityPanel
               site={site}
               key={site}
+              profileId={props.profile.id}
               batches={props.profile.batches}
               battles={props.profile.battles}
+              coops={props.profile.coops ?? []}
               reset={reset}
               preview={preview}
+              previewCoop={previewCoop}
+              onBackfillResult={(meta) => setBackfillMeta(meta)}
+              autoSyncPrefs={props.autoSyncPrefs}
+              onAutoSyncPrefsChange={props.onAutoSyncPrefsChange}
+              onCheckAutoSync={props.onCheckAutoSync}
             />
           </div>
         )}
@@ -466,7 +697,7 @@ function ImportPanel(props: Props) {
         {!!errors.length && (
           <details open className="dt-warning">
             <summary>
-              未导入 {errors.length} 项{reviewing ? "，其余战绩可继续核对" : ""}
+              未导入 {errors.length} 项{reviewing ? "，其余记录可继续核对" : ""}
             </summary>
             <div className="dt-errors">
               {errors.slice(0, limit).map((error, i) => (
@@ -503,7 +734,72 @@ function ImportPanel(props: Props) {
             </p>
           </details>
         )}
-        {reviewing && (
+        {reviewingCoop && (
+          <>
+            {coopFiltered.slice(0, limit).map((item, idx) => {
+              const shift = item.row;
+              const outcomeText = shift.cleared
+                ? "通关"
+                : shift.clearedWaves !== undefined
+                  ? "W" + (shift.clearedWaves + 1) + " 失败"
+                  : "失败";
+              return (
+                <div
+                  key={shift.id + "-" + idx}
+                  className={"dt-record dt-coop-record " + item.type}
+                >
+                  <span className="dt-kind">
+                    {item.type === "new" ? "新增" : "重复"}
+                  </span>
+                  <div className="dt-game">
+                    <div>
+                      <strong>{shift.stage}</strong>
+                      <span>
+                        {coopRuleName(shift.rule)}
+                        {shift.hazardLevel !== undefined
+                          ? " · 危险度 " + shift.hazardLevel + "%"
+                          : ""}
+                        {shift.king
+                          ? " · " +
+                            shift.king +
+                            (shift.kingDefeated === true
+                              ? "（击倒）"
+                              : shift.kingDefeated === false
+                                ? "（未击倒）"
+                                : "")
+                          : ""}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="dt-weapon">
+                    金蛋 {shift.goldenEggs ?? "—"}
+                  </span>
+                  <span
+                    className={
+                      "dt-outcome " + (shift.cleared ? "win" : "lose")
+                    }
+                  >
+                    {outcomeText}
+                  </span>
+                  <span className="dt-when">
+                    {shift.time
+                      ? day(shift.time) + " " + clock(shift.time)
+                      : "时间未记录"}
+                  </span>
+                </div>
+              );
+            })}
+            {coopFiltered.length > limit && (
+              <button
+                className="btn dt-more"
+                onClick={() => setLimit(limit + 100)}
+              >
+                再显示 {Math.min(100, coopFiltered.length - limit)} 条
+              </button>
+            )}
+          </>
+        )}
+        {reviewing && !reviewingCoop && (
           <>
             {!!excluded && (
               <div className="dt-reasons muted">
@@ -603,11 +899,15 @@ function ImportPanel(props: Props) {
             <strong>
               {blocked
                 ? "无法导入"
-                : writes.size
-                  ? "将写入 " + writes.size + " 条"
-                  : "没有待写入的战绩"}
+                : reviewingCoop
+                  ? coopNewCount
+                    ? "将写入 " + coopNewCount + " 条打工记录"
+                    : "没有待写入的打工记录"
+                  : writes.size
+                    ? "将写入 " + writes.size + " 条"
+                    : "没有待写入的战绩"}
             </strong>
-            {!!pending && (
+            {!reviewingCoop && !!pending && (
               <button onClick={() => chooseFilter("candidate")}>
                 {pending} 条疑似同局默认跳过
               </button>
@@ -618,8 +918,12 @@ function ImportPanel(props: Props) {
           </button>
           <button
             className="btn primary"
-            onClick={save}
-            disabled={busy || !writes.size || !!blocked}
+            onClick={reviewingCoop ? saveCoop : save}
+            disabled={
+              busy ||
+              (reviewingCoop ? !coopNewCount : !writes.size) ||
+              !!blocked
+            }
           >
             确认导入
           </button>

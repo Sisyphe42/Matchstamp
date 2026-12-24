@@ -997,3 +997,75 @@ details[open] summary {
 .homeGrid > .totals + .weaponPanel {
   grid-column: 1/-1;
 }
+
+.syncNotice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: -4px 0 16px;
+  padding: 9px 10px 9px 14px;
+  border-radius: 10px;
+  background: #eeebff;
+  border: 1px solid #d7cffb;
+  color: #3a238e;
+  font-size: 13px;
+  max-width: 100%;
+}
+.syncNotice > svg {
+  flex: none;
+  color: var(--accent);
+}
+.syncNotice > span {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.syncNotice .textBtn {
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: white;
+  border: 1px solid #d2c8fa;
+  font-size: 12px;
+}
+.syncNotice button[aria-label] {
+  width: 28px;
+  height: 28px;
+  color: #625696;
+}
+.recordTabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  margin: 0 0 14px;
+  background: #eaebf3;
+  border-radius: 10px;
+  max-width: 100%;
+}
+.recordTabs button {
+  padding: 6px 14px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.recordTabs button[aria-pressed="true"] {
+  background: white;
+  color: var(--accent);
+  box-shadow: 0 1px 3px #251c5014;
+}
+@media (max-width: 580px) {
+  .syncNotice {
+    font-size: 12px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+  }
+  .recordTabs {
+    margin-bottom: 10px;
+  }
+  .recordTabs button {
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+}

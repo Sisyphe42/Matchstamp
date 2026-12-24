@@ -20,8 +20,17 @@ import {
 import { day, clock, modeName, lobbyName, duration } from "./labels";
 import { Home, Modal, Result } from "./Home";
 import { Battles, Detail } from "./Battles";
+import { CoopView } from "./CoopView";
 import { Analysis } from "./Analysis";
 import { DataTools } from "./DataTools";
+import type { Site } from "./CommunityPanel";
+import { isLoopback } from "./communityHost";
+import {
+  loadAutoSyncPrefs,
+  saveAutoSyncPrefs,
+  useAutoSync,
+  type AutoSyncPrefs,
+} from "./autoSync";
 import { MediaLibrary } from "./MediaLibrary";
 import { forgetMedia } from "./mediaCore";
 import { produce } from "immer";
@@ -54,6 +63,7 @@ import {
   FlaskConical,
   Database,
   ShieldCheck,
+  CloudDownload,
   X,
 } from "lucide-react";
 import { Generic, GenericEditor } from "./Generic";
@@ -131,11 +141,23 @@ function App({ initial }: { initial: Vault }) {
   );
   const timeout = useRef(0);
   const [savedBatch, setSavedBatch] = useState<string>();
+  const [savedCoop, setSavedCoop] = useState(false);
   const notify = useCallback((s: string, batch?: string) => {
+    setSavedCoop(false);
     setSavedBatch(batch);
     show(s);
     window.clearTimeout(timeout.current);
     timeout.current = window.setTimeout(() => show(""), batch ? 9000 : 4200);
+  }, []);
+  const notifyCoop = useCallback((count: number) => {
+    setSavedBatch(undefined);
+    setSavedCoop(true);
+    show("已导入 " + count + " 条打工记录");
+    window.clearTimeout(timeout.current);
+    timeout.current = window.setTimeout(() => {
+      show("");
+      setSavedCoop(false);
+    }, 9000);
   }, []);
   const [writer] = useState(() => new Writer());
   useEffect(() => {
@@ -217,7 +239,27 @@ function App({ initial }: { initial: Vault }) {
   const [tool, open] = useState<{
     mode: "edit" | "history" | "import";
     battle?: Battle;
+    initialSite?: "file" | Site;
   }>();
+  const [recordKind, setRecordKind] = useState<"vs" | "coop">("vs");
+  const online =
+    Boolean(import.meta.env.LOCAL_SYNC) &&
+    location.protocol === "http:" &&
+    isLoopback(location.host);
+  const [autoSyncPrefs, setAutoSyncPrefs] = useState<AutoSyncPrefs>(() =>
+    loadAutoSyncPrefs(),
+  );
+  const updateAutoSyncPrefs = useCallback((next: AutoSyncPrefs) => {
+    setAutoSyncPrefs(next);
+    saveAutoSyncPrefs(next);
+  }, []);
+  const autoSync = useAutoSync({
+    online,
+    active: !p.demo && !p.game,
+    paused: Boolean(tool),
+    battles: p.battles,
+    prefs: autoSyncPrefs,
+  });
   const [compare, comparing] = useState<Compare>(),
     [target, targeting] = useState<{
       id: string;
@@ -324,6 +366,7 @@ function App({ initial }: { initial: Vault }) {
     dismiss();
     targeting(undefined);
     drilling(undefined);
+    setRecordKind("vs");
     setPage(pg);
     window.scrollTo(0, 0);
     if (pg === "battles" && page !== "battles") {
@@ -339,6 +382,7 @@ function App({ initial }: { initial: Vault }) {
     mutate((d) => {
       activate(d, next, add);
     });
+    setRecordKind("vs");
     go((next.prefs.start as Page) || "home");
     scopeSet(
       (next.prefs.scope as Scope) ||
@@ -354,6 +398,7 @@ function App({ initial }: { initial: Vault }) {
   }
   function drill(list: Battle[], label: string) {
     dismiss();
+    setRecordKind("vs");
     drilling({
       list: new Set(list.map((b) => b.id)),
       label,
@@ -625,7 +670,52 @@ function App({ initial }: { initial: Vault }) {
             演示档案中的记录仅供体验。保存个人记录前，请先退出演示。
           </div>
         )}
+        {online &&
+          !p.demo &&
+          !p.game &&
+          autoSync.unmatched > 0 &&
+          !autoSync.dismissed && (
+            <div className="syncNotice" role="status">
+              <CloudDownload size={15} />
+              <span>stat.ink 检测到 {autoSync.unmatched} 局新记录</span>
+              <button
+                type="button"
+                className="textBtn"
+                onClick={() =>
+                  open({ mode: "import", initialSite: "stat.ink" })
+                }
+              >
+                去同步
+              </button>
+              <button
+                type="button"
+                aria-label="忽略新局提醒"
+                onClick={autoSync.dismiss}
+              >
+                <X size={15} />
+              </button>
+            </div>
+          )}
+        {!p.game && page === "battles" && !drilled && (
+          <div className="recordTabs" role="group" aria-label="记录模式">
+            <button
+              type="button"
+              aria-pressed={recordKind === "vs"}
+              onClick={() => setRecordKind("vs")}
+            >
+              对战
+            </button>
+            <button
+              type="button"
+              aria-pressed={recordKind === "coop"}
+              onClick={() => setRecordKind("coop")}
+            >
+              打工{p.coops?.length ? " " + p.coops.length : ""}
+            </button>
+          </div>
+        )}
         {isData &&
+          !(!p.game && page === "battles" && !drilled && recordKind === "coop") &&
           (drilled ? (
             <div className="row wrap scopeBar drillBar">
               <button
@@ -932,21 +1022,29 @@ function App({ initial }: { initial: Vault }) {
               stageView={stageView}
               changeStage={setStageView}
               masked={f.result?.length === 1}
-            />
-          )}
-          {!p.game && page === "battles" && (
-            <Battles
-              a={a}
-              rows={rows}
-              sessions={sessions}
-              compare={(x, y) => {
-                go("analysis");
-                setQ({ kind: "valid", period: "all" });
-                setUndo(undefined);
-                comparing({ a: x, b: y, token: Date.now() });
+              openCoop={() => {
+                go("battles");
+                setRecordKind("coop");
               }}
             />
           )}
+          {!p.game &&
+            page === "battles" &&
+            (!drilled && recordKind === "coop" ? (
+              <CoopView a={a} openImport={doImport} />
+            ) : (
+              <Battles
+                a={a}
+                rows={rows}
+                sessions={sessions}
+                compare={(x, y) => {
+                  go("analysis");
+                  setQ({ kind: "valid", period: "all" });
+                  setUndo(undefined);
+                  comparing({ a: x, b: y, token: Date.now() });
+                }}
+              />
+            ))}
           {!p.game && page === "analysis" && !!rows.length && (
             <Analysis {...a} compare={compare} />
           )}
@@ -1351,10 +1449,22 @@ function App({ initial }: { initial: Vault }) {
           {...tool}
           close={() => open(undefined)}
           openBatch={openBatch}
-          onImported={(batch, count) => {
+          autoSyncPrefs={autoSyncPrefs}
+          onAutoSyncPrefsChange={updateAutoSyncPrefs}
+          onCheckAutoSync={autoSync.checkNow}
+          onImported={(batch, count, note) => {
             const vault = current.current;
             if (vault.current === p.id)
-              notify("已导入 " + count + " 条", batch);
+              notify(
+                note
+                  ? "已导入 " + count + " 条，" + note
+                  : "已导入 " + count + " 条",
+                batch,
+              );
+          }}
+          onCoopImported={(_batch, count) => {
+            const vault = current.current;
+            if (vault.current === p.id) notifyCoop(count);
           }}
         />
       )}
@@ -1546,6 +1656,29 @@ function App({ initial }: { initial: Vault }) {
               </button>
             </div>
           )
+        ) : savedCoop ? (
+          <div className="toast import-toast">
+            <span role="status">{toast}</span>
+            <button
+              onClick={() => {
+                show("");
+                setSavedCoop(false);
+                go("battles");
+                setRecordKind("coop");
+              }}
+            >
+              查看打工记录 <ArrowRight size={15} />
+            </button>
+            <button
+              aria-label="关闭导入提示"
+              onClick={() => {
+                show("");
+                setSavedCoop(false);
+              }}
+            >
+              <X size={16} />
+            </button>
+          </div>
         ) : (
           <button className="toast" role="status" onClick={() => show("")}>
             {toast}
