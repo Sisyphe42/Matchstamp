@@ -86,6 +86,12 @@ function rankTierClass(rank?: string): string {
   return "";
 }
 
+function battleDecalIndex(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h % 7;
+}
+
 function powerIconKind(kind?: string): "anarchy" | "x" | "fest" | "event" {
   if (!kind) return "anarchy";
   if (/x/i.test(kind)) return "x";
@@ -239,7 +245,11 @@ export function Detail({
         if (leave()) close();
       }}
     >
-      <div className="battleDetailBody" data-result={b.result}>
+      <div
+        className="battleDetailBody"
+        data-result={b.result}
+        data-decal={battleDecalIndex(b.id)}
+      >
         <div className="row wrap matchMeta">
           <Result b={b} />
           {b.ko != null && (
