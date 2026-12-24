@@ -13,6 +13,8 @@ const number = (v: unknown): v is number =>
   v >= 0 &&
   v <= Number.MAX_SAFE_INTEGER;
 const integer: Check = (v) => number(v) && Number.isInteger(v);
+const signedInteger: Check = (v) =>
+  typeof v === "number" && Number.isSafeInteger(v);
 const time: Check = (v) =>
   typeof v === "number" && Number.isSafeInteger(v) && Math.abs(v) < 8.64e15;
 const record = (v: unknown): v is Obj =>
@@ -97,11 +99,27 @@ const stats = {
   specials: maybe(integer),
   ink: maybe(integer),
 };
+const gearPiece = shape({
+  slot: oneOf("head", "clothing", "shoes"),
+  name: maybe(string),
+  main: string,
+  subs: maybe(strings),
+});
+const teamMeta = shape({
+  name: maybe(string),
+  role: maybe(string),
+  color: maybe(string),
+  streak: maybe(integer),
+});
 const player = shape({
   name: string,
   weapon: string,
   me: maybe(flag),
   disconnected: maybe(flag),
+  tag: maybe(string),
+  title: maybe(string),
+  crown: maybe(string),
+  gear: maybe(list(gearPiece)),
   ...stats,
 });
 const battle = shape({
@@ -121,6 +139,16 @@ const battle = shape({
   theirs: maybe(number),
   scoreUnit: maybe(string),
   players: maybe(list(list(player))),
+  medals: maybe(strings),
+  rankBefore: maybe(string),
+  rankAfter: maybe(string),
+  rankExpChange: maybe(signedInteger),
+  rankUp: maybe(flag),
+  powerBefore: maybe(number),
+  powerAfter: maybe(number),
+  powerKind: maybe(string),
+  replayCode: maybe(string),
+  teams: maybe(list(teamMeta)),
   source: string,
   sourceId: maybe(string),
   account: maybe(string),
@@ -133,12 +161,73 @@ const battle = shape({
   aliases: maybe(strings),
   extra: maybe(mapping(string)),
 });
+const coopWave = shape({
+  num: integer,
+  tide: maybe(string),
+  event: maybe(string),
+  quota: maybe(integer),
+  delivered: maybe(integer),
+  appearances: maybe(integer),
+  cleared: maybe(flag),
+});
+const coopPlayer = shape({
+  name: string,
+  me: maybe(flag),
+  weapons: maybe(strings),
+  golden: maybe(integer),
+  assist: maybe(integer),
+  power: maybe(integer),
+  rescues: maybe(integer),
+  rescued: maybe(integer),
+  bosses: maybe(integer),
+  disconnected: maybe(flag),
+});
+const coopBossStat = shape({
+  name: string,
+  appearances: maybe(integer),
+  teamDefeated: maybe(integer),
+  defeated: maybe(integer),
+});
+const coopScales = shape({
+  bronze: maybe(integer),
+  silver: maybe(integer),
+  gold: maybe(integer),
+});
+const coopShift = shape({
+  id,
+  source: string,
+  sourceId: maybe(string),
+  account: maybe(string),
+  batch: maybe(id),
+  time: maybe(time),
+  stage: string,
+  rule: oneOf("regular", "big_run", "eggstra_work"),
+  hazardLevel: maybe(number),
+  grade: maybe(string),
+  gradePoint: maybe(integer),
+  gradePointDelta: maybe(signedInteger),
+  cleared: flag,
+  clearedWaves: maybe(integer),
+  goldenEggs: maybe(integer),
+  powerEggs: maybe(integer),
+  king: maybe(string),
+  kingDefeated: maybe(flag),
+  scales: maybe(coopScales),
+  waves: maybe(list(coopWave)),
+  players: maybe(list(coopPlayer)),
+  bosses: maybe(list(coopBossStat)),
+  favorite: maybe(flag),
+  notes: maybe(string),
+  tags: maybe(strings),
+  extra: maybe(mapping(string)),
+});
 const batch = shape({
   id,
   time,
   name: string,
   count: integer,
   message: maybe(string),
+  kind: maybe(oneOf("vs", "coop")),
 });
 const revision = shape({
   id,
@@ -188,6 +277,7 @@ function validProfile(value: unknown): value is Profile {
       game: maybe(isCustomGame),
       prefs: preferences,
       battles: unique(battle, battles),
+      coops: maybe(unique(coopShift)),
       media: unique(media),
       history: unique(revision),
       batches: unique(batch, batches),
@@ -197,6 +287,8 @@ function validProfile(value: unknown): value is Profile {
   const p = value as Profile;
   if (!p.name.trim()) return false;
   for (const b of p.battles) if (b.batch && !batches.has(b.batch)) return false;
+  for (const c of p.coops ?? [])
+    if (c.batch && !batches.has(c.batch)) return false;
   for (const r of p.history) {
     const key = r.after?.id ?? r.before?.id;
     if (!key || !battles.has(key) || (r.before && r.before.id !== key))

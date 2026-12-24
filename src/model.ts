@@ -1,3 +1,15 @@
+export type GearPiece = {
+  slot: "head" | "clothing" | "shoes";
+  name?: string;
+  main: string;
+  subs?: string[];
+};
+export type TeamMeta = {
+  name?: string;
+  role?: string;
+  color?: string;
+  streak?: number;
+};
 export type Player = {
   name: string;
   me?: boolean;
@@ -8,6 +20,10 @@ export type Player = {
   specials?: number;
   ink?: number;
   disconnected?: boolean;
+  tag?: string;
+  title?: string;
+  crown?: string;
+  gear?: GearPiece[];
 };
 export type Battle = {
   id: string;
@@ -31,6 +47,16 @@ export type Battle = {
   theirs?: number;
   scoreUnit?: string;
   players?: Player[][];
+  medals?: string[];
+  rankBefore?: string;
+  rankAfter?: string;
+  rankExpChange?: number;
+  rankUp?: boolean;
+  powerBefore?: number;
+  powerAfter?: number;
+  powerKind?: string;
+  replayCode?: string;
+  teams?: TeamMeta[];
   source: string;
   sourceId?: string;
   account?: string;
@@ -41,6 +67,66 @@ export type Battle = {
   tags?: string[];
   session?: string;
   aliases?: string[];
+  extra?: Record<string, string>;
+};
+export type CoopWave = {
+  num: number;
+  tide?: string;
+  event?: string;
+  quota?: number;
+  delivered?: number;
+  appearances?: number;
+  cleared?: boolean;
+};
+export type CoopPlayer = {
+  name: string;
+  me?: boolean;
+  weapons?: string[];
+  golden?: number;
+  assist?: number;
+  power?: number;
+  rescues?: number;
+  rescued?: number;
+  bosses?: number;
+  disconnected?: boolean;
+};
+export type CoopBossStat = {
+  name: string;
+  appearances?: number;
+  teamDefeated?: number;
+  defeated?: number;
+};
+export type CoopScales = {
+  bronze?: number;
+  silver?: number;
+  gold?: number;
+};
+export type CoopShift = {
+  id: string;
+  source: string;
+  sourceId?: string;
+  account?: string;
+  batch?: string;
+  time?: number;
+  stage: string;
+  rule: "regular" | "big_run" | "eggstra_work";
+  hazardLevel?: number;
+  grade?: string;
+  gradePoint?: number;
+  gradePointDelta?: number;
+  cleared: boolean;
+  clearedWaves?: number;
+  goldenEggs?: number;
+  powerEggs?: number;
+  king?: string;
+  kingDefeated?: boolean;
+  scales?: CoopScales;
+  waves?: CoopWave[];
+  players?: CoopPlayer[];
+  bosses?: CoopBossStat[];
+  favorite?: boolean;
+  notes?: string;
+  tags?: string[];
   extra?: Record<string, string>;
 };
 export type Link = {
@@ -82,6 +168,7 @@ export type Batch = {
   name: string;
   count: number;
   message?: string;
+  kind?: "vs" | "coop";
 };
 export type GameCover = { data: string; x: number; y: number };
 export type Game = {
@@ -96,6 +183,7 @@ export type Profile = {
   name: string;
   demo?: boolean;
   battles: Battle[];
+  coops?: CoopShift[];
   media: Media[];
   history: Revision[];
   batches: Batch[];

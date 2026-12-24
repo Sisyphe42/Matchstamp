@@ -7,11 +7,11 @@ export function destination(site: string, path: string, auth: string) {
   if (
     site === "stat.ink" &&
     !auth &&
-    /^\/@\w{1,64}\/spl3\/index\.json\?page=[1-9]\d{0,4}$/.test(path)
+    /^\/@\w{1,64}\/(?:spl3\/index|salmon3)\.json\?page=[1-9]\d{0,4}$/.test(path)
   )
     return "https://stat.ink" + path;
   if (!/^Bearer [!-~]{1,2048}$/.test(auth)) return;
-  if (site === "stat.ink" && path === uuidPath)
+  if (site === "stat.ink" && uuidPaths.has(path))
     return "https://stat.ink" + path;
   if (
     site === "sendou.ink" &&
@@ -46,7 +46,10 @@ async function readJson(response: Response) {
   return body;
 }
 
-const uuidPath = "/api/v3/s3s/uuid-list";
+const uuidPaths = new Set([
+  "/api/v3/s3s/uuid-list",
+  "/api/v3/salmon/uuid-list",
+]);
 export function statSettings(source: string, defaultUsername = "") {
   const env = parseEnv(source);
   const key = env["stat-ink-api-key"] || env.STAT_INK_API_KEY || "";
@@ -99,7 +102,7 @@ export function communityServer(
       if (
         local !== "stat.ink" ||
         site !== "stat.ink" ||
-        path !== uuidPath ||
+        !uuidPaths.has(path) ||
         authorization
       )
         return fail(400);
