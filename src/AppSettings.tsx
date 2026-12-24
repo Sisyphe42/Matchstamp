@@ -21,6 +21,11 @@ import type {
   AutoSyncPrefs,
   UseAutoSyncReturn,
 } from "./autoSync";
+import { prefersReducedMotion, type MotionPref } from "./motion";
+
+if (typeof document !== "undefined") {
+  void import("./settings.css");
+}
 
 export type RailMode = "pinned" | "compact" | "floating";
 
@@ -165,7 +170,10 @@ function readThirdPartyLicenses(): string {
   if (typeof document === "undefined") return "";
   const el = document.getElementById("third-party-licenses");
   if (!el) return "";
-  if (typeof HTMLTemplateElement !== "undefined" && el instanceof HTMLTemplateElement) {
+  if (
+    typeof HTMLTemplateElement !== "undefined" &&
+    el instanceof HTMLTemplateElement
+  ) {
     return el.content.textContent?.trim() ?? "";
   }
   return el.textContent?.trim() ?? "";
@@ -175,6 +183,8 @@ export type AppSettingsProps = {
   db: Vault;
   rail: RailMode;
   onChangeRail: (mode: RailMode) => void;
+  motion: MotionPref;
+  onChangeMotion: (next: MotionPref) => void;
   onResetUiPrefs: () => void;
   online: boolean;
   autoSyncActive: boolean;
@@ -193,10 +203,18 @@ const RAIL_OPTIONS: readonly { mode: RailMode; label: string }[] = [
   { mode: "floating", label: "悬浮展开" },
 ];
 
+const MOTION_OPTIONS: readonly { pref: MotionPref; label: string }[] = [
+  { pref: "on", label: "开启" },
+  { pref: "off", label: "关闭" },
+  { pref: "auto", label: "跟随设备" },
+];
+
 export function AppSettings({
   db,
   rail,
   onChangeRail,
+  motion,
+  onChangeMotion,
   onResetUiPrefs,
   online,
   autoSyncActive,
@@ -213,6 +231,19 @@ export function AppSettings({
     configured: boolean;
     username: string;
   }>({ done: false, configured: false, username: "" });
+
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
+    prefersReducedMotion(),
+  );
+
+  useEffect(() => {
+    const mq = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!mq) return;
+    const sync = () => setReducedMotion(mq.matches);
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
 
   useEffect(() => {
     if (!online || autoSyncActive) return;
@@ -278,186 +309,314 @@ export function AppSettings({
     ? `${day(autoSync.checkedAt)} ${clock(autoSync.checkedAt)}`
     : "尚未检查";
 
+  const motionHint =
+    motion === "on"
+      ? "强制启用过渡与侧栏动画"
+      : motion === "off"
+        ? "关闭界面过渡与侧栏展开动画"
+        : reducedMotion
+          ? "当前设备已开启减弱动态效果"
+          : "跟随系统减弱动态效果偏好";
+
   return (
-    <div className="stack appSettings">
-      <section className="panel">
-        <h2 className="appPanelTitle">
-          <Palette size={17} />
+    <div className="settingsShell appSettings">
+      <div className="settingsHero">
+        <div className="settingsHeroMain">
+          <span className="settingsHeroTitle">软件设置</span>
+          <span className="settingsVersionBadge">v{APP_VERSION}</span>
+        </div>
+        <span className={"statusPill " + (online ? "ok" : "off")}>
+          <i className="statusDot" aria-hidden="true" />
+          {online ? "本机服务模式" : "离线单文件模式"}
+        </span>
+      </div>
+
+      <section className="settingsGroup">
+        <h2 className="settingsGroupTitle">
+          <Palette size={15} aria-hidden="true" />
           外观与导航
         </h2>
-        <div className="appSettingGroup">{themeSwitch}</div>
-        <div className="appSettingRow">
-          <span className="appSettingLabel">侧栏布局</span>
-          <div
-            className="recordTabs railModeGroup"
-            role="group"
-            aria-label="侧栏布局"
-          >
-            {RAIL_OPTIONS.map((opt) => (
-              <button
-                key={opt.mode}
-                type="button"
-                aria-pressed={rail === opt.mode}
-                onClick={() => onChangeRail(opt.mode)}
-              >
-                {opt.label}
-              </button>
-            ))}
+        <div className="settingsCard">
+          <div className="settingRow">
+            <div className="settingInfo">
+              <b>游戏主题</b>
+              <small>在专属插画配色与简洁界面间切换</small>
+            </div>
+            <div className="settingControl">
+              <div className="settingThemeSlot">{themeSwitch}</div>
+            </div>
+          </div>
+
+          <div className="settingRow">
+            <div className="settingInfo">
+              <b>侧栏布局</b>
+              <small>控制宽屏下左侧导航栏的停靠方式</small>
+            </div>
+            <div className="settingControl">
+              <div className="segControl" role="group" aria-label="侧栏布局">
+                {RAIL_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.mode}
+                    type="button"
+                    aria-pressed={rail === opt.mode}
+                    onClick={() => onChangeRail(opt.mode)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="settingRow">
+            <div className="settingInfo">
+              <b>动态效果</b>
+              <small>{motionHint}</small>
+            </div>
+            <div className="settingControl">
+              <div className="segControl" role="group" aria-label="动态效果">
+                {MOTION_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.pref}
+                    type="button"
+                    aria-pressed={motion === opt.pref}
+                    onClick={() => onChangeMotion(opt.pref)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="panel">
-        <h2 className="appPanelTitle">
-          {online ? <Wifi size={17} /> : <WifiOff size={17} />}
+      <section className="settingsGroup">
+        <h2 className="settingsGroupTitle">
+          {online ? (
+            <Wifi size={15} aria-hidden="true" />
+          ) : (
+            <WifiOff size={15} aria-hidden="true" />
+          )}
           自动同步与本机服务
         </h2>
-        <div className="appStatusRow">
-          <span className={"appBadge " + (online ? "ok" : "off")}>
-            {online ? "本机服务模式" : "离线单文件模式"}
-          </span>
-          <span
-            className={
-              "appBadge " +
-              (!online ? "off" : configured ? "ok" : "warn")
-            }
-          >
-            {keyLabel}
-          </span>
-        </div>
-        {online && (
-          <div className="appSyncControls">
-            <label className="appToggle">
-              <input
-                type="checkbox"
-                checked={autoSyncPrefs.enabled}
-                onChange={(e) =>
-                  onAutoSyncPrefsChange({
-                    ...autoSyncPrefs,
-                    enabled: e.target.checked,
-                  })
-                }
-              />
-              自动检查新局
-            </label>
-            <label className="appInterval">
-              检查间隔{" "}
-              <select
-                value={autoSyncPrefs.intervalMin}
-                disabled={!autoSyncPrefs.enabled}
-                onChange={(e) =>
-                  onAutoSyncPrefsChange({
-                    ...autoSyncPrefs,
-                    intervalMin: Number(e.target.value) as AutoSyncInterval,
-                  })
-                }
-              >
-                <option value={5}>5 分钟</option>
-                <option value={10}>10 分钟</option>
-                <option value={30}>30 分钟</option>
-              </select>
-            </label>
-            <span className="muted appCheckMeta">
-              上次检查：{checkedText}
-              {autoSync.unmatched > 0
-                ? ` · 发现 ${autoSync.unmatched} 局新上传`
-                : ""}
-            </span>
-            <button
-              type="button"
-              className="btn"
-              disabled={autoSync.checking || !autoSyncActive}
-              title={
-                autoSyncActive
-                  ? "立即检查 stat.ink 新上传的对局"
-                  : "切至斯普拉遁 3 个人档案后可立即检查"
-              }
-              onClick={onCheckAutoSync}
-            >
-              <RefreshCw size={15} />
-              {autoSync.checking ? "检查中…" : "立即检查"}
-            </button>
+        <div className="settingsCard">
+          <div className="settingRow">
+            <div className="settingInfo">
+              <b>连接与凭据</b>
+              <small>
+                {online
+                  ? "由本机代理读取 .env 凭据，密钥不进入浏览器存储"
+                  : "单文件离线运行，自动检查仅在本机服务模式下可用"}
+              </small>
+            </div>
+            <div className="settingControl">
+              <div className="settingBadges">
+                <span className={"statusPill " + (online ? "ok" : "off")}>
+                  <i className="statusDot" aria-hidden="true" />
+                  {online ? "本机服务模式" : "离线单文件模式"}
+                </span>
+                <span
+                  className={
+                    "statusPill " +
+                    (!online ? "off" : configured ? "ok" : "warn")
+                  }
+                >
+                  <i className="statusDot" aria-hidden="true" />
+                  {keyLabel}
+                </span>
+              </div>
+            </div>
           </div>
-        )}
-        {online && autoSync.error && (
-          <p className="muted">{autoSync.error}</p>
-        )}
+
+          {online && (
+            <>
+              <div className="settingRow">
+                <div className="settingInfo">
+                  <b>自动检查新局</b>
+                  <small>定期比对 stat.ink 列表并在发现新上传时提醒</small>
+                </div>
+                <div className="settingControl">
+                  <div className="settingInlineControls">
+                    <label className="settingToggleLabel">
+                      <input
+                        type="checkbox"
+                        className="settingToggleInput"
+                        aria-label="自动检查新局"
+                        checked={autoSyncPrefs.enabled}
+                        onChange={(e) =>
+                          onAutoSyncPrefsChange({
+                            ...autoSyncPrefs,
+                            enabled: e.target.checked,
+                          })
+                        }
+                      />
+                      <span>{autoSyncPrefs.enabled ? "已开启" : "已关闭"}</span>
+                    </label>
+                    <label className="settingSelectLabel">
+                      <span>检查间隔</span>
+                      <select
+                        value={autoSyncPrefs.intervalMin}
+                        disabled={!autoSyncPrefs.enabled}
+                        onChange={(e) =>
+                          onAutoSyncPrefsChange({
+                            ...autoSyncPrefs,
+                            intervalMin: Number(
+                              e.target.value,
+                            ) as AutoSyncInterval,
+                          })
+                        }
+                      >
+                        <option value={5}>5 分钟</option>
+                        <option value={10}>10 分钟</option>
+                        <option value={30}>30 分钟</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="settingRow">
+                <div className="settingInfo">
+                  <b>检查状态</b>
+                  <small>
+                    上次检查：{checkedText}
+                    {autoSync.unmatched > 0
+                      ? ` · 发现 ${autoSync.unmatched} 局新上传`
+                      : ""}
+                  </small>
+                  {autoSync.error && (
+                    <small className="settingError">{autoSync.error}</small>
+                  )}
+                </div>
+                <div className="settingControl">
+                  <button
+                    type="button"
+                    className="btn settingBtn"
+                    disabled={autoSync.checking || !autoSyncActive}
+                    title={
+                      autoSyncActive
+                        ? "立即检查 stat.ink 新上传的对局"
+                        : "切至斯普拉遁 3 个人档案后可立即检查"
+                    }
+                    onClick={onCheckAutoSync}
+                  >
+                    <RefreshCw
+                      size={14}
+                      className={autoSync.checking ? "spinIcon" : undefined}
+                    />
+                    {autoSync.checking ? "检查中…" : "立即检查"}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
       </section>
 
-      <section className="panel">
-        <h2 className="appPanelTitle">
-          <Database size={17} />
+      <section className="settingsGroup">
+        <h2 className="settingsGroupTitle">
+          <Database size={15} aria-hidden="true" />
           全局存储与维护
         </h2>
-        <div className="appStatsGrid">
-          <div className="appStatCard">
-            <span>游戏数</span>
-            <strong>{stats.games}</strong>
+        <div className="settingsCard">
+          <div className="settingsMetricStrip" aria-label="本地数据统计">
+            <div className="settingsMetricCell">
+              <span>游戏数</span>
+              <strong>{stats.games}</strong>
+            </div>
+            <div className="settingsMetricCell">
+              <span>档案数</span>
+              <strong>{stats.profiles}</strong>
+            </div>
+            <div className="settingsMetricCell">
+              <span>对战总局数</span>
+              <strong>{stats.battles}</strong>
+            </div>
+            <div className="settingsMetricCell">
+              <span>打工总班次</span>
+              <strong>{stats.coops}</strong>
+            </div>
+            <div className="settingsMetricCell">
+              <span>媒体素材数</span>
+              <strong>{stats.media}</strong>
+            </div>
           </div>
-          <div className="appStatCard">
-            <span>档案数</span>
-            <strong>{stats.profiles}</strong>
+
+          <div className="settingRow">
+            <div className="settingInfo">
+              <b>历史补录断点</b>
+              <small>清除历史导入游标，下次同步时重新扫描最新记录</small>
+            </div>
+            <div className="settingControl">
+              <button
+                type="button"
+                className="btn settingBtn"
+                onClick={() => {
+                  const removed = clearAllBackfillCursors();
+                  notify(
+                    removed > 0
+                      ? `已清空 ${removed} 个补录断点`
+                      : "当前没有补录断点",
+                  );
+                }}
+              >
+                <Trash2 size={14} />
+                清空补录断点
+              </button>
+            </div>
           </div>
-          <div className="appStatCard">
-            <span>对战总局数</span>
-            <strong>{stats.battles}</strong>
+
+          <div className="settingRow">
+            <div className="settingInfo">
+              <b>界面偏好</b>
+              <small>恢复默认主题、侧栏布局与动态效果</small>
+            </div>
+            <div className="settingControl">
+              <button
+                type="button"
+                className="btn settingBtn"
+                onClick={onResetUiPrefs}
+              >
+                <RotateCcw size={14} />
+                恢复默认界面设置
+              </button>
+            </div>
           </div>
-          <div className="appStatCard">
-            <span>打工总班次</span>
-            <strong>{stats.coops}</strong>
-          </div>
-          <div className="appStatCard">
-            <span>媒体素材数</span>
-            <strong>{stats.media}</strong>
-          </div>
-        </div>
-        <div className="row wrap">
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              const removed = clearAllBackfillCursors();
-              notify(
-                removed > 0
-                  ? `已清空 ${removed} 个补录断点`
-                  : "当前没有补录断点",
-              );
-            }}
-          >
-            <Trash2 size={15} />
-            清空补录断点
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={onResetUiPrefs}
-          >
-            <RotateCcw size={15} />
-            恢复默认界面设置
-          </button>
         </div>
       </section>
 
-      <section className="panel appAbout">
-        <h2 className="appPanelTitle">
-          <Info size={17} />
+      <section className="settingsGroup">
+        <h2 className="settingsGroupTitle">
+          <Info size={15} aria-hidden="true" />
           关于回场 · MatchReel
         </h2>
-        <div className="appAboutMeta">
-          <span className="appBadge">v{APP_VERSION}</span>
-          <span className="appPrivacy">
-            <ShieldCheck size={15} />
-            纯本地隐私边界：战绩、笔记与素材关联仅存放在当前浏览器本地存储。
-          </span>
+        <div className="settingsCard settingsAboutCard">
+          <div className="settingRow">
+            <div className="settingInfo">
+              <b className="settingsPrivacyLine">
+                <ShieldCheck size={15} aria-hidden="true" />
+                纯本地隐私边界
+              </b>
+              <small>
+                战绩、笔记与素材关联仅存放在当前浏览器本地存储。
+              </small>
+            </div>
+            <div className="settingControl">
+              <span className="settingsVersionBadge">v{APP_VERSION}</span>
+            </div>
+          </div>
+
+          <details className="settingsDisclosure">
+            <summary>第三方开源许可</summary>
+            <pre className="settingsCodeBox">
+              {licenses ||
+                "开源许可清单将随构建产物嵌入单文件页面（React、Lucide、Immer、idb-keyval、Archivo Black、s3-pixel-icons）。"}
+            </pre>
+          </details>
+
+          {artCredits}
         </div>
-        <details className="appLicenses">
-          <summary>第三方开源许可</summary>
-          <pre>
-            {licenses ||
-              "开源许可清单将随构建产物嵌入单文件页面（React、Lucide、Immer、idb-keyval、Archivo Black、s3-pixel-icons）。"}
-          </pre>
-        </details>
-        {artCredits}
       </section>
     </div>
   );

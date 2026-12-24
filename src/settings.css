@@ -1,0 +1,788 @@
+/* Shared mature desktop settings center visual system
+   Used by AppSettings ("软件设置") and profile settings ("档案资料"). */
+
+.settingsPage,
+.settingsShell {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  max-width: 860px;
+  min-width: 0;
+}
+
+/* Compact top overview bar */
+.settingsHero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  background: white;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px #1c1d3108;
+}
+
+.settingsHeroMain {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.settingsHeroTitle {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.settingsVersionBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f1f2f9;
+  border: 1px solid #e4e5f1;
+  color: #555670;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Section group = crisp header above white hairline card */
+.settingsGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.settingsGroup > h2,
+.settingsGroupTitle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #5b5d78;
+  line-height: 1.4;
+}
+
+.settingsGroup > h2 svg,
+.settingsGroupTitle svg {
+  color: var(--accent);
+  flex: none;
+  opacity: 0.88;
+}
+
+.settingsCard {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px #1c1d3108;
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* Hairline-separated setting rows */
+.settingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 15px 20px;
+  min-width: 0;
+}
+
+.settingRow.stackRow {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.settingInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.settingInfo b,
+.settingInfo strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.settingInfo small,
+.settingInfo > span {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.settingError {
+  color: #bd3d30 !important;
+  margin-top: 2px;
+}
+
+.settingControl {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.settingControl.stack {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.settingControl label:not(.btn):not(.themeSwitch) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Segmented 3-way control */
+.segControl {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eeeef6;
+  border: 1px solid #e2e3ef;
+  max-width: 100%;
+}
+
+.segControl button {
+  padding: 5px 12px;
+  min-height: 28px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #5e607a;
+  white-space: nowrap;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.segControl button:not([aria-pressed="true"]):hover {
+  background: #ffffff96;
+  color: var(--ink);
+}
+
+.segControl button[aria-pressed="true"] {
+  background: white;
+  color: var(--accent);
+  box-shadow:
+    0 1px 3px #1c1d311a,
+    0 0 0 1px #1c1d3108;
+}
+
+/* Status pill with indicator dot */
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  background: #f0f1f7;
+  color: #5a5c76;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.statusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: #8e90a8;
+}
+
+.statusPill.ok {
+  background: #eaf8f1;
+  color: #17644b;
+}
+
+.statusPill.ok .statusDot {
+  background: #1ea870;
+  box-shadow: 0 0 0 2px #1ea87028;
+}
+
+.statusPill.warn {
+  background: #fef4df;
+  color: #824f08;
+}
+
+.statusPill.warn .statusDot {
+  background: #e29418;
+}
+
+.statusPill.off {
+  background: #f0f1f7;
+  color: #63657f;
+}
+
+.statusPill.off .statusDot {
+  background: #9b9db4;
+}
+
+.settingBadges {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+
+/* Refined ThemeSwitch slot inside setting row */
+.settingThemeSlot {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+.settingThemeSlot .themeSwitch {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 12px 6px 9px;
+  border-radius: 10px;
+  border: 1px solid #e3e4f0;
+  background: #f8f8fc;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.settingThemeSlot .themeSwitch:hover {
+  border-color: #c8bef7;
+  background: #f4f2ff;
+}
+
+.settingThemeSlot .themeSwitch small {
+  margin-left: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* Modern pill toggle switch for settings checkboxes */
+.settingThemeSlot .themeSwitch input[type="checkbox"],
+.settingToggleInput {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+  border-radius: 999px;
+  background: #d3d5e4;
+  border: 1px solid #c6c8da;
+  cursor: pointer;
+  vertical-align: middle;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.settingThemeSlot .themeSwitch input[type="checkbox"]::after,
+.settingToggleInput::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 2px #1c1d3130;
+  transition: transform 0.16s ease;
+}
+
+.settingThemeSlot .themeSwitch input[type="checkbox"]:checked,
+.settingToggleInput:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.settingThemeSlot .themeSwitch input[type="checkbox"]:checked::after,
+.settingToggleInput:checked::after {
+  transform: translateX(14px);
+}
+
+/* Inline sync & select controls */
+.settingInlineControls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  max-width: 100%;
+}
+
+.settingToggleLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.settingSelectLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.settingControl select,
+.settingSelectLabel select {
+  padding: 5px 10px;
+  min-height: 34px;
+  border-radius: 8px;
+  border: 1px solid #dcdde9;
+  background: white;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.settingControl select:disabled,
+.settingSelectLabel select:disabled {
+  opacity: 0.55;
+  background: #f5f6fa;
+  cursor: default;
+}
+
+/* Compact desktop buttons inside setting rows */
+.settingControl .btn,
+.settingBtn {
+  min-height: 34px;
+  padding: 6px 13px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.settingActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settingChecks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.settingChecks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.settingList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settingListItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #f8f8fc;
+  border: 1px solid #ececf5;
+}
+
+/* Integrated 5-cell storage metric strip */
+.settingsMetricStrip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px;
+  background: #ececf4;
+}
+
+.settingsMetricCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 13px 16px;
+  background: #fafafd;
+  min-width: 0;
+}
+
+.settingsMetricCell span {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settingsMetricCell strong {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* About card privacy line + disclosures */
+.settingsPrivacyLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.settingsPrivacyLine svg {
+  color: #1f8665;
+  flex: none;
+}
+
+.settingsDisclosure,
+.settingsCard .credits {
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  gap: 0;
+}
+
+.settingsCard > .settingRow + .settingRow,
+.settingsCard > .settingsMetricStrip + .settingRow,
+.settingsCard > .settingRow + .settingsDisclosure,
+.settingsCard > .settingsDisclosure + .credits,
+.settingsCard > .settingRow + .credits {
+  border-top: 1px solid #efeff6;
+}
+
+.settingsPage > .credits {
+  padding: 0;
+  gap: 0;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px #1c1d3108;
+  overflow: hidden;
+}
+
+.settingsDisclosure summary,
+.settingsCard .credits summary,
+.settingsPage > .credits summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  padding: 13px 20px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #464863;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.settingsDisclosure summary::-webkit-details-marker,
+.settingsCard .credits summary::-webkit-details-marker,
+.settingsPage > .credits summary::-webkit-details-marker {
+  display: none;
+}
+
+.settingsDisclosure summary::after,
+.settingsCard .credits summary::after,
+.settingsPage > .credits summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.8px solid currentColor;
+  border-bottom: 1.8px solid currentColor;
+  transform: rotate(-45deg);
+  opacity: 0.65;
+  flex: none;
+  margin-left: 10px;
+  transition: transform 0.16s ease;
+}
+
+.settingsDisclosure[open] summary::after,
+.settingsCard .credits[open] summary::after,
+.settingsPage > .credits[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.settingsDisclosure summary:hover,
+.settingsCard .credits summary:hover,
+.settingsPage > .credits summary:hover {
+  background: #f8f8fc;
+  color: var(--ink);
+}
+
+.settingsDisclosure[open] summary,
+.settingsCard .credits[open] summary,
+.settingsPage > .credits[open] summary {
+  margin-bottom: 0;
+  color: var(--ink);
+}
+
+.settingsCodeBox {
+  margin: 0 20px 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f5f6fb;
+  border: 1px solid #e6e7f2;
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font:
+    12px/1.6 ui-monospace,
+    "Cascadia Mono",
+    Consolas,
+    monospace;
+  color: #3a3c54;
+}
+
+.settingsCard .credits > p,
+.settingsPage > .credits > p {
+  padding: 0 20px 10px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.settingsCard .credits > p:last-child,
+.settingsPage > .credits > p:last-child {
+  padding-bottom: 16px;
+}
+
+@keyframes settingsSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinIcon {
+  animation: settingsSpin 0.9s linear infinite;
+}
+
+/* Ink-mode subtle refinement while preserving calm settings legibility */
+.ink-mode .settingsHero {
+  border-color: #e0dcf5;
+  background: linear-gradient(180deg, #ffffff 0%, #faf9ff 100%);
+}
+
+.ink-mode .settingsMetricCell strong {
+  color: #25185c;
+}
+
+/* Simple theme alignment */
+.simple .settingsHero {
+  background: white;
+  border-color: var(--line);
+}
+
+/* Respect global motion preference */
+[data-motion="off"] .segControl button,
+[data-motion="off"] .settingThemeSlot .themeSwitch,
+[data-motion="off"] .settingThemeSlot .themeSwitch input[type="checkbox"],
+[data-motion="off"] .settingThemeSlot .themeSwitch input[type="checkbox"]::after,
+[data-motion="off"] .settingToggleInput,
+[data-motion="off"] .settingToggleInput::after,
+[data-motion="off"] .settingsDisclosure summary,
+[data-motion="off"] .settingsDisclosure summary::after,
+[data-motion="off"] .settingsCard .credits summary,
+[data-motion="off"] .settingsCard .credits summary::after,
+[data-motion="off"] .settingsPage > .credits summary,
+[data-motion="off"] .settingsPage > .credits summary::after {
+  transition: none;
+}
+
+[data-motion="off"] .spinIcon {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]) .shell:not([data-motion="on"]) .segControl button,
+  :root:not([data-motion="on"])
+    .shell:not([data-motion="on"])
+    .settingThemeSlot
+    .themeSwitch,
+  :root:not([data-motion="on"])
+    .shell:not([data-motion="on"])
+    .settingThemeSlot
+    .themeSwitch
+    input[type="checkbox"],
+  :root:not([data-motion="on"])
+    .shell:not([data-motion="on"])
+    .settingThemeSlot
+    .themeSwitch
+    input[type="checkbox"]::after,
+  :root:not([data-motion="on"])
+    .shell:not([data-motion="on"])
+    .settingToggleInput,
+  :root:not([data-motion="on"])
+    .shell:not([data-motion="on"])
+    .settingToggleInput::after,
+  :root:not([data-motion="on"])
+    .shell:not([data-motion="on"])
+    .settingsDisclosure
+    summary,
+  :root:not([data-motion="on"])
+    .shell:not([data-motion="on"])
+    .settingsDisclosure
+    summary::after,
+  :root:not([data-motion="on"])
+    .shell:not([data-motion="on"])
+    .settingsCard
+    .credits
+    summary,
+  :root:not([data-motion="on"])
+    .shell:not([data-motion="on"])
+    .settingsCard
+    .credits
+    summary::after,
+  :root:not([data-motion="on"])
+    .shell:not([data-motion="on"])
+    .settingsPage
+    > .credits
+    summary,
+  :root:not([data-motion="on"])
+    .shell:not([data-motion="on"])
+    .settingsPage
+    > .credits
+    summary::after {
+    transition: none;
+  }
+
+  :root:not([data-motion="on"]) .shell:not([data-motion="on"]) .spinIcon {
+    animation: none;
+  }
+}
+
+/* Responsive layout for tablets and 360px phones */
+@media (max-width: 680px) {
+  .settingsMetricStrip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .settingsPage,
+  .settingsShell {
+    gap: 18px;
+  }
+
+  .settingsHero {
+    padding: 13px 16px;
+  }
+
+  .settingRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+
+  .settingInfo {
+    flex: none;
+  }
+
+  .settingControl,
+  .settingBadges,
+  .settingInlineControls {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .settingControl.stack {
+    align-items: flex-start;
+  }
+
+  .segControl {
+    width: 100%;
+  }
+
+  .segControl button {
+    flex: 1 1 0;
+    padding: 6px 8px;
+  }
+
+  .settingsDisclosure summary,
+  .settingsCard .credits summary,
+  .settingsPage > .credits summary {
+    padding: 12px 16px;
+  }
+
+  .settingsCodeBox {
+    margin: 0 16px 14px;
+  }
+
+  .settingsCard .credits > p,
+  .settingsPage > .credits > p {
+    padding: 0 16px 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .settingsMetricStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settingsMetricCell {
+    padding: 11px 14px;
+  }
+
+  .settingsMetricCell strong {
+    font-size: 18px;
+  }
+}
