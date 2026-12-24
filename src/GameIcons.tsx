@@ -1,0 +1,509 @@
+import type { CSSProperties } from "react";
+import { lobbyName } from "./labels";
+
+// Ability chunk icons (no frames)
+import ability2x from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - 2x Ability.png";
+import abilityBombResist from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Bomb Resist.png";
+import abilityComeback from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Comeback.png";
+import abilityDropRoller from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Drop Roller.png";
+import abilityHaunt from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Haunt.png";
+import abilityInkRecovery from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Ink Recovery.png";
+import abilityInkResist from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Ink Resist.png";
+import abilityIntensify from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Intensify Action.png";
+import abilityLde from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Last Ditch Effort.png";
+import abilityMainSaver from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Main Saver.png";
+import abilityNinjaSquid from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Ninja Squid.png";
+import abilityObjectShredder from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Object Shredder.png";
+import abilityOpeningGambit from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Opening Gambit.png";
+import abilityQuickRespawn from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Quick Respawn.png";
+import abilityQuickJump from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Quick Super Jump.png";
+import abilityRespawnPunisher from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Respawn Punisher.png";
+import abilityRunSpeed from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Run Speed Up.png";
+import abilitySpecialCharge from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Special Charge Up.png";
+import abilitySpecialPower from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Special Power Up.png";
+import abilitySpecialSaver from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Special Saver.png";
+import abilityStealthJump from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Stealth Jump.png";
+import abilitySubPower from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Sub Power Up.png";
+import abilitySubSaver from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Sub Saver.png";
+import abilitySwimSpeed from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Swim Speed Up.png";
+import abilityTenacity from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Tenacity.png";
+import abilityThermalInk from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Thermal Ink.png";
+import abilityUnassigned from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Unassigned.png";
+
+// Lobby & role icons
+import lobbyAnarchy from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Anarchy.png";
+import lobbyChallenge from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Challenge.png";
+import lobbyPrivate from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Private Battle.png";
+import lobbySplatfest from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Splatfest.png";
+import lobbyTurf from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Turf War.png";
+import lobbyX from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/X Battles.png";
+import roleAttacker from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Tricolor Attacker.png";
+import roleDefender from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Tricolor Defender.png";
+
+// UI icons (medals, crowns, eggs, rescues)
+import uiGoldMedal from "@hacceuee/s3-pixel-icons/UI Icons/Gold Medal.png";
+import uiSilverMedal from "@hacceuee/s3-pixel-icons/UI Icons/Silver Medal.png";
+import uiXCrown from "@hacceuee/s3-pixel-icons/UI Icons/Top 500 X-Battle (Embellished).png";
+import uiFestCrown from "@hacceuee/s3-pixel-icons/UI Icons/100x Win (Embellished).png";
+import uiGoldenEgg from "@hacceuee/s3-pixel-icons/UI Icons/Golden Eggs.png";
+import uiPowerEgg from "@hacceuee/s3-pixel-icons/UI Icons/Power Eggs.png";
+import uiRescues from "@hacceuee/s3-pixel-icons/UI Icons/SR Rescues.png";
+import uiRescued from "@hacceuee/s3-pixel-icons/UI Icons/SR Rescued.png";
+
+// Salmon Run mode, scales, tides, stages
+import srRegular from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Salmon Run Menu.png";
+import srBigRun from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Big Run.png";
+import srEggstra from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Eggstra Work Icon.png";
+import srGoldScale from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Gold Scale.png";
+import srSilverScale from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Silver Scale.png";
+import srBronzeScale from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Bronze Scale.png";
+import srTideHigh from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - High.png";
+import srTideMid from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - Mid.png";
+import srTideLow from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - Low.png";
+import srHazardMax from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Hazard MAX.png";
+
+import stageHydroplant from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Gone Fission Hydroplant.png";
+import stageSockeye from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Sockeye Station.png";
+import stageSpawning from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Spawning Grounds.png";
+import stageMarooners from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Marooner's Bay.png";
+import stageJammin from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Jammin' Salmon Junction.png";
+import stageSmokeyard from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Salmonid Smokeyard.png";
+import stageBonerattle from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Bonerattle Arena.png";
+
+// Salmon Run bosses & kings
+import bossBigShot from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Big Shot.png";
+import bossCohozuna from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Cohozuna.png";
+import bossDrizzler from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Drizzler.png";
+import bossFishStick from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Fish Stick.png";
+import bossFlipper from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Flipper Flopper.png";
+import bossFlyfish from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Flyfish.png";
+import bossGoldie from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Goldie.png";
+import bossGriller from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Griller.png";
+import bossHorrorboros from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Horrorboros.png";
+import bossMaws from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Maws.png";
+import bossMegalodontia from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Megalodontia.png";
+import bossScrapper from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Scrapper.png";
+import bossSlamminLid from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Slammin' Lid.png";
+import bossSteelEel from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Steel Eel.png";
+import bossSteelhead from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Steelhead.png";
+import bossStinger from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Stinger.png";
+import bossTriumvirate from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Triumvirate.png";
+
+const norm = (s: string) =>
+  s
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s_'"’·\-()（）]/gu, "");
+
+const ABILITY_ENTRIES: [string[], string][] = [
+  [["回归", "反扑", "comeback"], abilityComeback],
+  [["忍者鱿鱼", "鱿鱼忍者", "ninjasquid"], abilityNinjaSquid],
+  [["隐身跳跃", "stealthjump"], abilityStealthJump],
+  [["游泳速度提升", "游速", "swimspeedup"], abilitySwimSpeed],
+  [["人类移动速度提升", "走速", "runspeedup"], abilityRunSpeed],
+  [["超级跳跃时间缩短", "快跳", "quicksuperjump"], abilityQuickJump],
+  [
+    ["副武器影响减轻", "防爆", "subresistanceup", "bombdefenseup", "bombresist"],
+    abilityBombResist,
+  ],
+  [
+    ["对手墨汁影响减轻", "安全鞋", "inkresistanceup", "inkresist"],
+    abilityInkResist,
+  ],
+  [["主武器效率提升", "主省", "inksavermain", "mainsaver"], abilityMainSaver],
+  [["副武器效率提升", "副省", "inksaversub", "subsaver"], abilitySubSaver],
+  [["墨汁回复力提升", "墨回", "inkrecoveryup", "inkrecovery"], abilityInkRecovery],
+  [
+    ["特殊武器增加量提升", "大招增加", "specialchargeup"],
+    abilitySpecialCharge,
+  ],
+  [["特殊武器减少量降低", "大招减少", "specialsaver"], abilitySpecialSaver],
+  [["特殊武器性能提升", "大招性能", "specialpowerup"], abilitySpecialPower],
+  [["副武器性能提升", "副性能", "subpowerup"], abilitySubPower],
+  [["复活时间缩短", "复短", "quickrespawn"], abilityQuickRespawn],
+  [["行动强化", "intensifyaction"], abilityIntensify],
+  [["对物体攻击力提升", "对物", "objectshredder"], abilityObjectShredder],
+  [["最后冲刺", "lastditcheffort"], abilityLde],
+  [["开局冲刺", "openinggambit"], abilityOpeningGambit],
+  [["逆境强化", "tenacity"], abilityTenacity],
+  [["热力墨汁", "热感墨汁", "thermalink"], abilityThermalInk],
+  [["复仇", "haunt"], abilityHaunt],
+  [["复活惩罚", "复生惩罚", "respawnpunisher"], abilityRespawnPunisher],
+  [["受身术", "droproller"], abilityDropRoller],
+  [["追加装备能力倍增", "abilitydoubler", "2xability"], ability2x],
+];
+
+const ABILITY_MAP = new Map<string, string>();
+for (const [aliases, src] of ABILITY_ENTRIES) {
+  for (const a of aliases) ABILITY_MAP.set(norm(a), src);
+}
+
+export function abilityIconUrl(name?: string): string | undefined {
+  if (!name) return undefined;
+  return ABILITY_MAP.get(norm(name));
+}
+
+export function AbilityIcon({
+  name,
+  size = 18,
+  className = "",
+}: {
+  name?: string;
+  size?: number;
+  className?: string;
+}) {
+  const src = abilityIconUrl(name) || abilityUnassigned;
+  return (
+    <img
+      className={"pxIcon abilityPxIcon " + className}
+      src={src}
+      alt=""
+      title={name || "空槽"}
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+const LOBBY_MAP: Record<string, string> = {
+  bankara_open: lobbyAnarchy,
+  bankara_challenge: lobbyAnarchy,
+  xmatch: lobbyX,
+  regular: lobbyTurf,
+  splatfest_open: lobbySplatfest,
+  splatfest_pro: lobbySplatfest,
+  splatfest_challenge: lobbySplatfest,
+  event: lobbyChallenge,
+  private: lobbyPrivate,
+};
+
+export function LobbyIcon({
+  lobby,
+  size = 16,
+}: {
+  lobby: string;
+  size?: number;
+}) {
+  const src = LOBBY_MAP[lobby];
+  if (!src) return null;
+  return (
+    <img
+      className="pxIcon lobbyPxIcon"
+      src={src}
+      alt=""
+      title={lobbyName(lobby)}
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+export function MedalIcon({
+  tier,
+  size = 16,
+}: {
+  tier: "gold" | "silver";
+  size?: number;
+}) {
+  return (
+    <img
+      className={"pxIcon medalPxIcon " + tier}
+      src={tier === "gold" ? uiGoldMedal : uiSilverMedal}
+      alt=""
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+export function CrownIcon({
+  crown,
+  size = 16,
+}: {
+  crown?: string;
+  size?: number;
+}) {
+  if (!crown) return null;
+  const isFest = /fest|100|333/i.test(crown);
+  return (
+    <img
+      className="pxIcon crownPxIcon"
+      src={isFest ? uiFestCrown : uiXCrown}
+      alt="皇冠"
+      title={isFest ? "祭典皇冠" : "X 皇冠"}
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+export function RoleIcon({
+  role,
+  size = 15,
+}: {
+  role: string;
+  size?: number;
+}) {
+  const lower = role.toLowerCase();
+  const src =
+    lower === "attacker" || lower.includes("进攻")
+      ? roleAttacker
+      : lower === "defender" || lower.includes("防守")
+        ? roleDefender
+        : undefined;
+  if (!src) return null;
+  return (
+    <img
+      className="pxIcon rolePxIcon"
+      src={src}
+      alt=""
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+export function RankTierIcon({
+  kind,
+  size = 18,
+}: {
+  kind: "anarchy" | "x" | "fest" | "event";
+  size?: number;
+}) {
+  const src =
+    kind === "x"
+      ? lobbyX
+      : kind === "fest"
+        ? lobbySplatfest
+        : kind === "event"
+          ? lobbyChallenge
+          : lobbyAnarchy;
+  return (
+    <img
+      className="pxIcon rankPxIcon"
+      src={src}
+      alt=""
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+export function CoopRuleIcon({
+  rule,
+  size = 16,
+}: {
+  rule: "regular" | "big_run" | "eggstra_work";
+  size?: number;
+}) {
+  const src =
+    rule === "big_run"
+      ? srBigRun
+      : rule === "eggstra_work"
+        ? srEggstra
+        : srRegular;
+  return (
+    <img
+      className="pxIcon coopRulePxIcon"
+      src={src}
+      alt=""
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+export function EggIcon({
+  kind,
+  size = 15,
+}: {
+  kind: "golden" | "power";
+  size?: number;
+}) {
+  return (
+    <img
+      className={"pxIcon eggPxIcon " + kind}
+      src={kind === "golden" ? uiGoldenEgg : uiPowerEgg}
+      alt=""
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+export function ScaleIcon({
+  kind,
+  size = 15,
+}: {
+  kind: "gold" | "silver" | "bronze";
+  size?: number;
+}) {
+  const src =
+    kind === "gold"
+      ? srGoldScale
+      : kind === "silver"
+        ? srSilverScale
+        : srBronzeScale;
+  return (
+    <img
+      className={"pxIcon scalePxIcon " + kind}
+      src={src}
+      alt=""
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+export function TideIcon({
+  tide,
+  size = 16,
+}: {
+  tide?: string;
+  size?: number;
+}) {
+  if (!tide) return null;
+  const src =
+    tide === "high"
+      ? srTideHigh
+      : tide === "low"
+        ? srTideLow
+        : tide === "normal"
+          ? srTideMid
+          : undefined;
+  if (!src) return null;
+  return (
+    <img
+      className="pxIcon tidePxIcon"
+      src={src}
+      alt=""
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+export function HazardMaxIcon({ size = 16 }: { size?: number }) {
+  return (
+    <img
+      className="pxIcon hazardPxIcon"
+      src={srHazardMax}
+      alt=""
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+export function RescueIcon({
+  kind,
+  size = 15,
+}: {
+  kind: "rescue" | "rescued";
+  size?: number;
+}) {
+  return (
+    <img
+      className="pxIcon rescuePxIcon"
+      src={kind === "rescue" ? uiRescues : uiRescued}
+      alt=""
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+const COOP_STAGE_ENTRIES: [string[], string][] = [
+  [["麦年海洋发电所", "gonefissionhydroplant", "shakeup"], stageHydroplant],
+  [["新卷堡", "sockeyestation", "aramaki"], stageSockeye],
+  [["鲑坝", "spawninggrounds", "dam"], stageSpawning],
+  [["漂浮巨轮", "maroonersbay", "donburako"], stageMarooners],
+  [["生筋子学院", "jamminsalmonjunction", "sujiko"], stageJammin],
+  [["时不知鲑烟熏工房", "salmonidsmokeyard", "tokishirazu"], stageSmokeyard],
+  [["鲑鱼心脏斗技场", "bonerattlearena", "donpiko"], stageBonerattle],
+];
+const COOP_STAGE_MAP = new Map<string, string>();
+for (const [aliases, src] of COOP_STAGE_ENTRIES) {
+  for (const a of aliases) COOP_STAGE_MAP.set(norm(a), src);
+}
+
+export function CoopStageIcon({
+  stage,
+  size = 18,
+}: {
+  stage?: string;
+  size?: number;
+}) {
+  if (!stage) return null;
+  const src = COOP_STAGE_MAP.get(norm(stage));
+  if (!src) return null;
+  return (
+    <img
+      className="pxIcon coopStagePxIcon"
+      src={src}
+      alt=""
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+const COOP_BOSS_ENTRIES: [string[], string][] = [
+  [["横纲", "cohozuna", "yokozuna"], bossCohozuna],
+  [["辰龙", "horrorboros", "tatsu"], bossHorrorboros],
+  [["巨颚", "megalodontia", "joe"], bossMegalodontia],
+  [["头目联合", "triumvirate"], bossTriumvirate],
+  [["炸弹鱼", "steelhead", "bakudan"], bossSteelhead],
+  [["垫肩飞鱼", "flyfish", "katapad"], bossFlyfish],
+  [["铁板鱼", "scrapper", "teppan"], bossScrapper],
+  [["蛇鱼", "steeleel", "hebi"], bossSteelEel],
+  [["高塔", "stinger", "tower"], bossStinger],
+  [["鼹鼠鱼", "maws", "mogura"], bossMaws],
+  [["蝙蝠鱼", "drizzler", "koumori"], bossDrizzler],
+  [["柱鱼", "fishstick", "hashira"], bossFishStick],
+  [["潜水鱼", "潜鱼", "flipperflopper", "diver"], bossFlipper],
+  [["铁球鱼", "bigshot", "tekkyu"], bossBigShot],
+  [["锅盖鱼", "slamminlid", "nabebuyta", "nabebuta"], bossSlamminLid],
+  [["烤架鱼", "griller"], bossGriller],
+  [["金鲑鱼", "goldie"], bossGoldie],
+];
+const COOP_BOSS_MAP = new Map<string, string>();
+for (const [aliases, src] of COOP_BOSS_ENTRIES) {
+  for (const a of aliases) COOP_BOSS_MAP.set(norm(a), src);
+}
+
+export function CoopBossIcon({
+  name,
+  size = 18,
+}: {
+  name?: string;
+  size?: number;
+}) {
+  if (!name) return null;
+  const src = COOP_BOSS_MAP.get(norm(name));
+  if (!src) return null;
+  return (
+    <img
+      className="pxIcon coopBossPxIcon"
+      src={src}
+      alt=""
+      title={name}
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}

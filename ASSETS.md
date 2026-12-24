@@ -8,9 +8,9 @@
 |---|---|---|
 | 游戏切换、总览、复盘与武器专题 | [任天堂日本官网](https://www.nintendo.com/jp/switch/av5ja/index.html)，逐图链接见下表 | [拼贴组件](src/InkArt.tsx)、[游戏主题](src/themes.css) |
 | 地图卡、搜索缩略图、逐局预览、单局结算与地图矩阵 | [26 张场地图及多语言对照](STAGES.md) | [场地匹配](src/stageArt.ts)、[场景组件](src/StageGallery.tsx)、[对局卡片](src/BattleCards.tsx) |
-| 游戏徽章、武器、规则与统计图标 | [s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons) | [武器与统计](src/Stickers.tsx)、[规则](src/RuleIcon.tsx) |
+| 游戏徽章、武器、规则、技能词条、队列、徽章、打工与统计图标 | [s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons) | [武器与统计](src/Stickers.tsx)、[规则](src/RuleIcon.tsx)、[游戏图标库](src/GameIcons.tsx) |
 | 自建游戏的四款预设主题 | [Game-icons.net](https://game-icons.net/)，作者和原始图形链接见下方社区资源 | [预设主题](src/community.tsx) |
-| 导航、操作图标与计分字体 | [Lucide](https://lucide.dev/)、[Archivo Black](https://fontsource.org/fonts/archivo-black) | [主界面](src/main.tsx)、[字体声明](src/themes.css)、[依赖版本](package-lock.json) |
+| 导航、操作图标与计分/标题字体 | [Lucide](https://lucide.dev/)、[Archivo Black](https://fontsource.org/fonts/archivo-black)、[splatoon3-fonts (`BlitzMain.woff2`)](https://github.com/North-West-Wind/splatoon3-fonts) | [主界面](src/main.tsx)、[字体声明](src/themes.css)、[依赖版本](package-lock.json) |
 
 ## 任天堂官网
 
