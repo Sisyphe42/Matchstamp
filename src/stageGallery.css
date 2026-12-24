@@ -689,8 +689,10 @@
   border-left: 1px dashed #3e3e38;
 }
 .ink-mode .quickStats .statSticker {
-  height: 31px;
-  margin-bottom: 2px;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  margin-bottom: 4px;
 }
 .ink-mode .scoreScene {
   object-position: center 57%;

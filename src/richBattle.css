@@ -1002,10 +1002,10 @@
 .ink-mode dialog.sheet:has(.battleDetailBody) .sheetTitle {
   position: sticky;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='56' viewBox='0 0 160 56'%3E%3Cg fill='%23ffffff' fill-opacity='.09'%3E%3Ccircle cx='8' cy='8' r='2.1'/%3E%3Ccircle cx='18' cy='8' r='1.85'/%3E%3Ccircle cx='28' cy='8' r='1.6'/%3E%3Ccircle cx='38' cy='8' r='1.35'/%3E%3Ccircle cx='48' cy='8' r='1.1'/%3E%3Ccircle cx='58' cy='8' r='0.85'/%3E%3Ccircle cx='68' cy='8' r='0.6'/%3E%3Ccircle cx='78' cy='8' r='0.4'/%3E%3Ccircle cx='13' cy='17' r='1.9'/%3E%3Ccircle cx='23' cy='17' r='1.65'/%3E%3Ccircle cx='33' cy='17' r='1.4'/%3E%3Ccircle cx='43' cy='17' r='1.15'/%3E%3Ccircle cx='53' cy='17' r='0.9'/%3E%3Ccircle cx='63' cy='17' r='0.65'/%3E%3Ccircle cx='73' cy='17' r='0.4'/%3E%3Ccircle cx='8' cy='26' r='1.65'/%3E%3Ccircle cx='18' cy='26' r='1.4'/%3E%3Ccircle cx='28' cy='26' r='1.15'/%3E%3Ccircle cx='38' cy='26' r='0.9'/%3E%3Ccircle cx='48' cy='26' r='0.65'/%3E%3Ccircle cx='58' cy='26' r='0.4'/%3E%3Ccircle cx='13' cy='35' r='1.3'/%3E%3Ccircle cx='23' cy='35' r='1.05'/%3E%3Ccircle cx='33' cy='35' r='0.8'/%3E%3Ccircle cx='43' cy='35' r='0.55'/%3E%3Ccircle cx='8' cy='44' r='0.95'/%3E%3Ccircle cx='18' cy='44' r='0.7'/%3E%3Ccircle cx='28' cy='44' r='0.45'/%3E%3C/g%3E%3C/svg%3E")
-      no-repeat left top,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='56' viewBox='0 0 160 56'%3E%3Cg fill='%23ffffff' fill-opacity='.09' transform='translate(160 0) scale(-1 1)'%3E%3Ccircle cx='8' cy='8' r='2.1'/%3E%3Ccircle cx='18' cy='8' r='1.85'/%3E%3Ccircle cx='28' cy='8' r='1.6'/%3E%3Ccircle cx='38' cy='8' r='1.35'/%3E%3Ccircle cx='48' cy='8' r='1.1'/%3E%3Ccircle cx='58' cy='8' r='0.85'/%3E%3Ccircle cx='68' cy='8' r='0.6'/%3E%3Ccircle cx='78' cy='8' r='0.4'/%3E%3Ccircle cx='13' cy='17' r='1.9'/%3E%3Ccircle cx='23' cy='17' r='1.65'/%3E%3Ccircle cx='33' cy='17' r='1.4'/%3E%3Ccircle cx='43' cy='17' r='1.15'/%3E%3Ccircle cx='53' cy='17' r='0.9'/%3E%3Ccircle cx='63' cy='17' r='0.65'/%3E%3Ccircle cx='73' cy='17' r='0.4'/%3E%3Ccircle cx='8' cy='26' r='1.65'/%3E%3Ccircle cx='18' cy='26' r='1.4'/%3E%3Ccircle cx='28' cy='26' r='1.15'/%3E%3Ccircle cx='38' cy='26' r='0.9'/%3E%3Ccircle cx='48' cy='26' r='0.65'/%3E%3Ccircle cx='58' cy='26' r='0.4'/%3E%3Ccircle cx='13' cy='35' r='1.3'/%3E%3Ccircle cx='23' cy='35' r='1.05'/%3E%3Ccircle cx='33' cy='35' r='0.8'/%3E%3Ccircle cx='43' cy='35' r='0.55'/%3E%3Ccircle cx='8' cy='44' r='0.95'/%3E%3Ccircle cx='18' cy='44' r='0.7'/%3E%3Ccircle cx='28' cy='44' r='0.45'/%3E%3C/g%3E%3C/svg%3E")
-      no-repeat right top,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='54' viewBox='0 0 150 54'%3E%3Cg fill='%23ffffff' fill-opacity='.09'%3E%3Ccircle cx='8' cy='8' r='2.1'/%3E%3Ccircle cx='18' cy='8' r='1.85'/%3E%3Ccircle cx='28' cy='8' r='1.6'/%3E%3Ccircle cx='38' cy='8' r='1.35'/%3E%3Ccircle cx='48' cy='8' r='1.1'/%3E%3Ccircle cx='58' cy='8' r='0.85'/%3E%3Ccircle cx='68' cy='8' r='0.6'/%3E%3Ccircle cx='78' cy='8' r='0.4'/%3E%3Ccircle cx='13' cy='17' r='1.9'/%3E%3Ccircle cx='23' cy='17' r='1.65'/%3E%3Ccircle cx='33' cy='17' r='1.4'/%3E%3Ccircle cx='43' cy='17' r='1.15'/%3E%3Ccircle cx='53' cy='17' r='0.9'/%3E%3Ccircle cx='63' cy='17' r='0.65'/%3E%3Ccircle cx='73' cy='17' r='0.4'/%3E%3Ccircle cx='8' cy='26' r='1.65'/%3E%3Ccircle cx='18' cy='26' r='1.4'/%3E%3Ccircle cx='28' cy='26' r='1.15'/%3E%3Ccircle cx='38' cy='26' r='0.9'/%3E%3Ccircle cx='48' cy='26' r='0.65'/%3E%3Ccircle cx='58' cy='26' r='0.4'/%3E%3Ccircle cx='13' cy='35' r='1.3'/%3E%3Ccircle cx='23' cy='35' r='1.05'/%3E%3Ccircle cx='33' cy='35' r='0.8'/%3E%3Ccircle cx='43' cy='35' r='0.55'/%3E%3Ccircle cx='8' cy='44' r='0.95'/%3E%3Ccircle cx='18' cy='44' r='0.7'/%3E%3Ccircle cx='28' cy='44' r='0.45'/%3E%3C/g%3E%3C/svg%3E")
+      left top / 150px 54px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='54' viewBox='0 0 150 54'%3E%3Cg fill='%23ffffff' fill-opacity='.09' transform='translate(150 0) scale(-1 1)'%3E%3Ccircle cx='8' cy='8' r='2.1'/%3E%3Ccircle cx='18' cy='8' r='1.85'/%3E%3Ccircle cx='28' cy='8' r='1.6'/%3E%3Ccircle cx='38' cy='8' r='1.35'/%3E%3Ccircle cx='48' cy='8' r='1.1'/%3E%3Ccircle cx='58' cy='8' r='0.85'/%3E%3Ccircle cx='68' cy='8' r='0.6'/%3E%3Ccircle cx='78' cy='8' r='0.4'/%3E%3Ccircle cx='13' cy='17' r='1.9'/%3E%3Ccircle cx='23' cy='17' r='1.65'/%3E%3Ccircle cx='33' cy='17' r='1.4'/%3E%3Ccircle cx='43' cy='17' r='1.15'/%3E%3Ccircle cx='53' cy='17' r='0.9'/%3E%3Ccircle cx='63' cy='17' r='0.65'/%3E%3Ccircle cx='73' cy='17' r='0.4'/%3E%3Ccircle cx='8' cy='26' r='1.65'/%3E%3Ccircle cx='18' cy='26' r='1.4'/%3E%3Ccircle cx='28' cy='26' r='1.15'/%3E%3Ccircle cx='38' cy='26' r='0.9'/%3E%3Ccircle cx='48' cy='26' r='0.65'/%3E%3Ccircle cx='58' cy='26' r='0.4'/%3E%3Ccircle cx='13' cy='35' r='1.3'/%3E%3Ccircle cx='23' cy='35' r='1.05'/%3E%3Ccircle cx='33' cy='35' r='0.8'/%3E%3Ccircle cx='43' cy='35' r='0.55'/%3E%3Ccircle cx='8' cy='44' r='0.95'/%3E%3Ccircle cx='18' cy='44' r='0.7'/%3E%3Ccircle cx='28' cy='44' r='0.45'/%3E%3C/g%3E%3C/svg%3E")
+      right top / 150px 54px no-repeat,
     #151513;
   backdrop-filter: none;
   border-bottom: 2px solid #0b0b0a;
@@ -1245,10 +1245,10 @@
 .ink-mode .battleDetailBody .richStrip::after {
   content: "";
   position: absolute;
-  right: -10px;
-  bottom: -10px;
-  width: 230px;
-  height: 78px;
+  right: 8px;
+  bottom: -6px;
+  width: 148px;
+  height: 82px;
   background: url("./art/online-pc-decoration_top.png") no-repeat right bottom / contain;
   opacity: 0.14;
   filter: grayscale(1) contrast(1.25);
@@ -1525,7 +1525,8 @@
   border-bottom: 2px solid #0b0b0a;
   padding: 9px 14px 9px 0;
 }
-.ink-mode .battleDetailBody .rosterTeamHead::before {
+.ink-mode .battleDetailBody .rosterTeamHead::before,
+.ink-mode .battleDetailBody .rosterTeamHead::after {
   display: none;
 }
 .ink-mode .battleDetailBody .rosterTeamHead > * {
@@ -1534,23 +1535,38 @@
 }
 .ink-mode .battleDetailBody .rosterTeamTitleWrap {
   position: relative;
-  padding: 5px 26px 5px 14px;
-  background: color-mix(in srgb, var(--team-ink, #3f76e6) 84%, #141412);
+  isolation: isolate;
+  padding: 5px 28px 5px 14px;
+  background: transparent;
   border: 0;
   border-radius: 0;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  clip-path: none;
   transform: none;
   box-shadow: none;
   gap: 8px;
 }
+.ink-mode .battleDetailBody .rosterTeamTitleWrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--team-ink, #3f76e6) 84%, #141412);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+.ink-mode .battleDetailBody .rosterTeamTitleWrap > * {
+  position: relative;
+  z-index: 1;
+  transform: none;
+}
 .ink-mode .battleDetailBody .rosterTeamTitleWrap::after {
   content: "";
   position: absolute;
-  right: -34px;
+  right: -46px;
   top: 50%;
   width: 96px;
   height: 96px;
-  transform: translateY(-50%) rotate(-8deg);
+  transform: translateY(-50%) rotate(-10deg);
   background: #0a0a09;
   -webkit-mask: url("./art/index-pc-battle-ink-4.png") no-repeat center / contain;
   mask: url("./art/index-pc-battle-ink-4.png") no-repeat center / contain;
@@ -1560,26 +1576,7 @@
 .ink-mode .battleDetailBody .rosterTeamBlock[data-team="1"] .rosterTeamTitleWrap::after {
   -webkit-mask-image: url("./art/index-pc-battle-ink-2.png");
   mask-image: url("./art/index-pc-battle-ink-2.png");
-  transform: translateY(-50%) rotate(10deg);
-}
-.ink-mode .battleDetailBody .rosterTeamHead::after {
-  content: "";
-  position: absolute;
-  left: 112px;
-  top: 50%;
-  width: 112px;
-  height: 112px;
-  transform: translateY(-50%) rotate(-12deg);
-  background: #0a0a09;
-  -webkit-mask: url("./art/index-pc-battle-ink-4.png") no-repeat center / contain;
-  mask: url("./art/index-pc-battle-ink-4.png") no-repeat center / contain;
-  pointer-events: none;
-  z-index: 0;
-}
-.ink-mode .battleDetailBody .rosterTeamBlock[data-team="1"] .rosterTeamHead::after {
-  -webkit-mask-image: url("./art/index-pc-battle-ink-2.png");
-  mask-image: url("./art/index-pc-battle-ink-2.png");
-  transform: translateY(-50%) rotate(14deg);
+  transform: translateY(-50%) rotate(12deg);
 }
 .ink-mode .battleDetailBody .rosterTeamTitleWrap > * {
   transform: none;
@@ -1619,6 +1616,12 @@
   border-radius: 999px;
   background: #121210;
   border: 1.5px solid #0b0b0a;
+}
+.ink-mode .battleDetailBody .rosterTeamSum .statSticker {
+  width: 18px !important;
+  height: 18px !important;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 .ink-mode .battleDetailBody .rosterTeamSum strong {
   font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
@@ -2085,17 +2088,20 @@ table.battleTable thead th.btNumCol .statSticker {
   justify-content: center;
 }
 .rosterStatTh .statSticker,
-.ink-mode .battleDetailBody .rosterStatTh .statSticker {
-  width: 20px;
-  height: 20px;
+.ink-mode .battleDetailBody .rosterStatTh .statSticker,
+.ink-mode table.battleTable thead th.btNumCol .statSticker {
+  width: 18px !important;
+  height: 18px !important;
   object-fit: contain;
   flex-shrink: 0;
 }
-.quickStats .specialPxIcon {
+.ink-mode .battleDetailBody .quickStats .statSticker,
+.ink-mode .battleDetailBody .quickStats .specialPxIcon {
   display: block;
   margin: 0 auto 5px;
   width: 24px !important;
   height: 24px !important;
+  object-fit: contain;
 }
 
 .rosterTeamOutcome {
