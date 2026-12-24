@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { parseEnv } from "node:util";
 import { isLoopback } from "./src/communityHost";
 import type { Connect } from "vite";
@@ -71,6 +73,40 @@ export function communityServer(
   let readingStat = false;
   let nextStat = 0;
   return async (req, res, next) => {
+    const reqUrl = (req.url || "").split("?")[0];
+    if (reqUrl.startsWith("/__matchreel/splat-assets/")) {
+      const rel = reqUrl.slice("/__matchreel/splat-assets/".length);
+      const { host } = req.headers;
+      if (
+        req.method !== "GET" ||
+        !host ||
+        !isLoopback(host) ||
+        !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
+          req.socket.remoteAddress ?? "",
+        )
+      ) {
+        res.statusCode = 403;
+        return res.end();
+      }
+      const isIndex = rel === "index.json";
+      const isPng = /^(gear|npl|badge)\/[A-Za-z0-9_.-]+\.png$/.test(rel);
+      if ((!isIndex && !isPng) || rel.includes("..")) {
+        res.statusCode = 400;
+        return res.end();
+      }
+      const root = resolve("splat-assets");
+      const full = resolve(root, rel);
+      if (!full.startsWith(root) || !existsSync(full)) {
+        res.statusCode = 404;
+        return res.end();
+      }
+      res.setHeader(
+        "Content-Type",
+        isIndex ? "application/json; charset=utf-8" : "image/png",
+      );
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      return res.end(readFileSync(full));
+    }
     const config = req.url === "/__matchreel/stat-config";
     if (!config && req.url !== "/__matchreel/read") return next();
     res.setHeader("Cache-Control", "no-store");

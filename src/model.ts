@@ -1,8 +1,14 @@
 export type GearPiece = {
   slot: "head" | "clothing" | "shoes";
   name?: string;
+  brand?: string;
   main: string;
   subs?: string[];
+};
+export type Nameplate = {
+  background?: string;
+  textColor?: string;
+  badges?: (string | null)[];
 };
 export type TeamMeta = {
   name?: string;
@@ -25,6 +31,7 @@ export type Player = {
   tag?: string;
   title?: string;
   crown?: string;
+  nameplate?: Nameplate;
   gear?: GearPiece[];
 };
 export type Battle = {

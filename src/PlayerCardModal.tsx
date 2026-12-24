@@ -2,6 +2,12 @@ import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import type { GearPiece, Player } from "./model";
 import { WeaponSticker } from "./Stickers";
 import { AbilityIcon, CrownIcon, SpecialIcon, SubIcon } from "./GameIcons";
+import {
+  resolveBadgeImage,
+  resolveGearImage,
+  resolveNameplateBackground,
+  useSplatAssetsReady,
+} from "./splatAssets";
 import { tallyAbilities, weaponKit } from "./weaponKits";
 
 const SLOT_ORDER: Record<GearPiece["slot"], number> = {
@@ -43,11 +49,18 @@ export function PlayerCardModal({
     };
   }, []);
 
+  useSplatAssetsReady();
   const displayName = player.me ? player.name || "我" : player.name || "匿名";
   const kit = useMemo(
     () => weaponKit(player.weapon, player.sub, player.special),
     [player.weapon, player.sub, player.special],
   );
+  const nplBg = resolveNameplateBackground(player.nameplate?.background);
+  const nplTextColor = player.nameplate?.textColor || nplBg?.textColor;
+  const nplBadges = (player.nameplate?.badges || [])
+    .slice(0, 3)
+    .map((id) => ({ id, src: resolveBadgeImage(id) }))
+    .filter((b): b is { id: string; src: string } => Boolean(b.id && b.src));
   const sortedGear = useMemo(() => {
     if (!player.gear?.length) return [];
     return [...player.gear].sort(
@@ -76,17 +89,47 @@ export function PlayerCardModal({
     >
       <div className="playerCardModal">
         <div className="pcBannerWrap">
-          <div className="pcBanner">
+          <div
+            className={"pcBanner" + (nplBg ? " hasArt" : "")}
+            style={
+              nplBg
+                ? ({
+                    "--npl-text": nplTextColor || "#ffffff",
+                  } as CSSProperties)
+                : undefined
+            }
+          >
+            {nplBg && (
+              <img
+                className="pcBannerImg"
+                src={nplBg.url}
+                alt=""
+                aria-hidden="true"
+              />
+            )}
             {player.title && (
               <span className="pcBannerTitle">{player.title}</span>
             )}
             <strong className="pcBannerName">{displayName}</strong>
-            {(player.tag || player.me || player.crown) && (
+            {(player.tag ||
+              player.me ||
+              player.crown ||
+              nplBadges.length > 0) && (
               <div className="pcBannerFoot">
                 <span className="pcBannerTag">
                   {player.tag ? `#${player.tag}` : teamLabel}
                 </span>
                 <span className="pcBannerBadges">
+                  {nplBadges.map((b, bi) => (
+                    <img
+                      key={b.id + "-" + bi}
+                      className="pcNplBadge"
+                      src={b.src}
+                      alt=""
+                      width={26}
+                      height={26}
+                    />
+                  ))}
                   {player.me && <span className="pcMePill">ME</span>}
                   {player.crown && (
                     <span
@@ -143,34 +186,52 @@ export function PlayerCardModal({
             <section className="pcSection">
               <h3 className="pcSectionTitle">使用的装备</h3>
               <div className="pcGearGrid">
-                {sortedGear.map((g, gi) => (
-                  <div key={g.slot + "-" + gi} className="pcGearCol">
-                    <div className="pcGearVisual">
-                      <span className="pcGearSlotTag">{slotLabel(g.slot)}</span>
-                      {g.name && (
-                        <span className="pcGearPieceName" title={g.name}>
-                          {g.name}
+                {sortedGear.map((g, gi) => {
+                  const gearImg = resolveGearImage(g.name);
+                  return (
+                    <div key={g.slot + "-" + gi} className="pcGearCol">
+                      <div className="pcGearVisual">
+                        <span className="pcGearSlotTag">
+                          {slotLabel(g.slot)}
                         </span>
-                      )}
-                    </div>
-                    <div className="pcGearOrbs">
-                      <span className="pcMainOrb" title={`主技能 · ${g.main}`}>
-                        <AbilityIcon name={g.main} size={24} />
-                      </span>
-                      <span className="pcSubOrbs">
-                        {(g.subs || []).slice(0, 3).map((sub, si) => (
-                          <span
-                            key={si}
-                            className="pcSubOrb"
-                            title={`副技能 · ${sub}`}
-                          >
-                            <AbilityIcon name={sub} size={15} />
+                        {gearImg && (
+                          <img
+                            className="pcGearImg"
+                            src={gearImg}
+                            alt={g.name || slotLabel(g.slot)}
+                            width={62}
+                            height={62}
+                            loading="lazy"
+                          />
+                        )}
+                        {g.name && (
+                          <span className="pcGearPieceName" title={g.name}>
+                            {g.name}
                           </span>
-                        ))}
-                      </span>
+                        )}
+                      </div>
+                      <div className="pcGearOrbs">
+                        <span
+                          className="pcMainOrb"
+                          title={`主技能 · ${g.main}`}
+                        >
+                          <AbilityIcon name={g.main} size={24} />
+                        </span>
+                        <span className="pcSubOrbs">
+                          {(g.subs || []).slice(0, 3).map((sub, si) => (
+                            <span
+                              key={si}
+                              className="pcSubOrb"
+                              title={`副技能 · ${sub}`}
+                            >
+                              <AbilityIcon name={sub} size={15} />
+                            </span>
+                          ))}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
           )}

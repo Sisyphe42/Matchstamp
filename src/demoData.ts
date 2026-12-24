@@ -173,19 +173,19 @@ const WEAPON_GEAR: Record<string, GearPiece[]> = {
   斯普拉射击枪: [
     {
       slot: "head",
-      name: "工作帽",
+      name: "海胆BB帽",
       main: "回归",
       subs: ["游泳速度提升", "超级跳跃时间缩短", "对手墨汁影响减轻"],
     },
     {
       slot: "clothing",
-      name: "复刻夹克",
+      name: "无法无天T恤配手链",
       main: "忍者鱿鱼",
       subs: ["游泳速度提升", "副武器影响减轻", "行动强化"],
     },
     {
       slot: "shoes",
-      name: "高帮球鞋",
+      name: "虾蛄关节运动鞋",
       main: "隐身跳跃",
       subs: ["游泳速度提升", "特殊武器减少量降低", "行动强化"],
     },
@@ -193,19 +193,19 @@ const WEAPON_GEAR: Record<string, GearPiece[]> = {
   斯普拉滚筒: [
     {
       slot: "head",
-      name: "战术护目镜",
+      name: "飞行员护目镜",
       main: "回归",
       subs: ["游泳速度提升", "副武器效率提升", "超级跳跃时间缩短"],
     },
     {
       slot: "clothing",
-      name: "暗影连帽衫",
+      name: "巴哈连帽上衣 天蓝色",
       main: "忍者鱿鱼",
       subs: ["游泳速度提升", "游泳速度提升", "副武器影响减轻"],
     },
     {
       slot: "shoes",
-      name: "厚底短靴",
+      name: "磨砂皮革靴xSJ",
       main: "隐身跳跃",
       subs: ["游泳速度提升", "对手墨汁影响减轻", "特殊武器减少量降低"],
     },
@@ -213,19 +213,19 @@ const WEAPON_GEAR: Record<string, GearPiece[]> = {
   电动马达滚筒: [
     {
       slot: "head",
-      name: "复古头盔",
+      name: "工作室耳机",
       main: "主武器效率提升",
       subs: ["墨汁回复力提升", "超级跳跃时间缩短", "副武器影响减轻"],
     },
     {
       slot: "clothing",
-      name: "工装马甲",
+      name: "长腿护甲 莱姆绿",
       main: "最后冲刺",
       subs: ["主武器效率提升", "游泳速度提升", "对手墨汁影响减轻"],
     },
     {
       slot: "shoes",
-      name: "重型工装靴",
+      name: "摇滚靴 粉红色",
       main: "隐身跳跃",
       subs: ["主武器效率提升", "特殊武器增加量提升", "特殊武器减少量降低"],
     },
@@ -233,19 +233,19 @@ const WEAPON_GEAR: Record<string, GearPiece[]> = {
   新叶射击枪: [
     {
       slot: "head",
-      name: "渔夫帽",
+      name: "海胆BB帽",
       main: "最后冲刺",
       subs: ["副武器效率提升", "墨汁回复力提升", "特殊武器增加量提升"],
     },
     {
       slot: "clothing",
-      name: "学院风卫衣",
+      name: "巴哈连帽上衣 天蓝色",
       main: "副武器效率提升",
       subs: ["副武器效率提升", "特殊武器增加量提升", "副武器影响减轻"],
     },
     {
       slot: "shoes",
-      name: "轻便跑鞋",
+      name: "虾蛄关节运动鞋",
       main: "特殊武器增加量提升",
       subs: ["游泳速度提升", "超级跳跃时间缩短", "对手墨汁影响减轻"],
     },
@@ -253,19 +253,19 @@ const WEAPON_GEAR: Record<string, GearPiece[]> = {
   窄域标记枪: [
     {
       slot: "head",
-      name: "棒球反戴帽",
+      name: "飞行员护目镜",
       main: "复活时间缩短",
       subs: ["游泳速度提升", "超级跳跃时间缩短", "对手墨汁影响减轻"],
     },
     {
       slot: "clothing",
-      name: "机能冲锋衣",
+      name: "无法无天T恤配手链",
       main: "复活时间缩短",
       subs: ["复活时间缩短", "游泳速度提升", "副武器影响减轻"],
     },
     {
       slot: "shoes",
-      name: "竞速钉鞋",
+      name: "摇滚靴 粉红色",
       main: "隐身跳跃",
       subs: ["复活时间缩短", "行动强化", "特殊武器减少量降低"],
     },
@@ -273,19 +273,19 @@ const WEAPON_GEAR: Record<string, GearPiece[]> = {
   桶装旋转枪: [
     {
       slot: "head",
-      name: "经典贝雷帽",
+      name: "工作室耳机",
       main: "人类移动速度提升",
       subs: ["人类移动速度提升", "对手墨汁影响减轻", "超级跳跃时间缩短"],
     },
     {
       slot: "clothing",
-      name: "条纹针织衫",
+      name: "长腿护甲 莱姆绿",
       main: "人类移动速度提升",
       subs: ["人类移动速度提升", "特殊武器增加量提升", "副武器影响减轻"],
     },
     {
       slot: "shoes",
-      name: "帆布板鞋",
+      name: "磨砂皮革靴xSJ",
       main: "对物体攻击力提升",
       subs: ["人类移动速度提升", "游泳速度提升", "特殊武器减少量降低"],
     },
@@ -339,11 +339,32 @@ function enrichPlayer(
   const hasCrown = p.me
     ? (i >= 45 && (row.kills ?? 0) >= 8) || i === 58 || i === 59
     : (p.kills ?? 0) >= 7 && (i + teamIdx + slotIdx) % 5 === 0;
+  const nplPool = [
+    { background: "11016", textColor: "#f9e0ff" },
+    { background: "11015", textColor: "#070200" },
+    { background: "11001", textColor: "#011f66" },
+    { background: "11002", textColor: "#8f102c" },
+    { background: "11003", textColor: "#bc4d01" },
+    { background: "11004", textColor: "#4092c5" },
+  ];
+  const badgeSets: (string | null)[][] = [
+    ["4100801", "3102001", "4100800"],
+    ["3102001", "4100800", null],
+    ["4100800", "3102000", "3102001"],
+    ["3102000", "4100801", null],
+  ];
+  const pickedNpl = p.me ? nplPool[0] : nplPool[(seed + 1) % nplPool.length];
+  const pickedBadges = p.me ? badgeSets[0] : badgeSets[seed % badgeSets.length];
   return {
     ...p,
     tag,
     title,
     ...(hasCrown ? { crown: "x" } : {}),
+    nameplate: {
+      background: pickedNpl.background,
+      textColor: pickedNpl.textColor,
+      badges: pickedBadges,
+    },
     gear: gearForWeapon(p.weapon, seed),
   };
 }

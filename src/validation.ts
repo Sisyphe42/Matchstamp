@@ -102,8 +102,14 @@ const stats = {
 const gearPiece = shape({
   slot: oneOf("head", "clothing", "shoes"),
   name: maybe(string),
+  brand: maybe(string),
   main: string,
   subs: maybe(strings),
+});
+const nameplate = shape({
+  background: maybe(string),
+  textColor: maybe(string),
+  badges: maybe(list((v) => v === null || string(v))),
 });
 const teamMeta = shape({
   name: maybe(string),
@@ -121,6 +127,7 @@ const player = shape({
   tag: maybe(string),
   title: maybe(string),
   crown: maybe(string),
+  nameplate: maybe(nameplate),
   gear: maybe(list(gearPiece)),
   ...stats,
 });

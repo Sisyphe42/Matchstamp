@@ -1,6 +1,7 @@
 import type {
   Battle,
   GearPiece,
+  Nameplate,
   Player,
   Profile,
   Revision,
@@ -61,6 +62,7 @@ function parseGear(raw: unknown): GearPiece[] | undefined {
     const main = readable(piece.primary_ability) || text(piece.primary_ability);
     if (!main) continue;
     const name = readable(piece.gear) || text(piece.name);
+    const brand = readable(piece.brand) || text(piece.brand);
     const subs = Array.isArray(piece.secondary_abilities)
       ? piece.secondary_abilities
           .map((a) => readable(a) || text(a))
@@ -68,10 +70,46 @@ function parseGear(raw: unknown): GearPiece[] | undefined {
       : [];
     const entry: GearPiece = { slot, main };
     if (name) entry.name = name;
+    if (brand) entry.brand = brand;
     if (subs.length) entry.subs = subs;
     list.push(entry);
   }
   return list.length ? list : undefined;
+}
+function parseNameplate(
+  rawNameplate: unknown,
+  rawBadges?: unknown,
+): Nameplate | undefined {
+  const np = obj(rawNameplate);
+  const bg =
+    text(np.background) ||
+    key(np.background) ||
+    ident(obj(np.background).id) ||
+    text(obj(np.background).key);
+  const textColor =
+    text(np.textColor) ||
+    text(np.text_color) ||
+    text(obj(np.colors).text);
+  const badgeSource = Array.isArray(np.badges)
+    ? np.badges
+    : Array.isArray(rawBadges)
+      ? rawBadges
+      : undefined;
+  const badges = badgeSource
+    ? badgeSource.slice(0, 3).map((b) => {
+        if (b == null) return null;
+        if (typeof b === "string") return b.trim() || null;
+        const o = obj(b);
+        return ident(o.id) || text(o.key) || text(o.name) || null;
+      })
+    : undefined;
+  const hasBadges = Boolean(badges?.some((b) => b != null));
+  if (!bg && !textColor && !hasBadges) return undefined;
+  return {
+    ...(bg ? { background: bg } : {}),
+    ...(textColor ? { textColor } : {}),
+    ...(hasBadges && badges ? { badges } : {}),
+  };
 }
 function parseMedals(raw: unknown): string[] | undefined {
   if (!Array.isArray(raw)) return;
@@ -182,9 +220,13 @@ function team(raw: unknown): Player[] {
           ? "crown"
           : "");
     const gear = parseGear(p.gears);
+    const nameplate = parseNameplate(p.nameplate, p.badges);
     const wObj = obj(p.weapon);
-    const sub = readable(wObj.sub) || text(p.sub);
-    const special = readable(wObj.special) || text(p.special);
+    const sub = readable(wObj.sub) || text(p.sub_weapon) || text(p.sub);
+    const special =
+      readable(wObj.special) ||
+      text(p.special_weapon) ||
+      (typeof p.special === "string" ? text(p.special) : "");
     return {
       name: text(p.name),
       me: p.me === true,
@@ -197,6 +239,7 @@ function team(raw: unknown): Player[] {
       ...(tag ? { tag } : {}),
       ...(title ? { title } : {}),
       ...(crown ? { crown } : {}),
+      ...(nameplate ? { nameplate } : {}),
       ...(gear ? { gear } : {}),
     };
   });

@@ -114,12 +114,46 @@ function gearPiece(raw: unknown) {
         .filter((n): n is string => typeof n === "string" && !!n.trim())
         .map((n) => ({ key: n.trim() }))
     : [];
+  const brand = object(g.brand).name;
   return {
     ...(typeof g.name === "string" && g.name.trim()
       ? { gear: { key: g.name.trim() } }
       : {}),
+    ...(typeof brand === "string" && brand.trim()
+      ? { brand: { key: brand.trim() } }
+      : {}),
     primary_ability: { key: primary.trim() },
     ...(subs.length ? { secondary_abilities: subs } : {}),
+  };
+}
+
+function decodeResourceId(raw: unknown, prefix: string): string | undefined {
+  if (typeof raw !== "string" || !raw.trim()) return;
+  const decoded = decode(raw.trim());
+  const text = decoded || raw.trim();
+  const re = new RegExp(`^${prefix}-(.+)$`);
+  const m = text.match(re);
+  return m ? m[1].trim() : text;
+}
+
+function parseSplatNetNameplate(raw: unknown) {
+  const np = object(raw);
+  const bgObj = object(np.background);
+  const background = decodeResourceId(bgObj.id, "NameplateBackground");
+  const textColor = formatColor(bgObj.textColor);
+  const badges = Array.isArray(np.badges)
+    ? np.badges
+        .slice(0, 3)
+        .map((b) =>
+          b == null ? null : (decodeResourceId(object(b).id, "Badge") ?? null),
+        )
+    : undefined;
+  const hasBadges = Boolean(badges?.some((b) => b != null));
+  if (!background && !textColor && !hasBadges) return undefined;
+  return {
+    ...(background ? { background } : {}),
+    ...(textColor ? { textColor } : {}),
+    ...(hasBadges && badges ? { badges } : {}),
   };
 }
 
@@ -148,15 +182,16 @@ function player(raw: unknown) {
   const wObj = object(p.weapon);
   const subName = object(wObj.subWeapon).name;
   const spName = object(wObj.specialWeapon).name;
+  const nameplate = parseSplatNetNameplate(p.nameplate);
   return {
     name: p.name,
     me: p.isMyself,
     weapon: label(p.weapon),
     ...(typeof subName === "string" && subName.trim()
-      ? { sub: subName.trim() }
+      ? { sub_weapon: subName.trim() }
       : {}),
     ...(typeof spName === "string" && spName.trim()
-      ? { special: spName.trim() }
+      ? { special_weapon: spName.trim() }
       : {}),
     disconnected: p.result === null,
     inked: p.paint,
@@ -175,6 +210,7 @@ function player(raw: unknown) {
       : p.crown === true
         ? { crown: true }
         : {}),
+    ...(nameplate ? { nameplate } : {}),
     ...(gears ? { gears } : {}),
   };
 }

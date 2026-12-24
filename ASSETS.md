@@ -8,6 +8,7 @@
 |---|---|---|
 | 游戏切换、总览、复盘与武器专题 | [任天堂日本官网](https://www.nintendo.com/jp/switch/av5ja/index.html)，逐图链接见下表 | [拼贴组件](src/InkArt.tsx)、[游戏主题](src/themes.css) |
 | 地图卡、搜索缩略图、逐局预览、单局结算与地图矩阵 | [26 张场地图及多语言对照](STAGES.md) | [场地匹配](src/stageArt.ts)、[场景组件](src/StageGallery.tsx)、[对局卡片](src/BattleCards.tsx) |
+| 选手卡片装备图、铭牌底图与徽章 | [Leanny/splat3](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189)（© Nintendo，Data provided by Lean） | [本地素材解析](src/splatAssets.ts)、[选手卡片](src/PlayerCardModal.tsx)、[本地同步脚本](scripts/sync-splat-assets.mjs) |
 | 游戏徽章、武器、规则、技能词条、队列、徽章、打工与统计图标 | [s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons) | [武器与统计](src/Stickers.tsx)、[规则](src/RuleIcon.tsx)、[游戏图标库](src/GameIcons.tsx) |
 | 自建游戏的四款预设主题 | [Game-icons.net](https://game-icons.net/)，作者和原始图形链接见下方社区资源 | [预设主题](src/community.tsx) |
 | 导航、操作图标与计分/标题字体 | [Lucide](https://lucide.dev/)、[Archivo Black](https://fontsource.org/fonts/archivo-black)、[splatoon3-fonts (`BlitzMain.woff2`)](https://github.com/North-West-Wind/splatoon3-fonts) | [主界面](src/main.tsx)、[字体声明](src/themes.css)、[依赖版本](package-lock.json) |
@@ -37,6 +38,32 @@
 ## 对战场地
 
 26 张场景图 © Nintendo，取自社区项目 [Leanny/splat3](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/stage)。详见[逐图来源、校验值与多语言对照](STAGES.md)。总览、对局卡片、详情和地图矩阵用图帮助识别地点，不能据此推断某个版本或规则下的准确布局。
+
+## 装备、铭牌与徽章素材（本地化预览）
+
+下表随仓库保留的 19 张精选演示用图 © Nintendo，Data provided by Lean（取自同一固定提交 [Leanny/splat3 @ `b669d55e0eef`](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189) 的 `images/gear`、`images/npl`、`images/badge`），仅作个人本机预览，未获得任天堂对外再分发或商业使用许可。运行 `npm run sync:assets` 可将完整本地素材包同步到已被 Git 忽略的 `splat-assets/` 目录，由本机开发/演示服务通过 `/__matchreel/splat-assets/` 只读加载，不随源码或公开产物分发。
+
+| 类型 | 文件名 | 游戏内名称 / ID | SHA-256 前 12 位 |
+| --- | --- | --- | --- |
+| 装备（头） | `src/splatAssets/gear/Hed_CAP000.png` | 海胆BB帽 / Urchins Cap (`1000`) | `18f236c5eb2b` |
+| 装备（头） | `src/splatAssets/gear/Hed_EYE002.png` | 飞行员护目镜 / Pilot Goggles (`3002`) | `c119d16f04a3` |
+| 装备（头） | `src/splatAssets/gear/Hed_HDP000.png` | 工作室耳机 / Studio Headphones (`5000`) | `9549252ecd22` |
+| 装备（衣） | `src/splatAssets/gear/Clt_PRK014.png` | 巴哈连帽上衣 天蓝色 / Sudadera Celeste (`10014`) | `610ccc8edc78` |
+| 装备（衣） | `src/splatAssets/gear/Clt_TES067.png` | 无法无天T恤配手链 / Annaki Bracelet Tee (`1067`) | `4ed3ded36eea` |
+| 装备（衣） | `src/splatAssets/gear/Clt_VST012.png` | 长腿护甲 莱姆绿 / Lime Battlecrab Shell (`9012`) | `8818e330fcda` |
+| 装备（鞋） | `src/splatAssets/gear/Shs_BOT020.png` | 磨砂皮革靴xSJ / Skipjack Work Boots (`6020`) | `e460adee1f5a` |
+| 装备（鞋） | `src/splatAssets/gear/Shs_BOT025.png` | 摇滚靴 粉红色 / Punk Pinks (`6025`) | `afb95351ab38` |
+| 装备（鞋） | `src/splatAssets/gear/Shs_SHT026.png` | 虾蛄关节运动鞋 / Blue Shrimpsiders (`3026`) | `0a6a67fb0fb8` |
+| 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv01.png` | `NameplateBackground-11001` | `18a604722a8a` |
+| 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv02.png` | `NameplateBackground-11002` | `36109546205d` |
+| 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv03.png` | `NameplateBackground-11003` | `6ce41d3c7c95` |
+| 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv04.png` | `NameplateBackground-11004` | `2e4a89285f23` |
+| 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv15.png` | `NameplateBackground-11015` | `b325cc9332ef` |
+| 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv16.png` | `NameplateBackground-11016` | `1991d169994e` |
+| 铭牌徽章 | `src/splatAssets/badge/Badge_CatalogueLevel_Lv00.png` | `Badge-3102000` | `b6d3f84c6bbd` |
+| 铭牌徽章 | `src/splatAssets/badge/Badge_CatalogueLevel_Lv01.png` | `Badge-3102001` | `a6a7a1689d5b` |
+| 铭牌徽章 | `src/splatAssets/badge/Badge_PlayerRank_Lv00.png` | `Badge-4100800` | `9888e5ae1e7a` |
+| 铭牌徽章 | `src/splatAssets/badge/Badge_PlayerRank_Lv01.png` | `Badge-4100801` | `192a4086e2a3` |
 
 ## 社区资源
 
