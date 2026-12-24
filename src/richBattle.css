@@ -994,10 +994,11 @@
 }
 .ink-mode dialog.sheet:has(.battleDetailBody) {
   background:
+    radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1.15px) 0 0 / 10px 10px,
     repeating-linear-gradient(
       -45deg,
       transparent 0 9px,
-      rgba(255, 255, 255, 0.016) 9px 10px
+      rgba(255, 255, 255, 0.018) 9px 10px
     ),
     #1b1b19;
   color: #f0efe9;
@@ -1006,7 +1007,10 @@
   box-shadow: 6px 6px 0 #090908;
 }
 .ink-mode dialog.sheet:has(.battleDetailBody) .sheetTitle {
-  background: #151513;
+  position: sticky;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.08) 1.1px, transparent 1.25px) 0 0 / 7px 7px,
+    #151513;
   backdrop-filter: none;
   border-bottom: 2px solid #0b0b0a;
   color: #f4f3ee;
@@ -1181,9 +1185,11 @@
   box-shadow: 2px 2px 0 #0b0b0a;
 }
 
-/* 2. Personal Core QuickStats Strip (Matte Charcoal + Vertical Dashed Dividers) */
+/* 2. Personal Core QuickStats Strip (Matte Charcoal + Halftone Screen + Vertical Dashed Dividers) */
 .ink-mode .battleDetailBody .quickStats {
-  background: #232320;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1.1px) 0 0 / 7px 7px,
+    #232320;
   border: 2px solid #0b0b0a;
   border-radius: 6px;
   box-shadow: 3px 3px 0 #0b0b0a;
@@ -1232,14 +1238,34 @@
   margin-top: -8px;
 }
 
-/* 3. Matte Industrial Rank / Power / Award Strips + Replay Terminal */
+/* 3. Matte Industrial Rank / Power / Award Strips + Graffiti Decal + Replay Terminal */
 .ink-mode .battleDetailBody .richStrip {
-  background: #2c2c28;
+  position: relative;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1.1px) 0 0 / 8px 8px,
+    #2c2c28;
   border: 2px solid #0b0b0a;
   border-radius: 6px;
   box-shadow: 3px 3px 0 #0b0b0a;
   color: #f0efe9;
   overflow: hidden;
+}
+.ink-mode .battleDetailBody .richStrip::after {
+  content: "";
+  position: absolute;
+  right: -12px;
+  bottom: -14px;
+  width: 240px;
+  height: 76px;
+  background: url("./art/online-pc-decoration_top.png") no-repeat right bottom / contain;
+  opacity: 0.14;
+  filter: grayscale(1) contrast(1.25);
+  pointer-events: none;
+  z-index: 0;
+}
+.ink-mode .battleDetailBody .richStrip > * {
+  position: relative;
+  z-index: 1;
 }
 .ink-mode .battleDetailBody .richLabel {
   color: #b5b4ab;
@@ -1483,16 +1509,48 @@
   box-shadow: 3px 3px 0 #0b0b0a;
 }
 .ink-mode .battleDetailBody .rosterTeamHead {
-  background: #1a1a18;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1.1px) 0 0 / 6px 6px,
+    #1a1a18;
   border-bottom: 2px solid #0b0b0a;
   padding: 8px 13px;
 }
+.ink-mode .battleDetailBody .rosterTeamHead::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: -10px;
+  width: 210px;
+  height: 64px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 64'%3E%3Cpath fill='%230b0b0a' d='M0 8h136l-10 44H0z'/%3E%3Ccircle cx='138' cy='24' r='16' fill='%230b0b0a'/%3E%3Ccircle cx='158' cy='14' r='7' fill='%230b0b0a'/%3E%3Ccircle cx='165' cy='35' r='9' fill='%230b0b0a'/%3E%3Ccircle cx='151' cy='46' r='5' fill='%230b0b0a'/%3E%3Ccircle cx='178' cy='22' r='4' fill='%230b0b0a'/%3E%3Ccircle cx='124' cy='50' r='6' fill='%230b0b0a'/%3E%3Ccircle cx='184' cy='42' r='3.5' fill='%230b0b0a'/%3E%3C/svg%3E")
+    no-repeat left center / contain;
+  pointer-events: none;
+  z-index: 0;
+}
+.ink-mode .battleDetailBody .rosterTeamHead > * {
+  position: relative;
+  z-index: 1;
+}
+.ink-mode .battleDetailBody .rosterTeamTitleWrap {
+  padding: 3px 14px 3px 6px;
+  background: color-mix(in srgb, var(--team-ink, #3f76e6) 78%, #141412);
+  border: 1.5px solid #0b0b0a;
+  border-radius: 3px;
+  transform: skewX(-10deg);
+  box-shadow: 2px 2px 0 #0b0b0a;
+}
+.ink-mode .battleDetailBody .rosterTeamTitleWrap > * {
+  transform: skewX(10deg);
+}
 .ink-mode .battleDetailBody .rosterTeamSlash {
-  box-shadow: none;
+  display: none;
 }
 .ink-mode .battleDetailBody .rosterTeamName {
-  color: #f4f3ee;
+  color: #ffffff;
   font-size: 13.5px;
+  text-shadow: 1px 1px 0 #0b0b0a;
 }
 .ink-mode .battleDetailBody .rosterTeamTotals {
   color: #c8c7be;
@@ -1546,14 +1604,21 @@
   background: #30302b;
 }
 .ink-mode .battleDetailBody .roster tbody tr.mine td {
-  background: #b8f224;
+  background:
+    radial-gradient(rgba(20, 20, 18, 0.08) 1px, transparent 1.1px) 0 0 / 8px 8px,
+    #b8f224;
   color: #141412;
   border-top: 2px solid #0b0b0a;
   border-bottom: 2px solid #0b0b0a;
   font-weight: 800;
 }
+.ink-mode .battleDetailBody .roster tbody tr.mine td:last-child {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
 .ink-mode .battleDetailBody .roster tbody tr.mine.rosterRowClickable:hover td {
-  background: #c8fa38;
+  background:
+    radial-gradient(rgba(20, 20, 18, 0.08) 1px, transparent 1.1px) 0 0 / 8px 8px,
+    #c8fa38;
 }
 .ink-mode .battleDetailBody .roster tbody tr.mine td:first-child {
   box-shadow: none;
