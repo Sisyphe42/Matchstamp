@@ -1267,19 +1267,37 @@
   color: #d6fa34;
 }
 .ink-mode .battleDetailBody .richDelta {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 5px;
+  transform: skewX(-10deg);
+  font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
   background: #2e294d;
-  color: #d5d0f2;
-  border: 1px solid #453e70;
+  color: #dcd7f7;
+  border: 1px solid #524a82;
+  box-shadow: 2px 2px 0 #0a0816;
 }
 .ink-mode .battleDetailBody .richDelta.pos {
-  background: #143d2e;
-  color: #5ef2b0;
-  border-color: #257054;
+  background: linear-gradient(135deg, #e7ff52 0%, #c5f016 100%);
+  color: #16112b;
+  border-color: #f4ff9e;
+  box-shadow:
+    2px 2px 0 #0a0816,
+    0 0 10px #d6fa3438;
 }
 .ink-mode .battleDetailBody .richDelta.neg {
-  background: #431b2b;
-  color: #ff7383;
-  border-color: #7d2e47;
+  background: linear-gradient(135deg, #ff5c7c 0%, #de2852 100%);
+  color: #ffffff;
+  border-color: #ff99ad;
+  box-shadow:
+    2px 2px 0 #0a0816,
+    0 0 10px #ff4d6d38;
 }
 .ink-mode .battleDetailBody .richBadge {
   background: linear-gradient(135deg, #fff182 0%, #f5b618 100%);
