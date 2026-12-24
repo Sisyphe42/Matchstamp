@@ -1,8 +1,16 @@
 # 回场 · MatchReel 0.5 开发交接
 
-本地分支 codex/stat-ink-sync。运行与备份步骤见 [README](README.md)，图片来源、作者和使用范围见 [素材清单](ASSETS.md)。仅在本机预览，未对外发布。
+本地分支 `codex/stat-ink-sync`。运行与备份步骤见 [README](README.md)，本轮规划与验收见 [下一阶段数据导入与同步规划](docs/data-import-plan.md)，图片来源、作者和使用范围见 [素材清单](ASSETS.md)。仅在本机预览，未对外发布。
 
-## 个人战绩同步
+## 下一阶段数据导入与同步（2026-12-24 交付）
+
+- **增量同步与完整历史补录（`src/communitySync.ts`、`src/CommunityPanel.tsx`、`src/DataTools.tsx`）**：新增 `knownStatInkIds`（含跨源关联记录）、带指数退避重试与中止响应的 `fetchStatInkPage`、`readStatInkIncremental`（本地水位连续命中早停、2 页翻页漂移容忍、全覆盖就地提示）与 `readStatInkBackfill`（公开列表不受 500 条编号上限约束，单页失败后保留已读页供预览导入，按档案在 `localStorage` 记录不含密钥的续传游标并支持回叠 1 页续传）。
+- **自动同步检查与新局提醒（`src/autoSync.ts`、`src/main.tsx`）**：仅在本机服务模式、非演示/非自建档案、且 `.env` 配有本机密钥时，在前台低频只读核对 `uuid-list` 未入库局数；全程不写 IndexedDB（零多窗口冲突），普通单文件构建零网络请求。检测到新局后在顶栏下方展示温和提醒条 `.syncNotice`，点击直达 `stat.ink` 同步页，本地入库后即时归零；同步面板提供开关、5/10/30 分钟频率与立即检查。
+- **对战数据丰富化（`src/model.ts`、`src/validation.ts`、`src/importer.ts`、`src/splatnetExport.ts`、`src/battleChanges.ts`、`src/core.ts`、`src/Battles.tsx`、`src/BattleCards.tsx`、`src/richBattle.css`）**：双源结构化提取段位（含 S+ 级别与升段战）、正负段位分变化、X/开放/活动/祭典/武器战力、局内徽章、对战记忆代码、队伍阵营/角色/连胜与 8 人配装/名牌称号；支持重同步无损回填旧记录（保留笔记/标签/收藏），支持 `Ctrl+K` 检索。单局详情紧凑展示（兼容历史 `extra` 回退）并将配装收入默认折叠区，实测 360×840 窄屏无横向溢出。
+- **打工模式接入（`communityServer.ts`、`src/coopImport.ts`、`src/CoopView.tsx`、`src/coop.css`、`src/HistoryPanel.tsx`、`src/Home.tsx`）**：本机代理白名单扩展支持 `salmon3.json` 与 `/api/v3/salmon/uuid-list`；`Profile.coops` 独立存储并完全向后兼容 `ink-archive v1` 备份（不写入 `profile.history`）。支持 stat.ink 打工同步与 s3si.ts `COOP` 本地多文件导入及跨源 UUID 去重；保持 6 个顶级侧栏导航不变，在「对局记录」页内提供「对战 / 打工」分段切换，提供打工总览统计、筛选、Wave/成员/Boss 详情、笔记编辑、总览打工近况卡与批次撤销。
+- **本轮验证结果**：`npm run build`（`dist/index.html`，`connect-src 'none'`）、`npm run build:demo`（`video-lab/web/index.html`，`connect-src 'self'`）通过且均不含 `.env` 密钥；`npm test` **105 / 105** 通过；12 组 Playwright E2E（`nextStageSync`、`communitySync`、`import`、`batchReview`、`navigation`、`stages`、`archive`、`analysis`、`scale`、`games`、`covers`、`film`）全部通过。
+
+## 个人战绩同步（前期基线）
 
 - 服务端按需读取根目录 `.env` 的 stat.ink 密钥，仅授权查询上传编号。同步界面支持核对本档案覆盖情况、自动翻页、切换公开列表和手填密钥。首次同步可以从文件或启动服务时的 `STAT_INK_USERNAME` 环境变量预填用户名。请勿提交私人配置、战绩或测试缓存。
 - 导入分为选择来源与核对战绩两步。桌面和窄屏都保留档案名、筛选项与提交数量。混合预览默认显示非重复项，支持按仅归档原因筛选。多选 s3si.ts 时按文件报告错误。保存提示和批次历史都可直接查看本批写入的对局，按修订关联查找，包含合并和补充记录。
