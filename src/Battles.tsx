@@ -347,16 +347,22 @@ export function Detail({
                 {rich.replayCode && (
                   <span className="richItem richReplay">
                     <span className="richLabel">回放码</span>
-                    <code className="richCode">{rich.replayCode}</code>
                     <button
                       type="button"
-                      className={"richCopy" + (copied ? " copied" : "")}
-                      title="复制回放码"
-                      aria-label={copied ? "已复制回放码" : "复制回放码"}
+                      className={"richReplayBtn" + (copied ? " copied" : "")}
+                      title={copied ? "已复制回放码" : "点击复制回放码"}
+                      aria-label={
+                        copied
+                          ? "已复制回放码"
+                          : `复制回放码 ${rich.replayCode}`
+                      }
                       onClick={copyReplay}
                     >
-                      {copied ? <Check size={13} /> : <Copy size={13} />}
-                      {copied ? "已复制 ✓" : "复制"}
+                      <code className="richCode">{rich.replayCode}</code>
+                      <span className="richCopy">
+                        {copied ? <Check size={13} /> : <Copy size={13} />}
+                        {copied ? "已复制 ✓" : "复制"}
+                      </span>
                     </button>
                   </span>
                 )}
@@ -507,8 +513,19 @@ export function Detail({
                               ["涂地", 4],
                             ] as const
                           ).map(([label, idx]) => (
-                            <th key={label} title={label}>
-                              <span className="rosterStatTh">
+                            <th
+                              key={label}
+                              className="rosterNumTh"
+                              title={label}
+                              aria-label={label}
+                            >
+                              <span
+                                className="rosterStatTh"
+                                title={label}
+                                aria-label={label}
+                                data-tip={label}
+                                tabIndex={0}
+                              >
                                 <StatSticker index={idx} />
                                 <span className="sr-only">{label}</span>
                               </span>
@@ -1083,6 +1100,8 @@ export function Battles({
                       <button
                         className={activeSort ? "isSorted" : undefined}
                         title={fields[k]}
+                        aria-label={fields[k]}
+                        data-tip={statIdx != null ? fields[k] : undefined}
                         onClick={(e) => {
                           const pair: [Key, number] = [
                             k,

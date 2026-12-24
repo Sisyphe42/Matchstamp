@@ -188,14 +188,43 @@ export function MatchScore({
   const hasScore = b.ours != null && b.theirs != null;
   const ourInk = safeInkColor(b.teams?.[0]?.color, "#c7f432");
   const theirInk = safeInkColor(b.teams?.[1]?.color, "#ff4f79");
+  const ourTeamInk = b.players?.[0]?.some((p) => p.ink != null)
+    ? b.players[0].reduce((s, p) => s + (p.ink ?? 0), 0)
+    : undefined;
+  const theirTeamInk = b.players?.[1]?.some((p) => p.ink != null)
+    ? b.players[1].reduce((s, p) => s + (p.ink ?? 0), 0)
+    : undefined;
   const total = hasScore ? (b.ours ?? 0) + (b.theirs ?? 0) : 0;
+  const inkTotal =
+    ourTeamInk != null && theirTeamInk != null
+      ? ourTeamInk + theirTeamInk
+      : 0;
+  const showGauge = hasScore || inkTotal > 0;
   const ourPct =
     hasScore && total > 0
       ? Math.max(4, Math.min(96, ((b.ours ?? 0) / total) * 100))
-      : 50;
+      : inkTotal > 0
+        ? Math.max(4, Math.min(96, ((ourTeamInk ?? 0) / inkTotal) * 100))
+        : 50;
+  const ourGaugeLabel =
+    unit === "%" && b.ours != null
+      ? `${b.ours}%`
+      : ourTeamInk != null
+        ? `${ourTeamInk}p`
+        : hasScore
+          ? `${b.ours}${unit}`
+          : "";
+  const theirGaugeLabel =
+    unit === "%" && b.theirs != null
+      ? `${b.theirs}%`
+      : theirTeamInk != null
+        ? `${theirTeamInk}p`
+        : hasScore
+          ? `${b.theirs}${unit}`
+          : "";
   return (
     <div
-      className={"matchScore" + (hasScore ? " hasScoreGauge" : "")}
+      className={"matchScore" + (showGauge ? " hasScoreGauge" : "")}
       style={
         {
           "--our-ink": ourInk,
@@ -248,11 +277,19 @@ export function MatchScore({
           {b.theirs != null ? unit : ""}
         </b>
       </h3>
-      {hasScore && (
-        <div className="scoreGauge" aria-hidden="true">
-          <span className="scoreGaugeOurs" />
-          <span className="scoreGaugeSlash" />
-          <span className="scoreGaugeTheirs" />
+      {showGauge && (
+        <div className="scoreGaugeRow">
+          {ourGaugeLabel && (
+            <span className="scoreGaugeVal ours">{ourGaugeLabel}</span>
+          )}
+          <div className="scoreGauge" aria-hidden="true">
+            <span className="scoreGaugeOurs" />
+            <span className="scoreGaugeSlash" />
+            <span className="scoreGaugeTheirs" />
+          </div>
+          {theirGaugeLabel && (
+            <span className="scoreGaugeVal theirs">{theirGaugeLabel}</span>
+          )}
         </div>
       )}
     </div>

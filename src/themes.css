@@ -1464,27 +1464,48 @@
 /* Dark NSO charcoal surfaces: battle table, battle detail, player card */
 .ink-mode .battleTableWrap,
 .ink-mode .battleTableWrap *,
-.ink-mode dialog.sheet:has(.battleDetailBody),
-.ink-mode dialog.sheet:has(.battleDetailBody) *,
 .ink-mode dialog.playerCardDialog,
 .ink-mode dialog.playerCardDialog * {
   scrollbar-color: #50477d #141124;
 }
+.ink-mode dialog.sheet:has(.battleDetailBody),
+.ink-mode dialog.sheet:has(.battleDetailBody) * {
+  scrollbar-width: thin;
+  scrollbar-color: #68685e #121210;
+}
+.ink-mode dialog.sheet:has(.battleDetailBody)::-webkit-scrollbar,
+.ink-mode dialog.sheet:has(.battleDetailBody) .sheetBody::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.ink-mode dialog.sheet:has(.battleDetailBody)::-webkit-scrollbar-track,
+.ink-mode dialog.sheet:has(.battleDetailBody) .sheetBody::-webkit-scrollbar-track {
+  background: #121210;
+  border-left: 1px solid #0b0b0a;
+}
+.ink-mode dialog.sheet:has(.battleDetailBody)::-webkit-scrollbar-thumb,
+.ink-mode dialog.sheet:has(.battleDetailBody) .sheetBody::-webkit-scrollbar-thumb {
+  background: #68685e;
+  border-radius: 999px;
+  border: 2px solid #121210;
+}
+.ink-mode dialog.sheet:has(.battleDetailBody)::-webkit-scrollbar-thumb:hover,
+.ink-mode dialog.sheet:has(.battleDetailBody) .sheetBody::-webkit-scrollbar-thumb:hover {
+  background: #c3f527;
+  border: 2px solid #121210;
+}
 .ink-mode .battleTableWrap::-webkit-scrollbar-track,
-.ink-mode dialog.sheet:has(.battleDetailBody) ::-webkit-scrollbar-track,
 .ink-mode dialog.playerCardDialog ::-webkit-scrollbar-track {
   background: #141124;
   border-radius: 999px;
 }
 .ink-mode .battleTableWrap::-webkit-scrollbar-thumb,
-.ink-mode dialog.sheet:has(.battleDetailBody) ::-webkit-scrollbar-thumb,
 .ink-mode dialog.playerCardDialog ::-webkit-scrollbar-thumb {
   background: #4e467a;
   border-radius: 999px;
   border: 2px solid #141124;
 }
 .ink-mode .battleTableWrap::-webkit-scrollbar-thumb:hover,
-.ink-mode dialog.sheet:has(.battleDetailBody) ::-webkit-scrollbar-thumb:hover,
 .ink-mode dialog.playerCardDialog ::-webkit-scrollbar-thumb:hover {
   background: #d6fa34;
   border: 2px solid #141124;
