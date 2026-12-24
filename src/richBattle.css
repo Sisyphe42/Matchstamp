@@ -998,6 +998,7 @@
   border: 2px solid #0b0b0a;
   border-radius: 10px;
   box-shadow: 6px 6px 0 #090908;
+  overflow-y: scroll;
 }
 .ink-mode dialog.sheet:has(.battleDetailBody) .sheetTitle {
   position: sticky;
@@ -1181,27 +1182,28 @@
   box-shadow: 2px 2px 0 #0b0b0a;
 }
 
-/* 2. Personal Core QuickStats Strip (Clean Matte Charcoal + Vertical Dashed Dividers) */
+/* 2. Personal Core QuickStats Strip (Matte Charcoal + Bold Dark Ink Vertical Dashes) */
 .ink-mode .battleDetailBody .quickStats {
-  background: #232320;
+  background: #252522;
   border: 2px solid #0b0b0a;
   border-radius: 6px;
-  box-shadow: 3px 3px 0 #0b0b0a;
+  box-shadow: 4px 4px 0 #090908;
   color: #c8c7be;
   padding: 12px 6px;
   clip-path: polygon(
     0 0,
     100% 0,
-    100% calc(100% - 8px),
-    calc(100% - 8px) 100%,
-    8px 100%,
-    0 calc(100% - 8px)
+    100% calc(100% - 9px),
+    calc(100% - 9px) 100%,
+    9px 100%,
+    0 calc(100% - 9px)
   );
 }
 .ink-mode .battleDetailBody .quickStats::before {
   display: none;
 }
 .ink-mode .battleDetailBody .quickStats > div {
+  position: relative;
   font-size: 12px;
   font-weight: 700;
   color: #b8b7ae;
@@ -1209,7 +1211,21 @@
   min-width: 0;
 }
 .ink-mode .battleDetailBody .quickStats > div + div {
-  border-left: 1px dashed #3e3e38;
+  border-left: 0;
+}
+.ink-mode .battleDetailBody .quickStats > div + div::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: repeating-linear-gradient(
+    180deg,
+    #0e0e0c 0 6px,
+    transparent 6px 11px
+  );
+  pointer-events: none;
 }
 .ink-mode .battleDetailBody .quickStats strong {
   font:
@@ -1407,8 +1423,23 @@
   color: #141412;
 }
 .ink-mode .battleDetailBody .richRow + .richMedals {
-  border-top: 1px dashed #474740;
-  padding-top: 12px;
+  position: relative;
+  border-top: 0;
+  padding-top: 14px;
+}
+.ink-mode .battleDetailBody .richRow + .richMedals::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    #11110f 0 7px,
+    transparent 7px 13px
+  );
+  pointer-events: none;
 }
 .ink-mode .battleDetailBody .richMedals {
   display: flex;
@@ -1512,18 +1543,21 @@
 }
 
 .ink-mode .battleDetailBody .rosterTeamBlock {
-  border-radius: 6px;
+  position: relative;
+  overflow: visible;
+  border-radius: 7px;
   border: 2px solid #0b0b0a;
   border-top: 3px solid var(--team-ink, #c3f527);
-  background: #22221f;
-  box-shadow: 3px 3px 0 #0b0b0a;
+  background: #252522;
+  box-shadow: 4px 4px 0 #090908;
 }
 .ink-mode .battleDetailBody .rosterTeamHead {
   position: relative;
-  overflow: hidden;
-  background: #1a1a18;
-  border-bottom: 2px solid #0b0b0a;
-  padding: 9px 14px 9px 0;
+  overflow: visible;
+  background: #282824;
+  border-bottom: 1px solid #0b0b0a;
+  border-radius: 4px 4px 0 0;
+  padding: 9px 14px 9px 12px;
 }
 .ink-mode .battleDetailBody .rosterTeamHead::before,
 .ink-mode .battleDetailBody .rosterTeamHead::after {
@@ -1531,12 +1565,12 @@
 }
 .ink-mode .battleDetailBody .rosterTeamHead > * {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 .ink-mode .battleDetailBody .rosterTeamTitleWrap {
   position: relative;
   isolation: isolate;
-  padding: 5px 28px 5px 14px;
+  padding: 5px 22px 5px 14px;
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -1549,46 +1583,49 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--team-ink, #3f76e6) 84%, #141412);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  background: color-mix(in srgb, var(--team-ink, #3366f5) 92%, #141412);
+  border: 0;
+  border-radius: 2px;
+  transform: skewX(-14deg);
+  box-shadow:
+    3px 3px 0 rgba(8, 8, 7, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
 }
 .ink-mode .battleDetailBody .rosterTeamTitleWrap > * {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   transform: none;
 }
 .ink-mode .battleDetailBody .rosterTeamTitleWrap::after {
   content: "";
   position: absolute;
-  right: -46px;
+  right: -54px;
   top: 50%;
-  width: 96px;
-  height: 96px;
+  width: 118px;
+  height: 118px;
   transform: translateY(-50%) rotate(-10deg);
-  background: #0a0a09;
+  background: #070706;
+  opacity: 0.96;
   -webkit-mask: url("./art/index-pc-battle-ink-4.png") no-repeat center / contain;
   mask: url("./art/index-pc-battle-ink-4.png") no-repeat center / contain;
   pointer-events: none;
-  z-index: -1;
+  z-index: 0;
 }
 .ink-mode .battleDetailBody .rosterTeamBlock[data-team="1"] .rosterTeamTitleWrap::after {
   -webkit-mask-image: url("./art/index-pc-battle-ink-2.png");
   mask-image: url("./art/index-pc-battle-ink-2.png");
   transform: translateY(-50%) rotate(12deg);
 }
-.ink-mode .battleDetailBody .rosterTeamTitleWrap > * {
-  transform: none;
-}
 .ink-mode .battleDetailBody .rosterTeamSlash {
   display: inline-block;
-  width: 4px;
-  height: 16px;
+  width: 3.5px;
+  height: 15px;
   border-radius: 1px;
   background: #0b0b0a;
   transform: skewX(-14deg);
-  margin-right: 2px;
+  margin-right: 1px;
 }
 .ink-mode .battleDetailBody .rosterTeamName {
   color: #ffffff;
@@ -1599,14 +1636,14 @@
 .ink-mode .battleDetailBody .rosterTeamOutcome.win {
   background: #c3f527;
   color: #141412;
-  border: 1.5px solid #0b0b0a;
-  box-shadow: 2px 2px 0 #0b0b0a;
+  border: 0;
+  box-shadow: 2px 2px 0 rgba(8, 8, 7, 0.65);
 }
 .ink-mode .battleDetailBody .rosterTeamOutcome.lose {
   background: #232320;
   color: #f4f3ee;
-  border: 1.5px solid #0b0b0a;
-  box-shadow: 2px 2px 0 #0b0b0a;
+  border: 0;
+  box-shadow: 2px 2px 0 rgba(8, 8, 7, 0.65);
 }
 .ink-mode .battleDetailBody .rosterTeamTotals {
   color: #c8c7be;
@@ -1632,12 +1669,13 @@
 }
 .ink-mode .battleDetailBody .roster {
   color: #f0efe9;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 .ink-mode .battleDetailBody .roster thead th {
-  background: #1d1d1a;
+  background: #1f1f1c;
   color: #b5b4ab;
-  border-bottom: 1.5px solid #0b0b0a;
+  border-bottom: 2px solid #0b0b0a;
   font-weight: 700;
   font-size: 12px;
   padding: 7px 10px;
@@ -1651,10 +1689,10 @@
   justify-content: flex-end;
 }
 .ink-mode .battleDetailBody .roster tbody td {
-  background: #22221f;
+  background: #252522;
   color: #f0efe9;
-  border-bottom: 1px dashed #3d3d37;
-  padding-block: 8px;
+  border-bottom: 2px dashed #090908;
+  padding-block: 9px;
 }
 .ink-mode .battleDetailBody .roster tbody tr:last-child td {
   border-bottom: 0;
@@ -1665,15 +1703,38 @@
 .ink-mode .battleDetailBody .roster tbody tr.rosterRowClickable:hover td {
   background: #30302b;
 }
+.ink-mode .battleDetailBody .roster tbody tr.mine {
+  position: relative;
+  filter: drop-shadow(0 3px 0 #090908) drop-shadow(0 5px 7px rgba(0, 0, 0, 0.42));
+}
 .ink-mode .battleDetailBody .roster tbody tr.mine td {
   background: #b8f224;
   color: #141412;
   border-top: 2px solid #0b0b0a;
   border-bottom: 2px solid #0b0b0a;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.14);
   font-weight: 800;
 }
+.ink-mode .battleDetailBody .roster tbody tr.mine td:first-child {
+  border-left: 2px solid #0b0b0a;
+}
 .ink-mode .battleDetailBody .roster tbody tr.mine td:last-child {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+  border-right: 0;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 20px),
+    calc(100% - 20px) 100%,
+    0 100%
+  );
+}
+.ink-mode .battleDetailBody .roster .crownPxIcon {
+  width: 20px !important;
+  height: 16px !important;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 0 #0b0b0a);
 }
 .ink-mode .battleDetailBody .roster tbody tr.mine.rosterRowClickable:hover td {
   background: #c8fa38;

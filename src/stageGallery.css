@@ -649,30 +649,45 @@
   );
 }
 .ink-mode .battleDetailBody .scoreGauge {
-  height: 12px;
+  height: 17px;
   border-radius: 3px;
-  transform: skewX(-12deg);
-  border: 2px solid #0b0b0a;
+  transform: skewX(-18deg);
+  border: 2.5px solid #0b0b0a;
   background: #141412;
-  box-shadow: 2px 2px 0 #0b0b0a;
+  box-shadow: 4px 4px 0 #090908;
 }
 .ink-mode .battleDetailBody .scoreGaugeOurs {
   background:
     repeating-linear-gradient(
       -55deg,
       transparent 0 6px,
-      rgba(255, 255, 255, 0.18) 6px 9px
+      rgba(255, 255, 255, 0.22) 6px 9px
     ),
     var(--our-ink, #3f76e6);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.34);
+}
+.ink-mode .battleDetailBody .scoreGaugeTheirs {
+  background:
+    repeating-linear-gradient(
+      -55deg,
+      transparent 0 7px,
+      rgba(255, 255, 255, 0.14) 7px 10px
+    ),
+    var(--their-ink, #e65c2e);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.34);
 }
 .ink-mode .scoreGaugeSlash {
   position: absolute;
   top: -2px;
   bottom: -2px;
   left: calc(var(--our-pct, 50%) - 4px);
-  width: 7px;
+  width: 8px;
   background: #f4f3ee;
-  transform: skewX(-14deg);
+  transform: skewX(-12deg);
   box-shadow: 0 0 0 2px #0b0b0a;
   pointer-events: none;
 }
@@ -686,7 +701,7 @@
   border-top: 2px solid #0b0b0a;
 }
 .ink-mode .battleDetailBody .quickStats > div + div {
-  border-left: 1px dashed #3e3e38;
+  border-left: 0;
 }
 .ink-mode .quickStats .statSticker {
   width: 24px;
