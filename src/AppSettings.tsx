@@ -60,10 +60,30 @@ const LEGACY_DEMO_GEAR_NAMES = new Set([
   "帆布板鞋",
 ]);
 
+const LEGACY_DEMO_PLAYER_NAMES = new Set([
+  "我",
+  "小墨",
+  "浪花",
+  "阿鲑",
+  "海盐",
+  "潮汐",
+  "浮标",
+]);
+
+function isLegacyDemoPlayerName(name?: string): boolean {
+  if (!name) return false;
+  return LEGACY_DEMO_PLAYER_NAMES.has(name) || /^选手\s*\d+$/.test(name);
+}
+
 function needsBattleEnrichment(b: Battle): boolean {
   if (!isSampleBattleId(b.id)) return false;
   if (!b.rankAfter && !b.medals?.length) return true;
-  if (b.players?.some((team) => team.some((p) => !p.nameplate))) return true;
+  if (
+    b.players?.some((team) =>
+      team.some((p) => !p.nameplate || isLegacyDemoPlayerName(p.name)),
+    )
+  )
+    return true;
   if (
     b.players?.some((team) =>
       team.some((p) =>
@@ -131,6 +151,7 @@ function mergeSamplePlayers(
       const gear = mergeSampleGear(player.gear, ref.gear);
       return {
         ...player,
+        ...(isLegacyDemoPlayerName(player.name) ? { name: ref.name } : {}),
         ...(player.tag === undefined && ref.tag !== undefined
           ? { tag: ref.tag }
           : {}),
@@ -180,10 +201,15 @@ export function upgradeDemoProfile(p: Profile): Profile {
   if (p.id !== "demo-splatoon3" || !p.demo || p.game) return p;
 
   const needsCoops = p.coops === undefined;
+  const needsCoopNames = Boolean(
+    p.coops?.some((c) =>
+      c.players?.some((pl) => isLegacyDemoPlayerName(pl.name)),
+    ),
+  );
   const needsViews = p.prefs.views === undefined;
   const needsBattles = p.battles.some(needsBattleEnrichment);
 
-  if (!needsCoops && !needsViews && !needsBattles) return p;
+  if (!needsCoops && !needsCoopNames && !needsViews && !needsBattles) return p;
 
   let battles = p.battles;
   if (needsBattles) {
@@ -195,10 +221,29 @@ export function upgradeDemoProfile(p: Profile): Profile {
     });
   }
 
+  let coops = p.coops;
+  if (needsCoops) {
+    coops = demoCoops();
+  } else if (needsCoopNames && p.coops) {
+    const refCoopById = new Map(demoCoops().map((c) => [c.id, c]));
+    coops = p.coops.map((c) => {
+      const ref = refCoopById.get(c.id);
+      if (!ref?.players || !c.players) return c;
+      return {
+        ...c,
+        players: c.players.map((pl, idx) =>
+          isLegacyDemoPlayerName(pl.name) && ref.players?.[idx]?.name
+            ? { ...pl, name: ref.players[idx].name }
+            : pl,
+        ),
+      };
+    });
+  }
+
   return {
     ...p,
     battles,
-    ...(needsCoops ? { coops: demoCoops() } : {}),
+    ...(coops !== p.coops ? { coops } : {}),
     ...(needsViews ? { prefs: { ...p.prefs, views: demoViews() } } : {}),
   };
 }

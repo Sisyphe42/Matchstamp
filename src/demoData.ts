@@ -319,6 +319,34 @@ function gearForWeapon(weapon: string, seed: number): GearPiece[] {
   });
 }
 
+const DEMO_SELF_NAME = "Sora";
+const DEMO_PLAYER_NAMES = [
+  "Kaito99",
+  "しお",
+  "Mochi",
+  "はるき",
+  "Yuzu_07",
+  "おかか",
+  "NekoWave",
+  "いえもん",
+  "Riku3",
+  "まぐろ",
+  "TacoInk",
+  "すだち",
+  "Luna.x",
+  "こはく",
+  "Kira24",
+  "たこやき",
+  "Vex88",
+  "あおい",
+  "Peko",
+  "わかば",
+  "Zeph",
+  "みかん",
+  "Nori_5",
+  "くるみ",
+];
+
 function enrichPlayer(
   p: Player,
   i: number,
@@ -327,9 +355,12 @@ function enrichPlayer(
   row: Battle,
 ): Player {
   const seed = i * 17 + teamIdx * 31 + slotIdx * 13;
+  const name = p.me
+    ? DEMO_SELF_NAME
+    : DEMO_PLAYER_NAMES[(i * 7 + teamIdx * 4 + slotIdx) % DEMO_PLAYER_NAMES.length];
   const tag = p.me
     ? "0421"
-    : String(1024 + ((i * 137 + teamIdx * 419 + slotIdx * 211) % 8900)).padStart(
+    : String(1 + ((i * 137 + teamIdx * 419 + slotIdx * 211) % 9999)).padStart(
         4,
         "0",
       );
@@ -357,6 +388,7 @@ function enrichPlayer(
   const pickedBadges = p.me ? badgeSets[0] : badgeSets[seed % badgeSets.length];
   return {
     ...p,
+    name,
     tag,
     title,
     ...(hasCrown ? { crown: "x" } : {}),
@@ -482,7 +514,7 @@ type CoopSeed = {
   tags?: string[];
 };
 
-const COOP_MATES = ["小墨", "浪花", "阿鲑", "海盐", "潮汐", "浮标"];
+const COOP_MATES = ["Mochi", "しお", "Kaito99", "はるき", "Yuzu_07", "こはく"];
 const COOP_BOSS_POOL = [
   "爆弹",
   "铁板鱼",
@@ -523,7 +555,10 @@ function buildCoopPlayers(
       (_, w) => seed.weaponSet[(slot + w) % seed.weaponSet.length],
     );
     return {
-      name: slot === 0 ? "我" : COOP_MATES[(idx + slot) % COOP_MATES.length],
+      name:
+        slot === 0
+          ? DEMO_SELF_NAME
+          : COOP_MATES[(idx + slot) % COOP_MATES.length],
       ...(slot === 0 ? { me: true } : {}),
       weapons,
       golden,
