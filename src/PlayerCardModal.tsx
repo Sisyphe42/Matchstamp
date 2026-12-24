@@ -111,10 +111,7 @@ export function PlayerCardModal({
               <span className="pcBannerTitle">{player.title}</span>
             )}
             <strong className="pcBannerName">{displayName}</strong>
-            {(player.tag ||
-              player.me ||
-              player.crown ||
-              nplBadges.length > 0) && (
+            {(player.tag || player.crown || nplBadges.length > 0) && (
               <div className="pcBannerFoot">
                 <span className="pcBannerTag">
                   {player.tag ? `#${player.tag}` : teamLabel}
@@ -130,7 +127,6 @@ export function PlayerCardModal({
                       height={26}
                     />
                   ))}
-                  {player.me && <span className="pcMePill">ME</span>}
                   {player.crown && (
                     <span
                       className="pcCrownBadge"

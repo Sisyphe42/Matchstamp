@@ -2055,14 +2055,6 @@ dialog.playerCardDialog::backdrop {
   align-items: center;
   gap: 6px;
 }
-.pcMePill {
-  font-family: "Splatoon", "Archivo Black", sans-serif;
-  font-size: 11px;
-  background: #141221;
-  color: #d6fa34;
-  padding: 2px 7px;
-  border-radius: 999px;
-}
 .pcCrownBadge {
   display: inline-flex;
   align-items: center;

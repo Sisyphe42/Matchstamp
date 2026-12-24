@@ -319,32 +319,24 @@ function gearForWeapon(weapon: string, seed: number): GearPiece[] {
   });
 }
 
-const DEMO_SELF_NAME = "Sora";
+const DEMO_SELF_NAME = "Demo_Me";
 const DEMO_PLAYER_NAMES = [
-  "Kaito99",
-  "しお",
-  "Mochi",
-  "はるき",
-  "Yuzu_07",
-  "おかか",
-  "NekoWave",
-  "いえもん",
-  "Riku3",
-  "まぐろ",
-  "TacoInk",
-  "すだち",
-  "Luna.x",
-  "こはく",
-  "Kira24",
-  "たこやき",
-  "Vex88",
-  "あおい",
-  "Peko",
-  "わかば",
-  "Zeph",
-  "みかん",
-  "Nori_5",
-  "くるみ",
+  "Demo_01",
+  "テスト01",
+  "Demo_02",
+  "サンプル1",
+  "Demo_03",
+  "テスト02",
+  "Demo_04",
+  "サンプル2",
+  "Demo_05",
+  "テスト03",
+  "Demo_06",
+  "サンプル3",
+  "Demo_07",
+  "テスト04",
+  "Demo_08",
+  "サンプル4",
 ];
 
 function enrichPlayer(
@@ -359,7 +351,7 @@ function enrichPlayer(
     ? DEMO_SELF_NAME
     : DEMO_PLAYER_NAMES[(i * 7 + teamIdx * 4 + slotIdx) % DEMO_PLAYER_NAMES.length];
   const tag = p.me
-    ? "0421"
+    ? "0000"
     : String(1 + ((i * 137 + teamIdx * 419 + slotIdx * 211) % 9999)).padStart(
         4,
         "0",
@@ -514,7 +506,14 @@ type CoopSeed = {
   tags?: string[];
 };
 
-const COOP_MATES = ["Mochi", "しお", "Kaito99", "はるき", "Yuzu_07", "こはく"];
+const COOP_MATES = [
+  "Demo_01",
+  "テスト01",
+  "Demo_02",
+  "サンプル1",
+  "Demo_03",
+  "テスト02",
+];
 const COOP_BOSS_POOL = [
   "爆弹",
   "铁板鱼",
