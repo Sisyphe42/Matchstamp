@@ -59,6 +59,24 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
           ["特殊", b.specials],
           ["涂地", b.ink],
         ] as const;
+        const rank = b.rankAfter ?? b.rankBefore;
+        const powerVal = b.powerAfter ?? b.powerBefore;
+        const powerPrefix =
+          b.powerKind === "X 战力"
+            ? "X"
+            : b.powerKind === "蛮颓开放分"
+              ? "开放"
+              : b.powerKind === "活动战力"
+                ? "活动"
+                : b.powerKind === "祭典战力"
+                  ? "祭典"
+                  : b.powerKind === "武器战力"
+                    ? "武器"
+                    : b.powerKind || "战力";
+        const powerTag =
+          powerVal != null ? `${powerPrefix} ${Math.round(powerVal)}` : "";
+        const medalCount = b.medals?.length ?? 0;
+        const hasRich = Boolean(rank || powerTag || medalCount > 0);
         return (
           <article
             key={b.id}
@@ -118,6 +136,27 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
                   <span className="bcTime">{stamp}</span>
                 )}
               </span>
+              {hasRich && (
+                <span className="bcRich">
+                  {rank && <span className="bcChip bcRank">{rank}</span>}
+                  {powerTag && (
+                    <span
+                      className="bcChip bcPower"
+                      title={`${b.powerKind || "战力"} ${powerVal}`}
+                    >
+                      {powerTag}
+                    </span>
+                  )}
+                  {medalCount > 0 && (
+                    <span
+                      className="bcChip bcMedals"
+                      title={b.medals!.join(" · ")}
+                    >
+                      {medalCount} 徽章
+                    </span>
+                  )}
+                </span>
+              )}
               <span className="bcStats">
                 {stats.map(([label, value]) => (
                   <span key={label}>

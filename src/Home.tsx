@@ -25,6 +25,8 @@ import {
   wilson,
 } from "./metrics";
 import { mediaStatus } from "./mediaCore";
+import { coopSummary } from "./coopImport";
+import "./coop.css";
 
 export function Modal({
   title,
@@ -152,11 +154,13 @@ export function Home({
   masked,
   stageView,
   changeStage,
+  openCoop,
 }: {
   a: Actions;
   masked?: boolean;
   stageView: StageView;
   changeStage: (v: StageView) => void;
+  openCoop?: () => void;
 }) {
   const [peek, setPeek] = useState<Battle>();
   const { rows, drill, detail, profile } = a;
@@ -601,6 +605,73 @@ export function Home({
           </div>
         </section>
       )}
+      {(profile.coops?.length ?? 0) > 0 && (() => {
+        const coops = profile.coops!;
+        const cs = coopSummary(coops);
+        const latest = [...coops].sort(
+          (x, y) => (y.time || 0) - (x.time || 0),
+        )[0];
+        return (
+          <section className="panel full coopCard">
+            <div className="row between">
+              <h2>打工近况</h2>
+              <button className="textBtn" onClick={() => openCoop?.()}>
+                查看打工记录 <ChevronRight size={16} />
+              </button>
+            </div>
+            <div className="coopCardStats">
+              <div className="coopCardItem">
+                <span>总班次</span>
+                <strong>{cs.total}</strong>
+                <small>{cs.cleared} 通关</small>
+              </div>
+              <div className="coopCardItem">
+                <span>通关率</span>
+                <strong>{(cs.clearRate * 100).toFixed(1)}%</strong>
+                <small>
+                  {cs.cleared} / {cs.total}
+                </small>
+              </div>
+              <div className="coopCardItem">
+                <span>平均金蛋</span>
+                <strong>{cs.avgGolden.toFixed(1)}</strong>
+                <small>最高 {cs.maxGolden}</small>
+              </div>
+              <div className="coopCardItem">
+                <span>最近一班</span>
+                <strong>{latest.stage}</strong>
+                <small>
+                  {latest.cleared
+                    ? "通关"
+                    : latest.clearedWaves != null
+                      ? `W${latest.clearedWaves + 1} 失败`
+                      : "失败"}
+                  {latest.goldenEggs != null ? ` · ${latest.goldenEggs} 金蛋` : ""}
+                </small>
+              </div>
+              <div className="coopCardItem">
+                <span>鳞片</span>
+                <strong>
+                  <span className="coopScales">
+                    <span className="coopScaleItem" title="金鳞片">
+                      <i className="scaleDot gold" aria-hidden="true" />
+                      {cs.scales.gold}
+                    </span>
+                    <span className="coopScaleItem" title="银鳞片">
+                      <i className="scaleDot silver" aria-hidden="true" />
+                      {cs.scales.silver}
+                    </span>
+                    <span className="coopScaleItem" title="铜鳞片">
+                      <i className="scaleDot bronze" aria-hidden="true" />
+                      {cs.scales.bronze}
+                    </span>
+                  </span>
+                </strong>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
       {inspect && (
         <Modal title="当前范围 · 指标口径" close={() => setInspect(false)}>
           <p>

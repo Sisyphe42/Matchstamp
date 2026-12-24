@@ -1,0 +1,306 @@
+.richStrip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #f9f8fe;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.richRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+.richItem {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+}
+.richLabel {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.richItem strong {
+  color: var(--ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.richDelta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.richDelta.pos {
+  color: #217a58;
+}
+.richDelta.neg {
+  color: #bd3d30;
+}
+.richBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #fdf1d9;
+  color: #8a5600;
+}
+.richReplay {
+  align-items: center;
+}
+.richCode {
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.richCopy {
+  padding: 3px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: #ede9ff;
+  border-radius: 6px;
+}
+.richCopy:not(:disabled):hover {
+  background: #dfd8ff;
+  color: #4626c0;
+}
+.richMedals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.richMedal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #fbf3db;
+  color: #7c5206;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.richMedal svg {
+  flex-shrink: 0;
+}
+
+.teamBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.teamChip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: white;
+  font-size: 12.5px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.teamSwatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px #00000020;
+}
+.teamRole {
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: #efedfa;
+  color: #4e34bc;
+}
+.teamStreak {
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: #fdf1d9;
+  color: #8a5600;
+}
+
+.matchGear {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: #fafafe;
+  min-width: 0;
+  max-width: 100%;
+}
+.matchGear > summary {
+  font-weight: 600;
+  color: var(--ink);
+  padding: 2px 0;
+}
+.gearTeams {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+.gearGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.gearGroupTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.gearGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+.gearCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: white;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.gearCard.mine {
+  border-color: #c2b6fa;
+  background: #f6f4ff;
+}
+.gearHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+}
+.gearHead b {
+  overflow-wrap: anywhere;
+}
+.gearTag {
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.gearCrown {
+  display: inline-flex;
+  align-items: center;
+  color: #b87404;
+}
+.gearTitle {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.gearList {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+.gearSlot {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.gearSlotTag {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #efeff7;
+  color: var(--muted);
+}
+.gearAbilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+.gearMain,
+.gearSub {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.gearMain {
+  font-weight: 700;
+  background: #ede9ff;
+  color: #482ac2;
+}
+.gearSub {
+  background: #f2f2f8;
+  color: var(--muted);
+}
+
+@media (max-width: 520px) {
+  .richStrip {
+    padding: 10px 11px;
+  }
+  .matchGear {
+    padding: 8px 10px;
+  }
+}

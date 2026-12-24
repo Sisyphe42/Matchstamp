@@ -2,23 +2,135 @@ import { BattleCards } from "./BattleCards";
 import { MatchScore } from "./StageGallery";
 import { StatSticker, WeaponSticker } from "./Stickers";
 import { applyChanges, changes, type BulkChange } from "./bulk";
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
+  Award,
+  Check,
+  Copy,
+  Crown,
   LayoutGrid,
   List,
   ChevronLeft,
   ChevronRight,
-  ArrowDownUp,
   Trash2,
   Pencil,
-  Star,
   Video,
-  Settings2,
 } from "lucide-react";
-import type { Actions, Battle } from "./model";
+import type { Actions, Battle, GearPiece } from "./model";
 import { lobbyName, modeName, day, clock, duration } from "./labels";
 import { exportRows, eligible } from "./core";
 import { Modal, Fav, Result } from "./Home";
+import "./richBattle.css";
+
+function normalizeRank(raw?: string): string | undefined {
+  const s = raw?.trim();
+  if (!s) return;
+  return /^[a-z][+-]?$/i.test(s) ? s.toUpperCase() : s;
+}
+
+function parseNumber(raw?: string): number | undefined {
+  if (!raw?.trim()) return;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function fmtPower(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+function roleLabel(role?: string): string {
+  if (!role) return "";
+  switch (role.trim().toLowerCase()) {
+    case "attacker":
+    case "attack":
+    case "attack1":
+    case "attack2":
+      return "进攻";
+    case "defender":
+    case "defense":
+      return "防守";
+    default:
+      return role;
+  }
+}
+
+function safeColor(color?: string): string | undefined {
+  const c = color?.trim();
+  if (!c) return;
+  return /^(?:#[0-9a-f]{3,8}|rgba?\([\d.,\s/%]+\))$/i.test(c) ? c : undefined;
+}
+
+function slotLabel(slot: GearPiece["slot"]): string {
+  return slot === "head" ? "头" : slot === "clothing" ? "衣" : "鞋";
+}
+
+function crownLabel(crown: string): string {
+  const low = crown.trim().toLowerCase();
+  if (low === "crown" || low === "true") return "皇冠";
+  if (low === "x" || low === "x_rank") return "X 皇冠";
+  return crown;
+}
+
+function extractRichMeta(b: Battle) {
+  const extra = b.extra || {};
+  const rankBefore = b.rankBefore || normalizeRank(extra["赛前段位"]);
+  const rankAfter = b.rankAfter || normalizeRank(extra["赛后段位"]);
+  const rankExpChange = b.rankExpChange ?? parseNumber(extra["段位分变化"]);
+  const rankUp = Boolean(b.rankUp);
+
+  let rankText = "";
+  if (rankBefore && rankAfter && rankBefore !== rankAfter)
+    rankText = `${rankBefore} → ${rankAfter}`;
+  else rankText = rankAfter || rankBefore || "";
+
+  let powerBefore = b.powerBefore;
+  let powerAfter = b.powerAfter;
+  let powerKind = b.powerKind;
+  if (powerBefore == null && powerAfter == null) {
+    const xb = parseNumber(extra["X 赛前"]);
+    const xa = parseNumber(extra["X 赛后"]);
+    if (xb != null || xa != null) {
+      powerBefore = xb;
+      powerAfter = xa;
+      powerKind = "X 战力";
+    } else if (parseNumber(extra["开放分"]) != null) {
+      powerAfter = parseNumber(extra["开放分"]);
+      powerKind = "蛮颓开放分";
+    } else if (parseNumber(extra["活动分"]) != null) {
+      powerAfter = parseNumber(extra["活动分"]);
+      powerKind = "活动战力";
+    } else if (parseNumber(extra["祭典分"]) != null) {
+      powerAfter = parseNumber(extra["祭典分"]);
+      powerKind = "祭典战力";
+    }
+  }
+  let powerText = "";
+  if (powerBefore != null && powerAfter != null && powerBefore !== powerAfter)
+    powerText = `${fmtPower(powerBefore)} → ${fmtPower(powerAfter)}`;
+  else if (powerAfter != null) powerText = fmtPower(powerAfter);
+  else if (powerBefore != null) powerText = fmtPower(powerBefore);
+
+  const medals = b.medals?.length ? b.medals : undefined;
+  const replayCode = b.replayCode?.trim() || undefined;
+  const hasRich = Boolean(
+    rankText ||
+      rankExpChange != null ||
+      rankUp ||
+      powerText ||
+      replayCode ||
+      medals?.length,
+  );
+  return {
+    rankText,
+    rankExpChange,
+    rankUp,
+    powerKind: powerKind || "战力",
+    powerText,
+    replayCode,
+    medals,
+    hasRich,
+  };
+}
 
 export function Detail({
   a,
@@ -34,12 +146,38 @@ export function Detail({
   facet: (k: string, v: string) => void;
 }) {
   const [note, setNote] = useState(b.notes || ""),
-    [tags, setTags] = useState(b.tags?.join(" ") || "");
+    [tags, setTags] = useState(b.tags?.join(" ") || ""),
+    [copied, setCopied] = useState(false);
+  useEffect(() => {
+    setCopied(false);
+  }, [b.id]);
   const media = a.profile.media.filter((m) =>
     m.links.some((l) => l.battleId === b.id),
   );
   const dirty = note !== (b.notes || "") || tags !== (b.tags?.join(" ") || "");
   const leave = () => !dirty || confirm("要放弃未保存的笔记修改吗？");
+  const rich = extractRichMeta(b);
+  const showTeams = Boolean(
+    b.teams?.some(
+      (t) => t.name || t.role || (t.streak != null && t.streak > 0),
+    ),
+  );
+  const hasGear = Boolean(
+    b.players?.some((team) =>
+      team.some((x) => x.gear?.length || x.title || x.tag || x.crown),
+    ),
+  );
+  async function copyReplay() {
+    if (!rich.replayCode) return;
+    try {
+      await navigator.clipboard?.writeText(rich.replayCode);
+    } catch {
+      // Clipboard API may be unavailable in restricted contexts
+    }
+    setCopied(true);
+    a.notify("已复制回放码");
+    setTimeout(() => setCopied(false), 1500);
+  }
   return (
     <Modal
       wide
@@ -85,6 +223,97 @@ export function Detail({
         ))}
       </div>
       {b.totalKills != null && <small>含助攻击倒 {b.totalKills}</small>}
+      {rich.hasRich && (
+        <div className="richStrip">
+          {(rich.rankText ||
+            rich.rankExpChange != null ||
+            rich.rankUp ||
+            rich.powerText ||
+            rich.replayCode) && (
+            <div className="richRow">
+              {(rich.rankText || rich.rankExpChange != null) && (
+                <span className="richItem">
+                  <span className="richLabel">段位</span>
+                  {rich.rankText && <strong>{rich.rankText}</strong>}
+                  {rich.rankExpChange != null && (
+                    <span
+                      className={
+                        "richDelta " +
+                        (rich.rankExpChange > 0
+                          ? "pos"
+                          : rich.rankExpChange < 0
+                            ? "neg"
+                            : "")
+                      }
+                    >
+                      ({rich.rankExpChange > 0 ? "+" : ""}
+                      {rich.rankExpChange}p)
+                    </span>
+                  )}
+                </span>
+              )}
+              {rich.rankUp && <span className="richBadge">升段战</span>}
+              {rich.powerText && (
+                <span className="richItem">
+                  <span className="richLabel">{rich.powerKind}</span>
+                  <strong>{rich.powerText}</strong>
+                </span>
+              )}
+              {rich.replayCode && (
+                <span className="richItem richReplay">
+                  <span className="richLabel">记忆代码</span>
+                  <code className="richCode">{rich.replayCode}</code>
+                  <button
+                    type="button"
+                    className="richCopy"
+                    title="复制回放码"
+                    aria-label="复制回放码"
+                    onClick={copyReplay}
+                  >
+                    {copied ? <Check size={13} /> : <Copy size={13} />}
+                    {copied ? "已复制" : "复制"}
+                  </button>
+                </span>
+              )}
+            </div>
+          )}
+          {rich.medals && (
+            <div className="richMedals">
+              {rich.medals.map((m) => (
+                <span key={m} className="richMedal">
+                  <Award size={12} aria-hidden="true" />
+                  {m}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {showTeams && b.teams && (
+        <div className="teamBar">
+          {b.teams.map((t, i) => {
+            if (!t.name && !t.role && t.streak == null && !t.color) return null;
+            const swatch = safeColor(t.color);
+            const fallback = ["我方", "对方", "第三队"][i] || `队伍 ${i + 1}`;
+            return (
+              <span key={i} className="teamChip">
+                {swatch && (
+                  <i
+                    className="teamSwatch"
+                    style={{ background: swatch }}
+                    aria-hidden="true"
+                  />
+                )}
+                <b>{t.name || fallback}</b>
+                {t.role && <span className="teamRole">{roleLabel(t.role)}</span>}
+                {t.streak != null && t.streak > 0 && (
+                  <span className="teamStreak">{t.streak} 连胜</span>
+                )}
+              </span>
+            );
+          })}
+        </div>
+      )}
       {b.players?.length ? (
         <div className="scroll">
           <table className="roster">
@@ -136,6 +365,83 @@ export function Detail({
         </div>
       ) : (
         <p className="muted">没有完整的成员记录</p>
+      )}
+      {hasGear && b.players && (
+        <details className="matchGear">
+          <summary>配装与名牌</summary>
+          <div className="gearTeams">
+            {b.players.map((team, ti) => {
+              if (!team.length) return null;
+              const teamMeta = b.teams?.[ti];
+              const swatch = safeColor(teamMeta?.color);
+              const teamLabel = ["我方", "对方", "第三队"][ti] || `队伍 ${ti + 1}`;
+              return (
+                <div key={ti} className="gearGroup">
+                  <div className="gearGroupTitle">
+                    {swatch && (
+                      <i
+                        className="teamSwatch"
+                        style={{ background: swatch }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>
+                      {teamLabel}
+                      {teamMeta?.name ? ` · ${teamMeta.name}` : ""}
+                    </span>
+                  </div>
+                  <div className="gearGrid">
+                    {team.map((x, pi) => (
+                      <div
+                        key={ti + "-" + pi}
+                        className={"gearCard" + (x.me ? " mine" : "")}
+                      >
+                        <div className="gearHead">
+                          <b>{x.me ? x.name || "我" : x.name || "匿名"}</b>
+                          {x.tag && <span className="gearTag">#{x.tag}</span>}
+                          {x.crown && (
+                            <span
+                              className="gearCrown"
+                              title={crownLabel(x.crown)}
+                              aria-label={crownLabel(x.crown)}
+                            >
+                              <Crown size={13} aria-hidden="true" />
+                            </span>
+                          )}
+                        </div>
+                        {x.title && <div className="gearTitle">{x.title}</div>}
+                        {x.gear && x.gear.length > 0 && (
+                          <div className="gearList">
+                            {x.gear.map((g, gi) => (
+                              <div key={g.slot + "-" + gi} className="gearSlot">
+                                <span className="gearSlotTag">
+                                  {slotLabel(g.slot)}
+                                </span>
+                                <span className="gearAbilities">
+                                  <span
+                                    className="gearMain"
+                                    title={g.name || undefined}
+                                  >
+                                    {g.main}
+                                  </span>
+                                  {g.subs?.map((sub, si) => (
+                                    <span key={si} className="gearSub">
+                                      {sub}
+                                    </span>
+                                  ))}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </details>
       )}
       <div className="row wrap">
         <b>关联素材</b>
