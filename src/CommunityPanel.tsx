@@ -437,7 +437,6 @@ export function CommunityPanel({
   }
   const player = query === "user" || query === "active";
   const isBackfill = stat && syncKind === "vs" && pages === "backfill";
-  const isIncremental = stat && syncKind === "vs" && pages === "incremental";
   const matchingCursor =
     cursor &&
     (!user.trim() ||
@@ -452,6 +451,16 @@ export function CommunityPanel({
       ? matchingCursor.nextPage
       : Math.max(1, matchingCursor.nextPage - 1)
     : 1;
+  const hintParts: string[] = [];
+  if (previous && user === account)
+    hintParts.push(
+      "上次导入 " + day(previous.time) + " " + clock(previous.time),
+    );
+  if (verified && !user.trim())
+    hintParts.push("填写用户名后即可读取逐局战绩");
+  else if (local && syncKind === "vs" && typeof pages === "number")
+    hintParts.push("本机密钥仅匹配近期 500 条，补录旧局请切换完整历史补录");
+  const hintText = hintParts.join(" · ");
 
   const secret = (
     <div className="dt-secret">
@@ -515,7 +524,7 @@ export function CommunityPanel({
         {stat ? (
           <>
             <div className="dt-wide dt-local">
-              <div className="dt-chips" role="group" aria-label="同步类型">
+              <div className="dt-mode-tabs" role="group" aria-label="同步类型">
                 {(
                   [
                     ["vs", "对战"],
@@ -697,6 +706,7 @@ export function CommunityPanel({
                         <button
                           type="button"
                           className="btn"
+                          title="自动回叠 1 页避免遗漏"
                           onClick={() => {
                             const nextUser =
                               user.trim() || matchingCursor.username;
@@ -708,7 +718,7 @@ export function CommunityPanel({
                             });
                           }}
                         >
-                          从第 {resumePage} 页继续（自动回叠 1 页）
+                          从第 {resumePage} 页继续
                         </button>
                       )}
                       <button
@@ -736,30 +746,7 @@ export function CommunityPanel({
                 </span>
               </div>
             )}
-            <p className="dt-wide muted">
-              {previous && user === account
-                ? "上次导入于 " +
-                  day(previous.time) +
-                  " " +
-                  clock(previous.time) +
-                  "。"
-                : ""}
-              {verified && !user.trim()
-                ? "填写用户名或主页地址后，可读取逐局战绩。未匹配编号仍需核对。"
-                : syncKind === "coop"
-                  ? coopPages === "auto"
-                    ? "从最新打工班次逐页读取，连续命中已入库班次后自动早停。"
-                    : "按指定页范围读取 stat.ink 打工记录，预览后再决定是否导入。"
-                  : isBackfill
-                    ? "直接读取公开列表（不受 500 条上传编号限制），支持断点续传与单页自动重试。"
-                    : isIncremental
-                      ? "按本地已知对局水位逐页拉取，追平本地记录后自动早停。"
-                      : pages === "auto"
-                        ? "从最新战绩逐页核对，匹配齐就停止，最多读取 5 页。"
-                        : local
-                          ? "本机密钥只匹配最近 500 个上传编号。补录更早的战绩可切换到完整历史补录或公开列表。"
-                          : "只读取已上传的战绩，预览后再决定是否导入。"}
-            </p>
+            {hintText && <p className="dt-wide muted dt-hint">{hintText}</p>}
             {local &&
               ((syncKind === "vs" &&
                 pages !== "auto" &&
@@ -804,8 +791,7 @@ export function CommunityPanel({
                   {secret}
                 </div>
                 <p className="muted">
-                  每页最多 100 局。填写密钥后只保留与最近 500
-                  个上传编号匹配的记录，补录旧局请留空。
+                  每页最多 100 局；留空密钥可补录全部公开旧局。
                 </p>
               </details>
             )}
@@ -841,7 +827,7 @@ export function CommunityPanel({
             </label>
             <div className="dt-wide">{secret}</div>
             <p className="dt-wide muted">
-              查询结果仅在此处显示，不计入个人战绩。使用前请与站方确认用途。
+              结果仅在此预览，不计入个人战绩。
             </p>
           </>
         )}
@@ -922,12 +908,12 @@ export function CommunityPanel({
               (loading
                 ? "正在检查本机配置…"
                 : isBackfill
-                  ? "公开列表补录无需密钥，进度仅存本机"
+                  ? "公开列表补录，进度仅存本机"
                   : local
-                    ? "密钥由本机服务读取，预览后再导入"
+                    ? "本机密钥读取，预览后再导入"
                     : stat && !hasKey
                       ? "公开战绩无需密钥"
-                      : "密钥仅发往 " + site + "，切换来源或关闭时清空")}
+                      : "密钥仅发往 " + site + "，关闭时清空")}
           </div>
           <button
             type="button"

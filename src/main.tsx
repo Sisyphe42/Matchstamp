@@ -18,6 +18,7 @@ import {
   example,
 } from "./core";
 import { day, clock, modeName, lobbyName, duration } from "./labels";
+import { coopRuleName } from "./coopImport";
 import { Home, Modal, Result } from "./Home";
 import { Battles, Detail } from "./Battles";
 import { CoopView } from "./CoopView";
@@ -64,6 +65,7 @@ import {
   Database,
   ShieldCheck,
   CloudDownload,
+  Star,
   X,
 } from "lucide-react";
 import { Generic, GenericEditor } from "./Generic";
@@ -95,6 +97,54 @@ function preference(key: string) {
 }
 
 const root = createRoot(document.getElementById("root")!);
+const OLD_DEMO_NOTE = "最后一波推进时和队友一起进场，想再看一次。";
+function buildFreshDemo(prev: Profile, keepPrefs: readonly string[]): Profile {
+  const fresh = example();
+  fresh.id = prev.id;
+  const prefs: Record<string, unknown> = { ...fresh.prefs };
+  for (const key of keepPrefs) {
+    if (prev.prefs[key] !== undefined) prefs[key] = prev.prefs[key];
+  }
+  fresh.prefs = prefs;
+  return fresh;
+}
+function isUntouchedOldDemo(p: Profile): boolean {
+  if (p.id !== "demo-splatoon3" || !p.demo || p.game) return false;
+  if (p.coops?.length) return false;
+  if (p.name !== "演示档案") return false;
+  if (p.history.length || p.batches.length || p.media.length) return false;
+  if (Array.isArray(p.prefs.views) && p.prefs.views.length > 0) return false;
+  if (p.battles.length !== 60) return false;
+  return p.battles.every((b) => {
+    const m = /^sample-(\d+)$/.exec(b.id);
+    if (!m) return false;
+    const expectedFav = Number(m[1]) % 20 === 18;
+    const notesOk = !b.notes || b.notes === OLD_DEMO_NOTE;
+    const tagsOk =
+      !b.tags?.length || (b.tags.length === 1 && b.tags[0] === "推进");
+    return (
+      b.source === "演示" &&
+      !b.title &&
+      Boolean(b.favorite) === expectedFav &&
+      notesOk &&
+      tagsOk
+    );
+  });
+}
+function upgradeVault(v: Vault): Vault {
+  const idx = v.profiles.findIndex(isUntouchedOldDemo);
+  if (idx < 0) return v;
+  const fresh = buildFreshDemo(v.profiles[idx], [
+    "demoFilms",
+    "scope",
+    "columns",
+    "dense",
+  ]);
+  if (!fresh.coops?.length) return v;
+  const profiles = v.profiles.slice();
+  profiles[idx] = fresh;
+  return { ...v, profiles };
+}
 function newVault() {
   const demo = example();
   // View preferences can be chosen before the first IndexedDB save.
@@ -242,6 +292,7 @@ function App({ initial }: { initial: Vault }) {
     initialSite?: "file" | Site;
   }>();
   const [recordKind, setRecordKind] = useState<"vs" | "coop">("vs");
+  const [coopTarget, setCoopTarget] = useState<string>();
   const online =
     Boolean(import.meta.env.LOCAL_SYNC) &&
     location.protocol === "http:" &&
@@ -367,6 +418,7 @@ function App({ initial }: { initial: Vault }) {
     targeting(undefined);
     drilling(undefined);
     setRecordKind("vs");
+    setCoopTarget(undefined);
     setPage(pg);
     window.scrollTo(0, 0);
     if (pg === "battles" && page !== "battles") {
@@ -378,11 +430,22 @@ function App({ initial }: { initial: Vault }) {
       setUndo(undefined);
     }
   }
+  function openCoopShift(id: string) {
+    setStageView(initialStages);
+    dismiss();
+    targeting(undefined);
+    drilling(undefined);
+    setPage("battles");
+    setRecordKind("coop");
+    setCoopTarget(id);
+    window.scrollTo(0, 0);
+  }
   function switchTo(next: Profile, add = false) {
     mutate((d) => {
       activate(d, next, add);
     });
     setRecordKind("vs");
+    setCoopTarget(undefined);
     go((next.prefs.start as Page) || "home");
     scopeSet(
       (next.prefs.scope as Scope) ||
@@ -399,6 +462,7 @@ function App({ initial }: { initial: Vault }) {
   function drill(list: Battle[], label: string) {
     dismiss();
     setRecordKind("vs");
+    setCoopTarget(undefined);
     drilling({
       list: new Set(list.map((b) => b.id)),
       label,
@@ -1031,7 +1095,12 @@ function App({ initial }: { initial: Vault }) {
           {!p.game &&
             page === "battles" &&
             (!drilled && recordKind === "coop" ? (
-              <CoopView a={a} openImport={doImport} />
+              <CoopView
+                a={a}
+                openImport={doImport}
+                initialShiftId={coopTarget}
+                onClearInitial={() => setCoopTarget(undefined)}
+              />
             ) : (
               <Battles
                 a={a}
@@ -1049,56 +1118,188 @@ function App({ initial }: { initial: Vault }) {
             <Analysis {...a} compare={compare} />
           )}
           {page === "media" && <MediaLibrary {...a} target={target} />}
-          {!p.game && page === "notes" && (
-            <div className="stack">
-              <section className="panel notePaper">
-                <div className="lockerHead">
-                  <h2>笔记与收藏</h2>
-                  <p className="muted">
-                    从对局详情写下观察，或在媒体中记录带时间的书签。
-                  </p>
-                  <button className="btn" onClick={() => go("battles")}>
-                    选择对局
-                  </button>
-                </div>
-                {sorted
-                  .filter((b) => b.favorite || b.notes || b.tags?.length)
-                  .map((b) => (
-                    <button
-                      className="item"
-                      key={b.id}
-                      onClick={() => detail(b.id)}
-                    >
-                      <b>
-                        {b.favorite ? "★ " : ""}
-                        {b.title || modeName(b.mode) + " · " + b.stage}
-                        {" · "}
-                        {day(b.time)}
-                      </b>
-                      {b.notes}
-                      <span className="muted">{b.tags?.join(" · ")}</span>
+          {!p.game && page === "notes" && (() => {
+            const battleNotes = sorted.filter(
+              (b) => b.favorite || b.notes || b.tags?.length,
+            );
+            const coopNotes = [...(p.coops ?? [])]
+              .filter((c) => c.favorite || c.notes || c.tags?.length)
+              .sort(
+                (x, y) =>
+                  (y.time || 0) - (x.time || 0) || x.id.localeCompare(y.id),
+              );
+            const bookmarks = p.media.flatMap((m) =>
+              m.marks.map((k) => ({ m, k })),
+            );
+            return (
+              <div className="stack">
+                <section className="panel notePaper">
+                  <div className="lockerHead">
+                    <h2>笔记与收藏</h2>
+                    <p className="muted">
+                      从对局详情写下观察，或在媒体中记录带时间的书签。
+                    </p>
+                    <button className="btn" onClick={() => go("battles")}>
+                      选择对局
                     </button>
-                  ))}
-              </section>
-              <section className="panel">
-                <h2>片段书签</h2>
-                {p.media.flatMap((m) =>
-                  m.marks.map((k) => (
-                    <button
-                      className="item"
-                      key={k.id}
-                      onClick={() => openMedia(m.id, k.time)}
-                    >
-                      {m.name}　{duration(k.time)}　{k.title}　{k.notes}
-                    </button>
-                  )),
+                  </div>
+                  {battleNotes.length > 0 ? (
+                    <div className="noteList">
+                      {battleNotes.map((b) => (
+                        <button
+                          type="button"
+                          className="noteItem"
+                          key={b.id}
+                          onClick={() => detail(b.id)}
+                        >
+                          <div className="noteHead">
+                            <Result b={b} />
+                            <strong className="noteTitle">
+                              {b.title ||
+                                modeName(b.mode) + " · " + stageLabel(b)}
+                            </strong>
+                            {b.favorite && (
+                              <Star
+                                size={14}
+                                className="noteFav"
+                                fill="currentColor"
+                                aria-label="已收藏"
+                              />
+                            )}
+                            {b.time && (
+                              <time className="noteDate">{day(b.time)}</time>
+                            )}
+                          </div>
+                          {b.notes && <p className="noteBody">{b.notes}</p>}
+                          {!!b.tags?.length && (
+                            <div className="noteTags">
+                              {b.tags.map((t) => (
+                                <span key={t}>{t}</span>
+                              ))}
+                            </div>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="muted noteEmpty">
+                      还没有对战笔记或收藏，可从对局详情添加。
+                    </p>
+                  )}
+                </section>
+                {coopNotes.length > 0 && (
+                  <section className="panel coopNotesPanel">
+                    <div className="row between wrap">
+                      <h2>打工笔记与收藏</h2>
+                      <button
+                        className="btn"
+                        onClick={() => {
+                          go("battles");
+                          setRecordKind("coop");
+                        }}
+                      >
+                        查看打工记录
+                      </button>
+                    </div>
+                    <div className="noteList">
+                      {coopNotes.map((c) => (
+                        <button
+                          type="button"
+                          className="noteItem coopNoteItem"
+                          key={c.id}
+                          onClick={() => openCoopShift(c.id)}
+                        >
+                          <div className="noteHead">
+                            <span
+                              className={
+                                "coopStatus " + (c.cleared ? "clear" : "fail")
+                              }
+                            >
+                              {c.cleared
+                                ? "通关"
+                                : c.clearedWaves != null
+                                  ? "W" + (c.clearedWaves + 1) + " 失败"
+                                  : "失败"}
+                            </span>
+                            <strong className="noteTitle">{c.stage}</strong>
+                            <span className={"coopRuleTag " + c.rule}>
+                              {coopRuleName(c.rule)}
+                            </span>
+                            {c.goldenEggs != null && (
+                              <span className="noteMeta">
+                                金蛋 {c.goldenEggs}
+                              </span>
+                            )}
+                            {c.favorite && (
+                              <Star
+                                size={14}
+                                className="noteFav"
+                                fill="currentColor"
+                                aria-label="已收藏"
+                              />
+                            )}
+                            {c.time && (
+                              <time className="noteDate">{day(c.time)}</time>
+                            )}
+                          </div>
+                          {c.notes && <p className="noteBody">{c.notes}</p>}
+                          {!!c.tags?.length && (
+                            <div className="noteTags">
+                              {c.tags.map((t) => (
+                                <span key={t}>{t}</span>
+                              ))}
+                            </div>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
                 )}
-                <button className="btn" onClick={() => go("media")}>
-                  打开媒体库
-                </button>
-              </section>
-            </div>
-          )}
+                <section className="panel">
+                  <div className="row between wrap">
+                    <h2>片段书签</h2>
+                    <button className="btn" onClick={() => go("media")}>
+                      打开媒体库
+                    </button>
+                  </div>
+                  {bookmarks.length > 0 ? (
+                    <div className="noteList">
+                      {bookmarks.map(({ m, k }) => (
+                        <button
+                          type="button"
+                          className="noteItem bookmarkItem"
+                          key={k.id}
+                          onClick={() => openMedia(m.id, k.time)}
+                        >
+                          <div className="noteHead">
+                            <span className="bookmarkTime">
+                              {duration(k.time)}
+                            </span>
+                            <strong className="noteTitle">
+                              {k.title || "未命名书签"}
+                            </strong>
+                            <span className="bookmarkMedia">{m.name}</span>
+                          </div>
+                          {k.notes && <p className="noteBody">{k.notes}</p>}
+                          {!!k.tags?.length && (
+                            <div className="noteTags">
+                              {k.tags.map((t) => (
+                                <span key={t}>{t}</span>
+                              ))}
+                            </div>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="muted noteEmpty">
+                      还没有片段书签，可在媒体库播放或查看回放码时添加。
+                    </p>
+                  )}
+                </section>
+              </div>
+            );
+          })()}
           {page === "settings" && (
             <div className="stack">
               <section className="panel">
@@ -1140,6 +1341,37 @@ function App({ initial }: { initial: Vault }) {
                       >
                         待核对 {sorted.filter((b) => !eligible(b)).length} 局
                       </button>
+                      {p.demo && (
+                        <button
+                          className="btn"
+                          onClick={() => {
+                            if (
+                              !confirm(
+                                "恢复最新的完整演示数据？当前演示档案中的手动修改将被清空。",
+                              )
+                            )
+                              return;
+                            mutate((d) => {
+                              const i = d.profiles.findIndex(
+                                (x) => x.id === p.id,
+                              );
+                              if (i >= 0)
+                                d.profiles[i] = buildFreshDemo(p, [
+                                  "demoFilms",
+                                ]);
+                            });
+                            setStageView(initialStages);
+                            drilling(undefined);
+                            scopeSet(def);
+                            setUndo(undefined);
+                            comparing(undefined);
+                            notify("演示数据已更新");
+                          }}
+                        >
+                          <RotateCcw size={15} />
+                          重置演示数据
+                        </button>
+                      )}
                     </>
                   )}
                 </div>
@@ -1688,7 +1920,7 @@ function App({ initial }: { initial: Vault }) {
   );
 }
 get<Vault>(storeKey)
-  .then((v) => root.render(<App initial={v || newVault()} />))
+  .then((v) => root.render(<App initial={v ? upgradeVault(v) : newVault()} />))
   .catch(() =>
     root.render(
       <p>
