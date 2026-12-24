@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  ChevronLeft,
+  ChevronRight,
+  NotebookPen,
   Search,
   Star,
   Trash2,
@@ -25,6 +28,13 @@ function shiftStatusText(c: CoopShift): string {
   return "失败";
 }
 
+function tideClass(tide?: string): "high" | "low" | "normal" {
+  const t = tide?.trim().toLowerCase();
+  if (t === "high" || t === "满潮") return "high";
+  if (t === "low" || t === "干潮") return "low";
+  return "normal";
+}
+
 function hasAnyScale(scales?: CoopScales): boolean {
   if (!scales) return false;
   return (scales.gold ?? 0) + (scales.silver ?? 0) + (scales.bronze ?? 0) > 0;
@@ -36,7 +46,10 @@ function ScalesInline({ scales }: { scales?: CoopScales }) {
   const silver = scales.silver ?? 0;
   const bronze = scales.bronze ?? 0;
   return (
-    <span className="coopScales" aria-label={`金 ${gold} 银 ${silver} 铜 ${bronze}`}>
+    <span
+      className="coopScales"
+      aria-label={`金 ${gold} 银 ${silver} 铜 ${bronze}`}
+    >
       <span className="coopScaleItem" title="金鳞片">
         <i className="scaleDot gold" aria-hidden="true" />
         {gold}
@@ -76,10 +89,16 @@ function CoopDetail({
   a,
   shift,
   close,
+  step,
+  hasPrev,
+  hasNext,
 }: {
   a: Actions;
   shift: CoopShift;
   close: () => void;
+  step: (n: number) => void;
+  hasPrev: boolean;
+  hasNext: boolean;
 }) {
   const [note, setNote] = useState(shift.notes || "");
   const [tags, setTags] = useState(shift.tags?.join(" ") || "");
@@ -137,7 +156,27 @@ function CoopDetail({
           </span>
         )}
         <div className="spacer" />
-        <CoopFav a={a} shift={shift} />
+        <div className="coopDetailActions">
+          <CoopFav a={a} shift={shift} />
+          <button
+            type="button"
+            title="上一班"
+            aria-label="上一班"
+            disabled={!hasPrev}
+            onClick={() => leave() && step(-1)}
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <button
+            type="button"
+            title="下一班"
+            aria-label="下一班"
+            disabled={!hasNext}
+            onClick={() => leave() && step(1)}
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
       </div>
 
       <div className="coopMetrics">
@@ -152,7 +191,9 @@ function CoopDetail({
         <div>
           <span>危险度</span>
           <strong>
-            {shift.hazardLevel != null ? `${formatNum(shift.hazardLevel)}%` : "—"}
+            {shift.hazardLevel != null
+              ? `${formatNum(shift.hazardLevel)}%`
+              : "—"}
           </strong>
         </div>
         {(shift.king || shift.kingDefeated != null) && (
@@ -198,15 +239,47 @@ function CoopDetail({
                   const isExtra =
                     w.num > targetWaves ||
                     (w.quota == null && shift.king != null && i >= targetWaves);
+                  const hasQuota =
+                    w.delivered != null && w.quota != null && w.quota > 0;
+                  const pct = hasQuota
+                    ? Math.min(100, Math.round((w.delivered! / w.quota!) * 100))
+                    : 0;
+                  const met = hasQuota && w.delivered! >= w.quota!;
                   return (
                     <tr key={w.num + "-" + i}>
                       <td>{isExtra ? "EX" : `W${w.num}`}</td>
-                      <td>{coopTideName(w.tide) || "—"}</td>
+                      <td>
+                        {w.tide ? (
+                          <span className={"coopTide " + tideClass(w.tide)}>
+                            {coopTideName(w.tide)}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
                       <td>{w.event || "—"}</td>
                       <td>
-                        {w.delivered != null || w.quota != null
-                          ? `${w.delivered ?? "—"} / ${w.quota ?? "—"}`
-                          : "—"}
+                        {w.delivered != null || w.quota != null ? (
+                          <div className="coopWaveQuota">
+                            <span>
+                              <b>{w.delivered ?? "—"}</b> / {w.quota ?? "—"}
+                            </span>
+                            {hasQuota && (
+                              <span
+                                className="coopWaveBar"
+                                aria-hidden="true"
+                                title={`${pct}%`}
+                              >
+                                <i
+                                  className={met ? "met" : "miss"}
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          "—"
+                        )}
                       </td>
                       <td>{w.appearances ?? "—"}</td>
                       <td>
@@ -338,7 +411,7 @@ function CoopDetail({
           <Trash2 size={15} />
           移除班次
         </button>
-        <span className="muted">
+        <span className="muted coopSource">
           {shift.source}
           {shift.sourceId ? ` · ${shift.sourceId}` : ""}
         </span>
@@ -350,9 +423,13 @@ function CoopDetail({
 export function CoopView({
   a,
   openImport,
+  initialShiftId,
+  onClearInitial,
 }: {
   a: Actions;
   openImport: () => void;
+  initialShiftId?: string;
+  onClearInitial?: () => void;
 }) {
   const coops = a.profile.coops ?? [];
   const [rule, setRule] = useState<"all" | CoopShift["rule"]>("all");
@@ -360,9 +437,18 @@ export function CoopView({
   const [outcome, setOutcome] = useState<"all" | "cleared" | "failed" | "king">(
     "all",
   );
+  const [favOnly, setFavOnly] = useState(false);
   const [query, setQuery] = useState("");
   const [offset, setOffset] = useState(0);
   const [activeId, setActiveId] = useState<string>();
+
+  useEffect(() => {
+    if (!initialShiftId) return;
+    if (coops.some((c) => c.id === initialShiftId)) {
+      setActiveId(initialShiftId);
+      onClearInitial?.();
+    }
+  }, [initialShiftId, coops, onClearInitial]);
 
   const sortedAll = useMemo(
     () =>
@@ -380,15 +466,15 @@ export function CoopView({
     [sortedAll],
   );
 
-  const filtered = useMemo(() => {
+  const filteredWithoutStage = useMemo(() => {
     const q = query.trim().toLowerCase();
     return sortedAll.filter((c) => {
       if (rule !== "all" && c.rule !== rule) return false;
-      if (stage && c.stage !== stage) return false;
       if (outcome === "cleared" && !c.cleared) return false;
       if (outcome === "failed" && c.cleared) return false;
       if (outcome === "king" && !(c.king || c.kingDefeated !== undefined))
         return false;
+      if (favOnly && !c.favorite) return false;
       if (q) {
         const parts: string[] = [
           c.stage,
@@ -405,19 +491,45 @@ export function CoopView({
       }
       return true;
     });
-  }, [sortedAll, rule, stage, outcome, query]);
+  }, [sortedAll, rule, outcome, favOnly, query]);
+
+  const filtered = useMemo(
+    () =>
+      stage
+        ? filteredWithoutStage.filter((c) => c.stage === stage)
+        : filteredWithoutStage,
+    [filteredWithoutStage, stage],
+  );
 
   const summary = useMemo(() => coopSummary(filtered), [filtered]);
+  const stageStats = useMemo(
+    () => coopSummary(filteredWithoutStage).stages,
+    [filteredWithoutStage],
+  );
   const start = Math.max(
     0,
-    Math.min(offset, Math.floor(Math.max(0, filtered.length - 1) / PAGE_SIZE) * PAGE_SIZE),
+    Math.min(
+      offset,
+      Math.floor(Math.max(0, filtered.length - 1) / PAGE_SIZE) * PAGE_SIZE,
+    ),
   );
   const page = filtered.slice(start, start + PAGE_SIZE);
   const activeShift = activeId
     ? coops.find((c) => c.id === activeId)
     : undefined;
+  const navList =
+    activeShift && filtered.some((c) => c.id === activeShift.id)
+      ? filtered
+      : sortedAll;
+  const activeIndex = activeShift
+    ? navList.findIndex((c) => c.id === activeShift.id)
+    : -1;
   const hasFilter =
-    rule !== "all" || Boolean(stage) || outcome !== "all" || Boolean(query.trim());
+    rule !== "all" ||
+    Boolean(stage) ||
+    outcome !== "all" ||
+    favOnly ||
+    Boolean(query.trim());
 
   if (coops.length === 0) {
     return (
@@ -484,6 +596,39 @@ export function CoopView({
           </div>
         </div>
 
+        {stageStats.length > 0 && (
+          <div className="coopStages" role="group" aria-label="场地表现">
+            {stageStats.map((s) => {
+              const rate = s.total ? Math.round((s.cleared / s.total) * 100) : 0;
+              const selected = stage === s.stage;
+              return (
+                <button
+                  key={s.stage}
+                  type="button"
+                  className={"coopStageCard" + (selected ? " active" : "")}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setStage((prev) => (prev === s.stage ? "" : s.stage));
+                    setOffset(0);
+                  }}
+                >
+                  <span className="coopStageHead">
+                    <b title={s.stage}>{s.stage}</b>
+                    <span className="coopStageCount">{s.total} 班</span>
+                  </span>
+                  <span className="coopStageMeta">
+                    <span>{rate}% 通关</span>
+                    <span>均 {s.avgGolden.toFixed(1)} 金蛋</span>
+                  </span>
+                  <span className="coopStageBar" aria-hidden="true">
+                    <i style={{ width: `${rate}%` }} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className="coopFilters">
           <div className="coopSeg" role="group" aria-label="规则筛选">
             {(
@@ -531,6 +676,23 @@ export function CoopView({
             ))}
           </div>
 
+          <button
+            type="button"
+            className={"coopFavFilter" + (favOnly ? " active" : "")}
+            aria-pressed={favOnly}
+            onClick={() => {
+              setFavOnly((v) => !v);
+              setOffset(0);
+            }}
+          >
+            <Star
+              size={14}
+              fill={favOnly ? "currentColor" : "none"}
+              aria-hidden="true"
+            />
+            仅收藏
+          </button>
+
           <select
             aria-label="场地筛选"
             value={stage}
@@ -561,78 +723,100 @@ export function CoopView({
             />
           </label>
 
-          {hasFilter && (
-            <button
-              type="button"
-              className="textBtn"
-              onClick={() => {
-                setRule("all");
-                setStage("");
-                setOutcome("all");
-                setQuery("");
-                setOffset(0);
-              }}
-            >
-              重置筛选
-            </button>
-          )}
+          <span className="coopFilterStatus">
+            <span className="coopFilterCount">
+              显示 {filtered.length} / {coops.length} 班
+            </span>
+            {hasFilter && (
+              <button
+                type="button"
+                className="textBtn"
+                onClick={() => {
+                  setRule("all");
+                  setStage("");
+                  setOutcome("all");
+                  setFavOnly(false);
+                  setQuery("");
+                  setOffset(0);
+                }}
+              >
+                重置筛选
+              </button>
+            )}
+          </span>
         </div>
 
         {page.length > 0 ? (
           <div className="coopList">
-            {page.map((c) => (
-              <div key={c.id} className="coopRow">
-                <button
-                  type="button"
-                  className="coopRowOpen"
-                  onClick={() => setActiveId(c.id)}
-                >
-                  <span className="coopRowMain">
-                    <span
-                      className={"coopStatus " + (c.cleared ? "clear" : "fail")}
-                    >
-                      {shiftStatusText(c)}
-                    </span>
-                    <span className={"coopRuleTag " + c.rule}>
-                      {coopRuleName(c.rule)}
-                    </span>
-                    <span className="coopStage">{c.stage}</span>
-                  </span>
-                  <span className="coopRowMetrics">
-                    {c.hazardLevel != null && (
-                      <span className="coopMetric">
-                        危险度 <b>{formatNum(c.hazardLevel)}%</b>
-                      </span>
-                    )}
-                    <span className="coopMetric" title="金蛋">
-                      <i className="coopEgg golden" aria-hidden="true" />
-                      <b>{c.goldenEggs ?? "—"}</b>
-                    </span>
-                    <span className="coopMetric" title="红蛋">
-                      <i className="coopEgg power" aria-hidden="true" />
-                      {c.powerEggs ?? "—"}
-                    </span>
-                    {(c.king || c.kingDefeated != null) && (
+            {page.map((c) => {
+              const hasNote = Boolean(c.notes?.trim() || c.tags?.length);
+              return (
+                <div key={c.id} className="coopRow">
+                  <button
+                    type="button"
+                    className="coopRowOpen"
+                    onClick={() => setActiveId(c.id)}
+                  >
+                    <span className="coopRowMain">
                       <span
                         className={
-                          "coopKing" + (c.kingDefeated ? " defeated" : "")
+                          "coopStatus " + (c.cleared ? "clear" : "fail")
                         }
                       >
-                        {c.king || "头目"}
-                        {c.kingDefeated ? " · 击倒" : ""}
+                        {shiftStatusText(c)}
                       </span>
-                    )}
-                    {hasAnyScale(c.scales) && <ScalesInline scales={c.scales} />}
-                    {c.time && (
-                      <span className="coopTime">
-                        {day(c.time)} {clock(c.time)}
+                      <span className="coopStage">{c.stage}</span>
+                      <span className={"coopRuleTag " + c.rule}>
+                        {coopRuleName(c.rule)}
                       </span>
-                    )}
-                  </span>
-                </button>
-                <CoopFav a={a} shift={c} />
-              </div>
-            ))}
+                      {hasNote && (
+                        <span
+                          className="coopNoteFlag"
+                          title={c.notes?.trim() || c.tags?.join(" · ")}
+                          aria-label="含笔记或标签"
+                        >
+                          <NotebookPen size={13} aria-hidden="true" />
+                        </span>
+                      )}
+                    </span>
+                    <span className="coopRowMetrics">
+                      {c.hazardLevel != null && (
+                        <span className="coopMetric">
+                          危险度 <b>{formatNum(c.hazardLevel)}%</b>
+                        </span>
+                      )}
+                      <span className="coopMetric" title="金蛋">
+                        <i className="coopEgg golden" aria-hidden="true" />
+                        <b>{c.goldenEggs ?? "—"}</b>
+                      </span>
+                      <span className="coopMetric" title="红蛋">
+                        <i className="coopEgg power" aria-hidden="true" />
+                        {c.powerEggs ?? "—"}
+                      </span>
+                      {(c.king || c.kingDefeated != null) && (
+                        <span
+                          className={
+                            "coopKing" + (c.kingDefeated ? " defeated" : "")
+                          }
+                        >
+                          {c.king || "头目"}
+                          {c.kingDefeated ? " · 击倒" : ""}
+                        </span>
+                      )}
+                      {hasAnyScale(c.scales) && (
+                        <ScalesInline scales={c.scales} />
+                      )}
+                      {c.time && (
+                        <span className="coopTime">
+                          {day(c.time)} {clock(c.time)}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                  <CoopFav a={a} shift={c} />
+                </div>
+              );
+            })}
           </div>
         ) : (
           <p className="muted">没有匹配的打工记录。</p>
@@ -667,6 +851,13 @@ export function CoopView({
           a={a}
           shift={activeShift}
           close={() => setActiveId(undefined)}
+          hasPrev={activeIndex > 0}
+          hasNext={activeIndex >= 0 && activeIndex < navList.length - 1}
+          step={(n) => {
+            const target = navList[activeIndex + n];
+            if (target) setActiveId(target.id);
+            else a.notify("已到范围边界");
+          }}
         />
       )}
     </div>

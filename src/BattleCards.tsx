@@ -1,4 +1,4 @@
-import { Check, NotebookPen, Timer, Video } from "lucide-react";
+import { Award, Check, NotebookPen, Timer, Video } from "lucide-react";
 import { Fav } from "./Home";
 import { RuleIcon } from "./RuleIcon";
 import { WeaponSticker } from "./Stickers";
@@ -138,7 +138,16 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
               </span>
               {hasRich && (
                 <span className="bcRich">
-                  {rank && <span className="bcChip bcRank">{rank}</span>}
+                  {rank && (
+                    <span
+                      className={
+                        "bcChip bcRank" + (b.rankUp ? " bcRankUp" : "")
+                      }
+                      title={b.rankUp ? `${rank} · 升段战` : rank}
+                    >
+                      {rank}
+                    </span>
+                  )}
                   {powerTag && (
                     <span
                       className="bcChip bcPower"
@@ -152,6 +161,7 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
                       className="bcChip bcMedals"
                       title={b.medals!.join(" · ")}
                     >
+                      <Award size={11} aria-hidden="true" />
                       {medalCount} 徽章
                     </span>
                   )}

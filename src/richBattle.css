@@ -14,14 +14,23 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 8px 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+.richPrimary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
   min-width: 0;
   max-width: 100%;
 }
 .richItem {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   min-width: 0;
   max-width: 100%;
@@ -38,15 +47,22 @@
   overflow-wrap: anywhere;
 }
 .richDelta {
-  font-size: 12px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: #eeeef6;
   color: var(--muted);
 }
 .richDelta.pos {
-  color: #217a58;
+  background: #e1f6ee;
+  color: #136e4d;
 }
 .richDelta.neg {
-  color: #bd3d30;
+  background: #ffece8;
+  color: #b93c2b;
 }
 .richBadge {
   display: inline-flex;
@@ -55,17 +71,20 @@
   border-radius: 6px;
   font-size: 12px;
   font-weight: 700;
-  background: #fdf1d9;
-  color: #8a5600;
+  background: linear-gradient(135deg, #fff4d2, #fde29e);
+  color: #7c4b00;
+  border: 1px solid #ecc66a;
 }
 .richReplay {
+  margin-left: auto;
   align-items: center;
 }
 .richCode {
   font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
   font-size: 12.5px;
   font-weight: 600;
-  padding: 2px 7px;
+  letter-spacing: 0.02em;
+  padding: 2px 8px;
   border-radius: 6px;
   background: white;
   border: 1px solid var(--line);
@@ -75,16 +94,28 @@
   word-break: break-all;
 }
 .richCopy {
-  padding: 3px 7px;
+  padding: 3px 8px;
   font-size: 12px;
   font-weight: 600;
   color: var(--accent);
   background: #ede9ff;
   border-radius: 6px;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
 }
 .richCopy:not(:disabled):hover {
   background: #dfd8ff;
   color: #4626c0;
+}
+.richCopy.copied,
+.richCopy.copied:not(:disabled):hover {
+  background: #dff5ec;
+  color: #126d4b;
+}
+.richRow + .richMedals {
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
 }
 .richMedals {
   display: flex;
@@ -101,10 +132,18 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  background: #fbf3db;
-  color: #7c5206;
   max-width: 100%;
   overflow-wrap: anywhere;
+}
+.richMedal.gold {
+  background: linear-gradient(135deg, #fff6d9, #fae6ad);
+  color: #764a02;
+  border: 1px solid #ebd082;
+}
+.richMedal.silver {
+  background: #eef0f9;
+  color: #474d6e;
+  border: 1px solid #d9ddec;
 }
 .richMedal svg {
   flex-shrink: 0;
@@ -155,6 +194,17 @@
   color: #8a5600;
 }
 
+.rosterPlayer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+.rosterCrown {
+  color: #c47d08;
+  flex-shrink: 0;
+}
+
 .matchGear {
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -163,10 +213,68 @@
   min-width: 0;
   max-width: 100%;
 }
-.matchGear > summary {
+.matchGear > summary.gearSummary {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
   font-weight: 600;
   color: var(--ink);
   padding: 2px 0;
+  min-width: 0;
+  max-width: 100%;
+}
+.matchGear > summary.gearSummary::-webkit-details-marker {
+  display: none;
+}
+.matchGear[open] > summary.gearSummary {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.gearSummaryLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.gearChevron {
+  color: var(--muted);
+  transition: transform 150ms ease;
+  flex-shrink: 0;
+}
+.matchGear[open] .gearChevron {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+.gearSummaryMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+.gearPreviewChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  background: #efecfd;
+  color: #462bb8;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.gearPreviewChip i {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.72;
 }
 .gearTeams {
   display: flex;
@@ -300,7 +408,18 @@
   .richStrip {
     padding: 10px 11px;
   }
+  .richReplay {
+    margin-left: 0;
+    width: 100%;
+  }
+  .richCode {
+    font-size: 11.5px;
+  }
   .matchGear {
     padding: 8px 10px;
+  }
+  .gearPreviewChip {
+    font-size: 11px;
+    padding: 2px 6px;
   }
 }

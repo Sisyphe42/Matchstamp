@@ -2,7 +2,7 @@ import { BattleCards } from "./BattleCards";
 import { MatchScore } from "./StageGallery";
 import { StatSticker, WeaponSticker } from "./Stickers";
 import { applyChanges, changes, type BulkChange } from "./bulk";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import {
   Award,
   Check,
@@ -69,6 +69,10 @@ function crownLabel(crown: string): string {
   if (low === "crown" || low === "true") return "皇冠";
   if (low === "x" || low === "x_rank") return "X 皇冠";
   return crown;
+}
+
+function medalTier(name: string): "gold" | "silver" {
+  return /第一名|金/.test(name) ? "gold" : "silver";
 }
 
 function extractRichMeta(b: Battle) {
@@ -148,9 +152,23 @@ export function Detail({
   const [note, setNote] = useState(b.notes || ""),
     [tags, setTags] = useState(b.tags?.join(" ") || ""),
     [copied, setCopied] = useState(false);
+  const copyTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
     setCopied(false);
+    if (copyTimer.current !== undefined) {
+      clearTimeout(copyTimer.current);
+      copyTimer.current = undefined;
+    }
   }, [b.id]);
+  useEffect(
+    () => () => {
+      if (copyTimer.current !== undefined) {
+        clearTimeout(copyTimer.current);
+        copyTimer.current = undefined;
+      }
+    },
+    [],
+  );
   const media = a.profile.media.filter((m) =>
     m.links.some((l) => l.battleId === b.id),
   );
@@ -167,6 +185,22 @@ export function Detail({
       team.some((x) => x.gear?.length || x.title || x.tag || x.crown),
     ),
   );
+  const gearPreview = useMemo(() => {
+    if (!b.players) return;
+    const flat = b.players.flat();
+    const target =
+      flat.find((x) => x.me && x.gear?.length) ||
+      flat.find((x) => x.gear?.length);
+    if (!target?.gear?.length) return;
+    const order: Record<GearPiece["slot"], number> = {
+      head: 0,
+      clothing: 1,
+      shoes: 2,
+    };
+    return [...target.gear]
+      .sort((x, y) => order[x.slot] - order[y.slot])
+      .slice(0, 3);
+  }, [b.players]);
   async function copyReplay() {
     if (!rich.replayCode) return;
     try {
@@ -176,7 +210,11 @@ export function Detail({
     }
     setCopied(true);
     a.notify("已复制回放码");
-    setTimeout(() => setCopied(false), 1500);
+    if (copyTimer.current !== undefined) clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => {
+      setCopied(false);
+      copyTimer.current = undefined;
+    }, 1500);
   }
   return (
     <Modal
@@ -231,43 +269,50 @@ export function Detail({
             rich.powerText ||
             rich.replayCode) && (
             <div className="richRow">
-              {(rich.rankText || rich.rankExpChange != null) && (
-                <span className="richItem">
-                  <span className="richLabel">段位</span>
-                  {rich.rankText && <strong>{rich.rankText}</strong>}
-                  {rich.rankExpChange != null && (
-                    <span
-                      className={
-                        "richDelta " +
-                        (rich.rankExpChange > 0
-                          ? "pos"
-                          : rich.rankExpChange < 0
-                            ? "neg"
-                            : "")
-                      }
-                    >
-                      ({rich.rankExpChange > 0 ? "+" : ""}
-                      {rich.rankExpChange}p)
+              {(rich.rankText ||
+                rich.rankExpChange != null ||
+                rich.rankUp ||
+                rich.powerText) && (
+                <div className="richPrimary">
+                  {(rich.rankText || rich.rankExpChange != null) && (
+                    <span className="richItem">
+                      <span className="richLabel">段位</span>
+                      {rich.rankText && <strong>{rich.rankText}</strong>}
+                      {rich.rankExpChange != null && (
+                        <span
+                          className={
+                            "richDelta " +
+                            (rich.rankExpChange > 0
+                              ? "pos"
+                              : rich.rankExpChange < 0
+                                ? "neg"
+                                : "")
+                          }
+                        >
+                          {rich.rankExpChange > 0 ? "+" : ""}
+                          {rich.rankExpChange}p
+                        </span>
+                      )}
                     </span>
                   )}
-                </span>
-              )}
-              {rich.rankUp && <span className="richBadge">升段战</span>}
-              {rich.powerText && (
-                <span className="richItem">
-                  <span className="richLabel">{rich.powerKind}</span>
-                  <strong>{rich.powerText}</strong>
-                </span>
+                  {rich.rankUp && <span className="richBadge">升段战</span>}
+                  {rich.powerText && (
+                    <span className="richItem">
+                      <span className="richLabel">{rich.powerKind}</span>
+                      <strong>{rich.powerText}</strong>
+                    </span>
+                  )}
+                </div>
               )}
               {rich.replayCode && (
                 <span className="richItem richReplay">
-                  <span className="richLabel">记忆代码</span>
+                  <span className="richLabel">回放码</span>
                   <code className="richCode">{rich.replayCode}</code>
                   <button
                     type="button"
-                    className="richCopy"
+                    className={"richCopy" + (copied ? " copied" : "")}
                     title="复制回放码"
-                    aria-label="复制回放码"
+                    aria-label={copied ? "已复制回放码" : "复制回放码"}
                     onClick={copyReplay}
                   >
                     {copied ? <Check size={13} /> : <Copy size={13} />}
@@ -280,7 +325,7 @@ export function Detail({
           {rich.medals && (
             <div className="richMedals">
               {rich.medals.map((m) => (
-                <span key={m} className="richMedal">
+                <span key={m} className={"richMedal " + medalTier(m)}>
                   <Award size={12} aria-hidden="true" />
                   {m}
                 </span>
@@ -345,8 +390,19 @@ export function Detail({
                       <span>{["我方", "对方", "第三队"][i]}</span>
                     </td>
                     <td>
-                      {x.me ? "我" : x.name || "匿名"}
-                      {x.disconnected ? " · 掉线" : ""}
+                      <span className="rosterPlayer">
+                        <span>
+                          {x.me ? "我" : x.name || "匿名"}
+                          {x.disconnected ? " · 掉线" : ""}
+                        </span>
+                        {x.crown && (
+                          <Crown
+                            size={13}
+                            className="rosterCrown"
+                            aria-label="皇冠"
+                          />
+                        )}
+                      </span>
                     </td>
                     <td>
                       <WeaponSticker name={x.weapon} inline />
@@ -368,7 +424,26 @@ export function Detail({
       )}
       {hasGear && b.players && (
         <details className="matchGear">
-          <summary>配装与名牌</summary>
+          <summary className="gearSummary">
+            <span className="gearSummaryLabel">
+              <ChevronRight
+                size={14}
+                className="gearChevron"
+                aria-hidden="true"
+              />
+              <span>配装与名牌</span>
+            </span>
+            {gearPreview && (
+              <span className="gearSummaryMain">
+                {gearPreview.map((g, idx) => (
+                  <span key={g.slot + "-" + idx} className="gearPreviewChip">
+                    <i>{slotLabel(g.slot)}</i>
+                    {g.main}
+                  </span>
+                ))}
+              </span>
+            )}
+          </summary>
           <div className="gearTeams">
             {b.players.map((team, ti) => {
               if (!team.length) return null;

@@ -25,7 +25,7 @@ import {
   wilson,
 } from "./metrics";
 import { mediaStatus } from "./mediaCore";
-import { coopSummary } from "./coopImport";
+import { coopRuleName, coopSummary } from "./coopImport";
 import "./coop.css";
 
 export function Modal({
@@ -611,9 +611,11 @@ export function Home({
         const latest = [...coops].sort(
           (x, y) => (y.time || 0) - (x.time || 0),
         )[0];
+        const totalScales =
+          cs.scales.gold + cs.scales.silver + cs.scales.bronze;
         return (
           <section className="panel full coopCard">
-            <div className="row between">
+            <div className="row between wrap">
               <h2>打工近况</h2>
               <button className="textBtn" onClick={() => openCoop?.()}>
                 查看打工记录 <ChevronRight size={16} />
@@ -638,15 +640,12 @@ export function Home({
                 <small>最高 {cs.maxGolden}</small>
               </div>
               <div className="coopCardItem">
-                <span>最近一班</span>
-                <strong>{latest.stage}</strong>
+                <span>头目击倒</span>
+                <strong>
+                  {cs.kingDefeated} / {cs.kingSeen}
+                </strong>
                 <small>
-                  {latest.cleared
-                    ? "通关"
-                    : latest.clearedWaves != null
-                      ? `W${latest.clearedWaves + 1} 失败`
-                      : "失败"}
-                  {latest.goldenEggs != null ? ` · ${latest.goldenEggs} 金蛋` : ""}
+                  {cs.kingSeen ? `遇敌 ${cs.kingSeen} 次` : "暂无遇敌"}
                 </small>
               </div>
               <div className="coopCardItem">
@@ -667,8 +666,65 @@ export function Home({
                     </span>
                   </span>
                 </strong>
+                <small>共 {totalScales} 枚</small>
               </div>
             </div>
+            <button
+              type="button"
+              className="coopLatestBar"
+              onClick={() => openCoop?.()}
+            >
+              <span className="coopLatestLeft">
+                <span className="coopLatestLabel">最近一班</span>
+                <span
+                  className={"coopStatus " + (latest.cleared ? "clear" : "fail")}
+                >
+                  {latest.cleared
+                    ? "通关"
+                    : latest.clearedWaves != null
+                      ? `W${latest.clearedWaves + 1} 失败`
+                      : "失败"}
+                </span>
+                <b className="coopStage">{latest.stage}</b>
+                <span className={"coopRuleTag " + latest.rule}>
+                  {coopRuleName(latest.rule)}
+                </span>
+              </span>
+              <span className="coopLatestRight">
+                {latest.hazardLevel != null && (
+                  <span className="coopMetric">
+                    危险度{" "}
+                    <b>
+                      {Number.isInteger(latest.hazardLevel)
+                        ? latest.hazardLevel
+                        : latest.hazardLevel.toFixed(1)}
+                      %
+                    </b>
+                  </span>
+                )}
+                {latest.goldenEggs != null && (
+                  <span className="coopMetric">
+                    <i className="coopEgg golden" aria-hidden="true" />
+                    <b>{latest.goldenEggs}</b>
+                  </span>
+                )}
+                {latest.king && (
+                  <span
+                    className={
+                      "coopKing" + (latest.kingDefeated ? " defeated" : "")
+                    }
+                  >
+                    {latest.king}
+                    {latest.kingDefeated ? " · 击倒" : ""}
+                  </span>
+                )}
+                {latest.time && (
+                  <span className="coopTime">
+                    {day(latest.time).slice(5)} {clock(latest.time)}
+                  </span>
+                )}
+              </span>
+            </button>
           </section>
         );
       })()}

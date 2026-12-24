@@ -1189,3 +1189,214 @@
     width: 25px;
   }
 }
+
+/* Ink-mode integration for enriched battles, Salmon Run, record tabs, and sync notice */
+.ink-mode .richStrip {
+  background: linear-gradient(145deg, #f8f6ff 0%, #f1ecff 100%);
+  border-color: #d7cdfa;
+  box-shadow: inset 3px 0 0 #6445ea;
+}
+.ink-mode .richItem strong {
+  color: #221552;
+}
+.ink-mode .richBadge {
+  background: linear-gradient(135deg, #ffe98a, #f8c83c);
+  color: #2b1800;
+  border-color: #e2ab1c;
+}
+.ink-mode .richMedal.gold {
+  background: linear-gradient(135deg, #fff2be, #fae08e);
+  color: #5b3700;
+  border-color: #e4bc50;
+}
+.ink-mode .richMedal.silver {
+  background: #ecebf9;
+  color: #363366;
+  border-color: #cfcde8;
+}
+.ink-mode .teamChip {
+  border-color: #ddd8f6;
+  background: #fcfbff;
+}
+.ink-mode .matchGear {
+  background: #f9f8ff;
+  border-color: #dcd5fb;
+}
+.ink-mode .gearPreviewChip {
+  background: #eae4ff;
+  color: #3f22b3;
+}
+.ink-mode .gearCard.mine {
+  border-color: #937bf5;
+  background: #f3f0ff;
+}
+
+.ink-mode .recordTabs {
+  background: #eae7f8;
+  border: 1px solid #dbd5f6;
+}
+.ink-mode .recordTabs button[aria-pressed="true"] {
+  background: #281b5e;
+  color: #d6fa34;
+  box-shadow: 0 2px 6px #20124d29;
+}
+.ink-mode .recordTabs button[aria-pressed="true"]:not(:disabled):hover {
+  background: #332375;
+  color: #e2ff66;
+}
+
+.ink-mode .syncNotice {
+  background: linear-gradient(95deg, #271a5d 0%, #3a2687 100%);
+  border-color: #5138b8;
+  color: #f5f2ff;
+}
+.ink-mode .syncNotice > svg {
+  color: #d6fa34;
+}
+.ink-mode .syncNotice .textBtn {
+  background: #d6fa34;
+  color: #22134d;
+  border-color: transparent;
+  font-weight: 700;
+}
+.ink-mode .syncNotice .textBtn:not(:disabled):hover {
+  background: #e4ff6b;
+  color: #1a0d3d;
+}
+.ink-mode .syncNotice button[aria-label] {
+  color: #d8d0ff;
+}
+.ink-mode .syncNotice button[aria-label]:not(:disabled):hover {
+  background: #ffffff22;
+  color: white;
+}
+
+.ink-mode .homeGrid .full.coopCard {
+  border-color: #edd7c7;
+  background: linear-gradient(180deg, #fffaf6 0%, #ffffff 36%);
+}
+.ink-mode .homeGrid .full.coopCard h2:before {
+  background: #ef5e24;
+  box-shadow: 3px 2px #ffb928;
+}
+.ink-mode .coopCardItem {
+  background: linear-gradient(155deg, #21253d 0%, #2b2d49 100%);
+  border-color: #36385b;
+  border-top: 3px solid #f26426;
+}
+.ink-mode .coopCardItem span {
+  color: #c8c9e0;
+}
+.ink-mode .coopCardItem strong {
+  font:
+    400 21px/1.25 "Archivo Black",
+    "Microsoft YaHei UI",
+    sans-serif;
+  color: #ffffff;
+  letter-spacing: -0.03em;
+}
+.ink-mode .coopCardItem small {
+  color: #a9abc8;
+}
+.ink-mode .coopCardItem .coopScaleItem {
+  font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  font-size: 13px;
+  color: #f8f7ff;
+}
+.ink-mode .coopLatestBar {
+  border-color: #ecd8ca;
+  background: #fff9f5;
+}
+.ink-mode .coopLatestBar:not(:disabled):hover {
+  border-color: #ef7c45;
+  background: #fff3eb;
+}
+
+.ink-mode .coopView .panel > .row > h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ink-mode .coopView .panel > .row > h2:before {
+  content: "";
+  display: inline-block;
+  background: #ef5e24;
+  height: 17px;
+  width: 6px;
+  transform: skewX(-18deg);
+  box-shadow: 3px 2px #ffb928;
+}
+.ink-mode .coopView .coopSummary .coopStatCard {
+  background: linear-gradient(155deg, #21253d 0%, #2b2d49 100%);
+  border-color: #36385b;
+  border-top: 3px solid #f26426;
+}
+.ink-mode .coopView .coopSummary .coopStatCard span {
+  color: #c8c9e0;
+}
+.ink-mode .coopView .coopSummary .coopStatCard strong {
+  font:
+    400 22px/1.25 "Archivo Black",
+    "Microsoft YaHei UI",
+    sans-serif;
+  color: #ffffff;
+  letter-spacing: -0.03em;
+}
+.ink-mode .coopView .coopSummary .coopStatCard small {
+  color: #a9abc8;
+}
+.ink-mode .coopView .coopSummary .coopStatCard .coopScaleItem {
+  font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  font-size: 13px;
+  color: #f8f7ff;
+}
+.ink-mode .coopStageCard.active,
+.ink-mode .coopStageCard[aria-pressed="true"] {
+  border-color: #ef5e24;
+  background: #fff4ec;
+  box-shadow: 0 0 0 1px #ef5e24;
+}
+.ink-mode .coopStageCard:not(:disabled):hover {
+  border-color: #f0a47e;
+  background: #fff9f5;
+}
+.ink-mode .coopStageBar i {
+  background: linear-gradient(90deg, #ef5e24, #f59e0b);
+}
+.ink-mode .coopSeg button[aria-pressed="true"] {
+  background: #232640;
+  color: #ffd559;
+  box-shadow: 0 2px 5px #181a3030;
+}
+.ink-mode .coopSeg button[aria-pressed="true"]:not(:disabled):hover {
+  background: #2e3252;
+  color: #ffe285;
+}
+.ink-mode .coopMetrics {
+  background: linear-gradient(135deg, #21253d 0%, #2f2f4d 100%);
+  border-top: 3px solid #f26426;
+}
+.ink-mode .coopMetrics span {
+  color: #c8c9e0;
+}
+.ink-mode .coopMetrics strong {
+  font:
+    400 18px/1.3 "Archivo Black",
+    "Microsoft YaHei UI",
+    sans-serif;
+  color: #ffffff;
+}
+.ink-mode .coopMetrics .coopScaleItem {
+  font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  font-size: 13px;
+  color: #f8f7ff;
+}
+.ink-mode :is(.coopCardItem, .coopStatCard, .coopMetrics) .scaleDot.gold {
+  background: #ffd036;
+}
+.ink-mode :is(.coopCardItem, .coopStatCard, .coopMetrics) .scaleDot.silver {
+  background: #d2d9e8;
+}
+.ink-mode :is(.coopCardItem, .coopStatCard, .coopMetrics) .scaleDot.bronze {
+  background: #df8e57;
+}
