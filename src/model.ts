@@ -14,6 +14,8 @@ export type Player = {
   name: string;
   me?: boolean;
   weapon: string;
+  sub?: string;
+  special?: string;
   kills?: number;
   assists?: number;
   deaths?: number;

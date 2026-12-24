@@ -182,10 +182,15 @@ function team(raw: unknown): Player[] {
           ? "crown"
           : "");
     const gear = parseGear(p.gears);
+    const wObj = obj(p.weapon);
+    const sub = readable(wObj.sub) || text(p.sub);
+    const special = readable(wObj.special) || text(p.special);
     return {
       name: text(p.name),
       me: p.me === true,
       weapon: readable(p.weapon),
+      ...(sub ? { sub } : {}),
+      ...(special ? { special } : {}),
       ...stats(p),
       disconnected:
         typeof p.disconnected === "boolean" ? p.disconnected : undefined,

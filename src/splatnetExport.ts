@@ -145,10 +145,19 @@ function player(raw: unknown) {
           ...(shoes ? { shoes } : {}),
         }
       : undefined;
+  const wObj = object(p.weapon);
+  const subName = object(wObj.subWeapon).name;
+  const spName = object(wObj.specialWeapon).name;
   return {
     name: p.name,
     me: p.isMyself,
     weapon: label(p.weapon),
+    ...(typeof subName === "string" && subName.trim()
+      ? { sub: subName.trim() }
+      : {}),
+    ...(typeof spName === "string" && spName.trim()
+      ? { special: spName.trim() }
+      : {}),
     disconnected: p.result === null,
     inked: p.paint,
     kill_or_assist: r.kill,

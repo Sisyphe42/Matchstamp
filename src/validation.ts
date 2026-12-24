@@ -114,6 +114,8 @@ const teamMeta = shape({
 const player = shape({
   name: string,
   weapon: string,
+  sub: maybe(string),
+  special: maybe(string),
   me: maybe(flag),
   disconnected: maybe(flag),
   tag: maybe(string),

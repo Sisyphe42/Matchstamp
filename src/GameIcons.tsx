@@ -89,6 +89,43 @@ import bossSteelhead from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Steelhead.
 import bossStinger from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Stinger.png";
 import bossTriumvirate from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Triumvirate.png";
 
+// Sub weapons
+import subAutobomb from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Autobomb.png";
+import subBeakon from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Beakon.png";
+import subBurstBomb from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Burst Bomb.png";
+import subCurlingBomb from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Curling Bomb.png";
+import subFizzyBomb from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Fizzy Bomb.png";
+import subInkMine from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Ink Mine.png";
+import subLineMarker from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Line Marker.png";
+import subPointSensor from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Point Sensor.png";
+import subSplashWall from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Splash Wall.png";
+import subSplatBomb from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Splat Bomb.png";
+import subSprinkler from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Sprinkler.png";
+import subSuctionBomb from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Suction Bomb.png";
+import subTorpedo from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Torpedo.png";
+import subToxicMist from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Toxic Mist.png";
+
+// Special weapons
+import spBigBubbler from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Big Bubbler.png";
+import spBooyahBomb from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Booyah Bomb.png";
+import spCrabTank from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Crab Tank.png";
+import spInkStorm from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Ink Storm.png";
+import spInkVac from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Ink Vac.png";
+import spInkjet from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Inkjet.png";
+import spKillerWail from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Killer Way 5-0.png";
+import spKraken from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Kraken.png";
+import spReefslider from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Reefslider.png";
+import spScreen from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Splattercolor Screen.png";
+import spSuperChump from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Super Chump.png";
+import spTacticooler from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Tacticooler.png";
+import spTentaMissiles from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Tenta Missles.png";
+import spTripleInkstrike from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Triple Inkstrike.png";
+import spTripleSplashdown from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Triple Splashdown.png";
+import spTrizooka from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Trizooka.png";
+import spUltraStamp from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Ultra Stamp.png";
+import spWaveBreaker from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Wave Breaker.png";
+import spZipcaster from "@hacceuee/s3-pixel-icons/Subs & Specials/Special - Zipcaster.png";
+
 const norm = (s: string) =>
   s
     .normalize("NFKC")
@@ -505,5 +542,209 @@ export function CoopBossIcon({
       height={size}
       style={{ width: size, height: size } as CSSProperties}
     />
+  );
+}
+
+const SUB_ENTRIES: [string[], string][] = [
+  [["斯普拉炸弹", "三角雷", "splatbomb", "splashbomb"], subSplatBomb],
+  [["吸盘炸弹", "吸盘雷", "suctionbomb", "kyubanbomb"], subSuctionBomb],
+  [["快速炸弹", "水球", "burstbomb", "quickbomb"], subBurstBomb],
+  [["冰壶炸弹", "冰壶", "curlingbomb"], subCurlingBomb],
+  [["机器人炸弹", "小鸡雷", "autobomb", "robotbomb"], subAutobomb],
+  [["碳酸炸弹", "碳酸雷", "fizzybomb", "tansanbomb"], subFizzyBomb],
+  [["鱼雷", "torpedo"], subTorpedo],
+  [["跳跃信标", "信标", "squidbeakon", "beakon", "jumpbeacon"], subBeakon],
+  [["定点侦测器", "标点", "pointsensor"], subPointSensor],
+  [["墨汁陷阱", "地雷", "陷阱", "inkmine", "trap"], subInkMine],
+  [["剧毒雾", "毒雾", "toxicmist", "poisonmist"], subToxicMist],
+  [["标线器", "飞镖", "anglemarker", "angleshooter", "linemarker"], subLineMarker],
+  [["斯普拉防护墙", "雨帘", "水帘", "splashwall", "splashshield"], subSplashWall],
+  [["洒水器", "花洒", "sprinkler"], subSprinkler],
+];
+const SUB_MAP = new Map<string, string>();
+for (const [aliases, src] of SUB_ENTRIES) {
+  for (const a of aliases) SUB_MAP.set(norm(a), src);
+}
+
+export function subIconUrl(name?: string): string | undefined {
+  if (!name) return undefined;
+  return SUB_MAP.get(norm(name));
+}
+
+export function SubIcon({
+  name,
+  size = 22,
+  className = "",
+}: {
+  name?: string;
+  size?: number;
+  className?: string;
+}) {
+  const src = subIconUrl(name);
+  if (!src) return null;
+  return (
+    <img
+      className={"pxIcon subPxIcon " + className}
+      src={src}
+      alt=""
+      title={name}
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+const SPECIAL_ENTRIES: [string[], string][] = [
+  [["终极发射", "大炮", "trizooka", "ultrashot"], spTrizooka],
+  [["巨大防护罩", "防护罩", "大盾", "bigbubbler", "greatbarrier"], spBigBubbler],
+  [["触手喷射", "触手", "zipcaster", "shokuwander"], spZipcaster],
+  [["多重导弹", "导弹", "tentamissiles", "tentamissles", "missile"], spTentaMissiles],
+  [["墨雨云", "下雨", "inkstorm", "amefurashi"], spInkStorm],
+  [["赞气弹", "元气弹", "booyahbomb", "nicedama"], spBooyahBomb],
+  [["弹跳声呐", "声呐", "wavebreaker", "hopsonar"], spWaveBreaker],
+  [["吸墨机", "吸尘器", "inkvac", "kyuinki"], spInkVac],
+  [["扩音器镭射5.1ch", "扩音器镭射51ch", "扩音器", "killerwail51", "killerway50", "megaphone51"], spKillerWail],
+  [["喷射背包", "背包", "inkjet", "jetpack"], spInkjet],
+  [["终极印章", "锤子", "印章", "ultrastamp", "ultra_hanko", "ultrahanko"], spUltraStamp],
+  [["螃蟹坦克", "螃蟹", "crabtank", "kanitank"], spCrabTank],
+  [["鲨鱼坐骑", "鲨鱼", "reefslider", "sameride"], spReefslider],
+  [["三重龙卷风", "龙卷风", "tripleinkstrike", "tripletornado"], spTripleInkstrike],
+  [["能量站", "饮料机", "tacticooler", "energystand"], spTacticooler],
+  [["诱饵烟花", "烟花", "superchump", "decoy"], spSuperChump],
+  [["帝王鱿鱼", "大王乌贼", "krakenroyale", "kraken", "teioika"], spKraken],
+  [["终极着陆", "三拳", "triplesplashdown", "ultrachakuchi"], spTripleSplashdown],
+  [["浮墨幕墙", "墨幕", "墨墙", "splattercolorscreen", "suminagasheet"], spScreen],
+];
+const SPECIAL_MAP = new Map<string, string>();
+for (const [aliases, src] of SPECIAL_ENTRIES) {
+  for (const a of aliases) SPECIAL_MAP.set(norm(a), src);
+}
+
+export function specialIconUrl(name?: string): string | undefined {
+  if (!name) return undefined;
+  return SPECIAL_MAP.get(norm(name));
+}
+
+export function SpecialIcon({
+  name,
+  size = 20,
+  className = "",
+}: {
+  name?: string;
+  size?: number;
+  className?: string;
+}) {
+  const src = specialIconUrl(name);
+  if (!src) return null;
+  return (
+    <img
+      className={"pxIcon specialPxIcon " + className}
+      src={src}
+      alt=""
+      title={name}
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+export function GearArtwork({
+  slot,
+  size = 56,
+}: {
+  slot: "head" | "clothing" | "shoes";
+  size?: number;
+}) {
+  if (slot === "head") {
+    return (
+      <svg
+        className="gearArtSvg"
+        width={size}
+        height={size}
+        viewBox="0 0 64 64"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M12 37C12 24 21 15 32 15C43 15 52 24 52 37L56 41C57 42 56 44 54 44H10C8 44 7 42 8 41L12 37Z"
+          fill="url(#gearHeadGrad)"
+          stroke="rgba(255,255,255,.22)"
+          strokeWidth="2"
+        />
+        <path
+          d="M18 35C22 32 42 32 46 35"
+          stroke="var(--team-ink, #c7f432)"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+        />
+        <circle cx="32" cy="14" r="3.5" fill="var(--team-ink, #c7f432)" />
+        <defs>
+          <linearGradient id="gearHeadGrad" x1="12" y1="15" x2="52" y2="46" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#434d63" />
+            <stop offset="1" stopColor="#232938" />
+          </linearGradient>
+        </defs>
+      </svg>
+    );
+  }
+  if (slot === "clothing") {
+    return (
+      <svg
+        className="gearArtSvg"
+        width={size}
+        height={size}
+        viewBox="0 0 64 64"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M22 14L10 21L15 32L21 29V51H43V29L49 32L54 21L42 14C39 18 25 18 22 14Z"
+          fill="url(#gearClothGrad)"
+          stroke="rgba(255,255,255,.22)"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M26 27H38M29 34H35"
+          stroke="var(--team-ink, #c7f432)"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <defs>
+          <linearGradient id="gearClothGrad" x1="12" y1="14" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#4a556e" />
+            <stop offset="1" stopColor="#222836" />
+          </linearGradient>
+        </defs>
+      </svg>
+    );
+  }
+  return (
+    <svg
+      className="gearArtSvg"
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M15 20H29L34 32L50 36C53 37 55 40 55 43V47H12V24C12 21.8 13.4 20 15 20Z"
+        fill="url(#gearShoeGrad)"
+        stroke="rgba(255,255,255,.22)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <rect x="11" y="45" width="45" height="5" rx="2.5" fill="var(--team-ink, #c7f432)" />
+      <path d="M27 29L33 27M29 34L36 32" stroke="#f5f7fb" strokeWidth="2.2" strokeLinecap="round" />
+      <defs>
+        <linearGradient id="gearShoeGrad" x1="12" y1="20" x2="54" y2="48" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#465066" />
+          <stop offset="1" stopColor="#212634" />
+        </linearGradient>
+      </defs>
+    </svg>
   );
 }
