@@ -52,7 +52,10 @@ test("switching from a pre-game vault preserves profiles, media IDs and last sel
     activate(d, pickProfile(d, "splatoon3")!),
   );
   assert.equal(back.current, demo.id);
-  assert.equal(back.profiles[1].media[0].links[0].battleId, demo.battles[0].id);
+  assert.equal(
+    back.profiles[1].media.find((m) => m.id === "video")?.links[0].battleId,
+    demo.battles[0].id,
+  );
   assert.deepEqual(
     JSON.parse(backup(demo)).profile,
     JSON.parse(before).profiles[1],

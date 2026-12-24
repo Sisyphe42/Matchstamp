@@ -154,7 +154,7 @@ function Library(props: Props) {
             d.media.unshift(...additions);
             d.prefs.demoFilms = seeded;
           });
-          select((previous) => previous ?? additions[0]?.id);
+          select((previous) => additions[0]?.id ?? previous);
         }
         setCredits(credits);
         if (failed) notify("部分演示录像无法读取，请检查本地文件");

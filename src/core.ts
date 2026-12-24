@@ -1,6 +1,12 @@
 import { validateBackup } from "./validation";
 import type { Battle, Profile, Page } from "./model";
 import { day, lobbyName, modeName } from "./labels";
+import {
+  demoCoops,
+  demoMedia,
+  demoViews,
+  enrichDemoBattle,
+} from "./demoData";
 
 export const uid = () => crypto.randomUUID();
 export function blank(name: string): Profile {
@@ -91,8 +97,11 @@ export function example(): Profile {
         };
       }),
     );
-    return row;
+    return enrichDemoBattle(row, i);
   });
+  p.coops = demoCoops();
+  p.media = demoMedia();
+  p.prefs = { views: demoViews() };
   return p;
 }
 export type Scope = {

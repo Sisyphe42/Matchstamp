@@ -1,0 +1,899 @@
+import type {
+  Battle,
+  CoopBossStat,
+  CoopPlayer,
+  CoopShift,
+  CoopWave,
+  GearPiece,
+  Media,
+  Player,
+} from "./model";
+import type { Scope } from "./core";
+
+const DEMO_OUTCOME = "胜胜负胜负胜胜负胜胜胜负负胜胜负胜负胜胜";
+
+function demoWinAt(idx: number): boolean {
+  const j = idx % 20;
+  return DEMO_OUTCOME[(j + Math.floor(idx / 20) * 5) % 20] === "胜";
+}
+
+function demoPowerProgression(i: number, win: boolean): {
+  before: number;
+  after: number;
+} {
+  let power = 2040.0;
+  let before = power;
+  for (let k = 0; k <= i; k++) {
+    before = power;
+    const isWin = k === i ? win : demoWinAt(k);
+    const isKo = k % 3 === 0;
+    const delta = isWin
+      ? isKo
+        ? 10.5 + (k % 4) * 0.5
+        : 8.0 + (k % 5) * 0.5
+      : -(isKo ? 12.0 + (k % 4) * 0.5 : 10.5 + (k % 4) * 0.5);
+    power = Math.round((power + delta) * 10) / 10;
+  }
+  return { before, after: power };
+}
+
+function demoWinStreak(i: number, win: boolean): number {
+  if (!win) return 0;
+  let streak = 1;
+  for (let k = i - 1; k >= 0; k--) {
+    if (!demoWinAt(k)) break;
+    streak++;
+  }
+  return Math.min(streak, 4);
+}
+
+function demoRankInfo(
+  i: number,
+  win: boolean,
+): {
+  rankBefore: string;
+  rankAfter: string;
+  rankExpChange: number;
+  rankUp?: boolean;
+} {
+  const rankExpChange = win ? 42 + ((i * 7) % 17) : -(24 + ((i * 5) % 15));
+  if (i === 19)
+    return {
+      rankBefore: "S+2",
+      rankAfter: "S+3",
+      rankExpChange,
+      rankUp: true,
+    };
+  if (i === 38)
+    return {
+      rankBefore: "S+3",
+      rankAfter: "S+4",
+      rankExpChange,
+      rankUp: true,
+    };
+  if (i === 58)
+    return {
+      rankBefore: "S+4",
+      rankAfter: "S+5",
+      rankExpChange,
+      rankUp: true,
+    };
+  const rank =
+    i < 19 ? "S+2" : i < 38 ? "S+3" : i < 58 ? "S+4" : "S+5";
+  return { rankBefore: rank, rankAfter: rank, rankExpChange };
+}
+
+function demoMedals(row: Battle, i: number): string[] {
+  const medals: string[] = [];
+  const push = (label: string) => {
+    if (medals.length < 3 && !medals.includes(label)) medals.push(label);
+  };
+  if ((row.kills ?? 0) >= 9) push("最多击倒第一名");
+  if ((row.ink ?? 0) >= 1000) push("最多涂地面积第一名");
+  if (row.ko && row.result === "win") {
+    const modeMedal =
+      row.mode === "area"
+        ? "区域推进第一名"
+        : row.mode === "yagura"
+          ? "塔楼推进第一名"
+          : row.mode === "hoko"
+            ? "鱼虎搬运第一名"
+            : "目标推进第一名";
+    push(modeMedal);
+  }
+  if ((row.assists ?? 0) >= 3) push("最多助攻第一名");
+  if ((row.deaths ?? 99) <= 3) push("最佳生存第一名");
+  if ((row.specials ?? 0) >= 4) push("最多特殊武器使用第一名");
+
+  const silvers = [
+    "主动涂地第二名",
+    "前线牵制第二名",
+    "最多击倒第二名",
+    "关键助攻第二名",
+  ];
+  if (medals.length === 0) {
+    push(silvers[i % silvers.length]);
+    if (row.result === "win") push(silvers[(i + 1) % silvers.length]);
+  } else if (medals.length === 1 && row.result === "win") {
+    push(silvers[(i + 2) % silvers.length]);
+  }
+  return medals;
+}
+
+const DEMO_REPLAY_CODES: Record<number, string> = {
+  3: "R2VX-84KT-M7HN-5C9Q",
+  12: "R7LP-39DF-B6WJ-4M2S",
+  18: "R5HY-61QR-N8TC-7K3W",
+  19: "R9BC-25XM-P4GL-8V6N",
+  28: "R3JW-76NP-K2FD-9R4T",
+  33: "R8DF-52YT-H6MX-3Q7P",
+  38: "R4GH-98KV-W3CL-5N2B",
+  47: "R6QT-43BN-J9PS-7X5M",
+  52: "R2MK-87WR-F5VD-4H6C",
+  55: "R4TM-79HX-C2VB-6Y8D",
+  58: "R8KQ-42M7-W9PL-3N5V",
+  59: "R6NP-53KW-J8FD-2Q4X",
+};
+
+const TEAM_COLORS: [string, string][] = [
+  ["#6042df", "#d8e61a"],
+  ["#2563eb", "#f97316"],
+  ["#0ea5e9", "#ec4899"],
+  ["#7c3aed", "#10b981"],
+  ["#e11d48", "#06b6d4"],
+  ["#4f46e5", "#f59e0b"],
+];
+
+const PLAYER_TITLES = [
+  "深夜 涂地达人",
+  "全力冲刺的 前排手",
+  "冷静补枪的 后排手",
+  "稳健推进的 区域守卫",
+  "热爱冲锋的 滚筒玩家",
+  "专注大招的 支援手",
+  "不慌不忙的 残局先生",
+  "节奏明快的 游击手",
+  "精准压枪的 控图手",
+  "默契配合的 小队核心",
+  "随时待命的 补位队员",
+  "逆风翻盘的 突击手",
+  "热爱涂地的 墨水专家",
+  "身法灵动的 边路奇兵",
+  "沉着冷静的 指挥官",
+  "全神贯注的 挑战者",
+];
+
+const MY_TITLES = [
+  "热衷于 区域控制",
+  "全力冲刺的 前排手",
+  "冷静补枪的 涂地达人",
+];
+
+const WEAPON_GEAR: Record<string, GearPiece[]> = {
+  斯普拉射击枪: [
+    {
+      slot: "head",
+      name: "工作帽",
+      main: "回归",
+      subs: ["游泳速度提升", "超级跳跃时间缩短", "对手墨汁影响减轻"],
+    },
+    {
+      slot: "clothing",
+      name: "复刻夹克",
+      main: "忍者鱿鱼",
+      subs: ["游泳速度提升", "副武器影响减轻", "行动强化"],
+    },
+    {
+      slot: "shoes",
+      name: "高帮球鞋",
+      main: "隐身跳跃",
+      subs: ["游泳速度提升", "特殊武器减少量降低", "行动强化"],
+    },
+  ],
+  斯普拉滚筒: [
+    {
+      slot: "head",
+      name: "战术护目镜",
+      main: "回归",
+      subs: ["游泳速度提升", "副武器效率提升", "超级跳跃时间缩短"],
+    },
+    {
+      slot: "clothing",
+      name: "暗影连帽衫",
+      main: "忍者鱿鱼",
+      subs: ["游泳速度提升", "游泳速度提升", "副武器影响减轻"],
+    },
+    {
+      slot: "shoes",
+      name: "厚底短靴",
+      main: "隐身跳跃",
+      subs: ["游泳速度提升", "对手墨汁影响减轻", "特殊武器减少量降低"],
+    },
+  ],
+  电动马达滚筒: [
+    {
+      slot: "head",
+      name: "复古头盔",
+      main: "主武器效率提升",
+      subs: ["墨汁回复力提升", "超级跳跃时间缩短", "副武器影响减轻"],
+    },
+    {
+      slot: "clothing",
+      name: "工装马甲",
+      main: "最后冲刺",
+      subs: ["主武器效率提升", "游泳速度提升", "对手墨汁影响减轻"],
+    },
+    {
+      slot: "shoes",
+      name: "重型工装靴",
+      main: "隐身跳跃",
+      subs: ["主武器效率提升", "特殊武器增加量提升", "特殊武器减少量降低"],
+    },
+  ],
+  新叶射击枪: [
+    {
+      slot: "head",
+      name: "渔夫帽",
+      main: "最后冲刺",
+      subs: ["副武器效率提升", "墨汁回复力提升", "特殊武器增加量提升"],
+    },
+    {
+      slot: "clothing",
+      name: "学院风卫衣",
+      main: "副武器效率提升",
+      subs: ["副武器效率提升", "特殊武器增加量提升", "副武器影响减轻"],
+    },
+    {
+      slot: "shoes",
+      name: "轻便跑鞋",
+      main: "特殊武器增加量提升",
+      subs: ["游泳速度提升", "超级跳跃时间缩短", "对手墨汁影响减轻"],
+    },
+  ],
+  窄域标记枪: [
+    {
+      slot: "head",
+      name: "棒球反戴帽",
+      main: "复活时间缩短",
+      subs: ["游泳速度提升", "超级跳跃时间缩短", "对手墨汁影响减轻"],
+    },
+    {
+      slot: "clothing",
+      name: "机能冲锋衣",
+      main: "复活时间缩短",
+      subs: ["复活时间缩短", "游泳速度提升", "副武器影响减轻"],
+    },
+    {
+      slot: "shoes",
+      name: "竞速钉鞋",
+      main: "隐身跳跃",
+      subs: ["复活时间缩短", "行动强化", "特殊武器减少量降低"],
+    },
+  ],
+  桶装旋转枪: [
+    {
+      slot: "head",
+      name: "经典贝雷帽",
+      main: "人类移动速度提升",
+      subs: ["人类移动速度提升", "对手墨汁影响减轻", "超级跳跃时间缩短"],
+    },
+    {
+      slot: "clothing",
+      name: "条纹针织衫",
+      main: "人类移动速度提升",
+      subs: ["人类移动速度提升", "特殊武器增加量提升", "副武器影响减轻"],
+    },
+    {
+      slot: "shoes",
+      name: "帆布板鞋",
+      main: "对物体攻击力提升",
+      subs: ["人类移动速度提升", "游泳速度提升", "特殊武器减少量降低"],
+    },
+  ],
+};
+
+const ALT_SUBS = [
+  "游泳速度提升",
+  "超级跳跃时间缩短",
+  "副武器影响减轻",
+  "对手墨汁影响减轻",
+  "特殊武器减少量降低",
+  "行动强化",
+];
+
+function gearForWeapon(weapon: string, seed: number): GearPiece[] {
+  const base = WEAPON_GEAR[weapon] ?? WEAPON_GEAR["斯普拉射击枪"];
+  return base.map((piece, idx) => {
+    const subs = piece.subs ? [...piece.subs] : [];
+    if (seed % 3 === 1 && subs.length === 3 && idx === 1) {
+      subs[2] = ALT_SUBS[(seed + idx) % ALT_SUBS.length];
+    } else if (seed % 4 === 2 && subs.length === 3 && idx === 2) {
+      subs.pop();
+    }
+    return {
+      slot: piece.slot,
+      name: piece.name,
+      main: piece.main,
+      subs,
+    };
+  });
+}
+
+function enrichPlayer(
+  p: Player,
+  i: number,
+  teamIdx: number,
+  slotIdx: number,
+  row: Battle,
+): Player {
+  const seed = i * 17 + teamIdx * 31 + slotIdx * 13;
+  const tag = p.me
+    ? "0421"
+    : String(1024 + ((i * 137 + teamIdx * 419 + slotIdx * 211) % 8900)).padStart(
+        4,
+        "0",
+      );
+  const title = p.me
+    ? MY_TITLES[Math.floor(i / 20) % MY_TITLES.length]
+    : PLAYER_TITLES[seed % PLAYER_TITLES.length];
+  const hasCrown = p.me
+    ? (i >= 45 && (row.kills ?? 0) >= 8) || i === 58 || i === 59
+    : (p.kills ?? 0) >= 7 && (i + teamIdx + slotIdx) % 5 === 0;
+  return {
+    ...p,
+    tag,
+    title,
+    ...(hasCrown ? { crown: "x" } : {}),
+    gear: gearForWeapon(p.weapon, seed),
+  };
+}
+
+const DEMO_REVIEWS: Record<
+  number,
+  { notes: string; tags: string[]; favorite: boolean }
+> = {
+  12: {
+    notes:
+      "中盘丢塔后复活节奏脱节，急着单人踩塔被交叉火力带走，应该等队友攒好大招一起反打。",
+    tags: ["反打", "节奏"],
+    favorite: false,
+  },
+  18: {
+    notes:
+      "最后一波推进时和队友同步交大招清高台，护送鱼虎一口气直达终点 KO。",
+    tags: ["推进", "大招同步"],
+    favorite: true,
+  },
+  33: {
+    notes:
+      "低阵亡稳控中场转角视野，靠边路潜伏先手秒掉后排，顺利推过二关直接结束。",
+    tags: ["前压", "视野"],
+    favorite: false,
+  },
+  38: {
+    notes:
+      "S+4 升段局！最后三十秒果断拉扯换位守住关口，靠人数差拖完计时拿下关键胜利。",
+    tags: ["升段战", "残局", "守点"],
+    favorite: true,
+  },
+  47: {
+    notes:
+      "桥面正面强对枪吃亏太多次，被对手长手卡住中路，应该多利用桥下绕后打侧翼。",
+    tags: ["对枪", "绕后"],
+    favorite: false,
+  },
+  52: {
+    notes:
+      "加时阶段为了抢塔露出身位，漏掉了侧翼潜伏的滚筒，残局站位需要更靠掩体。",
+    tags: ["残局", "站位"],
+    favorite: false,
+  },
+  55: {
+    notes:
+      "逆风局稳住心态在遗迹二关反打成功，联手大招反推拿回领先并守到终场。",
+    tags: ["反打", "守点", "大招同步"],
+    favorite: true,
+  },
+  58: {
+    notes:
+      "晋级 S+5 的决胜局！中场首波控图顺利，残局双杀保住鱼虎优势，值得反复回看。",
+    tags: ["推进", "升段战", "残局"],
+    favorite: true,
+  },
+};
+
+export function enrichDemoBattle(row: Battle, i: number): Battle {
+  const win = row.result === "win";
+  const rank = demoRankInfo(i, win);
+  const power = demoPowerProgression(i, win);
+  const streak = demoWinStreak(i, win);
+  const [ourColor, theirColor] = TEAM_COLORS[i % TEAM_COLORS.length];
+  const review = DEMO_REVIEWS[i];
+  const replayCode = DEMO_REPLAY_CODES[i];
+
+  return {
+    ...row,
+    favorite: review ? review.favorite : false,
+    notes: review ? review.notes : "",
+    tags: review ? [...review.tags] : [],
+    rankBefore: rank.rankBefore,
+    rankAfter: rank.rankAfter,
+    rankExpChange: rank.rankExpChange,
+    ...(rank.rankUp ? { rankUp: true } : {}),
+    powerKind: "蛮颓开放分",
+    powerBefore: power.before,
+    powerAfter: power.after,
+    medals: demoMedals(row, i),
+    ...(replayCode ? { replayCode } : {}),
+    teams: [
+      {
+        color: ourColor,
+        ...(streak >= 2 ? { streak } : {}),
+      },
+      { color: theirColor },
+    ],
+    players: row.players?.map((team, ti) =>
+      team.map((player, si) => enrichPlayer(player, i, ti, si, row)),
+    ),
+  };
+}
+
+type CoopSeed = {
+  id: string;
+  dayOffset: number;
+  hour: number;
+  minute: number;
+  stage: string;
+  rule: CoopShift["rule"];
+  hazardLevel: number;
+  gradePoint: number;
+  gradePointDelta: number;
+  cleared: boolean;
+  clearedWaves: number;
+  failReason?: "全员阵亡" | "金蛋不足";
+  king?: "横纲" | "辰龙" | "巨颚";
+  kingDefeated?: boolean;
+  scales?: { bronze: number; silver: number; gold: number };
+  waves: CoopWave[];
+  weaponSet: string[];
+  favorite?: boolean;
+  notes?: string;
+  tags?: string[];
+};
+
+const COOP_MATES = ["小墨", "浪花", "阿鲑", "海盐", "潮汐", "浮标"];
+const COOP_BOSS_POOL = [
+  "爆弹",
+  "铁板鱼",
+  "铁球鱼",
+  "垫肩飞鱼",
+  "高塔",
+  "蛇鱼",
+  "鼹鼠鱼",
+  "蝙蝠鱼",
+  "柱鱼",
+  "潜水鱼",
+  "锅盖鱼",
+];
+
+function buildCoopPlayers(
+  seed: CoopSeed,
+  idx: number,
+  totalGolden: number,
+  totalPower: number,
+): CoopPlayer[] {
+  const waveCount = seed.rule === "eggstra_work" ? 5 : 3;
+  const weights = [0.29, 0.26, 0.24, 0.21];
+  const powerWeights = [0.28, 0.26, 0.24, 0.22];
+  let remGolden = totalGolden;
+  let remPower = totalPower;
+  return [0, 1, 2, 3].map((slot) => {
+    const isLast = slot === 3;
+    const golden = isLast
+      ? remGolden
+      : Math.max(8, Math.round(totalGolden * weights[slot]));
+    remGolden -= golden;
+    const power = isLast
+      ? remPower
+      : Math.max(200, Math.round(totalPower * powerWeights[slot]));
+    remPower -= power;
+    const weapons = Array.from(
+      { length: waveCount },
+      (_, w) => seed.weaponSet[(slot + w) % seed.weaponSet.length],
+    );
+    return {
+      name: slot === 0 ? "我" : COOP_MATES[(idx + slot) % COOP_MATES.length],
+      ...(slot === 0 ? { me: true } : {}),
+      weapons,
+      golden,
+      assist: 2 + ((idx + slot * 2) % 6),
+      power,
+      rescues: (seed.cleared ? 1 : 2) + ((idx + slot) % 4),
+      rescued: (seed.cleared ? 0 : 2) + ((idx + slot * 3) % 3),
+      bosses: 5 + ((idx * 3 + slot * 2) % 9),
+      disconnected: false,
+    };
+  });
+}
+
+function buildCoopBosses(seed: CoopSeed, idx: number): CoopBossStat[] {
+  const count = seed.rule === "eggstra_work" ? 7 : 6;
+  return Array.from({ length: count }, (_, b) => {
+    const name = COOP_BOSS_POOL[(idx * 2 + b) % COOP_BOSS_POOL.length];
+    const appearances = 3 + ((idx + b * 2) % 5);
+    const missed = seed.cleared ? (b % 3 === 0 ? 1 : 0) : 1 + (b % 2);
+    const teamDefeated = Math.max(1, appearances - missed);
+    const defeated = Math.min(teamDefeated, 1 + ((idx + b) % 3));
+    return { name, appearances, teamDefeated, defeated };
+  });
+}
+
+const COOP_SEEDS: CoopSeed[] = [
+  {
+    id: "demo-coop-1",
+    dayOffset: 2,
+    hour: 22,
+    minute: 15,
+    stage: "麦年海洋发电所",
+    rule: "regular",
+    hazardLevel: 224,
+    gradePoint: 260,
+    gradePointDelta: 20,
+    cleared: true,
+    clearedWaves: 3,
+    king: "横纲",
+    kingDefeated: true,
+    scales: { bronze: 8, silver: 3, gold: 1 },
+    waves: [
+      { num: 1, tide: "normal", quota: 26, delivered: 38, appearances: 52, cleared: true },
+      { num: 2, tide: "high", event: "雾", quota: 28, delivered: 44, appearances: 58, cleared: true },
+      { num: 3, tide: "low", quota: 30, delivered: 42, appearances: 56, cleared: true },
+      { num: 4, tide: "normal", cleared: true },
+    ],
+    weaponSet: ["斯普拉射击枪", "碳纤维滚筒", "斯普拉蓄力狙击枪", "洗洁精"],
+    favorite: true,
+    notes: "满潮雾天全员靠篮边拉金鲑鱼，EX 局用加农炮稳清周边 Boss，提前 18 秒击倒横纲！",
+    tags: ["横纲击倒", "满潮雾", "高危险度"],
+  },
+  {
+    id: "demo-coop-2",
+    dayOffset: 2,
+    hour: 21,
+    minute: 50,
+    stage: "海女美术大学",
+    rule: "big_run",
+    hazardLevel: 235,
+    gradePoint: 240,
+    gradePointDelta: 20,
+    cleared: true,
+    clearedWaves: 3,
+    king: "巨颚",
+    kingDefeated: true,
+    scales: { bronze: 7, silver: 4, gold: 2 },
+    waves: [
+      { num: 1, tide: "normal", quota: 28, delivered: 48, appearances: 64, cleared: true },
+      { num: 2, tide: "low", event: "搬运车", quota: 30, delivered: 54, appearances: 68, cleared: true },
+      { num: 3, tide: "high", quota: 32, delivered: 46, appearances: 62, cleared: true },
+      { num: 4, tide: "high", cleared: true },
+    ],
+    weaponSet: ["窄域标记枪", "斯普拉机动枪", "飞溅泼桶", "九六加仑"],
+    favorite: true,
+    notes: "大型跑 148 金蛋个人新高！W2 搬运车吸蛋衔接极顺，EX 局用巨颚咬击反杀两只垫肩飞鱼。",
+    tags: ["大型跑", "巨颚击倒", "高金蛋"],
+  },
+  {
+    id: "demo-coop-3",
+    dayOffset: 2,
+    hour: 21,
+    minute: 22,
+    stage: "漂浮巨轮",
+    rule: "eggstra_work",
+    hazardLevel: 218,
+    gradePoint: 220,
+    gradePointDelta: 0,
+    cleared: true,
+    clearedWaves: 5,
+    waves: [
+      { num: 1, tide: "normal", quota: 22, delivered: 38, appearances: 48, cleared: true },
+      { num: 2, tide: "high", event: "烤架鱼", quota: 26, delivered: 42, appearances: 52, cleared: true },
+      { num: 3, tide: "low", event: "巨大龙卷风", quota: 28, delivered: 45, appearances: 54, cleared: true },
+      { num: 4, tide: "normal", quota: 30, delivered: 41, appearances: 56, cleared: true },
+      { num: 5, tide: "high", quota: 32, delivered: 44, appearances: 60, cleared: true },
+    ],
+    weaponSet: ["斯普拉射击枪", "斯普拉滚筒", "桶装旋转枪", "喷射清洁枪"],
+    favorite: true,
+    notes: "团队打工竞赛 5 波全通 210 蛋！W2 烤架鱼固定楼梯引怪、W3 龙卷风接力传蛋零失误。",
+    tags: ["团队竞赛", "烤架鱼", "5波通关"],
+  },
+  {
+    id: "demo-coop-4",
+    dayOffset: 2,
+    hour: 20,
+    minute: 55,
+    stage: "新卷堡",
+    rule: "regular",
+    hazardLevel: 204,
+    gradePoint: 200,
+    gradePointDelta: -10,
+    cleared: false,
+    clearedWaves: 2,
+    failReason: "全员阵亡",
+    waves: [
+      { num: 1, tide: "normal", quota: 24, delivered: 33, appearances: 46, cleared: true },
+      { num: 2, tide: "high", event: "狂潮", quota: 27, delivered: 31, appearances: 44, cleared: true },
+      { num: 3, tide: "high", quota: 29, delivered: 24, appearances: 48, cleared: false },
+    ],
+    weaponSet: ["新叶射击枪", "电动马达滚筒", "斯普拉泼桶", "长热泡枪"],
+    notes: "",
+    tags: [],
+  },
+  {
+    id: "demo-coop-5",
+    dayOffset: 1,
+    hour: 22,
+    minute: 10,
+    stage: "生筋子学院",
+    rule: "regular",
+    hazardLevel: 212,
+    gradePoint: 210,
+    gradePointDelta: 20,
+    cleared: true,
+    clearedWaves: 3,
+    king: "辰龙",
+    kingDefeated: false,
+    scales: { bronze: 9, silver: 2, gold: 0 },
+    waves: [
+      { num: 1, tide: "low", quota: 25, delivered: 36, appearances: 49, cleared: true },
+      { num: 2, tide: "normal", quota: 27, delivered: 39, appearances: 52, cleared: true },
+      { num: 3, tide: "normal", event: "雾", quota: 29, delivered: 40, appearances: 54, cleared: true },
+      { num: 4, tide: "normal", cleared: false },
+    ],
+    weaponSet: ["斯普拉射击枪", "重桶旋转枪", "双枪杜宾", "三发猎鱼弓"],
+  },
+  {
+    id: "demo-coop-6",
+    dayOffset: 1,
+    hour: 21,
+    minute: 42,
+    stage: "鲑坝",
+    rule: "regular",
+    hazardLevel: 196,
+    gradePoint: 190,
+    gradePointDelta: 20,
+    cleared: true,
+    clearedWaves: 3,
+    waves: [
+      { num: 1, tide: "normal", quota: 23, delivered: 34, appearances: 45, cleared: true },
+      { num: 2, tide: "low", event: "巨大龙卷风", quota: 25, delivered: 38, appearances: 46, cleared: true },
+      { num: 3, tide: "high", quota: 27, delivered: 35, appearances: 48, cleared: true },
+    ],
+    weaponSet: ["窄域标记枪", "斯普拉滚筒", "碳纤维滚筒", "喷射清洁枪"],
+  },
+  {
+    id: "demo-coop-7",
+    dayOffset: 1,
+    hour: 21,
+    minute: 15,
+    stage: "海女美术大学",
+    rule: "big_run",
+    hazardLevel: 230,
+    gradePoint: 170,
+    gradePointDelta: -10,
+    cleared: false,
+    clearedWaves: 2,
+    failReason: "金蛋不足",
+    waves: [
+      { num: 1, tide: "normal", quota: 27, delivered: 41, appearances: 55, cleared: true },
+      { num: 2, tide: "high", quota: 29, delivered: 36, appearances: 50, cleared: true },
+      { num: 3, tide: "low", quota: 31, delivered: 27, appearances: 52, cleared: false },
+    ],
+    weaponSet: ["斯普拉射击枪", "飞溅泼桶", "电动马达滚筒", "斯普拉蓄力狙击枪"],
+  },
+  {
+    id: "demo-coop-8",
+    dayOffset: 1,
+    hour: 20,
+    minute: 48,
+    stage: "新卷堡",
+    rule: "eggstra_work",
+    hazardLevel: 190,
+    gradePoint: 180,
+    gradePointDelta: 0,
+    cleared: true,
+    clearedWaves: 5,
+    waves: [
+      { num: 1, tide: "normal", quota: 20, delivered: 34, appearances: 44, cleared: true },
+      { num: 2, tide: "low", quota: 24, delivered: 36, appearances: 48, cleared: true },
+      { num: 3, tide: "high", event: "雾", quota: 26, delivered: 39, appearances: 50, cleared: true },
+      { num: 4, tide: "normal", quota: 28, delivered: 38, appearances: 52, cleared: true },
+      { num: 5, tide: "low", quota: 30, delivered: 41, appearances: 55, cleared: true },
+    ],
+    weaponSet: ["新叶射击枪", "桶装旋转枪", "斯普拉机动枪", "洗洁精"],
+  },
+  {
+    id: "demo-coop-9",
+    dayOffset: 0,
+    hour: 22,
+    minute: 5,
+    stage: "漂浮巨轮",
+    rule: "regular",
+    hazardLevel: 182,
+    gradePoint: 160,
+    gradePointDelta: 20,
+    cleared: true,
+    clearedWaves: 3,
+    king: "横纲",
+    kingDefeated: false,
+    scales: { bronze: 8, silver: 1, gold: 0 },
+    waves: [
+      { num: 1, tide: "normal", quota: 22, delivered: 31, appearances: 42, cleared: true },
+      { num: 2, tide: "high", quota: 24, delivered: 33, appearances: 46, cleared: true },
+      { num: 3, tide: "normal", event: "搬运车", quota: 26, delivered: 37, appearances: 48, cleared: true },
+      { num: 4, tide: "low", cleared: false },
+    ],
+    weaponSet: ["斯普拉射击枪", "斯普拉滚筒", "斯普拉泼桶", "三发猎鱼弓"],
+  },
+  {
+    id: "demo-coop-10",
+    dayOffset: 0,
+    hour: 21,
+    minute: 38,
+    stage: "麦年海洋发电所",
+    rule: "regular",
+    hazardLevel: 175,
+    gradePoint: 140,
+    gradePointDelta: 20,
+    cleared: true,
+    clearedWaves: 3,
+    waves: [
+      { num: 1, tide: "low", quota: 21, delivered: 30, appearances: 40, cleared: true },
+      { num: 2, tide: "normal", event: "烤架鱼", quota: 23, delivered: 32, appearances: 43, cleared: true },
+      { num: 3, tide: "normal", quota: 25, delivered: 34, appearances: 47, cleared: true },
+    ],
+    weaponSet: ["新叶射击枪", "电动马达滚筒", "桶装旋转枪", "双枪杜宾"],
+  },
+  {
+    id: "demo-coop-11",
+    dayOffset: 0,
+    hour: 21,
+    minute: 10,
+    stage: "生筋子学院",
+    rule: "regular",
+    hazardLevel: 165,
+    gradePoint: 100,
+    gradePointDelta: -20,
+    cleared: false,
+    clearedWaves: 1,
+    failReason: "全员阵亡",
+    waves: [
+      { num: 1, tide: "normal", quota: 20, delivered: 26, appearances: 38, cleared: true },
+      { num: 2, tide: "high", event: "狂潮", quota: 22, delivered: 17, appearances: 35, cleared: false },
+    ],
+    weaponSet: ["窄域标记枪", "碳纤维滚筒", "长热泡枪", "洗洁精"],
+  },
+  {
+    id: "demo-coop-12",
+    dayOffset: 0,
+    hour: 20,
+    minute: 40,
+    stage: "鲑坝",
+    rule: "regular",
+    hazardLevel: 155,
+    gradePoint: 60,
+    gradePointDelta: 20,
+    cleared: true,
+    clearedWaves: 3,
+    waves: [
+      { num: 1, tide: "normal", quota: 19, delivered: 28, appearances: 38, cleared: true },
+      { num: 2, tide: "low", quota: 21, delivered: 31, appearances: 41, cleared: true },
+      { num: 3, tide: "normal", quota: 23, delivered: 33, appearances: 44, cleared: true },
+    ],
+    weaponSet: ["斯普拉射击枪", "斯普拉机动枪", "九六加仑", "飞溅泼桶"],
+  },
+];
+
+export function demoCoops(): CoopShift[] {
+  return COOP_SEEDS.map((seed, idx): CoopShift => {
+    const goldenEggs = seed.waves.reduce(
+      (sum, w) => sum + (w.delivered ?? 0),
+      0,
+    );
+    const powerEggs = 2100 + idx * 145 + goldenEggs * 14;
+    return {
+      id: seed.id,
+      source: "演示",
+      time: new Date(
+        2026,
+        8,
+        10 + seed.dayOffset,
+        seed.hour,
+        seed.minute,
+      ).getTime(),
+      stage: seed.stage,
+      rule: seed.rule,
+      hazardLevel: seed.hazardLevel,
+      grade: "传说",
+      gradePoint: seed.gradePoint,
+      gradePointDelta: seed.gradePointDelta,
+      cleared: seed.cleared,
+      clearedWaves: seed.clearedWaves,
+      goldenEggs,
+      powerEggs,
+      ...(seed.king ? { king: seed.king } : {}),
+      ...(seed.kingDefeated !== undefined
+        ? { kingDefeated: seed.kingDefeated }
+        : {}),
+      ...(seed.scales ? { scales: { ...seed.scales } } : {}),
+      waves: seed.waves.map((w) => ({ ...w })),
+      players: buildCoopPlayers(seed, idx, goldenEggs, powerEggs),
+      bosses: buildCoopBosses(seed, idx),
+      ...(seed.favorite ? { favorite: true } : {}),
+      ...(seed.notes ? { notes: seed.notes } : {}),
+      ...(seed.tags?.length ? { tags: [...seed.tags] } : {}),
+      ...(seed.failReason ? { extra: { 失败原因: seed.failReason } } : {}),
+    };
+  });
+}
+
+export function demoMedia(): Media[] {
+  return [
+    {
+      id: "demo-media-1",
+      kind: "code",
+      name: "竹蛏疏洪道 · 升段鱼虎复盘",
+      code: DEMO_REPLAY_CODES[58],
+      notes: "晋级 S+5 关键局回放码，重点复查中场控图与残局双杀站位。",
+      links: [{ battleId: "sample-58", start: 0, end: 312 }],
+      marks: [
+        {
+          id: "demo-mark-1",
+          time: 48,
+          title: "首波中场占点",
+          tags: ["控图", "推进"],
+          notes: "队友逼退后排后顺势占据河道高点，建立首波领先。",
+        },
+        {
+          id: "demo-mark-2",
+          time: 138,
+          title: "残局双杀保点",
+          tags: ["残局", "双杀"],
+          notes: "绕掩体反打连收两名突进手，稳稳保住鱼虎优势。",
+        },
+      ],
+    },
+    {
+      id: "demo-media-2",
+      kind: "code",
+      name: "鱼露遗迹 · 二关反打塔楼",
+      code: DEMO_REPLAY_CODES[55],
+      notes: "逆风塔楼反打局回放码，记录大招联动反推与终盘守点节奏。",
+      links: [{ battleId: "sample-55", start: 0, end: 309 }],
+      marks: [
+        {
+          id: "demo-mark-3",
+          time: 95,
+          title: "联大招反推",
+          tags: ["反打", "大招同步"],
+          notes: "双大招同步覆盖塔上与高台，打断对手推进势头。",
+        },
+        {
+          id: "demo-mark-4",
+          time: 170,
+          title: "终盘稳守拿分",
+          tags: ["守点", "终盘"],
+          notes: "卡住二关转角压制返场路线，零失误守到终场。",
+        },
+      ],
+    },
+  ];
+}
+
+export function demoViews(): { name: string; q: Scope }[] {
+  return [
+    { name: "复盘收藏", q: { kind: "archive", fav: true } },
+    {
+      name: "KO 速胜",
+      q: { kind: "standard", fields: { ko: ["KO"], result: ["win"] } },
+    },
+  ];
+}
