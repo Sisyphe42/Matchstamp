@@ -216,9 +216,11 @@ export function Detail({
   const leave = () => !dirty || confirm("要放弃未保存的笔记修改吗？");
   const rich = extractRichMeta(b);
   const showTeams = Boolean(
-    b.teams?.some(
-      (t) => t.name || t.role || (t.streak != null && t.streak > 0),
-    ),
+    b.teams &&
+      (b.teams.length > 2 || !b.players?.length) &&
+      b.teams.some(
+        (t) => t.name || t.role || (t.streak != null && t.streak > 0),
+      ),
   );
   const myPlayer = b.players?.flat().find((x) => x.me);
   const myKit = weaponKit(b.weapon, myPlayer?.sub, myPlayer?.special);
@@ -382,8 +384,9 @@ export function Detail({
               <div className="richMedals">
                 {rich.medals.map((m) => (
                   <span key={m} className={"richMedal " + medalTier(m)}>
-                    <MedalIcon tier={medalTier(m)} size={16} />
-                    {m}
+                    <MedalIcon tier={medalTier(m)} size={32} />
+                    <span className="richMedalText">{m}</span>
+                    <span className="richMedalTab" aria-hidden="true" />
                   </span>
                 ))}
               </div>
@@ -467,6 +470,7 @@ export function Detail({
                   style={{ "--team-ink": teamInk } as CSSProperties}
                 >
                   <header className="rosterTeamHead">
+                    <span className="rosterTeamHeadInk" aria-hidden="true" />
                     <span className="rosterTeamTitleWrap">
                       <i className="rosterTeamSlash" aria-hidden="true" />
                       {teamOutcome && (
@@ -590,7 +594,7 @@ export function Detail({
                                       <span className="rosterMeTag">我</span>
                                     )}
                                     {x.crown && (
-                                      <CrownIcon crown={x.crown} size={16} />
+                                      <CrownIcon crown={x.crown} size={20} />
                                     )}
                                     {x.disconnected && (
                                       <span className="rosterDcTag">掉线</span>

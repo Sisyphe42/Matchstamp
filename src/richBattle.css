@@ -995,18 +995,37 @@
 .ink-mode dialog.sheet:has(.battleDetailBody) {
   background: #1b1b19;
   color: #f0efe9;
-  border: 2px solid #0b0b0a;
-  border-radius: 10px;
-  box-shadow: 6px 6px 0 #090908;
+  border: 3px solid #0b0b0a;
+  outline: 1px solid #30302b;
+  outline-offset: -5px;
+  border-radius: 4px;
+  box-shadow: 7px 7px 0 #090908;
   overflow-y: scroll;
+  scrollbar-color: #4f4f47 #121210;
+  scrollbar-width: thin;
+}
+.ink-mode dialog.sheet:has(.battleDetailBody)::-webkit-scrollbar {
+  width: 10px;
+}
+.ink-mode dialog.sheet:has(.battleDetailBody)::-webkit-scrollbar-track {
+  background: #121210;
+  border-left: 1.5px solid #0b0b0a;
+}
+.ink-mode dialog.sheet:has(.battleDetailBody)::-webkit-scrollbar-thumb {
+  background: #4f4f47;
+  border: 2px solid #121210;
+  border-radius: 999px;
+}
+.ink-mode dialog.sheet:has(.battleDetailBody)::-webkit-scrollbar-thumb:hover {
+  background: #c3f527;
 }
 .ink-mode dialog.sheet:has(.battleDetailBody) .sheetTitle {
   position: sticky;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='54' viewBox='0 0 150 54'%3E%3Cg fill='%23ffffff' fill-opacity='.09'%3E%3Ccircle cx='8' cy='8' r='2.1'/%3E%3Ccircle cx='18' cy='8' r='1.85'/%3E%3Ccircle cx='28' cy='8' r='1.6'/%3E%3Ccircle cx='38' cy='8' r='1.35'/%3E%3Ccircle cx='48' cy='8' r='1.1'/%3E%3Ccircle cx='58' cy='8' r='0.85'/%3E%3Ccircle cx='68' cy='8' r='0.6'/%3E%3Ccircle cx='78' cy='8' r='0.4'/%3E%3Ccircle cx='13' cy='17' r='1.9'/%3E%3Ccircle cx='23' cy='17' r='1.65'/%3E%3Ccircle cx='33' cy='17' r='1.4'/%3E%3Ccircle cx='43' cy='17' r='1.15'/%3E%3Ccircle cx='53' cy='17' r='0.9'/%3E%3Ccircle cx='63' cy='17' r='0.65'/%3E%3Ccircle cx='73' cy='17' r='0.4'/%3E%3Ccircle cx='8' cy='26' r='1.65'/%3E%3Ccircle cx='18' cy='26' r='1.4'/%3E%3Ccircle cx='28' cy='26' r='1.15'/%3E%3Ccircle cx='38' cy='26' r='0.9'/%3E%3Ccircle cx='48' cy='26' r='0.65'/%3E%3Ccircle cx='58' cy='26' r='0.4'/%3E%3Ccircle cx='13' cy='35' r='1.3'/%3E%3Ccircle cx='23' cy='35' r='1.05'/%3E%3Ccircle cx='33' cy='35' r='0.8'/%3E%3Ccircle cx='43' cy='35' r='0.55'/%3E%3Ccircle cx='8' cy='44' r='0.95'/%3E%3Ccircle cx='18' cy='44' r='0.7'/%3E%3Ccircle cx='28' cy='44' r='0.45'/%3E%3C/g%3E%3C/svg%3E")
-      left top / 150px 54px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='54' viewBox='0 0 150 54'%3E%3Cg fill='%23ffffff' fill-opacity='.09' transform='translate(150 0) scale(-1 1)'%3E%3Ccircle cx='8' cy='8' r='2.1'/%3E%3Ccircle cx='18' cy='8' r='1.85'/%3E%3Ccircle cx='28' cy='8' r='1.6'/%3E%3Ccircle cx='38' cy='8' r='1.35'/%3E%3Ccircle cx='48' cy='8' r='1.1'/%3E%3Ccircle cx='58' cy='8' r='0.85'/%3E%3Ccircle cx='68' cy='8' r='0.6'/%3E%3Ccircle cx='78' cy='8' r='0.4'/%3E%3Ccircle cx='13' cy='17' r='1.9'/%3E%3Ccircle cx='23' cy='17' r='1.65'/%3E%3Ccircle cx='33' cy='17' r='1.4'/%3E%3Ccircle cx='43' cy='17' r='1.15'/%3E%3Ccircle cx='53' cy='17' r='0.9'/%3E%3Ccircle cx='63' cy='17' r='0.65'/%3E%3Ccircle cx='73' cy='17' r='0.4'/%3E%3Ccircle cx='8' cy='26' r='1.65'/%3E%3Ccircle cx='18' cy='26' r='1.4'/%3E%3Ccircle cx='28' cy='26' r='1.15'/%3E%3Ccircle cx='38' cy='26' r='0.9'/%3E%3Ccircle cx='48' cy='26' r='0.65'/%3E%3Ccircle cx='58' cy='26' r='0.4'/%3E%3Ccircle cx='13' cy='35' r='1.3'/%3E%3Ccircle cx='23' cy='35' r='1.05'/%3E%3Ccircle cx='33' cy='35' r='0.8'/%3E%3Ccircle cx='43' cy='35' r='0.55'/%3E%3Ccircle cx='8' cy='44' r='0.95'/%3E%3Ccircle cx='18' cy='44' r='0.7'/%3E%3Ccircle cx='28' cy='44' r='0.45'/%3E%3C/g%3E%3C/svg%3E")
-      right top / 150px 54px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='64' viewBox='0 0 200 64'%3E%3Cg fill='%23ffffff' fill-opacity='.12'%3E%3Ccircle cx='8' cy='8' r='2.5'/%3E%3Ccircle cx='20' cy='8' r='2.2'/%3E%3Ccircle cx='32' cy='8' r='1.9'/%3E%3Ccircle cx='44' cy='8' r='1.6'/%3E%3Ccircle cx='56' cy='8' r='1.3'/%3E%3Ccircle cx='68' cy='8' r='1.0'/%3E%3Ccircle cx='80' cy='8' r='0.7'/%3E%3Ccircle cx='92' cy='8' r='0.45'/%3E%3Ccircle cx='14' cy='18' r='2.2'/%3E%3Ccircle cx='26' cy='18' r='1.9'/%3E%3Ccircle cx='38' cy='18' r='1.6'/%3E%3Ccircle cx='50' cy='18' r='1.3'/%3E%3Ccircle cx='62' cy='18' r='1.0'/%3E%3Ccircle cx='74' cy='18' r='0.7'/%3E%3Ccircle cx='86' cy='18' r='0.45'/%3E%3Ccircle cx='8' cy='28' r='1.9'/%3E%3Ccircle cx='20' cy='28' r='1.6'/%3E%3Ccircle cx='32' cy='28' r='1.3'/%3E%3Ccircle cx='44' cy='28' r='1.0'/%3E%3Ccircle cx='56' cy='28' r='0.7'/%3E%3Ccircle cx='68' cy='28' r='0.45'/%3E%3Ccircle cx='14' cy='38' r='1.5'/%3E%3Ccircle cx='26' cy='38' r='1.2'/%3E%3Ccircle cx='38' cy='38' r='0.9'/%3E%3Ccircle cx='50' cy='38' r='0.6'/%3E%3Ccircle cx='8' cy='48' r='1.1'/%3E%3Ccircle cx='20' cy='48' r='0.8'/%3E%3Ccircle cx='32' cy='48' r='0.5'/%3E%3C/g%3E%3C/svg%3E")
+      left top / 200px 64px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='64' viewBox='0 0 200 64'%3E%3Cg fill='%23ffffff' fill-opacity='.12' transform='translate(200 0) scale(-1 1)'%3E%3Ccircle cx='8' cy='8' r='2.5'/%3E%3Ccircle cx='20' cy='8' r='2.2'/%3E%3Ccircle cx='32' cy='8' r='1.9'/%3E%3Ccircle cx='44' cy='8' r='1.6'/%3E%3Ccircle cx='56' cy='8' r='1.3'/%3E%3Ccircle cx='68' cy='8' r='1.0'/%3E%3Ccircle cx='80' cy='8' r='0.7'/%3E%3Ccircle cx='92' cy='8' r='0.45'/%3E%3Ccircle cx='14' cy='18' r='2.2'/%3E%3Ccircle cx='26' cy='18' r='1.9'/%3E%3Ccircle cx='38' cy='18' r='1.6'/%3E%3Ccircle cx='50' cy='18' r='1.3'/%3E%3Ccircle cx='62' cy='18' r='1.0'/%3E%3Ccircle cx='74' cy='18' r='0.7'/%3E%3Ccircle cx='86' cy='18' r='0.45'/%3E%3Ccircle cx='8' cy='28' r='1.9'/%3E%3Ccircle cx='20' cy='28' r='1.6'/%3E%3Ccircle cx='32' cy='28' r='1.3'/%3E%3Ccircle cx='44' cy='28' r='1.0'/%3E%3Ccircle cx='56' cy='28' r='0.7'/%3E%3Ccircle cx='68' cy='28' r='0.45'/%3E%3Ccircle cx='14' cy='38' r='1.5'/%3E%3Ccircle cx='26' cy='38' r='1.2'/%3E%3Ccircle cx='38' cy='38' r='0.9'/%3E%3Ccircle cx='50' cy='38' r='0.6'/%3E%3Ccircle cx='8' cy='48' r='1.1'/%3E%3Ccircle cx='20' cy='48' r='0.8'/%3E%3Ccircle cx='32' cy='48' r='0.5'/%3E%3C/g%3E%3C/svg%3E")
+      right top / 200px 64px no-repeat,
     #151513;
   backdrop-filter: none;
   border-bottom: 2px solid #0b0b0a;
@@ -1060,6 +1079,15 @@
   color: #f0efe9;
   overflow-x: clip;
   scrollbar-gutter: stable;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='150' viewBox='0 0 220 150'%3E%3Cg fill='%23000000' fill-opacity='.32'%3E%3Ccircle cx='10' cy='10' r='3.6'/%3E%3Ccircle cx='24' cy='10' r='3.2'/%3E%3Ccircle cx='38' cy='10' r='2.8'/%3E%3Ccircle cx='52' cy='10' r='2.4'/%3E%3Ccircle cx='66' cy='10' r='2.0'/%3E%3Ccircle cx='80' cy='10' r='1.6'/%3E%3Ccircle cx='94' cy='10' r='1.2'/%3E%3Ccircle cx='108' cy='10' r='0.8'/%3E%3Ccircle cx='17' cy='22' r='3.3'/%3E%3Ccircle cx='31' cy='22' r='2.9'/%3E%3Ccircle cx='45' cy='22' r='2.5'/%3E%3Ccircle cx='59' cy='22' r='2.1'/%3E%3Ccircle cx='73' cy='22' r='1.7'/%3E%3Ccircle cx='87' cy='22' r='1.3'/%3E%3Ccircle cx='101' cy='22' r='0.9'/%3E%3Ccircle cx='10' cy='34' r='3.0'/%3E%3Ccircle cx='24' cy='34' r='2.6'/%3E%3Ccircle cx='38' cy='34' r='2.2'/%3E%3Ccircle cx='52' cy='34' r='1.8'/%3E%3Ccircle cx='66' cy='34' r='1.4'/%3E%3Ccircle cx='80' cy='34' r='1.0'/%3E%3Ccircle cx='94' cy='34' r='0.6'/%3E%3Ccircle cx='17' cy='46' r='2.6'/%3E%3Ccircle cx='31' cy='46' r='2.2'/%3E%3Ccircle cx='45' cy='46' r='1.8'/%3E%3Ccircle cx='59' cy='46' r='1.4'/%3E%3Ccircle cx='73' cy='46' r='1.0'/%3E%3Ccircle cx='87' cy='46' r='0.6'/%3E%3Ccircle cx='10' cy='58' r='2.2'/%3E%3Ccircle cx='24' cy='58' r='1.8'/%3E%3Ccircle cx='38' cy='58' r='1.4'/%3E%3Ccircle cx='52' cy='58' r='1.0'/%3E%3Ccircle cx='66' cy='58' r='0.6'/%3E%3Ccircle cx='17' cy='70' r='1.7'/%3E%3Ccircle cx='31' cy='70' r='1.3'/%3E%3Ccircle cx='45' cy='70' r='0.9'/%3E%3Ccircle cx='10' cy='82' r='1.3'/%3E%3Ccircle cx='24' cy='82' r='0.9'/%3E%3C/g%3E%3C/svg%3E")
+      left top / 220px 150px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='150' viewBox='0 0 220 150'%3E%3Cg fill='%23000000' fill-opacity='.32' transform='translate(220 0) scale(-1 1)'%3E%3Ccircle cx='10' cy='10' r='3.6'/%3E%3Ccircle cx='24' cy='10' r='3.2'/%3E%3Ccircle cx='38' cy='10' r='2.8'/%3E%3Ccircle cx='52' cy='10' r='2.4'/%3E%3Ccircle cx='66' cy='10' r='2.0'/%3E%3Ccircle cx='80' cy='10' r='1.6'/%3E%3Ccircle cx='94' cy='10' r='1.2'/%3E%3Ccircle cx='108' cy='10' r='0.8'/%3E%3Ccircle cx='17' cy='22' r='3.3'/%3E%3Ccircle cx='31' cy='22' r='2.9'/%3E%3Ccircle cx='45' cy='22' r='2.5'/%3E%3Ccircle cx='59' cy='22' r='2.1'/%3E%3Ccircle cx='73' cy='22' r='1.7'/%3E%3Ccircle cx='87' cy='22' r='1.3'/%3E%3Ccircle cx='101' cy='22' r='0.9'/%3E%3Ccircle cx='10' cy='34' r='3.0'/%3E%3Ccircle cx='24' cy='34' r='2.6'/%3E%3Ccircle cx='38' cy='34' r='2.2'/%3E%3Ccircle cx='52' cy='34' r='1.8'/%3E%3Ccircle cx='66' cy='34' r='1.4'/%3E%3Ccircle cx='80' cy='34' r='1.0'/%3E%3Ccircle cx='94' cy='34' r='0.6'/%3E%3Ccircle cx='17' cy='46' r='2.6'/%3E%3Ccircle cx='31' cy='46' r='2.2'/%3E%3Ccircle cx='45' cy='46' r='1.8'/%3E%3Ccircle cx='59' cy='46' r='1.4'/%3E%3Ccircle cx='73' cy='46' r='1.0'/%3E%3Ccircle cx='87' cy='46' r='0.6'/%3E%3Ccircle cx='10' cy='58' r='2.2'/%3E%3Ccircle cx='24' cy='58' r='1.8'/%3E%3Ccircle cx='38' cy='58' r='1.4'/%3E%3Ccircle cx='52' cy='58' r='1.0'/%3E%3Ccircle cx='66' cy='58' r='0.6'/%3E%3Ccircle cx='17' cy='70' r='1.7'/%3E%3Ccircle cx='31' cy='70' r='1.3'/%3E%3Ccircle cx='45' cy='70' r='0.9'/%3E%3Ccircle cx='10' cy='82' r='1.3'/%3E%3Ccircle cx='24' cy='82' r='0.9'/%3E%3C/g%3E%3C/svg%3E")
+      right top / 220px 150px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='150' viewBox='0 0 220 150'%3E%3Cg fill='%23000000' fill-opacity='.32' transform='translate(0 150) scale(1 -1)'%3E%3Ccircle cx='10' cy='10' r='3.6'/%3E%3Ccircle cx='24' cy='10' r='3.2'/%3E%3Ccircle cx='38' cy='10' r='2.8'/%3E%3Ccircle cx='52' cy='10' r='2.4'/%3E%3Ccircle cx='66' cy='10' r='2.0'/%3E%3Ccircle cx='80' cy='10' r='1.6'/%3E%3Ccircle cx='94' cy='10' r='1.2'/%3E%3Ccircle cx='17' cy='22' r='3.2'/%3E%3Ccircle cx='31' cy='22' r='2.8'/%3E%3Ccircle cx='45' cy='22' r='2.4'/%3E%3Ccircle cx='59' cy='22' r='2.0'/%3E%3Ccircle cx='73' cy='22' r='1.5'/%3E%3Ccircle cx='10' cy='34' r='2.8'/%3E%3Ccircle cx='24' cy='34' r='2.4'/%3E%3Ccircle cx='38' cy='34' r='1.9'/%3E%3Ccircle cx='52' cy='34' r='1.4'/%3E%3Ccircle cx='17' cy='46' r='2.2'/%3E%3Ccircle cx='31' cy='46' r='1.7'/%3E%3Ccircle cx='45' cy='46' r='1.2'/%3E%3C/g%3E%3C/svg%3E")
+      left bottom / 220px 150px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='150' viewBox='0 0 220 150'%3E%3Cg fill='%23000000' fill-opacity='.32' transform='translate(220 150) scale(-1 -1)'%3E%3Ccircle cx='10' cy='10' r='3.6'/%3E%3Ccircle cx='24' cy='10' r='3.2'/%3E%3Ccircle cx='38' cy='10' r='2.8'/%3E%3Ccircle cx='52' cy='10' r='2.4'/%3E%3Ccircle cx='66' cy='10' r='2.0'/%3E%3Ccircle cx='80' cy='10' r='1.6'/%3E%3Ccircle cx='94' cy='10' r='1.2'/%3E%3Ccircle cx='17' cy='22' r='3.2'/%3E%3Ccircle cx='31' cy='22' r='2.8'/%3E%3Ccircle cx='45' cy='22' r='2.4'/%3E%3Ccircle cx='59' cy='22' r='2.0'/%3E%3Ccircle cx='73' cy='22' r='1.5'/%3E%3Ccircle cx='10' cy='34' r='2.8'/%3E%3Ccircle cx='24' cy='34' r='2.4'/%3E%3Ccircle cx='38' cy='34' r='1.9'/%3E%3Ccircle cx='52' cy='34' r='1.4'/%3E%3Ccircle cx='17' cy='46' r='2.2'/%3E%3Ccircle cx='31' cy='46' r='1.7'/%3E%3Ccircle cx='45' cy='46' r='1.2'/%3E%3C/g%3E%3C/svg%3E")
+      right bottom / 220px 150px no-repeat;
 }
 
 /* 1. Top Result Banner & Industrial Meta Capsules */
@@ -1263,33 +1291,34 @@
 .ink-mode .battleDetailBody .richStrip::after {
   content: "";
   position: absolute;
-  right: 8px;
+  right: 10px;
   bottom: -6px;
-  width: 148px;
+  width: 146px;
   height: 82px;
-  background: url("./art/online-pc-decoration_top.png") no-repeat right bottom / contain;
+  background: url("./art/Emi_Sti_Decoration_18.png") no-repeat right bottom / contain;
   opacity: 0.14;
-  filter: grayscale(1) contrast(1.25);
+  filter: brightness(0) invert(1);
+  transform: rotate(-7deg);
   pointer-events: none;
   z-index: 0;
 }
 .ink-mode .battleDetailBody[data-decal="1"] .richStrip::after {
-  background-image: url("./art/online-pc-decoration13.png");
+  background-image: url("./art/Emi_Sti_Decoration_19.png");
 }
 .ink-mode .battleDetailBody[data-decal="2"] .richStrip::after {
-  background-image: url("./art/online-pc-decoration15.png");
+  background-image: url("./art/Emi_Sti_Decoration_20.png");
 }
 .ink-mode .battleDetailBody[data-decal="3"] .richStrip::after {
-  background-image: url("./art/index-pc-battle-ink-7.png");
+  background-image: url("./art/Emi_Sti_Decoration_31.png");
 }
 .ink-mode .battleDetailBody[data-decal="4"] .richStrip::after {
-  background-image: url("./art/world-pc-mylocker_obj1.png");
+  background-image: url("./art/online-pc-decoration_top.png");
 }
 .ink-mode .battleDetailBody[data-decal="5"] .richStrip::after {
-  background-image: url("./art/world-pc-mylocker_obj2.png");
+  background-image: url("./art/online-pc-decoration13.png");
 }
 .ink-mode .battleDetailBody[data-decal="6"] .richStrip::after {
-  background-image: url("./art/world-pc-mylocker_obj3.png");
+  background-image: url("./art/index-pc-battle-ink-7.png");
 }
 .ink-mode .battleDetailBody .richStrip > * {
   position: relative;
@@ -1446,83 +1475,104 @@
 .ink-mode .battleDetailBody .richMedals {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 16px;
-  padding: 4px 6px 4px 12px;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 6px 8px 8px 16px;
 }
 .ink-mode .battleDetailBody .richMedal {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 30px;
-  padding: 5px 18px 5px 28px;
+  min-height: 32px;
+  padding: 5px 26px 5px 28px;
   border-radius: 3px;
-  border: 1px solid #dad8ce;
+  border: 1px solid #d5d3cb;
   background:
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 4px,
-      rgba(25, 23, 36, 0.025) 4px 5px
-    ),
-    repeating-linear-gradient(
-      0deg,
-      transparent 0 4px,
-      rgba(25, 23, 36, 0.025) 4px 5px
-    ),
-    linear-gradient(180deg, #faf9f5 0%, #edebe4 100%);
-  color: #191724;
-  font-size: 12.5px;
+    radial-gradient(rgba(20, 20, 18, 0.085) 0.75px, transparent 0.75px) 0 0 / 4px 4px,
+    linear-gradient(180deg, #faf9f4 0%, #eceae2 100%);
+  color: #161514;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.02em;
-  line-height: 1.2;
-  transform: rotate(-1.4deg);
+  line-height: 1.25;
+  transform: rotate(-1.5deg);
   box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, 0.65),
-    0 3px 8px rgba(5, 4, 14, 0.45);
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 3px 0 #141412,
+    0 5px 10px rgba(0, 0, 0, 0.42);
 }
 .ink-mode .battleDetailBody .richMedal:nth-child(2n) {
-  transform: rotate(-0.7deg);
+  transform: rotate(-0.85deg);
+}
+.ink-mode .battleDetailBody .richMedal:nth-child(3n) {
+  transform: rotate(-1.2deg);
+}
+.ink-mode .battleDetailBody .richMedalText {
+  position: relative;
+  z-index: 1;
 }
 .ink-mode .battleDetailBody .richMedal::after {
+  display: none;
+}
+.ink-mode .battleDetailBody .richMedalTab {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 15px;
+  background: linear-gradient(180deg, #d7d5cd 0%, #c8c6bd 100%);
+  border-left: 1px solid rgba(20, 20, 18, 0.16);
+  border-radius: 0 2px 2px 0;
+  pointer-events: none;
+}
+.ink-mode .battleDetailBody .richMedalTab::before {
   content: "";
   position: absolute;
-  right: 5px;
-  top: 50%;
-  transform: translateY(-50%);
+  left: 4px;
+  top: 6px;
+  bottom: 6px;
   width: 6px;
-  height: 14px;
   background: repeating-linear-gradient(
     180deg,
-    rgba(25, 23, 36, 0.42) 0 2px,
-    transparent 2px 4px
+    rgba(24, 23, 21, 0.52) 0 2px,
+    transparent 2px 4px,
+    rgba(24, 23, 21, 0.35) 4px 5.5px,
+    transparent 5.5px 8px
   );
+}
+.ink-mode .battleDetailBody .richMedalTab::after {
+  content: "";
+  position: absolute;
+  right: 17px;
+  bottom: 3px;
+  width: 2.5px;
+  height: 7px;
+  background: rgba(24, 23, 21, 0.65);
   border-radius: 1px;
-  pointer-events: none;
 }
 .ink-mode .battleDetailBody .richMedal .medalPxIcon {
   position: absolute;
-  left: -10px;
+  left: -14px;
   top: 50%;
-  transform: translateY(-50%);
-  width: 28px !important;
-  height: 28px !important;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+  transform: translateY(-48%);
+  width: 34px !important;
+  height: 34px !important;
+  object-fit: contain;
+  image-rendering: auto;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+  z-index: 2;
 }
-.ink-mode .battleDetailBody .richMedal.gold {
-  background: linear-gradient(180deg, #fae25c 0%, #e5bc24 100%);
-  border: 1.5px solid #0b0b0a;
-  color: #141412;
-  box-shadow:
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.45),
-    2px 3px 0 #0b0b0a;
-}
+.ink-mode .battleDetailBody .richMedal.gold,
 .ink-mode .battleDetailBody .richMedal.silver {
-  background: linear-gradient(180deg, #fafbff 0%, #dcdfe8 100%);
-  border: 1.5px solid #0b0b0a;
-  color: #141412;
+  background:
+    radial-gradient(rgba(20, 20, 18, 0.085) 0.75px, transparent 0.75px) 0 0 / 4px 4px,
+    linear-gradient(180deg, #faf9f4 0%, #eceae2 100%);
+  border: 1px solid #d5d3cb;
+  color: #161514;
   box-shadow:
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.7),
-    2px 3px 0 #0b0b0a;
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 3px 0 #141412,
+    0 5px 10px rgba(0, 0, 0, 0.42);
 }
 
 /* 4. Dual-Team Bar & Matte Industrial Roster Scoreboard */
@@ -1618,7 +1668,54 @@
 .ink-mode .battleDetailBody .rosterTeamHead::after {
   display: none;
 }
-.ink-mode .battleDetailBody .rosterTeamHead > * {
+.ink-mode .battleDetailBody .rosterTeamHeadInk {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  clip-path: polygon(
+    10px 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% 100%,
+    0 100%,
+    0 10px
+  );
+}
+.ink-mode .battleDetailBody .rosterTeamHeadInk::before {
+  content: "";
+  position: absolute;
+  left: 165px;
+  top: -16px;
+  width: 108px;
+  height: 88px;
+  background: #0c0c0b;
+  opacity: 0.22;
+  -webkit-mask: url("./art/index-pc-battle-ink-8.png") no-repeat center / contain;
+  mask: url("./art/index-pc-battle-ink-8.png") no-repeat center / contain;
+  transform: rotate(-8deg);
+}
+.ink-mode .battleDetailBody .rosterTeamHeadInk::after {
+  content: "";
+  position: absolute;
+  right: 175px;
+  top: -10px;
+  width: 92px;
+  height: 76px;
+  background: #0c0c0b;
+  opacity: 0.18;
+  -webkit-mask: url("./art/index-pc-battle-ink-1.png") no-repeat center / contain;
+  mask: url("./art/index-pc-battle-ink-1.png") no-repeat center / contain;
+  transform: rotate(14deg);
+}
+.ink-mode .battleDetailBody .rosterTeamBlock[data-team="1"] .rosterTeamHeadInk::before {
+  -webkit-mask-image: url("./art/index-pc-battle-ink-3.png");
+  mask-image: url("./art/index-pc-battle-ink-3.png");
+  left: 145px;
+  transform: rotate(12deg);
+}
+.ink-mode .battleDetailBody .rosterTeamHead > :not(.rosterTeamHeadInk) {
   position: relative;
   z-index: 2;
 }
@@ -1629,23 +1726,29 @@
   position: relative;
   isolation: isolate;
   margin-left: -4px;
-  padding: 7px 42px 7px 16px;
+  padding: 7px 46px 7px 16px;
   background: transparent;
   border: 0;
   border-radius: 0;
   transform: rotate(-1.5deg);
-  filter: drop-shadow(0 4px 0 #090908);
+  filter: drop-shadow(-1px 4px 0 #090908);
   gap: 8px;
 }
 .ink-mode .battleDetailBody .rosterTeamTitleWrap::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--team-ink, #3366f5) 94%, #141412);
+  background:
+    linear-gradient(
+      126deg,
+      transparent calc(100% - 26px),
+      rgba(0, 0, 0, 0.34) calc(100% - 25px)
+    ),
+    color-mix(in srgb, var(--team-ink, #3366f5) 94%, #141412);
   clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -3px 0 rgba(0, 0, 0, 0.28);
+    inset 0 2px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.3);
   pointer-events: none;
   z-index: 0;
 }
@@ -1657,10 +1760,10 @@
 .ink-mode .battleDetailBody .rosterTeamTitleWrap::after {
   content: "";
   position: absolute;
-  right: -12px;
-  top: -10px;
-  width: 50px;
-  height: 50px;
+  right: -13px;
+  top: -11px;
+  width: 52px;
+  height: 52px;
   transform: rotate(-10deg);
   background: #080807;
   opacity: 0.94;
@@ -1672,10 +1775,10 @@
 .ink-mode .battleDetailBody .rosterTeamBlock[data-team="1"] .rosterTeamTitleWrap::after {
   -webkit-mask-image: url("./art/index-pc-battle-ink-2.png");
   mask-image: url("./art/index-pc-battle-ink-2.png");
-  right: -10px;
-  top: -8px;
-  width: 44px;
-  height: 44px;
+  right: -11px;
+  top: -9px;
+  width: 46px;
+  height: 46px;
   transform: rotate(10deg);
 }
 .ink-mode .battleDetailBody .rosterTeamSlash {
@@ -1691,7 +1794,12 @@
   color: #ffffff;
   font-size: 14px;
   font-weight: 800;
-  text-shadow: 1px 1px 0 #0b0b0a;
+  text-shadow:
+    -1px -1px 0 #0b0b0a,
+    1px -1px 0 #0b0b0a,
+    -1px 1px 0 #0b0b0a,
+    1px 1px 0 #0b0b0a,
+    0 2px 0 #0b0b0a;
 }
 .ink-mode .battleDetailBody .rosterTeamOutcome.win {
   background: #c3f527;
@@ -1707,16 +1815,19 @@
 }
 .ink-mode .battleDetailBody .rosterTeamTotals {
   color: #c8c7be;
+  gap: 8px;
 }
 .ink-mode .battleDetailBody .rosterTeamSum {
-  padding: 3px 10px;
+  padding: 4px 13px 4px 10px;
+  gap: 7px;
   border-radius: 999px;
-  background: #121210;
-  border: 1.5px solid #0b0b0a;
+  background: #10100e;
+  border: 2px solid #0b0b0a;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
 }
 .ink-mode .battleDetailBody .rosterTeamSum .statSticker {
-  width: 18px !important;
-  height: 18px !important;
+  width: 24px !important;
+  height: 24px !important;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -1724,7 +1835,7 @@
   font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   font-variant-numeric: tabular-nums;
   font-weight: 400;
-  font-size: 12.5px;
+  font-size: 14px;
   color: #f4f3ee;
 }
 .ink-mode .battleDetailBody .roster {
@@ -1748,7 +1859,10 @@
 .roster thead th.rosterNumTh .rosterStatTh {
   justify-content: flex-end;
 }
-.ink-mode .battleDetailBody .roster tbody td {
+.ink-mode .battleDetailBody .roster tbody tr {
+  background: #252522;
+}
+.ink-mode .battleDetailBody .roster tbody tr:not(:last-child):not(.mine) {
   background:
     repeating-linear-gradient(
       90deg,
@@ -1756,21 +1870,23 @@
       transparent 10px 16px
     ) left bottom / 100% 2px no-repeat,
     #252522;
+}
+.ink-mode .battleDetailBody .roster tbody td {
+  background: transparent;
   color: #f0efe9;
   border-bottom: 0;
   padding-block: 10px;
 }
-.ink-mode .battleDetailBody .roster tbody tr:last-child td {
-  background: #252522;
-}
-.ink-mode .battleDetailBody .roster tbody tr:nth-child(even) td {
-  background-color: #252522;
-}
-.ink-mode .battleDetailBody .roster tbody tr.rosterRowClickable:hover td {
+.ink-mode .battleDetailBody .roster tbody tr.rosterRowClickable:not(.mine):hover {
   background-color: #30302b;
 }
 .ink-mode .battleDetailBody .roster tbody tr.mine {
   position: relative;
+  background: linear-gradient(
+    315deg,
+    transparent 0 15px,
+    #b8f224 15px
+  );
   transform: rotate(-0.45deg);
   filter: drop-shadow(0 4px 0 #090908);
 }
@@ -1780,7 +1896,7 @@
   border-top: 2px solid #0b0b0a;
   border-bottom: 2px solid #0b0b0a;
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.34),
     inset 0 -3px 0 rgba(0, 0, 0, 0.14);
   font-weight: 800;
 }
@@ -1788,7 +1904,8 @@
   border-left: 2px solid #0b0b0a;
 }
 .ink-mode .battleDetailBody .roster tbody tr.mine td:last-child {
-  border-right: 0;
+  position: relative;
+  border-right: 2px solid #0b0b0a;
   clip-path: polygon(
     0 0,
     100% 0,
@@ -1797,17 +1914,34 @@
     0 100%
   );
 }
-.ink-mode .battleDetailBody .roster .crownPxIcon {
-  width: 20px !important;
-  height: 16px !important;
+.ink-mode .battleDetailBody .roster tbody tr.mine td:last-child::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(
+    315deg,
+    #0b0b0a 0 16.2px,
+    transparent 16.2px
+  );
+  pointer-events: none;
+}
+.hiIcon,
+.pcHiIcon {
+  image-rendering: auto;
   object-fit: contain;
-  filter: drop-shadow(0 1px 0 #0b0b0a);
+}
+.ink-mode .battleDetailBody .roster .crownPxIcon {
+  width: 22px !important;
+  height: 22px !important;
+  object-fit: contain;
+  image-rendering: auto;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.65));
 }
 .ink-mode .battleDetailBody .roster tbody tr.mine.rosterRowClickable:hover td {
-  background: #c8fa38;
-}
-.ink-mode .battleDetailBody .roster tbody tr.mine td:first-child {
-  box-shadow: none;
+  background-color: #c8fa38;
 }
 .ink-mode .battleDetailBody .roster tbody tr.mine .rosterPlayerName,
 .ink-mode .battleDetailBody .roster tbody tr.mine .rosterPlayerSub,
@@ -2297,11 +2431,11 @@ button.rosterPlayerBtn:not(:disabled):active {
   outline-offset: 3px;
   border-radius: 6px;
 }
-.ink-mode .battleDetailBody .roster tbody tr.rosterRowClickable:hover td {
-  background: #30302b;
+.ink-mode .battleDetailBody .roster tbody tr.rosterRowClickable:not(.mine):hover {
+  background-color: #30302b;
 }
 .ink-mode .battleDetailBody .roster tbody tr.mine.rosterRowClickable:hover td {
-  background: #c8fa38;
+  background-color: #c8fa38;
 }
 .simple .roster tbody tr.rosterRowClickable:hover td {
   background: #f1f5f9;
@@ -2329,7 +2463,7 @@ dialog.playerCardDialog::backdrop {
   box-shadow: 6px 6px 0 #090908;
   display: flex;
   flex-direction: column;
-  max-height: min(88vh, 780px);
+  max-height: min(92vh, 860px);
 }
 .pcBannerWrap {
   flex-shrink: 0;
@@ -2339,7 +2473,7 @@ dialog.playerCardDialog::backdrop {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='50' viewBox='0 0 140 50'%3E%3Cg fill='%23ffffff' fill-opacity='.08' transform='translate(140 0) scale(-1 1)'%3E%3Ccircle cx='8' cy='8' r='2'/%3E%3Ccircle cx='18' cy='8' r='1.7'/%3E%3Ccircle cx='28' cy='8' r='1.4'/%3E%3Ccircle cx='38' cy='8' r='1.1'/%3E%3Ccircle cx='48' cy='8' r='0.8'/%3E%3Ccircle cx='58' cy='8' r='0.5'/%3E%3Ccircle cx='13' cy='17' r='1.7'/%3E%3Ccircle cx='23' cy='17' r='1.4'/%3E%3Ccircle cx='33' cy='17' r='1.1'/%3E%3Ccircle cx='43' cy='17' r='0.8'/%3E%3Ccircle cx='53' cy='17' r='0.5'/%3E%3Ccircle cx='8' cy='26' r='1.4'/%3E%3Ccircle cx='18' cy='26' r='1.1'/%3E%3Ccircle cx='28' cy='26' r='0.8'/%3E%3Ccircle cx='38' cy='26' r='0.5'/%3E%3Ccircle cx='13' cy='35' r='1'/%3E%3Ccircle cx='23' cy='35' r='0.7'/%3E%3C/g%3E%3C/svg%3E")
       no-repeat right top,
     #151513;
-  padding: 14px 14px 12px;
+  padding: 12px 14px 10px;
   border-bottom: 2px solid #0b0b0a;
 }
 .pcBanner {
@@ -2365,8 +2499,8 @@ dialog.playerCardDialog::backdrop {
   background: var(--team-ink, #c3f527);
 }
 .pcBanner.hasArt {
-  padding: 12px 16px 10px;
-  min-height: 108px;
+  padding: 10px 15px 9px;
+  min-height: 98px;
   justify-content: space-between;
   border: 2px solid #0b0b0a;
   box-shadow: 3px 3px 0 #0b0b0a;
@@ -2410,8 +2544,8 @@ dialog.playerCardDialog::backdrop {
   filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, 0.65));
 }
 .pcGearImg {
-  width: 60px;
-  height: 60px;
+  width: 54px;
+  height: 54px;
   object-fit: contain;
   filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.55));
 }
@@ -2455,27 +2589,42 @@ dialog.playerCardDialog::backdrop {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(14, 14, 12, 0.7);
-  border: 1px solid #0b0b0a;
-  border-radius: 999px;
-  padding: 2px 5px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, 0.65));
 }
 
 .pcBody {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 14px 16px 16px;
+  padding: 12px 14px 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4f4f47 #151513;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
+}
+.pcBody::-webkit-scrollbar {
+  width: 6px;
+}
+.pcBody::-webkit-scrollbar-track {
+  background: #151513;
+}
+.pcBody::-webkit-scrollbar-thumb {
+  background: #4f4f47;
+  border-radius: 999px;
+}
+.pcBody::-webkit-scrollbar-thumb:hover {
+  background: #c3f527;
 }
 .pcSection {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 .pcSectionTitle {
   margin: 0;
@@ -2504,7 +2653,7 @@ dialog.playerCardDialog::backdrop {
   align-items: center;
   justify-content: center;
   gap: 14px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   background: #232320;
   border: 2px solid #0b0b0a;
   border-radius: 6px;
@@ -2530,8 +2679,8 @@ dialog.playerCardDialog::backdrop {
   z-index: 1;
 }
 .pcWeaponArt {
-  width: 92px;
-  height: 92px;
+  width: 86px;
+  height: 86px;
   border-radius: 8px;
   background: #161614;
   border: 2px solid #0b0b0a;
@@ -2539,6 +2688,43 @@ dialog.playerCardDialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+.pcWeaponFlatImg {
+  width: 74px;
+  height: 74px;
+  object-fit: contain;
+  image-rendering: auto;
+  filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.6));
+}
+.pcKitImg {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  image-rendering: auto;
+  filter: invert(1) hue-rotate(180deg) drop-shadow(0 0 0.75px rgba(255, 255, 255, 0.5));
+}
+.pcSkillImg {
+  object-fit: contain;
+  image-rendering: auto;
+}
+.pcGearTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  min-height: 18px;
+}
+.pcBrandImg {
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+  border-radius: 4px;
+  background: #e8e7df;
+  border: 1.5px solid #0b0b0a;
+  box-shadow: 1px 1px 0 #0b0b0a;
+  object-fit: contain;
+  image-rendering: auto;
 }
 .pcWeaponArt .inlineWeapon,
 .ink-mode .pcWeaponArt .inlineWeapon {
@@ -2559,10 +2745,12 @@ dialog.playerCardDialog::backdrop {
 .pcKitSlot {
   width: 42px;
   height: 42px;
-  border-radius: 6px;
-  background: #121210;
+  border-radius: 7px;
+  background: #0e0e0d;
   border: 2px solid #0b0b0a;
-  box-shadow: 2px 2px 0 #0b0b0a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    2px 2px 0 #0b0b0a;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2688,7 +2876,7 @@ dialog.playerCardDialog::backdrop {
   border: 2px solid #0b0b0a;
   border-radius: 6px;
   box-shadow: 3px 3px 0 #0b0b0a;
-  padding: 10px 12px 12px;
+  padding: 9px 11px 11px;
 }
 .pcTallySection::after {
   content: "";
@@ -2733,7 +2921,7 @@ dialog.playerCardDialog::backdrop {
 .pcTallyGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 5px;
 }
 .pcTallyItem {
   display: flex;
@@ -2742,7 +2930,7 @@ dialog.playerCardDialog::backdrop {
   background: #1a1a18;
   border: 1.5px solid #0b0b0a;
   border-radius: 5px;
-  padding: 6px 8px;
+  padding: 5px 7px;
   min-width: 0;
 }
 .pcTallyItem.isMainOnly {

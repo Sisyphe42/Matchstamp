@@ -4,8 +4,13 @@ import { WeaponSticker } from "./Stickers";
 import { AbilityIcon, CrownIcon, SpecialIcon, SubIcon } from "./GameIcons";
 import {
   resolveBadgeImage,
+  resolveBrandImage,
   resolveGearImage,
   resolveNameplateBackground,
+  resolveOfficialSkillImage,
+  resolveOfficialSpecialImage,
+  resolveOfficialSubImage,
+  resolveOfficialWeaponImage,
   useSplatAssetsReady,
 } from "./splatAssets";
 import { tallyAbilities, weaponKit } from "./weaponKits";
@@ -25,6 +30,30 @@ function crownLabel(crown: string): string {
   if (low === "crown" || low === "true") return "皇冠";
   if (low === "x" || low === "x_rank") return "X 皇冠";
   return crown;
+}
+
+function OfficialSkillOrb({
+  name,
+  size,
+}: {
+  name?: string;
+  size: number;
+}) {
+  const official = resolveOfficialSkillImage(name);
+  if (official) {
+    return (
+      <img
+        className="pcHiIcon pcSkillImg"
+        src={official}
+        alt=""
+        title={name || "空槽"}
+        width={size}
+        height={size}
+        style={{ width: size, height: size } as CSSProperties}
+      />
+    );
+  }
+  return <AbilityIcon name={name} size={size} />;
 }
 
 export function PlayerCardModal({
@@ -55,6 +84,9 @@ export function PlayerCardModal({
     () => weaponKit(player.weapon, player.sub, player.special),
     [player.weapon, player.sub, player.special],
   );
+  const weaponImg = resolveOfficialWeaponImage(player.weapon);
+  const subImg = resolveOfficialSubImage(kit?.sub);
+  const specialImg = resolveOfficialSpecialImage(kit?.special);
   const nplBg = resolveNameplateBackground(player.nameplate?.background);
   const nplTextColor = player.nameplate?.textColor || nplBg?.textColor;
   const nplBadges = (player.nameplate?.badges || [])
@@ -123,8 +155,8 @@ export function PlayerCardModal({
                       className="pcNplBadge"
                       src={b.src}
                       alt=""
-                      width={26}
-                      height={26}
+                      width={28}
+                      height={28}
                     />
                   ))}
                   {player.crown && (
@@ -133,7 +165,7 @@ export function PlayerCardModal({
                       title={crownLabel(player.crown)}
                       aria-label={crownLabel(player.crown)}
                     >
-                      <CrownIcon crown={player.crown} size={20} />
+                      <CrownIcon crown={player.crown} size={28} />
                     </span>
                   )}
                 </span>
@@ -147,13 +179,33 @@ export function PlayerCardModal({
             <h3 className="pcSectionTitle">使用的武器</h3>
             <div className="pcWeaponShowcase">
               <div className="pcWeaponArt">
-                <WeaponSticker name={player.weapon} inline />
+                {weaponImg ? (
+                  <img
+                    className="pcHiIcon pcWeaponFlatImg"
+                    src={weaponImg}
+                    alt={player.weapon || "武器"}
+                    width={84}
+                    height={84}
+                  />
+                ) : (
+                  <WeaponSticker name={player.weapon} inline />
+                )}
               </div>
               {kit && (kit.sub || kit.special) && (
                 <div className="pcKitStack">
                   {kit.sub && (
                     <span className="pcKitSlot" title={`副武器 · ${kit.sub}`}>
-                      <SubIcon name={kit.sub} size={28} />
+                      {subImg ? (
+                        <img
+                          className="pcHiIcon pcKitImg"
+                          src={subImg}
+                          alt={kit.sub}
+                          width={32}
+                          height={32}
+                        />
+                      ) : (
+                        <SubIcon name={kit.sub} size={28} />
+                      )}
                     </span>
                   )}
                   {kit.special && (
@@ -161,7 +213,17 @@ export function PlayerCardModal({
                       className="pcKitSlot"
                       title={`特殊武器 · ${kit.special}`}
                     >
-                      <SpecialIcon name={kit.special} size={28} />
+                      {specialImg ? (
+                        <img
+                          className="pcHiIcon pcKitImg"
+                          src={specialImg}
+                          alt={kit.special}
+                          width={32}
+                          height={32}
+                        />
+                      ) : (
+                        <SpecialIcon name={kit.special} size={28} />
+                      )}
                     </span>
                   )}
                 </div>
@@ -184,19 +246,32 @@ export function PlayerCardModal({
               <div className="pcGearGrid">
                 {sortedGear.map((g, gi) => {
                   const gearImg = resolveGearImage(g.name);
+                  const brandImg = resolveBrandImage(g.brand);
                   return (
                     <div key={g.slot + "-" + gi} className="pcGearCol">
                       <div className="pcGearVisual">
-                        <span className="pcGearSlotTag">
-                          {slotLabel(g.slot)}
-                        </span>
+                        <div className="pcGearTopRow">
+                          <span className="pcGearSlotTag">
+                            {slotLabel(g.slot)}
+                          </span>
+                          {brandImg && (
+                            <img
+                              className="pcHiIcon pcBrandImg"
+                              src={brandImg}
+                              alt={g.brand || ""}
+                              title={g.brand}
+                              width={18}
+                              height={18}
+                            />
+                          )}
+                        </div>
                         {gearImg && (
                           <img
                             className="pcGearImg"
                             src={gearImg}
                             alt={g.name || slotLabel(g.slot)}
-                            width={62}
-                            height={62}
+                            width={68}
+                            height={68}
                             loading="lazy"
                           />
                         )}
@@ -211,7 +286,7 @@ export function PlayerCardModal({
                           className="pcMainOrb"
                           title={`主技能 · ${g.main}`}
                         >
-                          <AbilityIcon name={g.main} size={24} />
+                          <OfficialSkillOrb name={g.main} size={26} />
                         </span>
                         <span className="pcSubOrbs">
                           {(g.subs || []).slice(0, 3).map((sub, si) => (
@@ -220,7 +295,7 @@ export function PlayerCardModal({
                               className="pcSubOrb"
                               title={`副技能 · ${sub}`}
                             >
-                              <AbilityIcon name={sub} size={15} />
+                              <OfficialSkillOrb name={sub} size={17} />
                             </span>
                           ))}
                         </span>
@@ -248,7 +323,7 @@ export function PlayerCardModal({
                     title={`${item.name} · 主 ${item.mains} 副 ${item.subs} (${item.ap} AP)`}
                   >
                     <span className="pcTallyIcon">
-                      <AbilityIcon name={item.name} size={20} />
+                      <OfficialSkillOrb name={item.name} size={22} />
                     </span>
                     <span className="pcTallyInfo">
                       <span className="pcTallyName">{item.name}</span>
