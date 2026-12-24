@@ -78,8 +78,11 @@ export function Modal({
 }
 export function Result({ b }: { b: Battle }) {
   return (
-    <span className={"outcome " + b.result}>
-      {b.result === "win" ? "胜" : b.result === "lose" ? "负" : "—"}
+    <span
+      className={"outcome " + b.result}
+      aria-label={b.result === "win" ? "胜" : b.result === "lose" ? "负" : "未定"}
+    >
+      {b.result === "win" ? "WIN!" : b.result === "lose" ? "LOSE..." : "—"}
     </span>
   );
 }

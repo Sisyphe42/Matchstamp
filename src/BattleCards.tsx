@@ -2,8 +2,9 @@ import type { CSSProperties } from "react";
 import { Check, NotebookPen, Timer, Video } from "lucide-react";
 import { Fav } from "./Home";
 import { RuleIcon } from "./RuleIcon";
-import { LobbyIcon, MedalIcon, RankTierIcon } from "./GameIcons";
+import { LobbyIcon, MedalIcon, RankTierIcon, SpecialIcon } from "./GameIcons";
 import { WeaponSticker } from "./Stickers";
+import { weaponKit } from "./weaponKits";
 import { stageImage, stageName } from "./stageArt";
 import { day, clock, duration, lobbyName, modeName } from "./labels";
 import { eligible } from "./core";
@@ -20,7 +21,7 @@ type Props = {
 
 function Result({ b }: { b: Battle }) {
   const result =
-    b.result === "win" ? "胜" : b.result === "lose" ? "负" : "未定";
+    b.result === "win" ? "WIN!" : b.result === "lose" ? "LOSE..." : "未定";
   const unit = b.scoreUnit || "";
   const suffix = unit === "分" ? "" : unit;
   const label = `我方 ${b.ours}${unit}，对方 ${b.theirs}${unit}`;
@@ -81,12 +82,13 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
         const name = modeName(b.mode);
         const hasNotes = Boolean(b.notes?.trim());
         const hasMedia = linked.has(b.id);
+        const kit = weaponKit(b.weapon);
         const stats = [
           ["纯击倒", b.kills],
           ["助攻", b.assists],
           ["阵亡", b.deaths],
           ["特殊", b.specials],
-          ["涂地", b.ink],
+          ["涂地", b.ink != null ? `${b.ink}p` : undefined],
         ] as const;
         const rank = b.rankAfter ?? b.rankBefore;
         const powerVal = b.powerAfter ?? b.powerBefore;
@@ -234,9 +236,16 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
                 </span>
               )}
               <span className="bcStats">
-                {stats.map(([label, value]) => (
+                {stats.map(([label, value], si) => (
                   <span key={label}>
-                    {label}
+                    {si === 3 && kit?.special ? (
+                      <span className="bcStatSp">
+                        <SpecialIcon name={kit.special} size={14} />
+                        {label}
+                      </span>
+                    ) : (
+                      label
+                    )}
                     <strong>{value ?? "—"}</strong>
                   </span>
                 ))}

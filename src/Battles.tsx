@@ -3,13 +3,15 @@ import { MatchScore } from "./StageGallery";
 import { StatSticker, WeaponSticker } from "./Stickers";
 import { RuleIcon } from "./RuleIcon";
 import {
-  AbilityIcon,
   CrownIcon,
   LobbyIcon,
   MedalIcon,
   RankTierIcon,
   RoleIcon,
+  SpecialIcon,
 } from "./GameIcons";
+import { PlayerCardModal } from "./PlayerCardModal";
+import { weaponKit } from "./weaponKits";
 import { stageImage, stageName } from "./stageArt";
 import { applyChanges, changes, type BulkChange } from "./bulk";
 import { useEffect, useState, useMemo, useRef, type CSSProperties } from "react";
@@ -25,7 +27,7 @@ import {
   Pencil,
   Video,
 } from "lucide-react";
-import type { Actions, Battle, GearPiece } from "./model";
+import type { Actions, Battle, Player } from "./model";
 import { lobbyName, modeName, day, clock, duration } from "./labels";
 import { exportRows, eligible } from "./core";
 import { Modal, Fav, Result } from "./Home";
@@ -67,17 +69,6 @@ function safeColor(color?: string): string | undefined {
   const c = color?.trim();
   if (!c) return;
   return /^(?:#[0-9a-f]{3,8}|rgba?\([\d.,\s/%]+\))$/i.test(c) ? c : undefined;
-}
-
-function slotLabel(slot: GearPiece["slot"]): string {
-  return slot === "head" ? "头" : slot === "clothing" ? "衣" : "鞋";
-}
-
-function crownLabel(crown: string): string {
-  const low = crown.trim().toLowerCase();
-  if (low === "crown" || low === "true") return "皇冠";
-  if (low === "x" || low === "x_rank") return "X 皇冠";
-  return crown;
 }
 
 function medalTier(name: string): "gold" | "silver" {
@@ -188,10 +179,16 @@ export function Detail({
 }) {
   const [note, setNote] = useState(b.notes || ""),
     [tags, setTags] = useState(b.tags?.join(" ") || ""),
-    [copied, setCopied] = useState(false);
+    [copied, setCopied] = useState(false),
+    [activePlayer, setActivePlayer] = useState<{
+      player: Player;
+      teamInk: string;
+      teamLabel: string;
+    } | null>(null);
   const copyTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
     setCopied(false);
+    setActivePlayer(null);
     if (copyTimer.current !== undefined) {
       clearTimeout(copyTimer.current);
       copyTimer.current = undefined;
@@ -217,27 +214,8 @@ export function Detail({
       (t) => t.name || t.role || (t.streak != null && t.streak > 0),
     ),
   );
-  const hasGear = Boolean(
-    b.players?.some((team) =>
-      team.some((x) => x.gear?.length || x.title || x.tag || x.crown),
-    ),
-  );
-  const gearPreview = useMemo(() => {
-    if (!b.players) return;
-    const flat = b.players.flat();
-    const target =
-      flat.find((x) => x.me && x.gear?.length) ||
-      flat.find((x) => x.gear?.length);
-    if (!target?.gear?.length) return;
-    const order: Record<GearPiece["slot"], number> = {
-      head: 0,
-      clothing: 1,
-      shoes: 2,
-    };
-    return [...target.gear]
-      .sort((x, y) => order[x.slot] - order[y.slot])
-      .slice(0, 3);
-  }, [b.players]);
+  const myPlayer = b.players?.flat().find((x) => x.me);
+  const myKit = weaponKit(b.weapon, myPlayer?.sub, myPlayer?.special);
   async function copyReplay() {
     if (!rich.replayCode) return;
     try {
@@ -296,10 +274,14 @@ export function Detail({
             ["助攻", b.assists],
             ["阵亡", b.deaths],
             ["特殊", b.specials],
-            ["涂地", b.ink],
+            ["涂地", b.ink != null ? `${b.ink}p` : undefined],
           ].map(([k, v], index) => (
             <div key={k}>
-              <StatSticker index={index} />
+              {index === 3 && myKit?.special ? (
+                <SpecialIcon name={myKit.special} size={22} />
+              ) : (
+                <StatSticker index={index} />
+              )}
               {k}
               <strong>{v ?? "—"}</strong>
             </div>
@@ -451,6 +433,16 @@ export function Detail({
               const totalInk = hasInk
                 ? team.reduce((sum, x) => sum + (x.ink ?? 0), 0)
                 : undefined;
+              const teamOutcome =
+                b.result === "win"
+                  ? i === 0
+                    ? "win"
+                    : "lose"
+                  : b.result === "lose"
+                    ? i === 0
+                      ? "lose"
+                      : "win"
+                    : undefined;
               return (
                 <section
                   key={i}
@@ -461,6 +453,11 @@ export function Detail({
                   <header className="rosterTeamHead">
                     <span className="rosterTeamTitleWrap">
                       <i className="rosterTeamSlash" aria-hidden="true" />
+                      {teamOutcome && (
+                        <span className={"rosterTeamOutcome " + teamOutcome}>
+                          {teamOutcome === "win" ? "WIN!" : "LOSE..."}
+                        </span>
+                      )}
                       <b className="rosterTeamName">{teamTitle}</b>
                       {teamMeta?.role && (
                         <span className="teamRole">
@@ -495,8 +492,12 @@ export function Detail({
                     <table className="roster">
                       <thead>
                         <tr>
-                          <th>玩家</th>
-                          <th>武器</th>
+                          <th>
+                            <span className="sr-only">玩家</span>
+                          </th>
+                          <th>
+                            <span className="sr-only">武器</span>
+                          </th>
                           {(
                             [
                               ["纯击倒", 0],
@@ -506,10 +507,10 @@ export function Detail({
                               ["涂地", 4],
                             ] as const
                           ).map(([label, idx]) => (
-                            <th key={label}>
+                            <th key={label} title={label}>
                               <span className="rosterStatTh">
                                 <StatSticker index={idx} />
-                                {label}
+                                <span className="sr-only">{label}</span>
                               </span>
                             </th>
                           ))}
@@ -523,38 +524,60 @@ export function Detail({
                           ]
                             .filter(Boolean)
                             .join(" · ");
+                          const pKit = weaponKit(x.weapon, x.sub, x.special);
+                          const displayName = x.me
+                            ? x.name || "我"
+                            : x.name || "匿名";
+                          const openCard = () =>
+                            setActivePlayer({
+                              player: x,
+                              teamInk,
+                              teamLabel: teamTitle,
+                            });
                           return (
                             <tr
                               key={i + "-" + j}
                               data-team={i}
                               className={
-                                (x.me ? "mine" : "") +
-                                (x.disconnected ? " disconnected" : "")
+                                "rosterRowClickable " +
+                                (x.me ? "mine " : "") +
+                                (x.disconnected ? "disconnected" : "")
                               }
+                              onClick={openCard}
                             >
                               <td className="rosterPlayerCell">
-                                <span className="rosterPlayer">
-                                  <span className="rosterPlayerName">
-                                    {x.me ? x.name || "我" : x.name || "匿名"}
+                                <button
+                                  type="button"
+                                  className="rosterPlayerBtn"
+                                  aria-label={`查看 ${displayName} 的名牌与配装`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openCard();
+                                  }}
+                                >
+                                  <span className="rosterPlayer">
+                                    <span className="rosterPlayerName">
+                                      {displayName}
+                                    </span>
+                                    {x.me && x.name && (
+                                      <span className="rosterMeTag">我</span>
+                                    )}
+                                    {x.crown && (
+                                      <CrownIcon crown={x.crown} size={16} />
+                                    )}
+                                    {x.disconnected && (
+                                      <span className="rosterDcTag">掉线</span>
+                                    )}
                                   </span>
-                                  {x.me && x.name && (
-                                    <span className="rosterMeTag">我</span>
+                                  {subMeta && (
+                                    <span
+                                      className="rosterPlayerSub"
+                                      title={subMeta}
+                                    >
+                                      {subMeta}
+                                    </span>
                                   )}
-                                  {x.crown && (
-                                    <CrownIcon crown={x.crown} size={16} />
-                                  )}
-                                  {x.disconnected && (
-                                    <span className="rosterDcTag">掉线</span>
-                                  )}
-                                </span>
-                                {subMeta && (
-                                  <span
-                                    className="rosterPlayerSub"
-                                    title={subMeta}
-                                  >
-                                    {subMeta}
-                                  </span>
-                                )}
+                                </button>
                               </td>
                               <td className="rosterWeaponCell">
                                 <span className="rosterWeapon">
@@ -575,7 +598,27 @@ export function Detail({
                                   key={k}
                                   className={"rosterNum rosterNum-" + k}
                                 >
-                                  {v ?? "—"}
+                                  {k === 3 ? (
+                                    <span className="rosterSpecialCell">
+                                      {pKit?.special ? (
+                                        <SpecialIcon
+                                          name={pKit.special}
+                                          size={18}
+                                        />
+                                      ) : (
+                                        <StatSticker index={3} />
+                                      )}
+                                      <span>{v ?? "—"}</span>
+                                    </span>
+                                  ) : k === 4 ? (
+                                    v != null ? (
+                                      `${v}p`
+                                    ) : (
+                                      "—"
+                                    )
+                                  ) : (
+                                    (v ?? "—")
+                                  )}
                                 </td>
                               ))}
                             </tr>
@@ -591,150 +634,13 @@ export function Detail({
         ) : (
           <p className="muted">没有完整的成员记录</p>
         )}
-        {hasGear && b.players && (
-          <details className="matchGear">
-            <summary className="gearSummary">
-              <span className="gearSummaryLabel">
-                <ChevronRight
-                  size={14}
-                  className="gearChevron"
-                  aria-hidden="true"
-                />
-                <span>配装与名牌</span>
-              </span>
-              {gearPreview && (
-                <span className="gearSummaryMain">
-                  {gearPreview.map((g, idx) => (
-                    <span
-                      key={g.slot + "-" + idx}
-                      className="gearPreviewChip"
-                      title={`${slotLabel(g.slot)} · ${g.main}`}
-                    >
-                      <i>{slotLabel(g.slot)}</i>
-                      <AbilityIcon name={g.main} size={20} />
-                      <span>{g.main}</span>
-                    </span>
-                  ))}
-                </span>
-              )}
-            </summary>
-            <div className="gearTeams">
-              {b.players.map((team, ti) => {
-                if (!team.length) return null;
-                const teamMeta = b.teams?.[ti];
-                const swatch =
-                  safeColor(teamMeta?.color) ||
-                  (ti === 0 ? "#c7f432" : ti === 1 ? "#ff4f79" : "#2be0b8");
-                const teamLabel =
-                  ["我方", "对方", "第三队"][ti] || `队伍 ${ti + 1}`;
-                return (
-                  <div
-                    key={ti}
-                    className="gearGroup"
-                    style={{ "--team-ink": swatch } as CSSProperties}
-                  >
-                    <div className="gearGroupTitle">
-                      {swatch && (
-                        <i
-                          className="teamSwatch"
-                          style={{ background: swatch }}
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>
-                        {teamLabel}
-                        {teamMeta?.name ? ` · ${teamMeta.name}` : ""}
-                      </span>
-                    </div>
-                    <div className="gearGrid">
-                      {team.map((x, pi) => (
-                        <div
-                          key={ti + "-" + pi}
-                          className={"gearCard" + (x.me ? " mine" : "")}
-                        >
-                          <div className="gearHead">
-                            <b>{x.me ? x.name || "我" : x.name || "匿名"}</b>
-                            {x.tag && (
-                              <span className="gearTag">#{x.tag}</span>
-                            )}
-                            {x.crown && (
-                              <span
-                                className="gearCrown"
-                                title={crownLabel(x.crown)}
-                                aria-label={crownLabel(x.crown)}
-                              >
-                                <CrownIcon crown={x.crown} size={15} />
-                              </span>
-                            )}
-                          </div>
-                          {x.title && (
-                            <div className="gearTitle">{x.title}</div>
-                          )}
-                          {x.gear && x.gear.length > 0 && (
-                            <div className="gearList">
-                              {x.gear.map((g, gi) => (
-                                <div
-                                  key={g.slot + "-" + gi}
-                                  className="gearSlot"
-                                >
-                                  <span className="gearSlotTag">
-                                    {slotLabel(g.slot)}
-                                  </span>
-                                  <div className="gearSlotBody">
-                                    <div className="gearOrbRow">
-                                      <span
-                                        className="gearMainOrb"
-                                        title={
-                                          g.name
-                                            ? `${g.name} · ${g.main}`
-                                            : g.main
-                                        }
-                                      >
-                                        <AbilityIcon name={g.main} size={22} />
-                                      </span>
-                                      {g.subs && g.subs.length > 0 && (
-                                        <span className="gearSubOrbs">
-                                          {g.subs.map((sub, si) => (
-                                            <span
-                                              key={si}
-                                              className="gearSubOrb"
-                                              title={sub}
-                                            >
-                                              <AbilityIcon
-                                                name={sub}
-                                                size={16}
-                                              />
-                                            </span>
-                                          ))}
-                                        </span>
-                                      )}
-                                    </div>
-                                    <div className="gearAbilities">
-                                      <span
-                                        className="gearMain"
-                                        title={g.name || undefined}
-                                      >
-                                        {g.main}
-                                      </span>
-                                      {g.subs?.map((sub, si) => (
-                                        <span key={si} className="gearSub">
-                                          {sub}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </details>
+        {activePlayer && (
+          <PlayerCardModal
+            player={activePlayer.player}
+            teamInk={activePlayer.teamInk}
+            teamLabel={activePlayer.teamLabel}
+            close={() => setActivePlayer(null)}
+          />
         )}
         <div className="row wrap detailMediaRow">
           <b>关联素材</b>
@@ -1176,6 +1082,7 @@ export function Battles({
                     >
                       <button
                         className={activeSort ? "isSorted" : undefined}
+                        title={fields[k]}
                         onClick={(e) => {
                           const pair: [Key, number] = [
                             k,
@@ -1189,8 +1096,14 @@ export function Battles({
                           move(0);
                         }}
                       >
-                        {statIdx != null && <StatSticker index={statIdx} />}
-                        {fields[k]}
+                        {statIdx != null ? (
+                          <>
+                            <StatSticker index={statIdx} />
+                            <span className="sr-only">{fields[k]}</span>
+                          </>
+                        ) : (
+                          fields[k]
+                        )}
                         {activeSort?.[1] === -1
                           ? " ↓"
                           : activeSort
@@ -1334,6 +1247,29 @@ export function Battles({
                               <LobbyIcon lobby={b.lobby} size={15} />
                               <span>{lobbyName(b.lobby)}</span>
                             </span>
+                          ) : k === "specials" ? (
+                            (() => {
+                              const rowKit = weaponKit(b.weapon);
+                              return (
+                                <span className="btSpecialCell">
+                                  {rowKit?.special ? (
+                                    <SpecialIcon
+                                      name={rowKit.special}
+                                      size={17}
+                                    />
+                                  ) : (
+                                    <StatSticker index={3} />
+                                  )}
+                                  <span>{b.specials ?? "—"}</span>
+                                </span>
+                              );
+                            })()
+                          ) : k === "ink" ? (
+                            b.ink != null ? (
+                              `${b.ink}p`
+                            ) : (
+                              "—"
+                            )
                           ) : k === "duration" ? (
                             duration(b.duration)
                           ) : k === "issue" ? (

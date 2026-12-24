@@ -14,6 +14,10 @@
   - 新增 `src/GameIcons.tsx`，将 `@hacceuee/s3-pixel-icons` 完整封装为类型化像素图标库：27 种装备技能块（`AbilityIcon`，中英文别名归一）、大厅/队列（`LobbyIcon`）、金银徽章（`MedalIcon`）、皇冠（`CrownIcon`）、三色身份（`RoleIcon`）、段位徽标（`RankTierIcon`）与打工全套图标（`CoopRuleIcon`、`EggIcon`、`ScaleIcon`、`TideIcon`、`HazardMaxIcon`、`RescueIcon`、`CoopStageIcon`、`CoopBossIcon`）。
   - 深度重构 `.ink-mode` 主对局表（`table.battleTable`）与单局详情双队记分板（`.rosterTeamBlock`）：主表采用深炭墨表头 + `StatSticker` 图标列头、左侧胜/负霓虹色条、斜切结果/KO 胶囊、44×24 场地缩略图、`RuleIcon` / `WeaponSticker` / `LobbyIcon` 与段位/战力微标；详情记分板按双队分块展示队色、连胜、总击倒/总涂地、`CrownIcon` 与 22px `WeaponSticker`；配装区改用 SplatNet 3 风格 1 大 3 小像素技能圆槽。`.simple` 主题保持清爽浅色。
   - 打工视图、熊先生详情与首页打工近况卡全面替换为游戏内像素图标；新增全站微动效系统 `src/motion.css`（页面淡入、弹窗入场、比分/Wave 进度条平滑伸展、徽章与卡片微浮、按钮按压反馈、Toast 弹入），严格受全局 `data-motion="auto" | "on" | "off"` 三态控制。
+  - **NSO 选手卡片弹窗与表格深度对齐（`src/PlayerCardModal.tsx`、`src/weaponKits.ts`、`src/GameIcons.tsx`、`src/Battles.tsx`、`src/BattleCards.tsx`、`src/Home.tsx`、`src/richBattle.css`、`tests/weaponKits.test.ts`）**：
+    - 移除单列配装折叠区，改为点击记分板任意选手行弹出 1:1 对标 NSO 鱿鱼圈 3 的选手卡片弹窗（顶部队色网点铭牌含称号/`#tag`/皇冠、居中主武器 + 副武器/大招像素槽、三列头/衣/鞋装备与 1 大 3 小像素技能圆槽、底部 `57 AP` 标准 `1.0 / 0.1` 词条统计）。
+    - 新增全量 174 把武器套装映射 `src/weaponKits.ts`（并支持从 s3si.ts / stat.ink 导入直采 `sub`/`special`）及全部 14 种副武器、19 种特殊武器像素图标。
+    - 胜/败统一采用 `WIN!` / `LOSE...`；主对局表与单局记分板数值表头改为纯图标（保留 `.sr-only` 无障碍语义），每行特殊武器列显示对应武器大招像素图标，涂地数值统一带 `p` 后缀。`npm test` **118 / 118** 通过。
 - **游戏主题 NSO 重构、成熟设置中心与侧栏动画（`src/Battles.tsx`、`src/StageGallery.tsx`、`src/richBattle.css`、`src/stageGallery.css`、`src/CoopView.tsx`、`src/coop.css`、`src/BattleCards.tsx`、`src/battleCards.css`、`src/AppSettings.tsx`、`src/settings.css`、`src/motion.ts`、`src/navigation.css`、`src/main.tsx`）**：
   - `.ink-mode` 对局详情深度重构为《斯普拉遁 3》/ NSO 鱿鱼圈 3 深炭墨底结算单（斜切 `WIN!/LOSE!` 与 `KO!`、双队真实墨水色对撞比分条、拉丝金属金/银表彰徽章、荧光终端回放码、深色双队记分板荧光黄勾边本人行、SplatNet 3 名牌与圆槽配装）；打工详情重构为熊先生商会深海工业暗色风；`.simple` 保持清爽浅色，360×840 窄屏零溢出。
   - 重构「档案资料」与「软件设置」为 860px 线性 `SettingsGroup + SettingRow` 桌面级设置中心，新增全局动态效果三态偏好（`开启` / `关闭` / `跟随设备`，`matchreel-motion` / `data-motion`）。

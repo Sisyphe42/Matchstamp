@@ -310,9 +310,14 @@ try {
   await expect(detail.locator(".richStrip")).toContainText("2168.4");
   await expect(detail.locator(".richStrip")).toContainText("最多涂地面积第一名");
   await expect(detail.locator(".teamBar")).toContainText("未来派");
-  await detail.locator("details.matchGear summary").click();
-  await expect(detail.locator("details.matchGear")).toContainText("超强 涂地达人");
-  await expect(detail.locator("details.matchGear")).toContainText("忍者鱿鱼");
+  await detail.locator(".rosterPlayerBtn").first().click();
+  const playerCard = page.locator("dialog.playerCardDialog[open]");
+  await expect(playerCard).toBeVisible();
+  await expect(playerCard).toContainText("超强 涂地达人");
+  await expect(playerCard).toContainText("忍者鱿鱼");
+  await expect(playerCard).toContainText("词条统计");
+  await playerCard.getByRole("button", { name: "关闭" }).click();
+  await expect(playerCard).toHaveCount(0);
 
   await page.setViewportSize({ width: 360, height: 840 });
   const detailOverflow = await detail.evaluate(

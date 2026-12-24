@@ -65,10 +65,16 @@ try {
   const detail = page.locator("dialog.sheet[open]");
   await expect(detail.locator(".richStrip")).toBeVisible();
   await expect(detail.locator(".richMedal").first()).toBeVisible();
-  await expect(detail.locator("details.matchGear summary")).toContainText("配装与名牌");
-  await expect(detail.locator(".gearSummaryMain").first()).toBeVisible();
-  await detail.locator("details.matchGear summary").click();
-  await expect(detail.locator(".gearCard").first()).toBeVisible();
+  await expect(detail.locator(".rosterTeamOutcome").first()).toContainText(/WIN!|LOSE\.\.\./);
+  await detail.locator(".rosterPlayerBtn").first().click();
+  const playerCard = page.locator("dialog.playerCardDialog[open]");
+  await expect(playerCard).toBeVisible();
+  await expect(playerCard.locator(".pcBanner")).toBeVisible();
+  await expect(playerCard.locator(".pcKitSlot").first()).toBeVisible();
+  await expect(playerCard.locator(".pcGearCol").first()).toBeVisible();
+  await expect(playerCard.locator(".pcTallySection")).toContainText("词条统计");
+  await playerCard.getByRole("button", { name: "关闭" }).click();
+  await expect(playerCard).toHaveCount(0);
 
   if (shotDir) {
     await page.screenshot({ path: join(shotDir, "02-battle-rich-detail.png") });
