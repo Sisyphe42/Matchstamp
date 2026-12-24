@@ -1182,21 +1182,21 @@
   box-shadow: 2px 2px 0 #0b0b0a;
 }
 
-/* 2. Personal Core QuickStats Strip (Matte Charcoal + Bold Dark Ink Vertical Dashes) */
+/* 2. Personal Core QuickStats Strip (Matte Charcoal + Crisp Bold Vertical Dashes + 45deg Bottom Chamfers) */
 .ink-mode .battleDetailBody .quickStats {
-  background: #252522;
+  background: #262622;
   border: 2px solid #0b0b0a;
-  border-radius: 6px;
-  box-shadow: 4px 4px 0 #090908;
+  border-radius: 0;
+  box-shadow: 0 4px 0 #090908;
   color: #c8c7be;
-  padding: 12px 6px;
+  padding: 13px 6px 14px;
   clip-path: polygon(
     0 0,
     100% 0,
-    100% calc(100% - 9px),
-    calc(100% - 9px) 100%,
-    9px 100%,
-    0 calc(100% - 9px)
+    100% calc(100% - 11px),
+    calc(100% - 11px) 100%,
+    11px 100%,
+    0 calc(100% - 11px)
   );
 }
 .ink-mode .battleDetailBody .quickStats::before {
@@ -1217,13 +1217,13 @@
   content: "";
   position: absolute;
   left: 0;
-  top: 6px;
-  bottom: 6px;
-  width: 2px;
+  top: 4px;
+  bottom: 4px;
+  width: 2.5px;
   background: repeating-linear-gradient(
     180deg,
-    #0e0e0c 0 6px,
-    transparent 6px 11px
+    #0b0b0a 0 7px,
+    transparent 7px 12px
   );
   pointer-events: none;
 }
@@ -1251,10 +1251,12 @@
 /* 3. Matte Industrial Rank / Power / Award Strips + Rotating Graffiti Decals + Replay Terminal */
 .ink-mode .battleDetailBody .richStrip {
   position: relative;
-  background: #2c2c28;
-  border: 2px solid #0b0b0a;
-  border-radius: 6px;
-  box-shadow: 3px 3px 0 #0b0b0a;
+  background: #353530;
+  border: 0;
+  border-radius: 2px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 3px 0 #090908;
   color: #f0efe9;
   overflow: hidden;
 }
@@ -1425,7 +1427,7 @@
 .ink-mode .battleDetailBody .richRow + .richMedals {
   position: relative;
   border-top: 0;
-  padding-top: 14px;
+  padding-top: 13px;
 }
 .ink-mode .battleDetailBody .richRow + .richMedals::before {
   content: "";
@@ -1433,11 +1435,11 @@
   left: 0;
   right: 0;
   top: 0;
-  height: 2px;
+  height: 1.5px;
   background: repeating-linear-gradient(
     90deg,
-    #11110f 0 7px,
-    transparent 7px 13px
+    #11110f 0 3px,
+    transparent 3px 6px
   );
   pointer-events: none;
 }
@@ -1507,10 +1509,20 @@
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
 }
 .ink-mode .battleDetailBody .richMedal.gold {
-  border-color: #e4d8a6;
+  background: linear-gradient(180deg, #fae25c 0%, #e5bc24 100%);
+  border: 1.5px solid #0b0b0a;
+  color: #141412;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.45),
+    2px 3px 0 #0b0b0a;
 }
 .ink-mode .battleDetailBody .richMedal.silver {
-  border-color: #cfd4df;
+  background: linear-gradient(180deg, #fafbff 0%, #dcdfe8 100%);
+  border: 1.5px solid #0b0b0a;
+  color: #141412;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.7),
+    2px 3px 0 #0b0b0a;
 }
 
 /* 4. Dual-Team Bar & Matte Industrial Roster Scoreboard */
@@ -1544,22 +1556,65 @@
 
 .ink-mode .battleDetailBody .rosterTeamBlock {
   position: relative;
+  isolation: isolate;
   overflow: visible;
-  border-radius: 7px;
-  border: 2px solid #0b0b0a;
-  border-top: 3px solid var(--team-ink, #c3f527);
-  background: #252522;
-  box-shadow: 4px 4px 0 #090908;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 2px;
+}
+.ink-mode .battleDetailBody .rosterTeamBlock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  bottom: -4px;
+  background: #0b0b0a;
+  clip-path: polygon(
+    11px 0,
+    calc(100% - 11px) 0,
+    100% 11px,
+    100% 100%,
+    0 100%,
+    0 11px
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+.ink-mode .battleDetailBody .rosterTeamBlock > * {
+  position: relative;
+  z-index: 1;
 }
 .ink-mode .battleDetailBody .rosterTeamHead {
   position: relative;
   overflow: visible;
-  background: #282824;
-  border-bottom: 1px solid #0b0b0a;
-  border-radius: 4px 4px 0 0;
-  padding: 9px 14px 9px 12px;
+  background: transparent;
+  border-bottom: 1.5px solid #0b0b0a;
+  border-radius: 0;
+  padding: 12px 14px 10px 0;
 }
-.ink-mode .battleDetailBody .rosterTeamHead::before,
+.ink-mode .battleDetailBody .rosterTeamHead::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    var(--team-ink, #3366f5) 0 3px,
+    color-mix(in srgb, var(--team-ink, #3366f5) 22%, #262622) 3px,
+    #262622 78%
+  );
+  clip-path: polygon(
+    10px 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% 100%,
+    0 100%,
+    0 10px
+  );
+}
 .ink-mode .battleDetailBody .rosterTeamHead::after {
   display: none;
 }
@@ -1567,31 +1622,32 @@
   position: relative;
   z-index: 2;
 }
+.ink-mode .battleDetailBody .rosterTableScroll {
+  background: #252522;
+}
 .ink-mode .battleDetailBody .rosterTeamTitleWrap {
   position: relative;
   isolation: isolate;
-  padding: 5px 22px 5px 14px;
+  margin-left: -4px;
+  padding: 7px 42px 7px 16px;
   background: transparent;
   border: 0;
   border-radius: 0;
-  clip-path: none;
-  transform: none;
-  box-shadow: none;
+  transform: rotate(-1.5deg);
+  filter: drop-shadow(0 4px 0 #090908);
   gap: 8px;
 }
 .ink-mode .battleDetailBody .rosterTeamTitleWrap::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--team-ink, #3366f5) 92%, #141412);
-  border: 0;
-  border-radius: 2px;
-  transform: skewX(-14deg);
+  background: color-mix(in srgb, var(--team-ink, #3366f5) 94%, #141412);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
   box-shadow:
-    3px 3px 0 rgba(8, 8, 7, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    inset 0 2px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.28);
   pointer-events: none;
-  z-index: 1;
+  z-index: 0;
 }
 .ink-mode .battleDetailBody .rosterTeamTitleWrap > * {
   position: relative;
@@ -1601,22 +1657,26 @@
 .ink-mode .battleDetailBody .rosterTeamTitleWrap::after {
   content: "";
   position: absolute;
-  right: -54px;
-  top: 50%;
-  width: 118px;
-  height: 118px;
-  transform: translateY(-50%) rotate(-10deg);
-  background: #070706;
-  opacity: 0.96;
+  right: -12px;
+  top: -10px;
+  width: 50px;
+  height: 50px;
+  transform: rotate(-10deg);
+  background: #080807;
+  opacity: 0.94;
   -webkit-mask: url("./art/index-pc-battle-ink-4.png") no-repeat center / contain;
   mask: url("./art/index-pc-battle-ink-4.png") no-repeat center / contain;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
 }
 .ink-mode .battleDetailBody .rosterTeamBlock[data-team="1"] .rosterTeamTitleWrap::after {
   -webkit-mask-image: url("./art/index-pc-battle-ink-2.png");
   mask-image: url("./art/index-pc-battle-ink-2.png");
-  transform: translateY(-50%) rotate(12deg);
+  right: -10px;
+  top: -8px;
+  width: 44px;
+  height: 44px;
+  transform: rotate(10deg);
 }
 .ink-mode .battleDetailBody .rosterTeamSlash {
   display: inline-block;
@@ -1689,23 +1749,30 @@
   justify-content: flex-end;
 }
 .ink-mode .battleDetailBody .roster tbody td {
-  background: #252522;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #0e0e0c 0 10px,
+      transparent 10px 16px
+    ) left bottom / 100% 2px no-repeat,
+    #252522;
   color: #f0efe9;
-  border-bottom: 2px dashed #090908;
-  padding-block: 9px;
+  border-bottom: 0;
+  padding-block: 10px;
 }
 .ink-mode .battleDetailBody .roster tbody tr:last-child td {
-  border-bottom: 0;
-}
-.ink-mode .battleDetailBody .roster tbody tr:nth-child(even) td {
   background: #252522;
 }
+.ink-mode .battleDetailBody .roster tbody tr:nth-child(even) td {
+  background-color: #252522;
+}
 .ink-mode .battleDetailBody .roster tbody tr.rosterRowClickable:hover td {
-  background: #30302b;
+  background-color: #30302b;
 }
 .ink-mode .battleDetailBody .roster tbody tr.mine {
   position: relative;
-  filter: drop-shadow(0 3px 0 #090908) drop-shadow(0 5px 7px rgba(0, 0, 0, 0.42));
+  transform: rotate(-0.45deg);
+  filter: drop-shadow(0 4px 0 #090908);
 }
 .ink-mode .battleDetailBody .roster tbody tr.mine td {
   background: #b8f224;
@@ -1713,8 +1780,8 @@
   border-top: 2px solid #0b0b0a;
   border-bottom: 2px solid #0b0b0a;
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.14);
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.14);
   font-weight: 800;
 }
 .ink-mode .battleDetailBody .roster tbody tr.mine td:first-child {

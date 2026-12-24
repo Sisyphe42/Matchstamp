@@ -649,12 +649,12 @@
   );
 }
 .ink-mode .battleDetailBody .scoreGauge {
-  height: 17px;
+  height: 18px;
   border-radius: 3px;
-  transform: skewX(-18deg);
+  transform: skewX(-20deg);
   border: 2.5px solid #0b0b0a;
   background: #141412;
-  box-shadow: 4px 4px 0 #090908;
+  box-shadow: 0 4px 0 #090908;
 }
 .ink-mode .battleDetailBody .scoreGaugeOurs {
   background:
