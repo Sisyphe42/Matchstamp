@@ -1,17 +1,26 @@
 import { BattleCards } from "./BattleCards";
 import { MatchScore } from "./StageGallery";
 import { StatSticker, WeaponSticker } from "./Stickers";
+import { RuleIcon } from "./RuleIcon";
+import {
+  AbilityIcon,
+  CrownIcon,
+  LobbyIcon,
+  MedalIcon,
+  RankTierIcon,
+  RoleIcon,
+} from "./GameIcons";
+import { stageImage, stageName } from "./stageArt";
 import { applyChanges, changes, type BulkChange } from "./bulk";
 import { useEffect, useState, useMemo, useRef, type CSSProperties } from "react";
 import {
-  Award,
   Check,
   Copy,
-  Crown,
   LayoutGrid,
   List,
   ChevronLeft,
   ChevronRight,
+  NotebookPen,
   Trash2,
   Pencil,
   Video,
@@ -75,6 +84,33 @@ function medalTier(name: string): "gold" | "silver" {
   return /第一名|金/.test(name) ? "gold" : "silver";
 }
 
+function rankTierClass(rank?: string): string {
+  if (!rank) return "";
+  const t = rank.trim().toUpperCase();
+  if (t.startsWith("S+")) return "rankTierSPlus";
+  if (t.startsWith("S")) return "rankTierS";
+  if (t.startsWith("A")) return "rankTierA";
+  if (t.startsWith("B")) return "rankTierB";
+  if (t.startsWith("C")) return "rankTierC";
+  return "";
+}
+
+function powerIconKind(kind?: string): "anarchy" | "x" | "fest" | "event" {
+  if (!kind) return "anarchy";
+  if (/x/i.test(kind)) return "x";
+  if (/祭典|fest/i.test(kind)) return "fest";
+  if (/活动|event|challenge/i.test(kind)) return "event";
+  return "anarchy";
+}
+
+const STAT_COL_INDEX: Partial<Record<Key, number>> = {
+  kills: 0,
+  assists: 1,
+  deaths: 2,
+  specials: 3,
+  ink: 4,
+};
+
 function extractRichMeta(b: Battle) {
   const extra = b.extra || {};
   const rankBefore = b.rankBefore || normalizeRank(extra["赛前段位"]);
@@ -126,6 +162,7 @@ function extractRichMeta(b: Battle) {
   );
   return {
     rankText,
+    rankTier: rankTierClass(rankAfter || rankBefore),
     rankExpChange,
     rankUp,
     powerKind: powerKind || "战力",
@@ -236,7 +273,8 @@ export function Detail({
             {day(b.time)} {clock(b.time)}
           </b>
           <span className="metaChip">{duration(b.duration)}</span>
-          <span className="metaChip">
+          <span className="metaChip metaLobby">
+            <LobbyIcon lobby={b.lobby} size={15} />
             {lobbyName(b.lobby)} · {b.version || "未知版本"}
           </span>
           <Fav a={a} b={b} />
@@ -285,8 +323,13 @@ export function Detail({
                   <div className="richPrimary">
                     {(rich.rankText || rich.rankExpChange != null) && (
                       <span className="richItem">
+                        <RankTierIcon kind="anarchy" size={18} />
                         <span className="richLabel">段位</span>
-                        {rich.rankText && <strong>{rich.rankText}</strong>}
+                        {rich.rankText && (
+                          <strong className={"richRankVal " + rich.rankTier}>
+                            {rich.rankText}
+                          </strong>
+                        )}
                         {rich.rankExpChange != null && (
                           <span
                             className={
@@ -307,8 +350,14 @@ export function Detail({
                     {rich.rankUp && <span className="richBadge">升段战</span>}
                     {rich.powerText && (
                       <span className="richItem">
+                        <RankTierIcon
+                          kind={powerIconKind(rich.powerKind)}
+                          size={17}
+                        />
                         <span className="richLabel">{rich.powerKind}</span>
-                        <strong>{rich.powerText}</strong>
+                        <strong className="richPowerVal">
+                          {rich.powerText}
+                        </strong>
                       </span>
                     )}
                   </div>
@@ -335,7 +384,7 @@ export function Detail({
               <div className="richMedals">
                 {rich.medals.map((m) => (
                   <span key={m} className={"richMedal " + medalTier(m)}>
-                    <Award size={12} aria-hidden="true" />
+                    <MedalIcon tier={medalTier(m)} size={16} />
                     {m}
                   </span>
                 ))}
@@ -369,7 +418,10 @@ export function Detail({
                   )}
                   <b>{t.name || fallback}</b>
                   {t.role && (
-                    <span className="teamRole">{roleLabel(t.role)}</span>
+                    <span className="teamRole">
+                      <RoleIcon role={t.role} size={15} />
+                      {roleLabel(t.role)}
+                    </span>
                   )}
                   {t.streak != null && t.streak > 0 && (
                     <span className="teamStreak">{t.streak} 连胜</span>
@@ -380,75 +432,161 @@ export function Detail({
           </div>
         )}
         {b.players?.length ? (
-          <div className="scroll rosterWrap">
-            <table className="roster">
-              <thead>
-                <tr>
-                  {[
-                    "队伍",
-                    "玩家",
-                    "武器",
-                    "纯击倒",
-                    "助攻",
-                    "阵亡",
-                    "特殊",
-                    "涂地",
-                  ].map((k) => (
-                    <th key={k}>{k}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {b.players.map((team, i) => {
-                  const teamInk =
-                    safeColor(b.teams?.[i]?.color) ||
-                    (i === 0 ? "#c7f432" : i === 1 ? "#ff4f79" : "#2be0b8");
-                  return team.map((x, j) => (
-                    <tr
-                      key={i + "-" + j}
-                      data-team={i}
-                      style={{ "--team-ink": teamInk } as CSSProperties}
-                      className={
-                        (x.me ? "mine" : "") +
-                        (x.disconnected ? " disconnected" : "") +
-                        (j === 0 ? " teamStart" : "")
-                      }
-                    >
-                      <td>
-                        <span className="rosterTeamBadge">
-                          <i className="rosterTeamDot" aria-hidden="true" />
-                          {["我方", "对方", "第三队"][i]}
+          <div className="rosterTeams">
+            {b.players.map((team, i) => {
+              if (!team.length) return null;
+              const teamMeta = b.teams?.[i];
+              const teamInk =
+                safeColor(teamMeta?.color) ||
+                (i === 0 ? "#c7f432" : i === 1 ? "#ff4f79" : "#2be0b8");
+              const fallback = ["我方", "对方", "第三队"][i] || `队伍 ${i + 1}`;
+              const teamTitle = teamMeta?.name
+                ? `${fallback} · ${teamMeta.name}`
+                : fallback;
+              const hasKills = team.some((x) => x.kills != null);
+              const hasInk = team.some((x) => x.ink != null);
+              const totalKills = hasKills
+                ? team.reduce((sum, x) => sum + (x.kills ?? 0), 0)
+                : undefined;
+              const totalInk = hasInk
+                ? team.reduce((sum, x) => sum + (x.ink ?? 0), 0)
+                : undefined;
+              return (
+                <section
+                  key={i}
+                  className="rosterTeamBlock"
+                  data-team={i}
+                  style={{ "--team-ink": teamInk } as CSSProperties}
+                >
+                  <header className="rosterTeamHead">
+                    <span className="rosterTeamTitleWrap">
+                      <i className="rosterTeamSlash" aria-hidden="true" />
+                      <b className="rosterTeamName">{teamTitle}</b>
+                      {teamMeta?.role && (
+                        <span className="teamRole">
+                          <RoleIcon role={teamMeta.role} size={14} />
+                          {roleLabel(teamMeta.role)}
                         </span>
-                      </td>
-                      <td>
-                        <span className="rosterPlayer">
-                          <span>
-                            {x.me ? "我" : x.name || "匿名"}
-                            {x.disconnected ? " · 掉线" : ""}
-                          </span>
-                          {x.crown && (
-                            <Crown
-                              size={13}
-                              className="rosterCrown"
-                              aria-label="皇冠"
-                            />
-                          )}
-                        </span>
-                      </td>
-                      <td>
-                        <WeaponSticker name={x.weapon} inline />
-                        {x.weapon}
-                      </td>
-                      {[x.kills, x.assists, x.deaths, x.specials, x.ink].map(
-                        (v, k) => (
-                          <td key={k}>{v ?? "—"}</td>
-                        ),
                       )}
-                    </tr>
-                  ));
-                })}
-              </tbody>
-            </table>
+                      {teamMeta?.streak != null && teamMeta.streak > 0 && (
+                        <span className="teamStreak">
+                          {teamMeta.streak} 连胜
+                        </span>
+                      )}
+                    </span>
+                    {(totalKills != null || totalInk != null) && (
+                      <span className="rosterTeamTotals">
+                        {totalKills != null && (
+                          <span className="rosterTeamSum" title="全队纯击倒小计">
+                            <StatSticker index={0} />
+                            <strong>{totalKills}</strong>
+                          </span>
+                        )}
+                        {totalInk != null && (
+                          <span className="rosterTeamSum" title="全队涂地小计">
+                            <StatSticker index={4} />
+                            <strong>{totalInk}p</strong>
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </header>
+                  <div className="scroll rosterTableScroll">
+                    <table className="roster">
+                      <thead>
+                        <tr>
+                          <th>玩家</th>
+                          <th>武器</th>
+                          {(
+                            [
+                              ["纯击倒", 0],
+                              ["助攻", 1],
+                              ["阵亡", 2],
+                              ["特殊", 3],
+                              ["涂地", 4],
+                            ] as const
+                          ).map(([label, idx]) => (
+                            <th key={label}>
+                              <span className="rosterStatTh">
+                                <StatSticker index={idx} />
+                                {label}
+                              </span>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {team.map((x, j) => {
+                          const subMeta = [
+                            x.tag ? `#${x.tag}` : "",
+                            x.title || "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ");
+                          return (
+                            <tr
+                              key={i + "-" + j}
+                              data-team={i}
+                              className={
+                                (x.me ? "mine" : "") +
+                                (x.disconnected ? " disconnected" : "")
+                              }
+                            >
+                              <td className="rosterPlayerCell">
+                                <span className="rosterPlayer">
+                                  <span className="rosterPlayerName">
+                                    {x.me ? x.name || "我" : x.name || "匿名"}
+                                  </span>
+                                  {x.me && x.name && (
+                                    <span className="rosterMeTag">我</span>
+                                  )}
+                                  {x.crown && (
+                                    <CrownIcon crown={x.crown} size={16} />
+                                  )}
+                                  {x.disconnected && (
+                                    <span className="rosterDcTag">掉线</span>
+                                  )}
+                                </span>
+                                {subMeta && (
+                                  <span
+                                    className="rosterPlayerSub"
+                                    title={subMeta}
+                                  >
+                                    {subMeta}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="rosterWeaponCell">
+                                <span className="rosterWeapon">
+                                  <WeaponSticker name={x.weapon} inline />
+                                  <span>{x.weapon}</span>
+                                </span>
+                              </td>
+                              {(
+                                [
+                                  x.kills,
+                                  x.assists,
+                                  x.deaths,
+                                  x.specials,
+                                  x.ink,
+                                ] as const
+                              ).map((v, k) => (
+                                <td
+                                  key={k}
+                                  className={"rosterNum rosterNum-" + k}
+                                >
+                                  {v ?? "—"}
+                                </td>
+                              ))}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              );
+            })}
           </div>
         ) : (
           <p className="muted">没有完整的成员记录</p>
@@ -467,9 +605,14 @@ export function Detail({
               {gearPreview && (
                 <span className="gearSummaryMain">
                   {gearPreview.map((g, idx) => (
-                    <span key={g.slot + "-" + idx} className="gearPreviewChip">
+                    <span
+                      key={g.slot + "-" + idx}
+                      className="gearPreviewChip"
+                      title={`${slotLabel(g.slot)} · ${g.main}`}
+                    >
                       <i>{slotLabel(g.slot)}</i>
-                      {g.main}
+                      <AbilityIcon name={g.main} size={20} />
+                      <span>{g.main}</span>
                     </span>
                   ))}
                 </span>
@@ -520,7 +663,7 @@ export function Detail({
                                 title={crownLabel(x.crown)}
                                 aria-label={crownLabel(x.crown)}
                               >
-                                <Crown size={13} aria-hidden="true" />
+                                <CrownIcon crown={x.crown} size={15} />
                               </span>
                             )}
                           </div>
@@ -537,19 +680,49 @@ export function Detail({
                                   <span className="gearSlotTag">
                                     {slotLabel(g.slot)}
                                   </span>
-                                  <span className="gearAbilities">
-                                    <span
-                                      className="gearMain"
-                                      title={g.name || undefined}
-                                    >
-                                      {g.main}
-                                    </span>
-                                    {g.subs?.map((sub, si) => (
-                                      <span key={si} className="gearSub">
-                                        {sub}
+                                  <div className="gearSlotBody">
+                                    <div className="gearOrbRow">
+                                      <span
+                                        className="gearMainOrb"
+                                        title={
+                                          g.name
+                                            ? `${g.name} · ${g.main}`
+                                            : g.main
+                                        }
+                                      >
+                                        <AbilityIcon name={g.main} size={22} />
                                       </span>
-                                    ))}
-                                  </span>
+                                      {g.subs && g.subs.length > 0 && (
+                                        <span className="gearSubOrbs">
+                                          {g.subs.map((sub, si) => (
+                                            <span
+                                              key={si}
+                                              className="gearSubOrb"
+                                              title={sub}
+                                            >
+                                              <AbilityIcon
+                                                name={sub}
+                                                size={16}
+                                              />
+                                            </span>
+                                          ))}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="gearAbilities">
+                                      <span
+                                        className="gearMain"
+                                        title={g.name || undefined}
+                                      >
+                                        {g.main}
+                                      </span>
+                                      {g.subs?.map((sub, si) => (
+                                        <span key={si} className="gearSub">
+                                          {sub}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </div>
                                 </div>
                               ))}
                             </div>
@@ -984,106 +1157,199 @@ export function Battles({
           toggle={toggle}
         />
       ) : (
-        <div className="scroll">
-          <table className={p.prefs.dense ? "dense" : ""}>
+        <div className="scroll battleTableWrap">
+          <table className={"battleTable" + (p.prefs.dense ? " dense" : "")}>
             <thead>
               <tr>
-                <th>{selectPage}</th>
-                <th>详情</th>
-                {cols.map((k) => (
-                  <th key={k}>
-                    <button
-                      onClick={(e) => {
-                        const pair: [Key, number] = [
-                          k,
-                          sort.find((s) => s[0] === k)?.[1] === -1 ? 1 : -1,
-                        ];
-                        setSort(
-                          e.shiftKey
-                            ? [...sort.filter((s) => s[0] !== k), pair]
-                            : [pair],
-                        );
-                        move(0);
-                      }}
+                <th className="btCheckCol">{selectPage}</th>
+                <th className="btDetailCol">详情</th>
+                {cols.map((k) => {
+                  const activeSort = sort.find((s) => s[0] === k);
+                  const statIdx = STAT_COL_INDEX[k];
+                  return (
+                    <th
+                      key={k}
+                      className={
+                        (statIdx != null ? "btNumCol " : "") +
+                        (activeSort ? "isSorted" : "")
+                      }
                     >
-                      {fields[k]}
-                      {sort.find((s) => s[0] === k)?.[1] === -1
-                        ? " ↓"
-                        : sort.some((s) => s[0] === k)
-                          ? " ↑"
-                          : ""}
-                    </button>
-                  </th>
-                ))}
-                <th>收藏</th>
+                      <button
+                        className={activeSort ? "isSorted" : undefined}
+                        onClick={(e) => {
+                          const pair: [Key, number] = [
+                            k,
+                            activeSort?.[1] === -1 ? 1 : -1,
+                          ];
+                          setSort(
+                            e.shiftKey
+                              ? [...sort.filter((s) => s[0] !== k), pair]
+                              : [pair],
+                          );
+                          move(0);
+                        }}
+                      >
+                        {statIdx != null && <StatSticker index={statIdx} />}
+                        {fields[k]}
+                        {activeSort?.[1] === -1
+                          ? " ↓"
+                          : activeSort
+                            ? " ↑"
+                            : ""}
+                      </button>
+                    </th>
+                  );
+                })}
+                <th className="btFavCol">收藏</th>
               </tr>
             </thead>
             <tbody>
-              {page.map((b) => (
-                <tr
-                  key={b.id}
-                  className={sel.has(b.id) ? "mine" : ""}
-                  onDoubleClick={() => a.detail(b.id)}
-                >
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={"选择 " + b.id}
-                      checked={sel.has(b.id)}
-                      onChange={(e) => toggle(b.id, e.target.checked)}
-                    />
-                  </td>
-                  <td>
-                    <button className="deepLink" onClick={() => a.detail(b.id)}>
-                      {linked.has(b.id) && <Video size={13} />}查看
-                    </button>
-                  </td>
-                  {cols.map((k) => (
-                    <td key={k}>
-                      {k === "result" ? (
-                        <Result b={b} />
-                      ) : k === "weapon" ? (
-                        <>
-                          <WeaponSticker name={b.weapon} inline />
-                          {b.weapon || "—"}
-                        </>
-                      ) : k === "mode" ? (
-                        modeName(b.mode)
-                      ) : k === "stage" ? (
-                        <button
-                          className="deepLink"
-                          onClick={() => a.detail(b.id)}
-                        >
-                          {b.stage || b.title || "未命名"}
-                        </button>
-                      ) : k === "time" ? (
-                        day(b.time) + " " + clock(b.time)
-                      ) : k === "ko" ? (
-                        b.ko == null ? (
-                          "—"
-                        ) : b.ko ? (
-                          "是"
-                        ) : (
-                          "否"
-                        )
-                      ) : k === "session" ? (
-                        sessions.get(b.id) || "—"
-                      ) : k === "lobby" ? (
-                        lobbyName(b.lobby)
-                      ) : k === "duration" ? (
-                        duration(b.duration)
-                      ) : k === "issue" ? (
-                        b.issue || (eligible(b) ? "有效" : "待确认")
-                      ) : (
-                        (b[k] ?? "—")
-                      )}
+              {page.map((b) => {
+                const stageImg = stageImage(b.stage, b.extra?.["地图键"]);
+                const stageText =
+                  stageName(b.stage, b.extra?.["地图键"]) ||
+                  b.title ||
+                  "未命名";
+                const rankVal = b.rankAfter ?? b.rankBefore;
+                const powerVal = b.powerAfter ?? b.powerBefore;
+                const hasNote = Boolean(b.notes?.trim());
+                const hasMedia = linked.has(b.id);
+                return (
+                  <tr
+                    key={b.id}
+                    data-result={b.result}
+                    className={sel.has(b.id) ? "mine" : ""}
+                    onDoubleClick={() => a.detail(b.id)}
+                  >
+                    <td className="btCheckCol">
+                      <input
+                        type="checkbox"
+                        aria-label={"选择 " + b.id}
+                        checked={sel.has(b.id)}
+                        onChange={(e) => toggle(b.id, e.target.checked)}
+                      />
                     </td>
-                  ))}
-                  <td>
-                    <Fav a={a} b={b} />
-                  </td>
-                </tr>
-              ))}
+                    <td className="btDetailCol">
+                      <button
+                        className="deepLink btOpenBtn"
+                        onClick={() => a.detail(b.id)}
+                      >
+                        {hasMedia && <Video size={13} />}查看
+                      </button>
+                    </td>
+                    {cols.map((k) => {
+                      const statIdx = STAT_COL_INDEX[k];
+                      return (
+                        <td
+                          key={k}
+                          className={
+                            statIdx != null ? `btNum btNum-${k}` : `btCol-${k}`
+                          }
+                        >
+                          {k === "result" ? (
+                            <div className="btResultCell">
+                              <Result b={b} />
+                              {(rankVal || powerVal != null) && (
+                                <span className="btResultSub">
+                                  {rankVal && (
+                                    <span
+                                      className={
+                                        "btMiniRank " + rankTierClass(rankVal)
+                                      }
+                                    >
+                                      {rankVal}
+                                    </span>
+                                  )}
+                                  {powerVal != null && (
+                                    <span className="btMiniPower">
+                                      {Math.round(powerVal)}
+                                    </span>
+                                  )}
+                                </span>
+                              )}
+                            </div>
+                          ) : k === "weapon" ? (
+                            <span className="btWeaponCell">
+                              <WeaponSticker name={b.weapon} inline />
+                              <span>{b.weapon || "—"}</span>
+                            </span>
+                          ) : k === "mode" ? (
+                            <span className="btModeCell">
+                              <RuleIcon mode={b.mode} />
+                              <span>{modeName(b.mode)}</span>
+                            </span>
+                          ) : k === "stage" ? (
+                            <div className="btStageCell">
+                              <button
+                                className="deepLink btStageBtn"
+                                onClick={() => a.detail(b.id)}
+                              >
+                                {stageImg && (
+                                  <img
+                                    className="btStageThumb"
+                                    src={stageImg}
+                                    alt=""
+                                    loading="lazy"
+                                    decoding="async"
+                                    width={44}
+                                    height={24}
+                                  />
+                                )}
+                                <span className="btStageName">{stageText}</span>
+                              </button>
+                              {(hasNote || hasMedia) && (
+                                <span className="btStageFlags">
+                                  {hasNote && (
+                                    <span title="有复盘笔记">
+                                      <NotebookPen
+                                        size={12}
+                                        aria-hidden="true"
+                                      />
+                                    </span>
+                                  )}
+                                  {hasMedia && (
+                                    <span title="已关联素材">
+                                      <Video size={12} aria-hidden="true" />
+                                    </span>
+                                  )}
+                                </span>
+                              )}
+                            </div>
+                          ) : k === "time" ? (
+                            <span className="btTimeCell">
+                              {day(b.time)} {clock(b.time)}
+                            </span>
+                          ) : k === "ko" ? (
+                            b.ko == null ? (
+                              "—"
+                            ) : b.ko ? (
+                              <span className="btKo isKo">KO</span>
+                            ) : (
+                              <span className="btKo">否</span>
+                            )
+                          ) : k === "session" ? (
+                            sessions.get(b.id) || "—"
+                          ) : k === "lobby" ? (
+                            <span className="btLobbyCell">
+                              <LobbyIcon lobby={b.lobby} size={15} />
+                              <span>{lobbyName(b.lobby)}</span>
+                            </span>
+                          ) : k === "duration" ? (
+                            duration(b.duration)
+                          ) : k === "issue" ? (
+                            b.issue || (eligible(b) ? "有效" : "待确认")
+                          ) : (
+                            (b[k] ?? "—")
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td className="btFavCol">
+                      <Fav a={a} b={b} />
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

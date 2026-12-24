@@ -1,10 +1,11 @@
 import type { CSSProperties } from "react";
-import { Award, Check, NotebookPen, Timer, Video } from "lucide-react";
+import { Check, NotebookPen, Timer, Video } from "lucide-react";
 import { Fav } from "./Home";
 import { RuleIcon } from "./RuleIcon";
+import { LobbyIcon, MedalIcon, RankTierIcon } from "./GameIcons";
 import { WeaponSticker } from "./Stickers";
 import { stageImage, stageName } from "./stageArt";
-import { day, clock, duration, modeName } from "./labels";
+import { day, clock, duration, lobbyName, modeName } from "./labels";
 import { eligible } from "./core";
 import type { Actions, Battle } from "./model";
 import "./battleCards.css";
@@ -48,6 +49,27 @@ function safeCardInk(color: string | undefined, fallback: string): string {
   return fallback;
 }
 
+function cardPowerIconKind(
+  kind?: string,
+): "anarchy" | "x" | "fest" | "event" {
+  if (!kind) return "anarchy";
+  if (/x/i.test(kind)) return "x";
+  if (/祭典|fest/i.test(kind)) return "fest";
+  if (/活动|event|challenge/i.test(kind)) return "event";
+  return "anarchy";
+}
+
+function cardRankTierClass(rank?: string): string {
+  if (!rank) return "";
+  const t = rank.trim().toUpperCase();
+  if (t.startsWith("S+")) return " bcRankSPlus";
+  if (t.startsWith("S")) return " bcRankS";
+  if (t.startsWith("A")) return " bcRankA";
+  if (t.startsWith("B")) return " bcRankB";
+  if (t.startsWith("C")) return " bcRankC";
+  return "";
+}
+
 export function BattleCards({ a, page, linked, selected, toggle }: Props) {
   return (
     <div className="battleCards">
@@ -83,7 +105,10 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
         const powerTag =
           powerVal != null ? `${powerPrefix} ${Math.round(powerVal)}` : "";
         const medalCount = b.medals?.length ?? 0;
-        const hasRich = Boolean(rank || powerTag || medalCount > 0);
+        const lobbyLabel = b.lobby ? lobbyName(b.lobby) : "";
+        const hasRich = Boolean(
+          lobbyLabel || rank || powerTag || medalCount > 0,
+        );
         const ourInk = safeCardInk(b.teams?.[0]?.color, "#c7f432");
         const theirInk = safeCardInk(b.teams?.[1]?.color, "#ff4f79");
         const scoreTotal =
@@ -166,13 +191,22 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
               </span>
               {hasRich && (
                 <span className="bcRich">
+                  {lobbyLabel && (
+                    <span className="bcChip bcLobby" title={lobbyLabel}>
+                      <LobbyIcon lobby={b.lobby} size={14} />
+                      {lobbyLabel}
+                    </span>
+                  )}
                   {rank && (
                     <span
                       className={
-                        "bcChip bcRank" + (b.rankUp ? " bcRankUp" : "")
+                        "bcChip bcRank" +
+                        cardRankTierClass(rank) +
+                        (b.rankUp ? " bcRankUp" : "")
                       }
                       title={b.rankUp ? `${rank} · 升段战` : rank}
                     >
+                      <RankTierIcon kind="anarchy" size={14} />
                       {rank}
                     </span>
                   )}
@@ -181,6 +215,10 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
                       className="bcChip bcPower"
                       title={`${b.powerKind || "战力"} ${powerVal}`}
                     >
+                      <RankTierIcon
+                        kind={cardPowerIconKind(b.powerKind)}
+                        size={14}
+                      />
                       {powerTag}
                     </span>
                   )}
@@ -189,7 +227,7 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
                       className="bcChip bcMedals"
                       title={b.medals!.join(" · ")}
                     >
-                      <Award size={11} aria-hidden="true" />
+                      <MedalIcon tier="gold" size={14} />
                       {medalCount} 徽章
                     </span>
                   )}

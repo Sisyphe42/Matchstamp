@@ -144,7 +144,9 @@
 }
 .ink-mode .mapBottom strong {
   font:
-    italic 400 clamp(21px, 2.5cqi, 29px)/1.25 "Archivo Black",
+    italic 400 clamp(21px, 2.5cqi, 29px)/1.25 "Splatoon",
+    "Archivo Black",
+    "Microsoft YaHei UI",
     sans-serif;
   color: var(--flash);
   text-shadow: 1px 2px #151029;
@@ -345,7 +347,8 @@
 }
 .ink-mode .matchScore h3 b {
   font:
-    italic 800 29px/1.25 "Archivo Black",
+    italic 800 29px/1.25 "Splatoon",
+    "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
 }
@@ -537,7 +540,8 @@
 }
 .ink-mode .matchScore h3 b {
   font:
-    italic 800 32px/1.15 "Archivo Black",
+    italic 800 32px/1.15 "Splatoon",
+    "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
   text-shadow: 2px 3px 0 #100826;
@@ -636,38 +640,18 @@
 .ink-mode .matchScore:before {
   background: linear-gradient(95deg, #0e082bfa, #140b2940 55%, #130b31ea);
 }
-.roster :is(td, th):nth-child(n + 4) {
+.roster :is(td, th):nth-child(n + 3) {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 .roster td {
   padding-block: 8px;
 }
-.roster td:first-child span {
-  padding: 3px 7px;
-  font-weight: 600;
-  border-radius: 5px;
-  font-size: 12px;
-  background: #ebe7fd;
-  color: #5539bd;
-}
-.roster [data-team="1"] td:first-child span {
-  background: #ffeeef;
-  color: #ae2944;
-}
-.roster [data-team="2"] td:first-child span {
-  background: #d8f7f0;
-  color: #036248;
-}
 .roster .mine td {
   font-weight: 700;
 }
 .roster .mine td:first-child {
   box-shadow: inset 3px 0 var(--accent);
-}
-.roster tr[data-team="0"] + tr[data-team="1"] td,
-.roster tr[data-team="1"] + tr[data-team="2"] td {
-  border-top: 2px solid #dcddec;
 }
 @container (max-width:810px) {
   .ink-mode .mapTile .mapRun {

@@ -142,7 +142,9 @@
 }
 .ink-mode :is(.bcOutcome b, .bcScore) {
   font:
-    400 14px/1.4 "Archivo Black",
+    400 14px/1.4 "Splatoon",
+    "Archivo Black",
+    "Microsoft YaHei UI",
     sans-serif;
 }
 .bcScore {
@@ -335,8 +337,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.bcChip svg {
+.bcChip svg,
+.bcChip .pxIcon {
   flex-shrink: 0;
+}
+.bcChip .pxIcon {
+  image-rendering: pixelated;
+}
+.bcChip.bcLobby {
+  background: #f3f2fb;
+  color: #4b476e;
+  border-color: #e2e0f2;
 }
 .bcChip.bcRankUp {
   background: #fff4d4;
@@ -372,7 +383,9 @@
 }
 .ink-mode .bcStats strong {
   font:
-    400 17px/1.35 "Archivo Black",
+    400 17px/1.35 "Splatoon",
+    "Archivo Black",
+    "Microsoft YaHei UI",
     sans-serif;
 }
 .bcIssue {
@@ -548,10 +561,37 @@
 .ink-mode .bcOutcome.lose b {
   background: #ffffff26;
 }
+.ink-mode .bcChip.bcLobby {
+  background: #211c3b;
+  color: #dcd8f7;
+  border-color: #3a3363;
+}
 .ink-mode .bcChip.bcRank {
   background: #231b4d;
   color: #f3f0ff;
   border-color: #3f3282;
+  font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
+  font-weight: 400;
+}
+.ink-mode .bcChip.bcRank.bcRankSPlus {
+  color: #ffbe4f;
+  border-color: #8f5c1a;
+}
+.ink-mode .bcChip.bcRank.bcRankS {
+  color: #d69eff;
+  border-color: #6b3ea6;
+}
+.ink-mode .bcChip.bcRank.bcRankA {
+  color: #7eb8ff;
+  border-color: #355e9c;
+}
+.ink-mode .bcChip.bcRank.bcRankB {
+  color: #5ee6ff;
+  border-color: #216e85;
+}
+.ink-mode .bcChip.bcRank.bcRankC {
+  color: #63f2a7;
+  border-color: #23754c;
 }
 .ink-mode .bcChip.bcRank.bcRankUp {
   background: linear-gradient(135deg, #ffeb7a, #f4b722);
@@ -562,7 +602,7 @@
   background: #281e59;
   color: #d6fa34;
   border-color: #493899;
-  font-family: "Archivo Black", "Microsoft YaHei UI", sans-serif;
+  font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   font-weight: 400;
   font-size: 11px;
   letter-spacing: 0.01em;
