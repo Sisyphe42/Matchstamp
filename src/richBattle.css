@@ -1890,16 +1890,28 @@ table.battleTable thead th.btNumCol .statSticker {
   width: 100%;
   cursor: pointer;
   color: inherit;
+  background: transparent;
+}
+button.rosterPlayerBtn:not(:disabled):hover,
+button.rosterPlayerBtn:not(:disabled):active {
+  background: transparent;
+  border-color: transparent;
+  color: inherit;
+  box-shadow: none;
+  transform: none;
 }
 .rosterPlayerBtn:focus-visible {
   outline: 2px solid #d6fa34;
   outline-offset: 3px;
   border-radius: 6px;
 }
-.ink-mode .battleDetailBody .roster tbody tr.rosterRowClickable:hover {
-  background: color-mix(in srgb, var(--team-ink, #c7f432) 15%, #231f3b);
+.ink-mode .battleDetailBody .roster tbody tr.rosterRowClickable:hover td {
+  background: color-mix(in srgb, var(--team-ink, #c7f432) 15%, #262140);
 }
-.simple .roster tbody tr.rosterRowClickable:hover {
+.ink-mode .battleDetailBody .roster tbody tr.mine.rosterRowClickable:hover td {
+  background: #3b2f78;
+}
+.simple .roster tbody tr.rosterRowClickable:hover td {
   background: #f1f5f9;
 }
 
@@ -1935,54 +1947,36 @@ dialog.playerCardDialog::backdrop {
 .pcBanner {
   position: relative;
   border-radius: 12px;
-  padding: 12px 16px 10px;
-  min-height: 92px;
+  padding: 12px 16px 11px 20px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  background:
-    radial-gradient(rgba(255, 255, 255, 0.22) 1.5px, transparent 1.7px) 0 0 / 12px 12px,
-    linear-gradient(
-      125deg,
-      color-mix(in srgb, var(--team-ink, #d6fa34) 88%, #ffffff) 0%,
-      var(--team-ink, #d6fa34) 55%,
-      color-mix(in srgb, var(--team-ink, #d6fa34) 68%, #12101e) 100%
-    );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 6px 18px rgba(0, 0, 0, 0.35);
-  color: #141221;
+  gap: 4px;
+  background: linear-gradient(135deg, #252936 0%, #1d202b 100%);
+  border: 1px solid #383e52;
+  color: #f4f6ff;
   overflow: hidden;
 }
-.pcBanner::after {
+.pcBanner::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.16));
-  pointer-events: none;
-}
-.pcBanner > * {
-  position: relative;
-  z-index: 1;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--team-ink, #d6fa34);
 }
 .pcBannerTitle {
   font-size: 12px;
-  font-weight: 800;
-  color: #ffffff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  font-weight: 700;
+  color: #b7c0d9;
   letter-spacing: 0.02em;
 }
 .pcBannerName {
-  text-align: center;
   font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 400;
-  line-height: 1.15;
+  line-height: 1.2;
   color: #ffffff;
-  text-shadow:
-    0 2px 0 rgba(0, 0, 0, 0.55),
-    0 0 12px rgba(0, 0, 0, 0.35);
-  padding: 4px 0;
   overflow-wrap: anywhere;
 }
 .pcBannerFoot {
@@ -1990,12 +1984,14 @@ dialog.playerCardDialog::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-top: 2px;
 }
 .pcBannerTag {
   font-family: "Splatoon", "Archivo Black", monospace;
   font-size: 12px;
-  color: #ffffff;
-  background: rgba(15, 13, 28, 0.55);
+  color: #cfd6eb;
+  background: #13161f;
+  border: 1px solid #30364a;
   padding: 2px 8px;
   border-radius: 999px;
 }

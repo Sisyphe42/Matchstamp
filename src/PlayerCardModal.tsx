@@ -1,13 +1,7 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import type { GearPiece, Player } from "./model";
 import { WeaponSticker } from "./Stickers";
-import {
-  AbilityIcon,
-  CrownIcon,
-  GearArtwork,
-  SpecialIcon,
-  SubIcon,
-} from "./GameIcons";
+import { AbilityIcon, CrownIcon, SpecialIcon, SubIcon } from "./GameIcons";
 import { tallyAbilities, weaponKit } from "./weaponKits";
 
 const SLOT_ORDER: Record<GearPiece["slot"], number> = {
@@ -83,27 +77,29 @@ export function PlayerCardModal({
       <div className="playerCardModal">
         <div className="pcBannerWrap">
           <div className="pcBanner">
-            <span className="pcBannerTitle">
-              {player.title || `${teamLabel}选手`}
-            </span>
+            {player.title && (
+              <span className="pcBannerTitle">{player.title}</span>
+            )}
             <strong className="pcBannerName">{displayName}</strong>
-            <div className="pcBannerFoot">
-              <span className="pcBannerTag">
-                {player.tag ? `#${player.tag}` : teamLabel}
-              </span>
-              <span className="pcBannerBadges">
-                {player.me && <span className="pcMePill">ME</span>}
-                {player.crown && (
-                  <span
-                    className="pcCrownBadge"
-                    title={crownLabel(player.crown)}
-                    aria-label={crownLabel(player.crown)}
-                  >
-                    <CrownIcon crown={player.crown} size={20} />
-                  </span>
-                )}
-              </span>
-            </div>
+            {(player.tag || player.me || player.crown) && (
+              <div className="pcBannerFoot">
+                <span className="pcBannerTag">
+                  {player.tag ? `#${player.tag}` : teamLabel}
+                </span>
+                <span className="pcBannerBadges">
+                  {player.me && <span className="pcMePill">ME</span>}
+                  {player.crown && (
+                    <span
+                      className="pcCrownBadge"
+                      title={crownLabel(player.crown)}
+                      aria-label={crownLabel(player.crown)}
+                    >
+                      <CrownIcon crown={player.crown} size={20} />
+                    </span>
+                  )}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -143,15 +139,14 @@ export function PlayerCardModal({
             </div>
           </section>
 
-          <section className="pcSection">
-            <h3 className="pcSectionTitle">使用的装备</h3>
-            {sortedGear.length > 0 ? (
+          {sortedGear.length > 0 && (
+            <section className="pcSection">
+              <h3 className="pcSectionTitle">使用的装备</h3>
               <div className="pcGearGrid">
                 {sortedGear.map((g, gi) => (
                   <div key={g.slot + "-" + gi} className="pcGearCol">
                     <div className="pcGearVisual">
                       <span className="pcGearSlotTag">{slotLabel(g.slot)}</span>
-                      <GearArtwork slot={g.slot} size={58} />
                       {g.name && (
                         <span className="pcGearPieceName" title={g.name}>
                           {g.name}
@@ -177,10 +172,8 @@ export function PlayerCardModal({
                   </div>
                 ))}
               </div>
-            ) : (
-              <p className="pcEmpty">此对局未记录该选手的装备详情</p>
-            )}
-          </section>
+            </section>
+          )}
 
           {tally.length > 0 && (
             <section className="pcSection pcTallySection">

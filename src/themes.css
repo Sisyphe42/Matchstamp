@@ -1428,3 +1428,111 @@
 .ink-mode :is(.coopCardItem, .coopStatCard, .coopMetrics) .scaleDot.bronze {
   background: #df8e57;
 }
+
+/* ==========================================================================
+   Stylized Scrollbars (.ink-mode Splatoon dark/violet + .simple clean)
+   ========================================================================== */
+
+:root.ink-mode,
+.ink-mode * {
+  scrollbar-width: thin;
+  scrollbar-color: #a99fe0 transparent;
+}
+:root.ink-mode::-webkit-scrollbar,
+.ink-mode *::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+:root.ink-mode::-webkit-scrollbar-track,
+.ink-mode *::-webkit-scrollbar-track {
+  background: transparent;
+}
+:root.ink-mode::-webkit-scrollbar-thumb,
+.ink-mode *::-webkit-scrollbar-thumb {
+  background: #bab2e6;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+:root.ink-mode::-webkit-scrollbar-thumb:hover,
+.ink-mode *::-webkit-scrollbar-thumb:hover {
+  background: #6747ea;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Dark NSO charcoal surfaces: battle table, battle detail, player card */
+.ink-mode .battleTableWrap,
+.ink-mode .battleTableWrap *,
+.ink-mode dialog.sheet:has(.battleDetailBody),
+.ink-mode dialog.sheet:has(.battleDetailBody) *,
+.ink-mode dialog.playerCardDialog,
+.ink-mode dialog.playerCardDialog * {
+  scrollbar-color: #50477d #141124;
+}
+.ink-mode .battleTableWrap::-webkit-scrollbar-track,
+.ink-mode dialog.sheet:has(.battleDetailBody) ::-webkit-scrollbar-track,
+.ink-mode dialog.playerCardDialog ::-webkit-scrollbar-track {
+  background: #141124;
+  border-radius: 999px;
+}
+.ink-mode .battleTableWrap::-webkit-scrollbar-thumb,
+.ink-mode dialog.sheet:has(.battleDetailBody) ::-webkit-scrollbar-thumb,
+.ink-mode dialog.playerCardDialog ::-webkit-scrollbar-thumb {
+  background: #4e467a;
+  border-radius: 999px;
+  border: 2px solid #141124;
+}
+.ink-mode .battleTableWrap::-webkit-scrollbar-thumb:hover,
+.ink-mode dialog.sheet:has(.battleDetailBody) ::-webkit-scrollbar-thumb:hover,
+.ink-mode dialog.playerCardDialog ::-webkit-scrollbar-thumb:hover {
+  background: #d6fa34;
+  border: 2px solid #141124;
+}
+
+/* Grizzco dark industrial Salmon Run detail scrollbar */
+.ink-mode dialog.sheet:has(.coopDetailBody),
+.ink-mode dialog.sheet:has(.coopDetailBody) * {
+  scrollbar-color: #5d647a #121722;
+}
+.ink-mode dialog.sheet:has(.coopDetailBody) ::-webkit-scrollbar-track {
+  background: #121722;
+}
+.ink-mode dialog.sheet:has(.coopDetailBody) ::-webkit-scrollbar-thumb {
+  background: #4c566e;
+  border-radius: 999px;
+  border: 2px solid #121722;
+}
+.ink-mode dialog.sheet:has(.coopDetailBody) ::-webkit-scrollbar-thumb:hover {
+  background: #ff702b;
+  border: 2px solid #121722;
+}
+
+/* Simple mode neutral thin scrollbar */
+:root.simple,
+.simple * {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+:root.simple::-webkit-scrollbar,
+.simple *::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+:root.simple::-webkit-scrollbar-track,
+.simple *::-webkit-scrollbar-track {
+  background: transparent;
+}
+:root.simple::-webkit-scrollbar-thumb,
+.simple *::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+:root.simple::-webkit-scrollbar-thumb:hover,
+.simple *::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
