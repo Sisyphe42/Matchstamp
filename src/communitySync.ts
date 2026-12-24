@@ -1,5 +1,79 @@
-import { parseStatInk } from "./importer";
+import { parseStatInk, type Parsed } from "./importer";
 import type { Battle } from "./model";
+
+export type StatInkGet = (path: string, authorized: boolean) => Promise<unknown>;
+
+export type FetchStatInkPageOptions = {
+  signal?: AbortSignal;
+  retries?: number;
+  retryDelayMs?: number;
+  kind?: "vs" | "coop";
+  onRetry?: (
+    attempt: number,
+    maxRetries: number,
+    delayMs: number,
+    error: unknown,
+  ) => void;
+};
+
+export type IncrementalStopReason =
+  | "up-to-date"
+  | "caught-up"
+  | "all-matched"
+  | "end"
+  | "limit";
+
+export type IncrementalOptions = {
+  matchedOnly?: boolean;
+  maxPages?: number;
+  stopStreak?: number;
+  signal?: AbortSignal;
+  retryDelayMs?: number;
+  retries?: number;
+  forceRead?: boolean;
+};
+
+export type IncrementalResult = {
+  parsed: Parsed;
+  name: string;
+  status: string;
+  stoppedReason: IncrementalStopReason;
+  pagesRead: number;
+  totalSeen: number;
+  matchedNew: number;
+};
+
+export type BackfillOptions = {
+  signal?: AbortSignal;
+  retries?: number;
+  retryDelayMs?: number;
+};
+
+export type BackfillResult = {
+  parsed: Parsed;
+  name: string;
+  status: string;
+  startPage: number;
+  lastPage: number;
+  nextPage: number;
+  pagesRead: number;
+  totalSeen: number;
+  reachedEnd: boolean;
+  failedPage?: number;
+  partialError?: string;
+};
+
+export type BackfillCursor = {
+  username: string;
+  nextPage: number;
+  pagesDone: number;
+  totalRead: number;
+  reachedEnd: boolean;
+  updatedAt: number;
+  lastError?: string;
+};
+
+const BACKFILL_KEY_PREFIX = "matchreel-backfill:";
 
 export async function statConfig(signal: AbortSignal) {
   const response = await fetch("/__matchreel/stat-config", {
@@ -173,4 +247,525 @@ export async function readStatInk(
         ? " · 近期上传匹配 " + matched.size + " / " + ids.size + " 个编号"
         : ""),
   };
+}
+
+export async function recentCoopUploads(get: StatInkGet) {
+  const list = await get("/api/v3/salmon/uuid-list", true);
+  if (!Array.isArray(list) || list.some((id) => typeof id !== "string" || !id))
+    throw Error("无法识别 stat.ink 返回的打工上传记录。");
+  return new Set<string>(list.map((id) => id.toLowerCase()));
+}
+
+function addLinkedStatInkId(entry: unknown, ids: Set<string>) {
+  if (Array.isArray(entry)) {
+    if (entry[0] === "stat.ink" && typeof entry[2] === "string" && entry[2])
+      ids.add(entry[2]);
+    return;
+  }
+  if (typeof entry === "string") {
+    try {
+      const tuple: unknown = JSON.parse(entry);
+      if (Array.isArray(tuple) && tuple[0] === "stat.ink" && typeof tuple[2] === "string" && tuple[2])
+        ids.add(tuple[2]);
+    } catch {
+      // Ignore malformed linked-source entry.
+    }
+  }
+}
+
+export function knownStatInkIds(battles: Battle[]): Set<string> {
+  const ids = new Set<string>();
+  for (const battle of battles) {
+    if (battle.source === "stat.ink" && typeof battle.sourceId === "string" && battle.sourceId) {
+      ids.add(battle.sourceId);
+    }
+    const rawLinked = battle.extra?.["关联来源"];
+    if (typeof rawLinked !== "string" || !rawLinked) continue;
+    try {
+      const parsed: unknown = JSON.parse(rawLinked);
+      if (!Array.isArray(parsed)) continue;
+      for (const entry of parsed) addLinkedStatInkId(entry, ids);
+    } catch {
+      // Ignore malformed JSON in extra["关联来源"].
+    }
+  }
+  return ids;
+}
+
+export function isRetryableError(err: unknown): boolean {
+  if (!err) return false;
+  if (typeof err === "object") {
+    const obj = err as { name?: unknown; status?: unknown };
+    if (obj.name === "AbortError") return false;
+    if (typeof obj.status === "number") {
+      if ([400, 401, 403, 404, 409].includes(obj.status)) return false;
+      if (obj.status === 429 || (obj.status >= 500 && obj.status < 600)) return true;
+    }
+  }
+  const msg =
+    err instanceof Error ? err.message : typeof err === "string" ? err : "";
+  if (
+    /被拒绝|找不到|本机密钥不可用|账号|用户名|页码|起始页|缺少对局编号|未返回可识别|没有交集|没有战绩|令牌|密钥/.test(
+      msg,
+    ) ||
+    /\b(?:400|401|403|404|409)\b/.test(msg)
+  )
+    return false;
+  if (
+    /请求过于频繁|连接超时|读取失败/.test(msg) ||
+    /\b(?:429|5\d\d)\b/.test(msg) ||
+    /network|fetch failed|failed to fetch|load failed|timeout|timed out|econnreset|econnrefused|etimedout|enotfound|socket|temporarily unavailable/i.test(
+      msg,
+    )
+  )
+    return true;
+  if (typeof err === "object" && (err as { name?: unknown }).name === "TimeoutError")
+    return true;
+  return err instanceof TypeError;
+}
+
+function makeAbortError(signal?: AbortSignal) {
+  if (signal?.reason instanceof Error) return signal.reason;
+  return new DOMException("The operation was aborted.", "AbortError");
+}
+
+function waitWithSignal(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return Promise.reject(makeAbortError(signal));
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(makeAbortError(signal));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+export async function fetchStatInkPage(
+  name: string,
+  page: number,
+  get: StatInkGet,
+  options?: FetchStatInkPageOptions,
+): Promise<unknown[]> {
+  const path =
+    options?.kind === "coop"
+      ? "/@" + name + "/salmon3.json?page=" + page
+      : "/@" + name + "/spl3/index.json?page=" + page;
+  const retries = Math.max(0, options?.retries ?? 2);
+  const baseDelay = Math.max(0, options?.retryDelayMs ?? 2500);
+  const signal = options?.signal;
+
+  for (let attempt = 0; ; attempt++) {
+    if (signal?.aborted) throw makeAbortError(signal);
+    try {
+      const data = await get(path, false);
+      if (!Array.isArray(data) || data.length > 100)
+        throw Error("stat.ink 未返回可识别的个人列表。");
+      return data;
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      if (attempt >= retries || !isRetryableError(err)) throw err;
+      const delay = baseDelay * Math.pow(2, attempt);
+      options?.onRetry?.(attempt + 1, retries, delay, err);
+      await waitWithSignal(delay, signal);
+    }
+  }
+}
+
+function validateStatInkRecord(
+  item: unknown,
+  expectedScreenName: string,
+): { id: string; uuid: string; raw: Record<string, unknown> } {
+  const rec =
+    typeof item === "object" && item !== null
+      ? (item as Record<string, unknown>)
+      : {};
+  const user =
+    typeof rec.user === "object" && rec.user !== null
+      ? (rec.user as Record<string, unknown>)
+      : {};
+  if (
+    typeof user.screen_name !== "string" ||
+    user.screen_name.toLowerCase() !== expectedScreenName.toLowerCase()
+  )
+    throw Error("列表账号与输入不一致，已停止读取。");
+  if (typeof rec.id !== "string" || !rec.id) throw Error("缺少对局编号。");
+  const uuid = typeof rec.uuid === "string" ? rec.uuid.toLowerCase() : "";
+  return { id: rec.id, uuid, raw: rec };
+}
+
+export async function readStatInkIncremental(
+  input: string,
+  battles: Battle[],
+  get: StatInkGet,
+  progress: (message: string) => void,
+  options?: IncrementalOptions,
+): Promise<IncrementalResult> {
+  const name = screenName(input);
+  const maxPages = options?.maxPages ?? 10;
+  const stopStreak = options?.stopStreak ?? 20;
+  if (!Number.isInteger(maxPages) || maxPages < 1 || maxPages > 50)
+    throw Error("请检查最大读取页数。");
+  if (!Number.isInteger(stopStreak) || stopStreak < 1)
+    throw Error("请检查连续已知局早停阈值。");
+
+  const knownIds = knownStatInkIds(battles);
+  let ids: Set<string> | undefined;
+  if (options?.matchedOnly) {
+    progress("正在核对最近上传的对局…");
+    ids = await recentUploads(get);
+    if (!ids.size)
+      throw Error("此密钥下没有近期上传编号。可改为读取公开列表。");
+    const cov = uploadCoverage(ids, battles);
+    if (cov.unmatched === 0 && !options.forceRead) {
+      return {
+        parsed: { rows: [], errors: [] },
+        name: "stat.ink @" + name + " · 增量同步",
+        status: "近期上传的 " + cov.total + " 局已全部在当前档案中",
+        stoppedReason: "up-to-date",
+        pagesRead: 0,
+        totalSeen: 0,
+        matchedNew: 0,
+      };
+    }
+  }
+
+  const rows: unknown[] = [];
+  const seen = new Set<string>();
+  const matched = new Set<string>();
+  let streak = 0;
+  let dupPages = 0;
+  let pagesRead = 0;
+  let lastPage = 1;
+  let stoppedReason: IncrementalStopReason = "limit";
+
+  for (let page = 1; page <= maxPages; page++) {
+    if (options?.signal?.aborted) throw makeAbortError(options.signal);
+    progress(
+      "正在增量读取第 " +
+        page +
+        " 页" +
+        (rows.length ? " · 已发现 " + rows.length + " 局新记录" : "…"),
+    );
+    const data = await fetchStatInkPage(name, page, get, {
+      signal: options?.signal,
+      retries: options?.retries,
+      retryDelayMs: options?.retryDelayMs,
+      onRetry: (attempt, maxRetries) =>
+        progress(
+          "第 " +
+            page +
+            " 页读取受限，正在第 " +
+            attempt +
+            "/" +
+            maxRetries +
+            " 次重试…",
+        ),
+    });
+    pagesRead++;
+    if (data.length === 0) {
+      stoppedReason = "end";
+      break;
+    }
+
+    let pageUnseen = 0;
+    let pageUnknown = 0;
+    for (const item of data) {
+      const { id, uuid } = validateStatInkRecord(item, name);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      pageUnseen++;
+      if (ids && ids.has(uuid)) matched.add(uuid);
+      if (knownIds.has(id)) {
+        streak++;
+      } else {
+        streak = 0;
+        pageUnknown++;
+        if (!ids || ids.has(uuid)) rows.push(item);
+      }
+    }
+
+    // Tolerate up to 2 consecutive 100%-duplicate pages caused by pagination drift.
+    if (pageUnseen === 0) {
+      dupPages++;
+      if (dupPages > 2) {
+        stoppedReason = "end";
+        break;
+      }
+      continue;
+    }
+    dupPages = 0;
+    lastPage = page;
+
+    if (ids && matched.size === ids.size) {
+      stoppedReason = "all-matched";
+      break;
+    }
+    if (pageUnknown === 0 || streak >= stopStreak) {
+      stoppedReason = "caught-up";
+      break;
+    }
+    if (data.length < 100) {
+      stoppedReason = "end";
+      break;
+    }
+    if (page === maxPages) {
+      stoppedReason = "limit";
+      break;
+    }
+  }
+
+  const parsed: Parsed = rows.length
+    ? parseStatInk(rows)
+    : { rows: [], errors: [] };
+  const reasonLabel: Record<IncrementalStopReason, string> = {
+    "up-to-date": "已是最新",
+    "caught-up": "已追平本地记录",
+    "all-matched": "近期上传已全部匹配",
+    end: "已到末页",
+    limit: "已达单次页数上限",
+  };
+  const pageSpan = lastPage > 1 ? "1–" + lastPage : "1";
+  return {
+    parsed,
+    name: "stat.ink @" + name + " · 第 " + pageSpan + " 页",
+    status:
+      parsed.rows.length > 0
+        ? "已扫描 " +
+          pagesRead +
+          " 页（" +
+          seen.size +
+          " 条）· 发现 " +
+          parsed.rows.length +
+          " 局新记录 · " +
+          reasonLabel[stoppedReason]
+        : "已扫描 " +
+          pagesRead +
+          " 页（" +
+          seen.size +
+          " 条），当前档案已是最新 · " +
+          reasonLabel[stoppedReason],
+    stoppedReason,
+    pagesRead,
+    totalSeen: seen.size,
+    matchedNew: parsed.rows.length,
+  };
+}
+
+export async function readStatInkBackfill(
+  input: string,
+  startPage: number,
+  batchPages = 5,
+  get: StatInkGet,
+  progress: (message: string) => void,
+  options?: BackfillOptions,
+): Promise<BackfillResult> {
+  const name = screenName(input);
+  if (
+    !Number.isInteger(startPage) ||
+    startPage < 1 ||
+    startPage > 99995 ||
+    !Number.isInteger(batchPages) ||
+    batchPages < 1 ||
+    batchPages > 20
+  )
+    throw Error("请检查起始页与批处理页数。");
+
+  const rows: unknown[] = [];
+  const seen = new Set<string>();
+  let pagesRead = 0;
+  let lastPage = startPage;
+  let reachedEnd = false;
+  let dupPages = 0;
+
+  for (let offset = 0; offset < batchPages; offset++) {
+    const page = startPage + offset;
+    if (page > 99995) {
+      reachedEnd = true;
+      break;
+    }
+    if (options?.signal?.aborted) throw makeAbortError(options.signal);
+    progress(
+      "正在补录第 " +
+        page +
+        " 页" +
+        (seen.size ? " · 累计 " + seen.size + " 条" : "…"),
+    );
+
+    let data: unknown[];
+    try {
+      data = await fetchStatInkPage(name, page, get, {
+        signal: options?.signal,
+        retries: options?.retries,
+        retryDelayMs: options?.retryDelayMs,
+        kind: "vs",
+        onRetry: (attempt, maxRetries) =>
+          progress(
+            "第 " +
+              page +
+              " 页读取受限，正在第 " +
+              attempt +
+              "/" +
+              maxRetries +
+              " 次重试…",
+          ),
+      });
+    } catch (err) {
+      if (options?.signal?.aborted || pagesRead === 0 || !rows.length) {
+        throw err;
+      }
+      const partialError = err instanceof Error ? err.message : "读取失败";
+      const pageSpan =
+        lastPage === startPage ? String(startPage) : startPage + "–" + lastPage;
+      return {
+        parsed: parseStatInk(rows),
+        name: "stat.ink @" + name + " · 第 " + pageSpan + " 页",
+        status:
+          "已读取 " +
+          seen.size +
+          " 条（第 " +
+          pageSpan +
+          " 页），第 " +
+          page +
+          " 页失败：" +
+          partialError,
+        startPage,
+        lastPage,
+        nextPage: page,
+        pagesRead,
+        totalSeen: seen.size,
+        reachedEnd: false,
+        failedPage: page,
+        partialError,
+      };
+    }
+
+    pagesRead++;
+    if (data.length === 0) {
+      reachedEnd = true;
+      break;
+    }
+
+    const previous = seen.size;
+    for (const item of data) {
+      const { id } = validateStatInkRecord(item, name);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      rows.push(item);
+    }
+
+    if (seen.size === previous) {
+      dupPages++;
+      if (dupPages > 2) {
+        reachedEnd = true;
+        break;
+      }
+      continue;
+    }
+    dupPages = 0;
+    lastPage = page;
+
+    if (data.length < 100) {
+      reachedEnd = true;
+      break;
+    }
+  }
+
+  const nextPage = reachedEnd ? lastPage : lastPage + 1;
+  const pageSpan =
+    lastPage === startPage ? String(startPage) : startPage + "–" + lastPage;
+  const parsed: Parsed = rows.length
+    ? parseStatInk(rows)
+    : { rows: [], errors: [] };
+  return {
+    parsed,
+    name: "stat.ink @" + name + " · 第 " + pageSpan + " 页",
+    status:
+      "读取 " +
+      seen.size +
+      " 条（第 " +
+      pageSpan +
+      " 页）" +
+      (reachedEnd ? " · 已到末页" : " · 下一批从第 " + nextPage + " 页继续"),
+    startPage,
+    lastPage,
+    nextPage,
+    pagesRead,
+    totalSeen: seen.size,
+    reachedEnd,
+  };
+}
+
+export function loadBackfill(profileId: string): BackfillCursor | null {
+  try {
+    const raw = globalThis.localStorage?.getItem(
+      BACKFILL_KEY_PREFIX + profileId,
+    );
+    if (!raw) return null;
+    const data: unknown = JSON.parse(raw);
+    if (typeof data !== "object" || data === null) return null;
+    const rec = data as Record<string, unknown>;
+    if (
+      typeof rec.username !== "string" ||
+      !rec.username ||
+      typeof rec.nextPage !== "number" ||
+      !Number.isInteger(rec.nextPage) ||
+      rec.nextPage < 1 ||
+      typeof rec.pagesDone !== "number" ||
+      !Number.isFinite(rec.pagesDone) ||
+      rec.pagesDone < 0 ||
+      typeof rec.totalRead !== "number" ||
+      !Number.isFinite(rec.totalRead) ||
+      rec.totalRead < 0 ||
+      typeof rec.reachedEnd !== "boolean" ||
+      typeof rec.updatedAt !== "number" ||
+      !Number.isFinite(rec.updatedAt)
+    )
+      return null;
+    return {
+      username: rec.username,
+      nextPage: rec.nextPage,
+      pagesDone: rec.pagesDone,
+      totalRead: rec.totalRead,
+      reachedEnd: rec.reachedEnd,
+      updatedAt: rec.updatedAt,
+      ...(typeof rec.lastError === "string" && rec.lastError
+        ? { lastError: rec.lastError }
+        : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveBackfill(profileId: string, cursor: BackfillCursor): void {
+  try {
+    const safe: BackfillCursor = {
+      username: cursor.username,
+      nextPage: cursor.nextPage,
+      pagesDone: cursor.pagesDone,
+      totalRead: cursor.totalRead,
+      reachedEnd: cursor.reachedEnd,
+      updatedAt: cursor.updatedAt,
+      ...(cursor.lastError ? { lastError: cursor.lastError } : {}),
+    };
+    globalThis.localStorage?.setItem(
+      BACKFILL_KEY_PREFIX + profileId,
+      JSON.stringify(safe),
+    );
+  } catch {
+    // Ignore storage unavailable or quota errors.
+  }
+}
+
+export function clearBackfill(profileId: string): void {
+  try {
+    globalThis.localStorage?.removeItem(BACKFILL_KEY_PREFIX + profileId);
+  } catch {
+    // Ignore storage unavailable errors.
+  }
 }
