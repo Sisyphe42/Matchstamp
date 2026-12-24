@@ -121,300 +121,325 @@ function CoopDetail({
         if (leave()) close();
       }}
     >
-      <div className="coopDetailMeta">
-        <span className={"coopStatus " + (shift.cleared ? "clear" : "fail")}>
-          {shiftStatusText(shift)}
-        </span>
-        <span className={"coopRuleTag " + shift.rule}>
-          {coopRuleName(shift.rule)}
-        </span>
-        {shift.time && (
-          <b>
-            {day(shift.time)} {clock(shift.time)}
-          </b>
-        )}
-        {(shift.grade || shift.gradePoint != null) && (
-          <span>
-            {shift.grade || ""}
-            {shift.gradePoint != null ? ` ${shift.gradePoint}` : ""}
-            {shift.gradePointDelta != null && (
-              <span
-                className={
-                  "coopDelta " +
-                  (shift.gradePointDelta > 0
-                    ? "pos"
-                    : shift.gradePointDelta < 0
-                      ? "neg"
-                      : "")
-                }
-              >
-                {" "}
-                ({shift.gradePointDelta > 0 ? "+" : ""}
-                {shift.gradePointDelta})
-              </span>
-            )}
+      <div
+        className="coopDetailBody"
+        data-cleared={shift.cleared ? "true" : "false"}
+      >
+        <div className="coopDetailMeta">
+          <span
+            className={
+              "coopStatus coopHeroStatus " + (shift.cleared ? "clear" : "fail")
+            }
+          >
+            {shiftStatusText(shift)}
           </span>
-        )}
-        <div className="spacer" />
-        <div className="coopDetailActions">
-          <CoopFav a={a} shift={shift} />
-          <button
-            type="button"
-            title="上一班"
-            aria-label="上一班"
-            disabled={!hasPrev}
-            onClick={() => leave() && step(-1)}
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <button
-            type="button"
-            title="下一班"
-            aria-label="下一班"
-            disabled={!hasNext}
-            onClick={() => leave() && step(1)}
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
-      </div>
-
-      <div className="coopMetrics">
-        <div>
-          <span>金蛋</span>
-          <strong>{shift.goldenEggs ?? "—"}</strong>
-        </div>
-        <div>
-          <span>红蛋</span>
-          <strong>{shift.powerEggs ?? "—"}</strong>
-        </div>
-        <div>
-          <span>危险度</span>
-          <strong>
-            {shift.hazardLevel != null
-              ? `${formatNum(shift.hazardLevel)}%`
-              : "—"}
-          </strong>
-        </div>
-        {(shift.king || shift.kingDefeated != null) && (
-          <div>
-            <span>头目鲑鱼</span>
-            <strong>
-              {shift.king || "头目"}
-              {shift.kingDefeated != null
-                ? shift.kingDefeated
-                  ? " · 击倒"
-                  : " · 未击倒"
-                : ""}
-            </strong>
-          </div>
-        )}
-        {shift.scales && (
-          <div>
-            <span>鳞片</span>
-            <strong>
-              <ScalesInline scales={shift.scales} />
-            </strong>
-          </div>
-        )}
-      </div>
-
-      {shift.waves && shift.waves.length > 0 && (
-        <>
-          <h3 className="coopSectionTitle">Wave 明细</h3>
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>波次</th>
-                  <th>潮位</th>
-                  <th>特殊事件</th>
-                  <th>交付 / 目标</th>
-                  <th>生成数</th>
-                  <th>状态</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shift.waves.map((w, i) => {
-                  const isExtra =
-                    w.num > targetWaves ||
-                    (w.quota == null && shift.king != null && i >= targetWaves);
-                  const hasQuota =
-                    w.delivered != null && w.quota != null && w.quota > 0;
-                  const pct = hasQuota
-                    ? Math.min(100, Math.round((w.delivered! / w.quota!) * 100))
-                    : 0;
-                  const met = hasQuota && w.delivered! >= w.quota!;
-                  return (
-                    <tr key={w.num + "-" + i}>
-                      <td>{isExtra ? "EX" : `W${w.num}`}</td>
-                      <td>
-                        {w.tide ? (
-                          <span className={"coopTide " + tideClass(w.tide)}>
-                            {coopTideName(w.tide)}
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td>{w.event || "—"}</td>
-                      <td>
-                        {w.delivered != null || w.quota != null ? (
-                          <div className="coopWaveQuota">
-                            <span>
-                              <b>{w.delivered ?? "—"}</b> / {w.quota ?? "—"}
-                            </span>
-                            {hasQuota && (
-                              <span
-                                className="coopWaveBar"
-                                aria-hidden="true"
-                                title={`${pct}%`}
-                              >
-                                <i
-                                  className={met ? "met" : "miss"}
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td>{w.appearances ?? "—"}</td>
-                      <td>
-                        {w.cleared == null ? (
-                          "—"
-                        ) : (
-                          <span
-                            className={
-                              "coopStatus " + (w.cleared ? "clear" : "fail")
-                            }
-                          >
-                            {w.cleared ? "通关" : "失败"}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-
-      {shift.players && shift.players.length > 0 && (
-        <>
-          <h3 className="coopSectionTitle">成员表现</h3>
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>成员</th>
-                  <th>武器</th>
-                  <th>金蛋</th>
-                  <th>红蛋</th>
-                  <th>救援 / 被救</th>
-                  <th>击倒 Boss</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shift.players.map((p, i) => (
-                  <tr key={i} className={p.me ? "mine" : ""}>
-                    <td>
-                      {p.me ? p.name || "我" : p.name || "匿名"}
-                      {p.disconnected ? " · 掉线" : ""}
-                    </td>
-                    <td>{p.weapons?.length ? p.weapons.join(" / ") : "—"}</td>
-                    <td>
-                      {p.golden ?? "—"}
-                      {p.assist ? ` (+${p.assist})` : ""}
-                    </td>
-                    <td>{p.power ?? "—"}</td>
-                    <td>
-                      {p.rescues != null || p.rescued != null
-                        ? `${p.rescues ?? "—"} / ${p.rescued ?? "—"}`
-                        : "—"}
-                    </td>
-                    <td>{p.bosses ?? "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-
-      {shift.bosses && shift.bosses.length > 0 && (
-        <>
-          <h3 className="coopSectionTitle">Boss 击倒统计</h3>
-          <div className="coopBossGrid">
-            {shift.bosses.map((boss, i) => (
-              <div key={boss.name + "-" + i} className="coopBossCard">
-                <b>{boss.name}</b>
-                <span>
-                  出现 {boss.appearances ?? "—"} · 队击倒{" "}
-                  {boss.teamDefeated ?? "—"} · 个人 {boss.defeated ?? "—"}
+          <span className={"coopRuleTag " + shift.rule}>
+            {coopRuleName(shift.rule)}
+          </span>
+          {shift.time && (
+            <b className="coopMetaChip">
+              {day(shift.time)} {clock(shift.time)}
+            </b>
+          )}
+          {(shift.grade || shift.gradePoint != null) && (
+            <span className="coopMetaChip">
+              {shift.grade || ""}
+              {shift.gradePoint != null ? ` ${shift.gradePoint}` : ""}
+              {shift.gradePointDelta != null && (
+                <span
+                  className={
+                    "coopDelta " +
+                    (shift.gradePointDelta > 0
+                      ? "pos"
+                      : shift.gradePointDelta < 0
+                        ? "neg"
+                        : "")
+                  }
+                >
+                  {" "}
+                  ({shift.gradePointDelta > 0 ? "+" : ""}
+                  {shift.gradePointDelta})
                 </span>
-              </div>
-            ))}
+              )}
+            </span>
+          )}
+          <div className="spacer" />
+          <div className="coopDetailActions">
+            <CoopFav a={a} shift={shift} />
+            <button
+              type="button"
+              title="上一班"
+              aria-label="上一班"
+              disabled={!hasPrev}
+              onClick={() => leave() && step(-1)}
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              title="下一班"
+              aria-label="下一班"
+              disabled={!hasNext}
+              onClick={() => leave() && step(1)}
+            >
+              <ChevronRight size={16} />
+            </button>
           </div>
-        </>
-      )}
+        </div>
 
-      <h3 className="coopSectionTitle">班次笔记</h3>
-      <textarea
-        rows={3}
-        placeholder="记录这班打工的要点或异常波次"
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-      />
-      <div className="row">
-        <input
-          className="grow"
-          value={tags}
-          placeholder="标签，用空格分隔"
-          onChange={(e) => setTags(e.target.value)}
+        <div className="coopMetrics">
+          <div className="coopMetricGolden">
+            <span>金蛋</span>
+            <strong>{shift.goldenEggs ?? "—"}</strong>
+          </div>
+          <div className="coopMetricPower">
+            <span>红蛋</span>
+            <strong>{shift.powerEggs ?? "—"}</strong>
+          </div>
+          <div className="coopMetricHazard">
+            <span>危险度</span>
+            <strong>
+              {shift.hazardLevel != null
+                ? `${formatNum(shift.hazardLevel)}%`
+                : "—"}
+            </strong>
+          </div>
+          {(shift.king || shift.kingDefeated != null) && (
+            <div className="coopMetricKing">
+              <span>头目鲑鱼</span>
+              <strong>
+                {shift.king || "头目"}
+                {shift.kingDefeated != null
+                  ? shift.kingDefeated
+                    ? " · 击倒"
+                    : " · 未击倒"
+                  : ""}
+              </strong>
+            </div>
+          )}
+          {shift.scales && (
+            <div>
+              <span>鳞片</span>
+              <strong>
+                <ScalesInline scales={shift.scales} />
+              </strong>
+            </div>
+          )}
+        </div>
+
+        {shift.waves && shift.waves.length > 0 && (
+          <>
+            <h3 className="coopSectionTitle">Wave 明细</h3>
+            <div className="scroll coopTableWrap">
+              <table className="coopTable">
+                <thead>
+                  <tr>
+                    <th>波次</th>
+                    <th>潮位</th>
+                    <th>特殊事件</th>
+                    <th>交付 / 目标</th>
+                    <th>生成数</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shift.waves.map((w, i) => {
+                    const isExtra =
+                      w.num > targetWaves ||
+                      (w.quota == null &&
+                        shift.king != null &&
+                        i >= targetWaves);
+                    const hasQuota =
+                      w.delivered != null && w.quota != null && w.quota > 0;
+                    const pct = hasQuota
+                      ? Math.min(
+                          100,
+                          Math.round((w.delivered! / w.quota!) * 100),
+                        )
+                      : 0;
+                    const met = hasQuota && w.delivered! >= w.quota!;
+                    return (
+                      <tr key={w.num + "-" + i}>
+                        <td className="coopWaveNum">
+                          {isExtra ? "EX" : `W${w.num}`}
+                        </td>
+                        <td>
+                          {w.tide ? (
+                            <span className={"coopTide " + tideClass(w.tide)}>
+                              {coopTideName(w.tide)}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td>{w.event || "—"}</td>
+                        <td>
+                          {w.delivered != null || w.quota != null ? (
+                            <div className="coopWaveQuota">
+                              <span>
+                                <b>{w.delivered ?? "—"}</b> / {w.quota ?? "—"}
+                              </span>
+                              {hasQuota && (
+                                <span
+                                  className="coopWaveBar"
+                                  aria-hidden="true"
+                                  title={`${pct}%`}
+                                >
+                                  <i
+                                    className={met ? "met" : "miss"}
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td>{w.appearances ?? "—"}</td>
+                        <td>
+                          {w.cleared == null ? (
+                            "—"
+                          ) : (
+                            <span
+                              className={
+                                "coopStatus " + (w.cleared ? "clear" : "fail")
+                              }
+                            >
+                              {w.cleared ? "通关" : "失败"}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {shift.players && shift.players.length > 0 && (
+          <>
+            <h3 className="coopSectionTitle">成员表现</h3>
+            <div className="scroll coopTableWrap">
+              <table className="coopTable">
+                <thead>
+                  <tr>
+                    <th>成员</th>
+                    <th>武器</th>
+                    <th>金蛋</th>
+                    <th>红蛋</th>
+                    <th>救援 / 被救</th>
+                    <th>击倒 Boss</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shift.players.map((p, i) => (
+                    <tr
+                      key={i}
+                      className={
+                        (p.me ? "mine" : "") +
+                        (p.disconnected ? " disconnected" : "")
+                      }
+                    >
+                      <td>
+                        {p.me ? p.name || "我" : p.name || "匿名"}
+                        {p.disconnected ? " · 掉线" : ""}
+                      </td>
+                      <td>
+                        {p.weapons?.length ? p.weapons.join(" / ") : "—"}
+                      </td>
+                      <td>
+                        {p.golden ?? "—"}
+                        {p.assist ? ` (+${p.assist})` : ""}
+                      </td>
+                      <td>{p.power ?? "—"}</td>
+                      <td>
+                        {p.rescues != null || p.rescued != null
+                          ? `${p.rescues ?? "—"} / ${p.rescued ?? "—"}`
+                          : "—"}
+                      </td>
+                      <td>{p.bosses ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {shift.bosses && shift.bosses.length > 0 && (
+          <>
+            <h3 className="coopSectionTitle">Boss 击倒统计</h3>
+            <div className="coopBossGrid">
+              {shift.bosses.map((boss, i) => (
+                <div key={boss.name + "-" + i} className="coopBossCard">
+                  <b>{boss.name}</b>
+                  <span>
+                    出现 {boss.appearances ?? "—"} · 队击倒{" "}
+                    {boss.teamDefeated ?? "—"} · 个人 {boss.defeated ?? "—"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        <h3 className="coopSectionTitle">班次笔记</h3>
+        <textarea
+          rows={3}
+          placeholder="记录这班打工的要点或异常波次"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
         />
-        <button
-          className="btn primary"
-          disabled={!dirty}
-          onClick={() => {
-            const cleaned = tags.split(/[，,\s]+/).filter(Boolean);
-            a.update((p) => {
-              const row = p.coops?.find((x) => x.id === shift.id);
-              if (!row) return;
-              row.notes = note;
-              row.tags = cleaned;
-            });
-            setTags(cleaned.join(" "));
-            a.notify("打工笔记已更新");
-          }}
-        >
-          保存笔记
-        </button>
-      </div>
+        <div className="row coopNoteRow">
+          <input
+            className="grow"
+            value={tags}
+            placeholder="标签，用空格分隔"
+            onChange={(e) => setTags(e.target.value)}
+          />
+          <button
+            className="btn primary"
+            disabled={!dirty}
+            onClick={() => {
+              const cleaned = tags.split(/[，,\s]+/).filter(Boolean);
+              a.update((p) => {
+                const row = p.coops?.find((x) => x.id === shift.id);
+                if (!row) return;
+                row.notes = note;
+                row.tags = cleaned;
+              });
+              setTags(cleaned.join(" "));
+              a.notify("打工笔记已更新");
+            }}
+          >
+            保存笔记
+          </button>
+        </div>
 
-      <div className="row between wrap">
-        <button
-          className="btn danger"
-          onClick={() => {
-            if (!confirm("确认移除这条打工班次记录吗？")) return;
-            a.update((p) => {
-              if (p.coops) p.coops = p.coops.filter((x) => x.id !== shift.id);
-            });
-            a.notify("已移除打工记录");
-            close();
-          }}
-        >
-          <Trash2 size={15} />
-          移除班次
-        </button>
-        <span className="muted coopSource">
-          {shift.source}
-          {shift.sourceId ? ` · ${shift.sourceId}` : ""}
-        </span>
+        <div className="row between wrap coopFooter">
+          <button
+            className="btn danger"
+            onClick={() => {
+              if (!confirm("确认移除这条打工班次记录吗？")) return;
+              a.update((p) => {
+                if (p.coops)
+                  p.coops = p.coops.filter((x) => x.id !== shift.id);
+              });
+              a.notify("已移除打工记录");
+              close();
+            }}
+          >
+            <Trash2 size={15} />
+            移除班次
+          </button>
+          <span className="muted coopSource">
+            {shift.source}
+            {shift.sourceId ? ` · ${shift.sourceId}` : ""}
+          </span>
+        </div>
       </div>
     </Modal>
   );

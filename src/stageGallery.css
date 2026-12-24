@@ -439,7 +439,10 @@
     gap: 8px;
   }
   .ink-mode .matchScore h3 b {
-    font-size: 23px;
+    font-size: 24px;
+  }
+  .ink-mode .scoreGauge {
+    height: 10px;
   }
   .ink-mode .matchScore h3 span {
     font-size: 12px;
@@ -528,12 +531,94 @@
 }
 .ink-mode .matchScore {
   border-radius: 14px 14px 0 0;
+  border: 1px solid #3c3468;
+  border-bottom: 0;
+  padding-bottom: 14px;
+}
+.ink-mode .matchScore h3 b {
+  font:
+    italic 800 32px/1.15 "Archivo Black",
+    "Microsoft YaHei UI",
+    sans-serif;
+  text-shadow: 2px 3px 0 #100826;
+}
+.ink-mode .matchScore h3 span {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  opacity: 0.88;
+  color: #dcd7fa;
+}
+.scoreGauge {
+  display: none;
+}
+.ink-mode .scoreGauge {
+  display: flex;
+  flex: 1 0 100%;
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  height: 12px;
+  margin-top: 2px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #0d0a1c;
+  box-shadow:
+    0 3px 10px #06031499,
+    inset 0 0 0 1px #ffffff2b;
+}
+.ink-mode .scoreGaugeOurs {
+  width: var(--our-pct, 50%);
+  height: 100%;
+  flex-shrink: 0;
+  background:
+    repeating-linear-gradient(
+      -55deg,
+      transparent 0 7px,
+      #ffffff20 7px 10px
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--our-ink, #c7f432) 82%, white),
+      var(--our-ink, #c7f432)
+    );
+}
+.ink-mode .scoreGaugeTheirs {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background:
+    repeating-linear-gradient(
+      -55deg,
+      transparent 0 7px,
+      #ffffff18 7px 10px
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--their-ink, #ff4f79) 82%, white),
+      var(--their-ink, #ff4f79)
+    );
+}
+.ink-mode .scoreGaugeSlash {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: calc(var(--our-pct, 50%) - 4px);
+  width: 8px;
+  background: #ffffff;
+  transform: skewX(-18deg);
+  box-shadow:
+    0 0 10px #ffffffcc,
+    0 0 0 2px #100b24;
+  pointer-events: none;
+}
+.rosterTeamDot {
+  display: none;
 }
 .ink-mode .matchScore + .quickStats {
   margin-top: -16px;
   border-radius: 0 0 14px 14px;
   padding-block: 10px;
-  border-top: 1px solid #ffffff45;
+  border-top: 1px solid #d6fa3444;
 }
 .ink-mode .matchScore + .quickStats:before {
   opacity: 0.22;

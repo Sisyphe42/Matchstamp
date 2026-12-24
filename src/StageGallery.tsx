@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
 import type { Actions, Battle } from "./model";
 import { modeName, day, clock, duration } from "./labels";
@@ -171,6 +171,12 @@ export function Moment({ b }: { b: Battle }) {
   );
 }
 
+function safeInkColor(color: string | undefined, fallback: string): string {
+  const c = color?.trim();
+  if (c && /^(?:#[0-9a-f]{3,8}|rgba?\([\d.,\s/%]+\))$/i.test(c)) return c;
+  return fallback;
+}
+
 export function MatchScore({
   b,
   select,
@@ -179,8 +185,25 @@ export function MatchScore({
   select: (k: "mode" | "stage" | "weapon") => void;
 }) {
   const unit = b.scoreUnit || "";
+  const hasScore = b.ours != null && b.theirs != null;
+  const ourInk = safeInkColor(b.teams?.[0]?.color, "#c7f432");
+  const theirInk = safeInkColor(b.teams?.[1]?.color, "#ff4f79");
+  const total = hasScore ? (b.ours ?? 0) + (b.theirs ?? 0) : 0;
+  const ourPct =
+    hasScore && total > 0
+      ? Math.max(4, Math.min(96, ((b.ours ?? 0) / total) * 100))
+      : 50;
   return (
-    <div className="matchScore">
+    <div
+      className={"matchScore" + (hasScore ? " hasScoreGauge" : "")}
+      style={
+        {
+          "--our-ink": ourInk,
+          "--their-ink": theirInk,
+          "--our-pct": `${ourPct.toFixed(1)}%`,
+        } as CSSProperties
+      }
+    >
       <StagePhoto b={b} className="scoreScene" />
       <div className="scoreCaption">
         <RuleIcon mode={b.mode} />
@@ -225,6 +248,13 @@ export function MatchScore({
           {b.theirs != null ? unit : ""}
         </b>
       </h3>
+      {hasScore && (
+        <div className="scoreGauge" aria-hidden="true">
+          <span className="scoreGaugeOurs" />
+          <span className="scoreGaugeSlash" />
+          <span className="scoreGaugeTheirs" />
+        </div>
+      )}
     </div>
   );
 }

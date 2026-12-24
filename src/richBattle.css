@@ -1,3 +1,22 @@
+.battleDetailBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+.metaNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.rosterTeamBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .richStrip {
   display: flex;
   flex-direction: column;
@@ -421,5 +440,765 @@
   .gearPreviewChip {
     font-size: 11px;
     padding: 2px 6px;
+  }
+}
+
+/* ==========================================================================
+   Splatoon 3 / SplatNet 3 (NSO) Dark Charcoal Battle Detail Sheet (.ink-mode)
+   Strictly scoped under .ink-mode so .simple stays light and crisp.
+   ========================================================================== */
+
+.ink-mode dialog.sheet:has(.battleDetailBody)::backdrop {
+  background: #080614bf;
+  backdrop-filter: blur(5px);
+}
+.ink-mode dialog.sheet:has(.battleDetailBody) {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 11px,
+      #ffffff05 11px 12px
+    ),
+    radial-gradient(#ffffff09 1px, transparent 1.2px) 0 0 / 12px 12px,
+    linear-gradient(180deg, #1c1930 0%, #171526 42%, #131120 100%);
+  color: #f1efff;
+  border: 1px solid #38325d;
+  box-shadow:
+    0 26px 84px #050310d8,
+    0 0 0 1px #d6fa3420;
+}
+.ink-mode dialog.sheet:has(.battleDetailBody) .sheetTitle {
+  background: #171526ee;
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid #352f59;
+  color: #ffffff;
+}
+.ink-mode dialog.sheet:has(.battleDetailBody) .sheetTitle h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+  font-weight: 800;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ink-mode dialog.sheet:has(.battleDetailBody) .sheetTitle h2::before {
+  content: "";
+  display: inline-block;
+  flex-shrink: 0;
+  width: 6px;
+  height: 18px;
+  background: #d6fa34;
+  transform: skewX(-18deg);
+  box-shadow: 3px 2px 0 #6445ea;
+}
+.ink-mode
+  dialog.sheet:has(.battleDetailBody)
+  .sheetTitle
+  button[aria-label="关闭"] {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #272242;
+  border: 1px solid #413a6a;
+  color: #f1efff;
+  padding: 0;
+  flex-shrink: 0;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+.ink-mode
+  dialog.sheet:has(.battleDetailBody)
+  .sheetTitle
+  button[aria-label="关闭"]:not(:disabled):hover {
+  background: #d6fa34;
+  border-color: #d6fa34;
+  color: #171526;
+}
+.ink-mode dialog.sheet:has(.battleDetailBody) .sheetBody {
+  color: #f1efff;
+  overflow-x: clip;
+}
+
+/* 1. Top Result Banner & Industrial Meta Capsules */
+.ink-mode .battleDetailBody .matchMeta {
+  gap: 8px 9px;
+  padding: 2px 2px 4px;
+  color: #cbc6eb;
+  font-size: 12.5px;
+  min-width: 0;
+  max-width: 100%;
+}
+.ink-mode .battleDetailBody .matchMeta .outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 13px;
+  border-radius: 6px;
+  transform: skewX(-10deg) rotate(-1deg);
+  font-family: "Archivo Black", "Microsoft YaHei UI", sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  box-shadow: 3px 3px 0 #0a0816;
+}
+.ink-mode .battleDetailBody .matchMeta .outcome.win {
+  background: #d6fa34;
+  color: #17122e;
+  box-shadow:
+    3px 3px 0 #0a0816,
+    0 0 14px #d6fa3440;
+}
+.ink-mode .battleDetailBody .matchMeta .outcome.win::before {
+  content: "WIN!";
+  font-style: italic;
+}
+.ink-mode .battleDetailBody .matchMeta .outcome.lose {
+  background: #ff4d6d;
+  color: #ffffff;
+  box-shadow:
+    3px 3px 0 #0a0816,
+    0 0 14px #ff4d6d45;
+}
+.ink-mode .battleDetailBody .matchMeta .outcome.lose::before {
+  content: "LOSE!";
+  font-style: italic;
+}
+.ink-mode .battleDetailBody .matchMeta .outcome.other {
+  background: #383359;
+  color: #e6e2ff;
+}
+.ink-mode .battleDetailBody .matchMeta .metaKo.isKo {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 5px;
+  transform: skewX(-12deg);
+  background: linear-gradient(135deg, #fff078 0%, #ffb71c 100%);
+  color: #1f1200;
+  border: 1px solid #fff6b8;
+  font-family: "Archivo Black", "Microsoft YaHei UI", sans-serif;
+  font-style: italic;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  box-shadow: 2px 3px 0 #0a0816;
+}
+.ink-mode .battleDetailBody .matchMeta .metaKo.isKo::after {
+  content: "!";
+}
+.ink-mode .battleDetailBody .matchMeta .metaKo:not(.isKo) {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #231f3a;
+  border: 1px solid #39335c;
+  color: #b4aed9;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ink-mode .battleDetailBody .matchMeta .metaChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #231f3a;
+  border: 1px solid #39335c;
+  color: #e4e0fb;
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ink-mode .battleDetailBody .matchMeta .metaChip.metaTime {
+  color: #ffffff;
+  border-color: #463f70;
+}
+.ink-mode .battleDetailBody .matchMeta > button,
+.ink-mode .battleDetailBody .matchMeta .metaNav button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 9px;
+  background: #24203b;
+  border: 1px solid #3f3866;
+  color: #e9e6ff;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+.ink-mode .battleDetailBody .matchMeta > button.gold {
+  color: #ffd54a;
+  border-color: #7d6219;
+  background: #332914;
+}
+.ink-mode .battleDetailBody .matchMeta > button:not(:disabled):hover,
+.ink-mode .battleDetailBody .matchMeta .metaNav button:not(:disabled):hover {
+  background: #d6fa34;
+  border-color: #d6fa34;
+  color: #171526;
+}
+
+.ink-mode .battleDetailBody .notice {
+  background: #332512;
+  border: 1px solid #8a5e1e;
+  color: #ffe09e;
+}
+
+/* 2. Personal Core QuickStats Strip */
+.ink-mode .battleDetailBody .quickStats {
+  background:
+    radial-gradient(#ffffff0d 1px, transparent 1.3px) 0 0 / 8px 8px,
+    linear-gradient(180deg, #161328 0%, #201c38 100%);
+  border: 1px solid #352f59;
+  border-top: 1px solid #d6fa3455;
+  box-shadow:
+    inset 0 1px 0 #ffffff14,
+    0 6px 18px #07051455;
+  color: #d0cbf0;
+  padding: 12px 8px;
+}
+.ink-mode .battleDetailBody .quickStats::before {
+  opacity: 0.08;
+}
+.ink-mode .battleDetailBody .quickStats > div {
+  font-size: 12px;
+  font-weight: 600;
+  color: #bdb8e0;
+  text-shadow: 0 1px 2px #0b0818;
+  min-width: 0;
+}
+.ink-mode .battleDetailBody .quickStats > div + div {
+  border-left: 1px solid #ffffff1c;
+}
+.ink-mode .battleDetailBody .quickStats strong {
+  font:
+    400 22px/1.25 "Archivo Black",
+    "Microsoft YaHei UI",
+    sans-serif;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+  text-shadow: 0 2px 4px #0a0718;
+}
+.ink-mode .battleDetailBody .quickStats > div:first-child strong {
+  color: #d6fa34;
+}
+.ink-mode .battleDetailBody .totalKillsHint {
+  color: #aca7d1;
+  font-size: 12px;
+  margin-top: -8px;
+}
+
+/* 3. NSO Rank / Power / Metallic Medals + Replay Terminal */
+.ink-mode .battleDetailBody .richStrip {
+  background: linear-gradient(145deg, #24203c 0%, #1c1931 100%);
+  border: 1px solid #39335e;
+  border-left: 4px solid #d6fa34;
+  box-shadow:
+    inset 0 1px 0 #ffffff0d,
+    0 6px 18px #08061452;
+  color: #eeecff;
+  overflow: hidden;
+}
+.ink-mode .battleDetailBody .richLabel {
+  color: #aca7d1;
+}
+.ink-mode .battleDetailBody .richItem strong {
+  font-family: "Archivo Black", "Microsoft YaHei UI", sans-serif;
+  font-weight: 400;
+  font-size: 14.5px;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+}
+.ink-mode .battleDetailBody .richDelta {
+  background: #2e294d;
+  color: #d5d0f2;
+  border: 1px solid #453e70;
+}
+.ink-mode .battleDetailBody .richDelta.pos {
+  background: #143d2e;
+  color: #5ef2b0;
+  border-color: #257054;
+}
+.ink-mode .battleDetailBody .richDelta.neg {
+  background: #431b2b;
+  color: #ff7383;
+  border-color: #7d2e47;
+}
+.ink-mode .battleDetailBody .richBadge {
+  background: linear-gradient(135deg, #fff182 0%, #f5b618 100%);
+  color: #211200;
+  border: 1px solid #fff5b8;
+  transform: skewX(-9deg);
+  font-weight: 900;
+  box-shadow: 2px 2px 0 #0b0817;
+}
+.ink-mode .battleDetailBody .richCode {
+  background: #0e0c1b;
+  border: 1px solid #3f3868;
+  color: #73f7df;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 3px 10px;
+  box-shadow: inset 0 2px 5px #00000080;
+}
+.ink-mode .battleDetailBody .richCopy {
+  background: #2f2954;
+  color: #d6fa34;
+  border: 1px solid #4d4385;
+  font-weight: 700;
+}
+.ink-mode .battleDetailBody .richCopy:not(:disabled):hover {
+  background: #d6fa34;
+  color: #171526;
+  border-color: #d6fa34;
+}
+.ink-mode .battleDetailBody .richCopy.copied,
+.ink-mode .battleDetailBody .richCopy.copied:not(:disabled):hover {
+  background: #164b36;
+  color: #5ef2b0;
+  border-color: #2d8f69;
+}
+.ink-mode .battleDetailBody .richRow + .richMedals {
+  border-top: 1px dashed #3d3766;
+}
+.ink-mode .battleDetailBody .richMedals {
+  gap: 8px;
+  padding-inline: 2px;
+}
+.ink-mode .battleDetailBody .richMedal {
+  border-radius: 6px;
+  padding: 4px 11px;
+  font-weight: 800;
+  transform: skewX(-6deg);
+  box-shadow: 2px 2px 0 #0a0816;
+}
+.ink-mode .battleDetailBody .richMedal.gold {
+  background: linear-gradient(
+    125deg,
+    #ffe678 0%,
+    #f3ba2f 38%,
+    #fff4b8 54%,
+    #d49514 100%
+  );
+  color: #2c1900;
+  border: 1px solid #fff2a8;
+  text-shadow: 0 1px 0 #fff7cc80;
+}
+.ink-mode .battleDetailBody .richMedal.silver {
+  background: linear-gradient(
+    125deg,
+    #eef2fc 0%,
+    #b6c0da 40%,
+    #f7faff 56%,
+    #95a1bf 100%
+  );
+  color: #181c2e;
+  border: 1px solid #e7eeff;
+  text-shadow: 0 1px 0 #ffffff80;
+}
+
+/* 4. Dual-Team Bar & Dark NSO Roster Scoreboard */
+.ink-mode .battleDetailBody .teamBar {
+  gap: 8px;
+}
+.ink-mode .battleDetailBody .teamChip {
+  background: linear-gradient(135deg, #25213e 0%, #1d1a33 100%);
+  border: 1px solid #3c3664;
+  border-left: 3px solid var(--team-ink, #d6fa34);
+  color: #f3f1ff;
+  padding: 6px 11px;
+}
+.ink-mode .battleDetailBody .teamSwatch {
+  width: 11px;
+  height: 11px;
+  box-shadow:
+    0 0 0 1.5px #ffffff40,
+    0 0 8px var(--team-ink, #ffffff33);
+}
+.ink-mode .battleDetailBody .teamRole {
+  background: #362d66;
+  color: #d8cfff;
+  border: 1px solid #524494;
+}
+.ink-mode .battleDetailBody .teamStreak {
+  background: linear-gradient(135deg, #4b3610, #382609);
+  color: #ffd95e;
+  border: 1px solid #8a641b;
+}
+
+.ink-mode .battleDetailBody .rosterWrap {
+  border-radius: 12px;
+  border: 1px solid #36305c;
+  background: #19162b;
+  box-shadow:
+    inset 0 1px 0 #ffffff0a,
+    0 6px 18px #0705144a;
+}
+.ink-mode .battleDetailBody .roster {
+  color: #f1efff;
+}
+.ink-mode .battleDetailBody .roster thead th {
+  background: #231f3b;
+  color: #bab4df;
+  border-bottom: 2px solid #3a3461;
+  font-weight: 700;
+  padding: 10px 10px;
+}
+.ink-mode .battleDetailBody .roster tbody td {
+  background: #1d1a31;
+  color: #f0eeff;
+  border-bottom: 1px solid #2c2749;
+  padding-block: 9px;
+}
+.ink-mode .battleDetailBody .roster tbody tr:nth-child(even) td {
+  background: #221e38;
+}
+.ink-mode .battleDetailBody .roster tbody tr:hover td {
+  background: #2b264a;
+}
+.ink-mode .battleDetailBody .roster tbody tr.teamStart[data-team="0"] td {
+  box-shadow: inset 0 2px 0 var(--team-ink, #c7f432);
+}
+.ink-mode .battleDetailBody .roster tbody tr[data-team="0"] + tr[data-team="1"] td,
+.ink-mode .battleDetailBody .roster tbody tr[data-team="1"] + tr[data-team="2"] td {
+  border-top: 4px solid #0e0c1b;
+  box-shadow: inset 0 2px 0 var(--team-ink, #ff4f79);
+}
+.ink-mode .battleDetailBody .roster td:first-child .rosterTeamBadge {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--team-ink, #c7f432) 20%, #161326);
+  border: 1px solid color-mix(in srgb, var(--team-ink, #c7f432) 60%, #ffffff22);
+  color: #ffffff;
+}
+.ink-mode .battleDetailBody .roster .rosterTeamDot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--team-ink, #c7f432);
+  box-shadow: 0 0 6px var(--team-ink, #c7f432);
+  flex-shrink: 0;
+}
+.ink-mode .battleDetailBody .roster tbody tr.mine td {
+  background: #312764;
+  color: #ffffff;
+  font-weight: 700;
+}
+.ink-mode .battleDetailBody .roster tbody tr.mine:hover td {
+  background: #3b2f78;
+}
+.ink-mode .battleDetailBody .roster tbody tr.mine td:first-child {
+  box-shadow: inset 4px 0 0 #d6fa34;
+}
+.ink-mode .battleDetailBody .roster tbody tr.mine.teamStart[data-team="0"] td:first-child {
+  box-shadow:
+    inset 4px 0 0 #d6fa34,
+    inset 0 2px 0 var(--team-ink, #c7f432);
+}
+.ink-mode .battleDetailBody .roster tbody tr.mine td:nth-child(4) {
+  color: #d6fa34;
+  font-family: "Archivo Black", "Microsoft YaHei UI", sans-serif;
+  font-weight: 400;
+}
+.ink-mode .battleDetailBody .roster tbody tr td:nth-child(4) {
+  font-weight: 700;
+  color: #ffffff;
+}
+.ink-mode .battleDetailBody .roster tbody tr td:nth-child(8) {
+  color: #d6d2f5;
+}
+.ink-mode .battleDetailBody .roster tbody tr.disconnected td {
+  opacity: 0.62;
+}
+.ink-mode .battleDetailBody .roster tbody tr.disconnected .rosterPlayer {
+  color: #ff94a6;
+}
+.ink-mode .battleDetailBody .rosterCrown {
+  color: #ffd54a;
+  filter: drop-shadow(0 1px 2px #00000080);
+}
+
+/* 5. SplatNet 3 Gear & Splashtag Panel ("1 Big Circle + 3 Small Circles") */
+.ink-mode .battleDetailBody .matchGear {
+  background: #1e1b33;
+  border: 1px solid #38325d;
+  border-radius: 13px;
+  padding: 12px 14px;
+  color: #f1efff;
+}
+.ink-mode .battleDetailBody .matchGear > summary.gearSummary {
+  color: #ffffff;
+  font-weight: 700;
+}
+.ink-mode .battleDetailBody .matchGear[open] > summary.gearSummary {
+  border-bottom-color: #342e57;
+}
+.ink-mode .battleDetailBody .gearChevron {
+  color: #b4aed9;
+}
+.ink-mode .battleDetailBody .matchGear[open] .gearChevron {
+  color: #d6fa34;
+}
+.ink-mode .battleDetailBody .gearPreviewChip {
+  background: #131024;
+  border: 1px solid #4e4582;
+  color: #f3f1ff;
+  border-radius: 999px;
+  padding: 2px 9px 2px 4px;
+  gap: 5px;
+}
+.ink-mode .battleDetailBody .gearPreviewChip i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #27204d;
+  border: 1.5px solid #d6fa34;
+  color: #d6fa34;
+  font-size: 10px;
+  opacity: 1;
+}
+.ink-mode .battleDetailBody .gearGroupTitle {
+  color: #d8d4f6;
+  font-size: 12.5px;
+}
+.ink-mode .battleDetailBody .gearCard {
+  background: linear-gradient(180deg, #2a2448 0%, #1d1933 42px, #1a172e 100%);
+  border: 1px solid #3d3666;
+  border-radius: 12px;
+  color: #f2f0ff;
+  padding: 11px 12px;
+  gap: 7px;
+}
+.ink-mode .battleDetailBody .gearCard.mine {
+  border-color: #d6fa34;
+  background: linear-gradient(180deg, #3c2f78 0%, #27204d 46px, #211c3f 100%);
+  box-shadow:
+    0 0 0 1px #d6fa3438,
+    0 6px 18px #07041466;
+}
+.ink-mode .battleDetailBody .gearHead b {
+  color: #ffffff;
+}
+.ink-mode .battleDetailBody .gearTag {
+  background: #120f22;
+  border: 1px solid #39335e;
+  color: #bfb9e6;
+  padding: 0 5px;
+  border-radius: 4px;
+}
+.ink-mode .battleDetailBody .gearCrown {
+  color: #ffd54a;
+}
+.ink-mode .battleDetailBody .gearTitle {
+  color: #cfcaef;
+  font-size: 12px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed #37315c;
+}
+.ink-mode .battleDetailBody .gearSlot {
+  align-items: center;
+  gap: 7px;
+}
+.ink-mode .battleDetailBody .gearSlotTag {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #120f22;
+  border: 1px solid #453e73;
+  color: #c9c3ed;
+  font-size: 11px;
+}
+.ink-mode .battleDetailBody .gearAbilities {
+  align-items: center;
+  gap: 5px;
+}
+.ink-mode .battleDetailBody .gearMain {
+  background: #131024;
+  border: 1.5px solid #967cff;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 3px 10px 3px 7px;
+  font-size: 12px;
+  font-weight: 700;
+  gap: 5px;
+  box-shadow: inset 0 1px 0 #ffffff18;
+}
+.ink-mode .battleDetailBody .gearMain::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #967cff 75%);
+  box-shadow: 0 0 6px #967cffaa;
+}
+.ink-mode .battleDetailBody .gearCard.mine .gearMain {
+  border-color: #d6fa34;
+  color: #f6ffca;
+}
+.ink-mode .battleDetailBody .gearCard.mine .gearMain::before {
+  background: radial-gradient(circle at 35% 35%, #ffffff, #d6fa34 72%);
+  box-shadow: 0 0 7px #d6fa34bb;
+}
+.ink-mode .battleDetailBody .gearSub {
+  background: #272242;
+  border: 1px solid #484173;
+  color: #d7d3f2;
+  border-radius: 999px;
+  padding: 2px 8px 2px 6px;
+  font-size: 11px;
+  gap: 4px;
+}
+.ink-mode .battleDetailBody .gearSub::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #9f98cf;
+}
+
+/* 6. Media Links, Review Notes, Source Accordion & Footer Actions */
+.ink-mode .battleDetailBody .detailMediaRow b,
+.ink-mode .battleDetailBody .detailHeading {
+  color: #ffffff;
+}
+.ink-mode .battleDetailBody .detailHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ink-mode .battleDetailBody .detailHeading::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 14px;
+  background: #d6fa34;
+  transform: skewX(-16deg);
+}
+.ink-mode .battleDetailBody .muted,
+.ink-mode .battleDetailBody small {
+  color: #ada8d1;
+}
+.ink-mode .battleDetailBody .textBtn {
+  color: #c5b8ff;
+}
+.ink-mode .battleDetailBody .textBtn:not(:disabled):hover {
+  background: #292447;
+  color: #d6fa34;
+}
+.ink-mode .battleDetailBody textarea,
+.ink-mode .battleDetailBody input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]) {
+  background: #121021;
+  border: 1px solid #3c3663;
+  color: #f4f2ff;
+}
+.ink-mode .battleDetailBody textarea::placeholder,
+.ink-mode .battleDetailBody input::placeholder {
+  color: #8f89b8;
+}
+.ink-mode .battleDetailBody textarea:focus,
+.ink-mode .battleDetailBody input:focus {
+  border-color: #d6fa34;
+  outline-color: #d6fa34;
+}
+.ink-mode .battleDetailBody .detailNoteRow {
+  min-width: 0;
+  max-width: 100%;
+}
+.ink-mode .battleDetailBody .detailNoteRow .btn {
+  flex-shrink: 0;
+}
+.ink-mode .battleDetailBody .btn {
+  background: #272242;
+  border: 1px solid #443d6e;
+  color: #f1efff;
+}
+.ink-mode .battleDetailBody .btn:not(:disabled):hover {
+  background: #352e59;
+  border-color: #8c75ff;
+  color: #ffffff;
+}
+.ink-mode .battleDetailBody .btn.primary {
+  background: #d6fa34;
+  border-color: #d6fa34;
+  color: #171526;
+  font-weight: 800;
+}
+.ink-mode .battleDetailBody .btn.primary:not(:disabled):hover {
+  background: #e5ff6e;
+  border-color: #e5ff6e;
+  color: #131024;
+}
+.ink-mode .battleDetailBody .btn.primary:disabled {
+  background: #2c2847;
+  border-color: #3f3966;
+  color: #938eb8;
+  opacity: 0.72;
+}
+.ink-mode .battleDetailBody .btn.danger {
+  background: #381825;
+  border-color: #7d2e45;
+  color: #ff9aad;
+}
+.ink-mode .battleDetailBody .btn.danger:not(:disabled):hover {
+  background: #4e1e31;
+  border-color: #b83f62;
+  color: #ffd5dd;
+}
+.ink-mode .battleDetailBody .detailSource {
+  background: #141124;
+  border: 1px solid #302a52;
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: #cbc6eb;
+  font-size: 12.5px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ink-mode .battleDetailBody .detailSource summary {
+  color: #b7b2dc;
+  font-weight: 600;
+}
+.ink-mode .battleDetailBody .detailSource p {
+  margin-top: 4px;
+  color: #d9d5f4;
+  overflow-wrap: anywhere;
+}
+.ink-mode .battleDetailBody .detailFooter {
+  padding-top: 6px;
+  border-top: 1px solid #2e294e;
+}
+
+@media (max-width: 520px) {
+  .ink-mode .battleDetailBody .matchMeta .outcome {
+    font-size: 13.5px;
+    padding: 4px 10px;
+  }
+  .ink-mode .battleDetailBody .quickStats {
+    padding: 10px 4px;
+  }
+  .ink-mode .battleDetailBody .quickStats strong {
+    font-size: 18px;
+  }
+  .ink-mode .battleDetailBody .matchGear {
+    padding: 10px;
   }
 }

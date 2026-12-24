@@ -2,7 +2,7 @@ import { BattleCards } from "./BattleCards";
 import { MatchScore } from "./StageGallery";
 import { StatSticker, WeaponSticker } from "./Stickers";
 import { applyChanges, changes, type BulkChange } from "./bulk";
-import { useEffect, useState, useMemo, useRef } from "react";
+import { useEffect, useState, useMemo, useRef, type CSSProperties } from "react";
 import {
   Award,
   Check,
@@ -224,406 +224,455 @@ export function Detail({
         if (leave()) close();
       }}
     >
-      <div className="row wrap matchMeta">
-        <Result b={b} />
-        <b>
-          {day(b.time)} {clock(b.time)}
-        </b>
-        <span>{duration(b.duration)}</span>
-        <span>
-          {lobbyName(b.lobby)} · {b.version || "未知版本"}
-        </span>
-        {b.ko != null && <b>{b.ko ? "KO" : "非 KO"}</b>}
-        <Fav a={a} b={b} />
-        <div className="spacer" />
-        <button title="上一局" onClick={() => leave() && step(-1)}>
-          <ChevronLeft />
-        </button>
-        <button title="下一局" onClick={() => leave() && step(1)}>
-          <ChevronRight />
-        </button>
-      </div>
-      {b.issue && <div className="notice">未纳入常规统计 · {b.issue}</div>}
-      <MatchScore b={b} select={(k) => leave() && facet(k, b[k])} />
-      <div className="quickStats">
-        {[
-          ["纯击倒", b.kills],
-          ["助攻", b.assists],
-          ["阵亡", b.deaths],
-          ["特殊", b.specials],
-          ["涂地", b.ink],
-        ].map(([k, v], index) => (
-          <div key={k}>
-            <StatSticker index={index} />
-            {k}
-            <strong>{v ?? "—"}</strong>
+      <div className="battleDetailBody" data-result={b.result}>
+        <div className="row wrap matchMeta">
+          <Result b={b} />
+          {b.ko != null && (
+            <b className={"metaKo" + (b.ko ? " isKo" : "")}>
+              {b.ko ? "KO" : "非 KO"}
+            </b>
+          )}
+          <b className="metaChip metaTime">
+            {day(b.time)} {clock(b.time)}
+          </b>
+          <span className="metaChip">{duration(b.duration)}</span>
+          <span className="metaChip">
+            {lobbyName(b.lobby)} · {b.version || "未知版本"}
+          </span>
+          <Fav a={a} b={b} />
+          <div className="spacer" />
+          <div className="metaNav">
+            <button title="上一局" onClick={() => leave() && step(-1)}>
+              <ChevronLeft />
+            </button>
+            <button title="下一局" onClick={() => leave() && step(1)}>
+              <ChevronRight />
+            </button>
           </div>
-        ))}
-      </div>
-      {b.totalKills != null && <small>含助攻击倒 {b.totalKills}</small>}
-      {rich.hasRich && (
-        <div className="richStrip">
-          {(rich.rankText ||
-            rich.rankExpChange != null ||
-            rich.rankUp ||
-            rich.powerText ||
-            rich.replayCode) && (
-            <div className="richRow">
-              {(rich.rankText ||
-                rich.rankExpChange != null ||
-                rich.rankUp ||
-                rich.powerText) && (
-                <div className="richPrimary">
-                  {(rich.rankText || rich.rankExpChange != null) && (
-                    <span className="richItem">
-                      <span className="richLabel">段位</span>
-                      {rich.rankText && <strong>{rich.rankText}</strong>}
-                      {rich.rankExpChange != null && (
-                        <span
-                          className={
-                            "richDelta " +
-                            (rich.rankExpChange > 0
-                              ? "pos"
-                              : rich.rankExpChange < 0
-                                ? "neg"
-                                : "")
-                          }
-                        >
-                          {rich.rankExpChange > 0 ? "+" : ""}
-                          {rich.rankExpChange}p
-                        </span>
-                      )}
-                    </span>
-                  )}
-                  {rich.rankUp && <span className="richBadge">升段战</span>}
-                  {rich.powerText && (
-                    <span className="richItem">
-                      <span className="richLabel">{rich.powerKind}</span>
-                      <strong>{rich.powerText}</strong>
-                    </span>
-                  )}
-                </div>
-              )}
-              {rich.replayCode && (
-                <span className="richItem richReplay">
-                  <span className="richLabel">回放码</span>
-                  <code className="richCode">{rich.replayCode}</code>
-                  <button
-                    type="button"
-                    className={"richCopy" + (copied ? " copied" : "")}
-                    title="复制回放码"
-                    aria-label={copied ? "已复制回放码" : "复制回放码"}
-                    onClick={copyReplay}
-                  >
-                    {copied ? <Check size={13} /> : <Copy size={13} />}
-                    {copied ? "已复制" : "复制"}
-                  </button>
-                </span>
-              )}
-            </div>
-          )}
-          {rich.medals && (
-            <div className="richMedals">
-              {rich.medals.map((m) => (
-                <span key={m} className={"richMedal " + medalTier(m)}>
-                  <Award size={12} aria-hidden="true" />
-                  {m}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
-      )}
-      {showTeams && b.teams && (
-        <div className="teamBar">
-          {b.teams.map((t, i) => {
-            if (!t.name && !t.role && t.streak == null && !t.color) return null;
-            const swatch = safeColor(t.color);
-            const fallback = ["我方", "对方", "第三队"][i] || `队伍 ${i + 1}`;
-            return (
-              <span key={i} className="teamChip">
-                {swatch && (
-                  <i
-                    className="teamSwatch"
-                    style={{ background: swatch }}
-                    aria-hidden="true"
-                  />
-                )}
-                <b>{t.name || fallback}</b>
-                {t.role && <span className="teamRole">{roleLabel(t.role)}</span>}
-                {t.streak != null && t.streak > 0 && (
-                  <span className="teamStreak">{t.streak} 连胜</span>
-                )}
-              </span>
-            );
-          })}
+        {b.issue && <div className="notice">未纳入常规统计 · {b.issue}</div>}
+        <MatchScore b={b} select={(k) => leave() && facet(k, b[k])} />
+        <div className="quickStats">
+          {[
+            ["纯击倒", b.kills],
+            ["助攻", b.assists],
+            ["阵亡", b.deaths],
+            ["特殊", b.specials],
+            ["涂地", b.ink],
+          ].map(([k, v], index) => (
+            <div key={k}>
+              <StatSticker index={index} />
+              {k}
+              <strong>{v ?? "—"}</strong>
+            </div>
+          ))}
         </div>
-      )}
-      {b.players?.length ? (
-        <div className="scroll">
-          <table className="roster">
-            <thead>
-              <tr>
-                {[
-                  "队伍",
-                  "玩家",
-                  "武器",
-                  "纯击倒",
-                  "助攻",
-                  "阵亡",
-                  "特殊",
-                  "涂地",
-                ].map((k) => (
-                  <th key={k}>{k}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {b.players.map((team, i) =>
-                team.map((x, j) => (
-                  <tr
-                    key={i + "-" + j}
-                    data-team={i}
-                    className={x.me ? "mine" : ""}
-                  >
-                    <td>
-                      <span>{["我方", "对方", "第三队"][i]}</span>
-                    </td>
-                    <td>
-                      <span className="rosterPlayer">
-                        <span>
-                          {x.me ? "我" : x.name || "匿名"}
-                          {x.disconnected ? " · 掉线" : ""}
-                        </span>
-                        {x.crown && (
-                          <Crown
-                            size={13}
-                            className="rosterCrown"
-                            aria-label="皇冠"
-                          />
+        {b.totalKills != null && (
+          <small className="totalKillsHint">含助攻击倒 {b.totalKills}</small>
+        )}
+        {rich.hasRich && (
+          <div className="richStrip">
+            {(rich.rankText ||
+              rich.rankExpChange != null ||
+              rich.rankUp ||
+              rich.powerText ||
+              rich.replayCode) && (
+              <div className="richRow">
+                {(rich.rankText ||
+                  rich.rankExpChange != null ||
+                  rich.rankUp ||
+                  rich.powerText) && (
+                  <div className="richPrimary">
+                    {(rich.rankText || rich.rankExpChange != null) && (
+                      <span className="richItem">
+                        <span className="richLabel">段位</span>
+                        {rich.rankText && <strong>{rich.rankText}</strong>}
+                        {rich.rankExpChange != null && (
+                          <span
+                            className={
+                              "richDelta " +
+                              (rich.rankExpChange > 0
+                                ? "pos"
+                                : rich.rankExpChange < 0
+                                  ? "neg"
+                                  : "")
+                            }
+                          >
+                            {rich.rankExpChange > 0 ? "+" : ""}
+                            {rich.rankExpChange}p
+                          </span>
                         )}
                       </span>
-                    </td>
-                    <td>
-                      <WeaponSticker name={x.weapon} inline />
-                      {x.weapon}
-                    </td>
-                    {[x.kills, x.assists, x.deaths, x.specials, x.ink].map(
-                      (v, k) => (
-                        <td key={k}>{v ?? "—"}</td>
-                      ),
                     )}
-                  </tr>
-                )),
-              )}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="muted">没有完整的成员记录</p>
-      )}
-      {hasGear && b.players && (
-        <details className="matchGear">
-          <summary className="gearSummary">
-            <span className="gearSummaryLabel">
-              <ChevronRight
-                size={14}
-                className="gearChevron"
-                aria-hidden="true"
-              />
-              <span>配装与名牌</span>
-            </span>
-            {gearPreview && (
-              <span className="gearSummaryMain">
-                {gearPreview.map((g, idx) => (
-                  <span key={g.slot + "-" + idx} className="gearPreviewChip">
-                    <i>{slotLabel(g.slot)}</i>
-                    {g.main}
+                    {rich.rankUp && <span className="richBadge">升段战</span>}
+                    {rich.powerText && (
+                      <span className="richItem">
+                        <span className="richLabel">{rich.powerKind}</span>
+                        <strong>{rich.powerText}</strong>
+                      </span>
+                    )}
+                  </div>
+                )}
+                {rich.replayCode && (
+                  <span className="richItem richReplay">
+                    <span className="richLabel">回放码</span>
+                    <code className="richCode">{rich.replayCode}</code>
+                    <button
+                      type="button"
+                      className={"richCopy" + (copied ? " copied" : "")}
+                      title="复制回放码"
+                      aria-label={copied ? "已复制回放码" : "复制回放码"}
+                      onClick={copyReplay}
+                    >
+                      {copied ? <Check size={13} /> : <Copy size={13} />}
+                      {copied ? "已复制 ✓" : "复制"}
+                    </button>
+                  </span>
+                )}
+              </div>
+            )}
+            {rich.medals && (
+              <div className="richMedals">
+                {rich.medals.map((m) => (
+                  <span key={m} className={"richMedal " + medalTier(m)}>
+                    <Award size={12} aria-hidden="true" />
+                    {m}
                   </span>
                 ))}
-              </span>
+              </div>
             )}
-          </summary>
-          <div className="gearTeams">
-            {b.players.map((team, ti) => {
-              if (!team.length) return null;
-              const teamMeta = b.teams?.[ti];
-              const swatch = safeColor(teamMeta?.color);
-              const teamLabel = ["我方", "对方", "第三队"][ti] || `队伍 ${ti + 1}`;
+          </div>
+        )}
+        {showTeams && b.teams && (
+          <div className="teamBar">
+            {b.teams.map((t, i) => {
+              if (!t.name && !t.role && t.streak == null && !t.color)
+                return null;
+              const swatch = safeColor(t.color);
+              const fallback = ["我方", "对方", "第三队"][i] || `队伍 ${i + 1}`;
               return (
-                <div key={ti} className="gearGroup">
-                  <div className="gearGroupTitle">
-                    {swatch && (
-                      <i
-                        className="teamSwatch"
-                        style={{ background: swatch }}
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span>
-                      {teamLabel}
-                      {teamMeta?.name ? ` · ${teamMeta.name}` : ""}
-                    </span>
-                  </div>
-                  <div className="gearGrid">
-                    {team.map((x, pi) => (
-                      <div
-                        key={ti + "-" + pi}
-                        className={"gearCard" + (x.me ? " mine" : "")}
-                      >
-                        <div className="gearHead">
-                          <b>{x.me ? x.name || "我" : x.name || "匿名"}</b>
-                          {x.tag && <span className="gearTag">#{x.tag}</span>}
-                          {x.crown && (
-                            <span
-                              className="gearCrown"
-                              title={crownLabel(x.crown)}
-                              aria-label={crownLabel(x.crown)}
-                            >
-                              <Crown size={13} aria-hidden="true" />
-                            </span>
-                          )}
-                        </div>
-                        {x.title && <div className="gearTitle">{x.title}</div>}
-                        {x.gear && x.gear.length > 0 && (
-                          <div className="gearList">
-                            {x.gear.map((g, gi) => (
-                              <div key={g.slot + "-" + gi} className="gearSlot">
-                                <span className="gearSlotTag">
-                                  {slotLabel(g.slot)}
-                                </span>
-                                <span className="gearAbilities">
-                                  <span
-                                    className="gearMain"
-                                    title={g.name || undefined}
-                                  >
-                                    {g.main}
-                                  </span>
-                                  {g.subs?.map((sub, si) => (
-                                    <span key={si} className="gearSub">
-                                      {sub}
-                                    </span>
-                                  ))}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <span
+                  key={i}
+                  className="teamChip"
+                  style={
+                    swatch
+                      ? ({ "--team-ink": swatch } as CSSProperties)
+                      : undefined
+                  }
+                >
+                  {swatch && (
+                    <i
+                      className="teamSwatch"
+                      style={{ background: swatch }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <b>{t.name || fallback}</b>
+                  {t.role && (
+                    <span className="teamRole">{roleLabel(t.role)}</span>
+                  )}
+                  {t.streak != null && t.streak > 0 && (
+                    <span className="teamStreak">{t.streak} 连胜</span>
+                  )}
+                </span>
               );
             })}
           </div>
-        </details>
-      )}
-      <div className="row wrap">
-        <b>关联素材</b>
-        {media.length ? (
-          media.map((m) => (
-            <button
-              key={m.id}
-              className="btn"
-              onClick={() =>
-                leave() &&
-                a.openMedia(
-                  m.id,
-                  m.links.find((l) => l.battleId === b.id)?.start,
-                )
-              }
-            >
-              {m.name}
-            </button>
-          ))
-        ) : (
-          <button className="textBtn" onClick={() => leave() && a.openMedia()}>
-            去媒体库关联
-          </button>
         )}
-      </div>
-      <h3>复盘笔记</h3>
-      <textarea
-        rows={3}
-        placeholder="这局有哪些值得回看的地方？"
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-      />
-      <div className="row">
-        <input
-          className="grow"
-          value={tags}
-          placeholder="标签，用空格分隔"
-          onChange={(e) => setTags(e.target.value)}
+        {b.players?.length ? (
+          <div className="scroll rosterWrap">
+            <table className="roster">
+              <thead>
+                <tr>
+                  {[
+                    "队伍",
+                    "玩家",
+                    "武器",
+                    "纯击倒",
+                    "助攻",
+                    "阵亡",
+                    "特殊",
+                    "涂地",
+                  ].map((k) => (
+                    <th key={k}>{k}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {b.players.map((team, i) => {
+                  const teamInk =
+                    safeColor(b.teams?.[i]?.color) ||
+                    (i === 0 ? "#c7f432" : i === 1 ? "#ff4f79" : "#2be0b8");
+                  return team.map((x, j) => (
+                    <tr
+                      key={i + "-" + j}
+                      data-team={i}
+                      style={{ "--team-ink": teamInk } as CSSProperties}
+                      className={
+                        (x.me ? "mine" : "") +
+                        (x.disconnected ? " disconnected" : "") +
+                        (j === 0 ? " teamStart" : "")
+                      }
+                    >
+                      <td>
+                        <span className="rosterTeamBadge">
+                          <i className="rosterTeamDot" aria-hidden="true" />
+                          {["我方", "对方", "第三队"][i]}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="rosterPlayer">
+                          <span>
+                            {x.me ? "我" : x.name || "匿名"}
+                            {x.disconnected ? " · 掉线" : ""}
+                          </span>
+                          {x.crown && (
+                            <Crown
+                              size={13}
+                              className="rosterCrown"
+                              aria-label="皇冠"
+                            />
+                          )}
+                        </span>
+                      </td>
+                      <td>
+                        <WeaponSticker name={x.weapon} inline />
+                        {x.weapon}
+                      </td>
+                      {[x.kills, x.assists, x.deaths, x.specials, x.ink].map(
+                        (v, k) => (
+                          <td key={k}>{v ?? "—"}</td>
+                        ),
+                      )}
+                    </tr>
+                  ));
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="muted">没有完整的成员记录</p>
+        )}
+        {hasGear && b.players && (
+          <details className="matchGear">
+            <summary className="gearSummary">
+              <span className="gearSummaryLabel">
+                <ChevronRight
+                  size={14}
+                  className="gearChevron"
+                  aria-hidden="true"
+                />
+                <span>配装与名牌</span>
+              </span>
+              {gearPreview && (
+                <span className="gearSummaryMain">
+                  {gearPreview.map((g, idx) => (
+                    <span key={g.slot + "-" + idx} className="gearPreviewChip">
+                      <i>{slotLabel(g.slot)}</i>
+                      {g.main}
+                    </span>
+                  ))}
+                </span>
+              )}
+            </summary>
+            <div className="gearTeams">
+              {b.players.map((team, ti) => {
+                if (!team.length) return null;
+                const teamMeta = b.teams?.[ti];
+                const swatch =
+                  safeColor(teamMeta?.color) ||
+                  (ti === 0 ? "#c7f432" : ti === 1 ? "#ff4f79" : "#2be0b8");
+                const teamLabel =
+                  ["我方", "对方", "第三队"][ti] || `队伍 ${ti + 1}`;
+                return (
+                  <div
+                    key={ti}
+                    className="gearGroup"
+                    style={{ "--team-ink": swatch } as CSSProperties}
+                  >
+                    <div className="gearGroupTitle">
+                      {swatch && (
+                        <i
+                          className="teamSwatch"
+                          style={{ background: swatch }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>
+                        {teamLabel}
+                        {teamMeta?.name ? ` · ${teamMeta.name}` : ""}
+                      </span>
+                    </div>
+                    <div className="gearGrid">
+                      {team.map((x, pi) => (
+                        <div
+                          key={ti + "-" + pi}
+                          className={"gearCard" + (x.me ? " mine" : "")}
+                        >
+                          <div className="gearHead">
+                            <b>{x.me ? x.name || "我" : x.name || "匿名"}</b>
+                            {x.tag && (
+                              <span className="gearTag">#{x.tag}</span>
+                            )}
+                            {x.crown && (
+                              <span
+                                className="gearCrown"
+                                title={crownLabel(x.crown)}
+                                aria-label={crownLabel(x.crown)}
+                              >
+                                <Crown size={13} aria-hidden="true" />
+                              </span>
+                            )}
+                          </div>
+                          {x.title && (
+                            <div className="gearTitle">{x.title}</div>
+                          )}
+                          {x.gear && x.gear.length > 0 && (
+                            <div className="gearList">
+                              {x.gear.map((g, gi) => (
+                                <div
+                                  key={g.slot + "-" + gi}
+                                  className="gearSlot"
+                                >
+                                  <span className="gearSlotTag">
+                                    {slotLabel(g.slot)}
+                                  </span>
+                                  <span className="gearAbilities">
+                                    <span
+                                      className="gearMain"
+                                      title={g.name || undefined}
+                                    >
+                                      {g.main}
+                                    </span>
+                                    {g.subs?.map((sub, si) => (
+                                      <span key={si} className="gearSub">
+                                        {sub}
+                                      </span>
+                                    ))}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </details>
+        )}
+        <div className="row wrap detailMediaRow">
+          <b>关联素材</b>
+          {media.length ? (
+            media.map((m) => (
+              <button
+                key={m.id}
+                className="btn"
+                onClick={() =>
+                  leave() &&
+                  a.openMedia(
+                    m.id,
+                    m.links.find((l) => l.battleId === b.id)?.start,
+                  )
+                }
+              >
+                {m.name}
+              </button>
+            ))
+          ) : (
+            <button
+              className="textBtn"
+              onClick={() => leave() && a.openMedia()}
+            >
+              去媒体库关联
+            </button>
+          )}
+        </div>
+        <h3 className="detailHeading">复盘笔记</h3>
+        <textarea
+          rows={3}
+          placeholder="这局有哪些值得回看的地方？"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
         />
-        <button
-          className="btn primary"
-          disabled={!dirty}
-          onClick={() => {
-            a.update((p) => {
-              const row = p.battles.find((x) => x.id === b.id)!;
-              row.notes = note;
-              row.tags = tags.split(/[，,\s]+/).filter(Boolean);
-            });
-            setTags(
-              tags
-                .split(/[，,\s]+/)
-                .filter(Boolean)
-                .join(" "),
-            );
-            a.notify("笔记已更新");
-          }}
-        >
-          保存笔记
-        </button>
-      </div>
-      <details>
-        <summary>
-          数据来源 · {b.source}　{b.sourceId}
-        </summary>
-        {Object.entries(b.extra || {}).map(([k, v]) => (
-          <p key={k}>
-            {k}　{String(v)}
-          </p>
-        ))}
-        {a.profile.history
-          .filter((r) => r.after?.id === b.id)
-          .map((h) => (
-            <p key={h.id}>
-              {day(h.time)} {h.label}
+        <div className="row detailNoteRow">
+          <input
+            className="grow"
+            value={tags}
+            placeholder="标签，用空格分隔"
+            onChange={(e) => setTags(e.target.value)}
+          />
+          <button
+            className="btn primary"
+            disabled={!dirty}
+            onClick={() => {
+              a.update((p) => {
+                const row = p.battles.find((x) => x.id === b.id)!;
+                row.notes = note;
+                row.tags = tags.split(/[，,\s]+/).filter(Boolean);
+              });
+              setTags(
+                tags
+                  .split(/[，,\s]+/)
+                  .filter(Boolean)
+                  .join(" "),
+              );
+              a.notify("笔记已更新");
+            }}
+          >
+            保存笔记
+          </button>
+        </div>
+        <details className="detailSource">
+          <summary>
+            数据来源 · {b.source}　{b.sourceId}
+          </summary>
+          {Object.entries(b.extra || {}).map(([k, v]) => (
+            <p key={k}>
+              {k}　{String(v)}
             </p>
           ))}
-      </details>
-      <div className="row between">
-        <button
-          className="btn danger"
-          onClick={() => {
-            if (
-              !confirm(
-                "移除此局和笔记、修订记录，并解除 " +
-                  media.length +
-                  " 个素材关联？原始文件不受影响。",
+          {a.profile.history
+            .filter((r) => r.after?.id === b.id)
+            .map((h) => (
+              <p key={h.id}>
+                {day(h.time)} {h.label}
+              </p>
+            ))}
+        </details>
+        <div className="row between wrap detailFooter">
+          <button
+            className="btn danger"
+            onClick={() => {
+              if (
+                !confirm(
+                  "移除此局和笔记、修订记录，并解除 " +
+                    media.length +
+                    " 个素材关联？原始文件不受影响。",
+                )
               )
-            )
-              return;
-            a.update((p) => {
-              p.battles = p.battles.filter((x) => x.id !== b.id);
-              p.history = p.history.filter(
-                (h) => h.after?.id !== b.id && h.before?.id !== b.id,
-              );
-              for (const m of p.media)
-                m.links = m.links.filter((l) => l.battleId !== b.id);
-            });
-            close();
-          }}
-        >
-          <Trash2 size={15} />
-          移除对局
-        </button>
-        <button className="btn" onClick={() => leave() && a.edit(b)}>
-          <Pencil size={15} />
-          修订对局
-        </button>
+                return;
+              a.update((p) => {
+                p.battles = p.battles.filter((x) => x.id !== b.id);
+                p.history = p.history.filter(
+                  (h) => h.after?.id !== b.id && h.before?.id !== b.id,
+                );
+                for (const m of p.media)
+                  m.links = m.links.filter((l) => l.battleId !== b.id);
+              });
+              close();
+            }}
+          >
+            <Trash2 size={15} />
+            移除对局
+          </button>
+          <button className="btn" onClick={() => leave() && a.edit(b)}>
+            <Pencil size={15} />
+            修订对局
+          </button>
+        </div>
       </div>
     </Modal>
   );

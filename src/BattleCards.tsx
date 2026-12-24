@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Award, Check, NotebookPen, Timer, Video } from "lucide-react";
 import { Fav } from "./Home";
 import { RuleIcon } from "./RuleIcon";
@@ -41,6 +42,12 @@ function Result({ b }: { b: Battle }) {
   );
 }
 
+function safeCardInk(color: string | undefined, fallback: string): string {
+  const c = color?.trim();
+  if (c && /^(?:#[0-9a-f]{3,8}|rgba?\([\d.,\s/%]+\))$/i.test(c)) return c;
+  return fallback;
+}
+
 export function BattleCards({ a, page, linked, selected, toggle }: Props) {
   return (
     <div className="battleCards">
@@ -77,11 +84,29 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
           powerVal != null ? `${powerPrefix} ${Math.round(powerVal)}` : "";
         const medalCount = b.medals?.length ?? 0;
         const hasRich = Boolean(rank || powerTag || medalCount > 0);
+        const ourInk = safeCardInk(b.teams?.[0]?.color, "#c7f432");
+        const theirInk = safeCardInk(b.teams?.[1]?.color, "#ff4f79");
+        const scoreTotal =
+          b.ours != null && b.theirs != null ? b.ours + b.theirs : 0;
+        const ourPct =
+          b.ours != null && b.theirs != null && scoreTotal > 0
+            ? Math.max(8, Math.min(92, (b.ours / scoreTotal) * 100))
+            : b.result === "win"
+              ? 62
+              : b.result === "lose"
+                ? 38
+                : 50;
         return (
           <article
             key={b.id}
             aria-label={stage + " " + stamp}
             className={"battleCard" + (selected.has(b.id) ? " bcSelected" : "")}
+            style={
+              {
+                "--bc-our-ink": ourInk,
+                "--bc-their-ink": theirInk,
+              } as CSSProperties
+            }
           >
             <button className="bcOpen" onClick={() => a.detail(b.id)}>
               <span className="bcScene">
@@ -121,6 +146,9 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
                       </span>
                     )}
                   </span>
+                </span>
+                <span className="bcInkBar" aria-hidden="true">
+                  <i style={{ width: `${ourPct.toFixed(1)}%` }} />
                 </span>
               </span>
               <span className="bcMeta">
