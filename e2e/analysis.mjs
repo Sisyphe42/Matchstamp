@@ -17,9 +17,90 @@ const view = page.locator(".ia-analysis");
 const button = (name) => view.getByRole("button", { name, exact: true });
 const run = async (name) => button(name).click();
 const grid = view.locator(".ia-grid");
+const tabSpecs = [
+  { name: "表现趋势", heading: "个人表现" },
+  { name: "规则与队列", heading: "队列 × 规则" },
+  { name: "地图矩阵", heading: "地图 × 规则" },
+  { name: "武器", heading: "武器使用情况" },
+  { name: "终局", heading: "终局比分" },
+  { name: "A/B 对比", heading: "对比范围" },
+];
+const tabNav = view.locator(".ia-sections nav");
+const tabButtons = tabNav.locator("button");
+const measureTabs = () =>
+  tabButtons.evaluateAll((els) =>
+    els.map((el) => {
+      const rect = el.getBoundingClientRect();
+      return {
+        text: (el.textContent ?? "").trim(),
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+        pressed: el.getAttribute("aria-pressed"),
+      };
+    }),
+  );
+
+async function verifyTabs(inkMode) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(tabButtons).toHaveCount(tabSpecs.length);
+  const initial = await measureTabs();
+  expect(initial.map((t) => t.text)).toEqual(tabSpecs.map((t) => t.name));
+
+  for (const spec of tabSpecs) {
+    const activeBtn = tabNav.getByRole("button", {
+      name: spec.name,
+      exact: true,
+    });
+    await activeBtn.click();
+    await expect(
+      view.getByRole("heading", { name: spec.heading, exact: true }),
+    ).toBeVisible();
+
+    const current = await measureTabs();
+    const pressed = current.filter((t) => t.pressed === "true");
+    expect(pressed).toHaveLength(1);
+    expect(pressed[0].text).toBe(spec.name);
+
+    for (let i = 0; i < initial.length; i++) {
+      for (const prop of ["x", "y", "width", "height"]) {
+        expect(
+          Math.abs(current[i][prop] - initial[i][prop]),
+          `${inkMode ? "ink-mode" : "simple"} tab ${spec.name} shifted ${current[i].text}.${prop}: ${initial[i][prop]} -> ${current[i][prop]}`,
+        ).toBeLessThanOrEqual(0.5);
+      }
+    }
+
+    await activeBtn.hover();
+    if (inkMode) {
+      await expect(activeBtn).toHaveCSS("color", "rgb(255, 255, 255)");
+    } else {
+      await expect(activeBtn).toHaveCSS("color", "rgb(90, 58, 201)");
+    }
+    const styles = await activeBtn.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { color: cs.color, backgroundColor: cs.backgroundColor };
+    });
+    expect(styles.color).not.toBe(styles.backgroundColor);
+    expect(styles.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(styles.backgroundColor).not.toBe("transparent");
+
+    const noHorizontalOverflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    );
+    expect(noHorizontalOverflow).toBe(true);
+  }
+}
+
 try {
   await page.goto(app);
   await go();
+  await expect(page.locator(".shell.ink-mode")).toHaveCount(1);
+  await verifyTabs(true);
+  await run("表现趋势");
   await expect(view.locator(".ia-plot button")).toHaveCount(20);
   await run("按日");
   await expect(view.locator(".ia-plot button")).toHaveCount(1);
@@ -98,8 +179,21 @@ try {
   await expect(button("A · 1 局")).toBeEnabled();
   await expect(button("B · 1 局")).toBeEnabled();
   await expect(button("重合 · 0")).toBeDisabled();
+
+  // Verify zero layout shift in simple theme mode as well, then restore ink-mode.
+  await page.getByRole("button", { name: "切换游戏" }).click();
+  await page.getByRole("checkbox", { name: "游戏主题" }).uncheck();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".shell.simple")).toHaveCount(1);
+  await run("表现趋势");
+  await verifyTabs(false);
+  await page.getByRole("button", { name: "切换游戏" }).click();
+  await page.getByRole("checkbox", { name: "游戏主题" }).check();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".shell.ink-mode")).toHaveCount(1);
+
   expect(errors).toEqual([]);
-  console.log("分析通过 · 趋势、分母、交叉表、终局、A/B、地图下钻");
+  console.log("分析通过 · Tab 零抖动、趋势、分母、交叉表、终局、A/B、地图下钻");
 } finally {
   await browser.close();
 }

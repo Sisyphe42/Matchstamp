@@ -49,23 +49,32 @@
   justify-content: space-between;
   flex-wrap: wrap;
 }
-.ia-sections nav {
+.ia-analysis .ia-sections nav {
   display: flex;
-  gap: 4px 18px;
+  gap: 4px 6px;
   flex-wrap: wrap;
 }
 .ia-analysis .ia-sections nav button {
   color: #666176;
   font-size: 14px;
   font-weight: 600;
-  border-radius: 0;
-  padding: 8px 1px;
+  border-radius: 7px;
+  padding: 7px 12px;
   border-bottom: 3px solid transparent;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
 }
-.ia-analysis .ia-sections nav button[aria-pressed="true"],
-.ia-analysis .ia-sections nav button:hover {
-  border-bottom-color: var(--ac);
+.ia-analysis .ia-sections nav button:not([aria-pressed="true"]):hover {
+  background: #f0edff;
   color: var(--ac);
+  border-bottom-color: #c9bdfb;
+}
+.ia-analysis .ia-sections nav button[aria-pressed="true"] {
+  background: #eeebff;
+  color: var(--ac);
+  border-bottom-color: var(--ac);
 }
 .ia-inline {
   gap: 8px;
@@ -432,11 +441,12 @@
   .ia-analysis .ia-panel {
     padding: 16px 14px;
   }
+  .ia-analysis .ia-sections nav {
+    gap: 4px;
+  }
   .ia-analysis .ia-sections nav button {
     font-size: 13px;
-  }
-  .ia-sections nav {
-    gap: 4px 12px;
+    padding: 6px 9px;
   }
   .ia-pair {
     gap: 8px 6px;

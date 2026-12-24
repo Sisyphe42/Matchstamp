@@ -754,10 +754,18 @@
 }
 .ink-mode .ia-analysis .ia-sections nav button[aria-pressed="true"] {
   background: #2c1d60;
-  border-radius: 5px;
   color: white;
-  padding: 8px 12px;
   border-bottom-color: #c7eb37;
+}
+.ink-mode .ia-analysis .ia-sections nav button[aria-pressed="true"]:hover {
+  background: #362572;
+  color: white;
+  border-bottom-color: #d6fa34;
+}
+.ink-mode .ia-analysis .ia-sections nav button:not([aria-pressed="true"]):hover {
+  background: #ede9ff;
+  color: #3d2499;
+  border-bottom-color: #a995f5;
 }
 @container (max-width:850px) {
   .ink-mode .heroHead {
