@@ -2204,6 +2204,7 @@ dialog.playerCardDialog::backdrop {
   max-height: min(88vh, 780px);
 }
 .pcBannerWrap {
+  flex-shrink: 0;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='50' viewBox='0 0 140 50'%3E%3Cg fill='%23ffffff' fill-opacity='.08'%3E%3Ccircle cx='8' cy='8' r='2'/%3E%3Ccircle cx='18' cy='8' r='1.7'/%3E%3Ccircle cx='28' cy='8' r='1.4'/%3E%3Ccircle cx='38' cy='8' r='1.1'/%3E%3Ccircle cx='48' cy='8' r='0.8'/%3E%3Ccircle cx='58' cy='8' r='0.5'/%3E%3Ccircle cx='13' cy='17' r='1.7'/%3E%3Ccircle cx='23' cy='17' r='1.4'/%3E%3Ccircle cx='33' cy='17' r='1.1'/%3E%3Ccircle cx='43' cy='17' r='0.8'/%3E%3Ccircle cx='53' cy='17' r='0.5'/%3E%3Ccircle cx='8' cy='26' r='1.4'/%3E%3Ccircle cx='18' cy='26' r='1.1'/%3E%3Ccircle cx='28' cy='26' r='0.8'/%3E%3Ccircle cx='38' cy='26' r='0.5'/%3E%3Ccircle cx='13' cy='35' r='1'/%3E%3Ccircle cx='23' cy='35' r='0.7'/%3E%3C/g%3E%3C/svg%3E")
       no-repeat left top,
@@ -2333,8 +2334,11 @@ dialog.playerCardDialog::backdrop {
 }
 
 .pcBody {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 14px 16px 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
@@ -2659,6 +2663,7 @@ dialog.playerCardDialog::backdrop {
 
 /* Bottom Close Bar */
 .pcCloseBtn {
+  flex-shrink: 0;
   width: 100%;
   border: 0;
   border-top: 2px solid #0b0b0a;
@@ -2690,6 +2695,7 @@ dialog.playerCardDialog::backdrop {
   box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
 }
 .simple .pcBannerWrap {
+  flex-shrink: 0;
   background: #f8fafc;
   border-bottom: 1px solid #e2e8f0;
 }
