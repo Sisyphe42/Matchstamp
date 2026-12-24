@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { lobbyName } from "./labels";
+import { resolveCrownImage, resolveMedalImage } from "./splatAssets";
 
 // Ability chunk icons (no frames)
 import ability2x from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - 2x Ability.png";
@@ -244,10 +245,13 @@ export function MedalIcon({
   tier: "gold" | "silver";
   size?: number;
 }) {
+  const official = resolveMedalImage(tier);
   return (
     <img
-      className={"pxIcon medalPxIcon " + tier}
-      src={tier === "gold" ? uiGoldMedal : uiSilverMedal}
+      className={
+        (official ? "hiIcon medalPxIcon " : "pxIcon medalPxIcon ") + tier
+      }
+      src={official || (tier === "gold" ? uiGoldMedal : uiSilverMedal)}
       alt=""
       width={size}
       height={size}
@@ -258,17 +262,18 @@ export function MedalIcon({
 
 export function CrownIcon({
   crown,
-  size = 16,
+  size = 18,
 }: {
   crown?: string;
   size?: number;
 }) {
   if (!crown) return null;
   const isFest = /fest|100|333/i.test(crown);
+  const official = resolveCrownImage(crown);
   return (
     <img
-      className="pxIcon crownPxIcon"
-      src={isFest ? uiFestCrown : uiXCrown}
+      className={official ? "hiIcon crownPxIcon" : "pxIcon crownPxIcon"}
+      src={official || (isFest ? uiFestCrown : uiXCrown)}
       alt="皇冠"
       title={isFest ? "祭典皇冠" : "X 皇冠"}
       width={size}

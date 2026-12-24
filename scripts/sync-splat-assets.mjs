@@ -54,12 +54,12 @@ async function runPool(tasks, limit) {
   return { ok, skip, miss };
 }
 
-for (const sub of ["gear", "npl", "badge"]) {
+for (const sub of ["gear", "npl", "badge", "brand", "weapon"]) {
   fs.mkdirSync(path.join(OUT_DIR, sub), { recursive: true });
 }
 
 console.log(`Fetching metadata from Leanny/splat3 @ ${COMMIT.slice(0, 12)}...`);
-const [cn, en, jp, nplInfo, badgeInfo, headInfo, clothInfo, shoeInfo] =
+const [cn, en, jp, nplInfo, badgeInfo, headInfo, clothInfo, shoeInfo, weaponInfo] =
   await Promise.all([
     fetchJson("data/language/CNzh.json"),
     fetchJson("data/language/USen.json"),
@@ -69,9 +69,17 @@ const [cn, en, jp, nplInfo, badgeInfo, headInfo, clothInfo, shoeInfo] =
     fetchJson(`data/mush/${MUSH}/GearInfoHead.json`),
     fetchJson(`data/mush/${MUSH}/GearInfoClothes.json`),
     fetchJson(`data/mush/${MUSH}/GearInfoShoes.json`),
+    fetchJson(`data/mush/${MUSH}/WeaponInfoMain.json`),
   ]);
 
-const index = { commit: COMMIT, gear: {}, npl: {}, badge: {} };
+const index = {
+  commit: COMMIT,
+  gear: {},
+  npl: {},
+  badge: {},
+  brand: {},
+  weapon: {},
+};
 const tasks = [];
 
 function registerGear(list, msgKey, prefix) {
@@ -95,6 +103,47 @@ function registerGear(list, msgKey, prefix) {
 registerGear(headInfo, "CommonMsg/Gear/GearName_Head", "Hed_");
 registerGear(clothInfo, "CommonMsg/Gear/GearName_Clothes", "Clt_");
 registerGear(shoeInfo, "CommonMsg/Gear/GearName_Shoes", "Shs_");
+
+const brandLangs = [
+  cn["CommonMsg/Gear/GearBrandName"] || {},
+  en["CommonMsg/Gear/GearBrandName"] || {},
+  jp["CommonMsg/Gear/GearBrandName"] || {},
+];
+for (const code of Object.keys(brandLangs[0])) {
+  if (!/^B\d+$/.test(code)) continue;
+  const file = `${code}.png`;
+  index.brand[norm(code)] = file;
+  for (const dict of brandLangs) {
+    if (dict[code]) index.brand[norm(dict[code])] = file;
+  }
+  tasks.push(() =>
+    downloadFile(`images/brand/${file}`, path.join(OUT_DIR, "brand", file)),
+  );
+}
+
+const weaponLangs = [
+  cn["CommonMsg/Weapon/WeaponName_Main"] || {},
+  en["CommonMsg/Weapon/WeaponName_Main"] || {},
+  jp["CommonMsg/Weapon/WeaponName_Main"] || {},
+];
+const seenWeapons = new Set();
+for (const w of weaponInfo) {
+  const rowId = w.__RowId;
+  if (!rowId || seenWeapons.has(rowId)) continue;
+  if (/_Coop$|_Msn$|_Rival$|_Sdodr/.test(rowId)) continue;
+  seenWeapons.add(rowId);
+  const file = `${rowId}.png`;
+  index.weapon[norm(rowId)] = file;
+  for (const dict of weaponLangs) {
+    if (dict[rowId]) index.weapon[norm(dict[rowId])] = file;
+  }
+  tasks.push(() =>
+    downloadFile(
+      `images/weapon_flat/Path_Wst_${rowId}.png`,
+      path.join(OUT_DIR, "weapon", file),
+    ),
+  );
+}
 
 for (const n of nplInfo) {
   const rowId = n.__RowId;

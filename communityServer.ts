@@ -89,7 +89,10 @@ export function communityServer(
         return res.end();
       }
       const isIndex = rel === "index.json";
-      const isPng = /^(gear|npl|badge)\/[A-Za-z0-9_.-]+\.png$/.test(rel);
+      const isPng =
+        /^(gear|npl|badge|brand|weapon|subspe|skill|medal)\/[A-Za-z0-9_.-]+\.png$/.test(
+          rel,
+        );
       if ((!isIndex && !isPng) || rel.includes("..")) {
         res.statusCode = 400;
         return res.end();

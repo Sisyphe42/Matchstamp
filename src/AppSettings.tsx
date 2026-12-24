@@ -112,7 +112,9 @@ function needsBattleEnrichment(b: Battle): boolean {
   if (
     b.players?.some((team) =>
       team.some((p) =>
-        p.gear?.some((g) => g.name && LEGACY_DEMO_GEAR_NAMES.has(g.name)),
+        p.gear?.some(
+          (g) => (g.name && LEGACY_DEMO_GEAR_NAMES.has(g.name)) || !g.brand,
+        ),
       ),
     )
   )
@@ -143,11 +145,18 @@ function mergeSampleGear(
   if (!current) return cloneGear(ref);
   return current.map((piece, idx) => {
     const refPiece = ref.find((r) => r.slot === piece.slot) || ref[idx];
-    if (
-      refPiece?.name &&
-      (!piece.name || LEGACY_DEMO_GEAR_NAMES.has(piece.name))
-    ) {
-      return { ...piece, name: refPiece.name };
+    if (!refPiece) return piece;
+    const nextName =
+      refPiece.name && (!piece.name || LEGACY_DEMO_GEAR_NAMES.has(piece.name))
+        ? refPiece.name
+        : piece.name;
+    const nextBrand = !piece.brand && refPiece.brand ? refPiece.brand : piece.brand;
+    if (nextName !== piece.name || nextBrand !== piece.brand) {
+      return {
+        ...piece,
+        ...(nextName ? { name: nextName } : {}),
+        ...(nextBrand ? { brand: nextBrand } : {}),
+      };
     }
     return piece;
   });

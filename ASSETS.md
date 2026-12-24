@@ -24,9 +24,12 @@
 | [fes-pc-hero-main.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/fes/pc/hero/main.png) | 总览主图 | d7cb545e7928 |
 | [index-pc-battle-img_1.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/img_1.png) | 空档案引导 | f5789a3fe6b6 |
 | [index-pc-battle-img_2.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/img_2.png) | 游戏选择器 | 5ffb0e68e3fd |
+| [index-pc-battle-ink-1.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/1.png) | 单局详情队伍头墨渍背景与涂鸦 | 376a59143722 |
 | [index-pc-battle-ink-2.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/2.png) | 单局详情队伍头墨渍贴图 | ebd0df27fd22 |
+| [index-pc-battle-ink-3.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/3.png) | 单局详情队伍头副墨渍剪影 | d0f81c9077cb |
 | [index-pc-battle-ink-4.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/4.png) | 单局详情队伍头墨渍贴图 | 7de130d134d6 |
 | [index-pc-battle-ink-7.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/7.png) | 总览主图、单局详情涂鸦轮换 | 2607d5685cea |
+| [index-pc-battle-ink-8.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/8.png) | 单局详情队伍头副墨渍剪影 | 0c380aa7b0d3 |
 | [index-pc-style-img_buki1.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/style/img_buki1.png) | 武器分析 | 6de6e867bc39 |
 | [index-pc-style-img_buki2.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/style/img_buki2.png) | 武器分析 | 09ea34a0de33 |
 | [online-pc-decoration13.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/online/pc/decoration13.png) | 复盘 | 6d4d52a212a9 |
@@ -41,9 +44,16 @@
 
 26 张场景图 © Nintendo，取自社区项目 [Leanny/splat3](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/stage)。详见[逐图来源、校验值与多语言对照](STAGES.md)。总览、对局卡片、详情和地图矩阵用图帮助识别地点，不能据此推断某个版本或规则下的准确布局。
 
-## 装备、铭牌与徽章素材（本地化预览）
+## 装备、铭牌、徽章、表彰章与高精图素材（本地化预览）
 
-下表随仓库保留的 19 张精选演示用图 © Nintendo，Data provided by Lean（取自同一固定提交 [Leanny/splat3 @ `b669d55e0eef`](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189) 的 `images/gear`、`images/npl`、`images/badge`），仅作个人本机预览，未获得任天堂对外再分发或商业使用许可。运行 `npm run sync:assets` 可将完整本地素材包同步到已被 Git 忽略的 `splat-assets/` 目录，由本机开发/演示服务通过 `/__matchreel/splat-assets/` 只读加载，不随源码或公开产物分发。
+下表随仓库保留的精选演示用图 © Nintendo，Data provided by Lean（取自同一固定提交 [Leanny/splat3 @ `b669d55e0eef`](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189) 的 `images/gear`、`images/npl`、`images/badge`、`images/brand`、`images/medal`、`images/skill`、`images/subspe`、`images/weapon_flat`、`images/zakka`），仅作个人本机预览，未获得任天堂对外再分发或商业使用许可。运行 `npm run sync:assets` 可将完整本地素材包同步到已被 Git 忽略的 `splat-assets/` 目录，由本机开发/演示服务通过 `/__matchreel/splat-assets/` 只读加载，不随源码或公开产物分发。
+
+- **表彰章（`src/splatAssets/medal/`，2 张）**：`IconMedal_00.png`（金章，SHA-256 `5ca1bef5ecb8`）、`IconMedal_01.png`（银章，SHA-256 `7e24ba8124d7`）。
+- **技能词条（`src/splatAssets/skill/`，27 张）**：全部 26 项装备技能 + `Unknown.png` 官方高精图（用于选手详情卡片）。
+- **副武器与特殊武器（`src/splatAssets/subspe/`，33 张）**：全部 14 种对战副武器（`Wsb_*00.png`）与 19 种特殊武器（`Wsp_*00.png`）官方高精图（用于选手详情卡片）。
+- **装备品牌（`src/splatAssets/brand/`，21 张）**：全部 21 个游戏内品牌 Logo（`B00.png`–`B99.png`）。
+- **演示高精武器（`src/splatAssets/weapon/`，12 张）**：演示数据涉及的全部 12 把主武器 `weapon_flat` 渲染图（`Charger_Normal_00`、`Maneuver_Normal_00`、`Roller_Compact_00`、`Roller_Heavy_00`、`Roller_Normal_00`、`Shooter_First_00`、`Shooter_Long_00`、`Shooter_Normal_00`、`Shooter_Precision_00`、`Slosher_Strong_00`、`Spinner_Standard_00`、`Stringer_Normal_00`）。
+- **新增 X 徽章与涂鸦贴纸**：`Badge_XRank_Lv02.png`（`713dc7d81ca2`）、`Badge_Fest10xBattle_Win_Lv02.png`（`5bf1985dcdbf`）、`Badge_XPower_Atlantic_Lv00.png`（`120fede77873`）以及 4 张 `src/art/Emi_Sti_Decoration_{18,19,20,31}.png`（`42202afe2a9b`、`28e220e69bb9`、`fd972733faaf`、`6fec8353926b`）。
 
 | 类型 | 文件名 | 游戏内名称 / ID | SHA-256 前 12 位 |
 | --- | --- | --- | --- |
