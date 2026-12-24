@@ -1,4 +1,11 @@
-import type { Battle, Player, Profile, Revision } from "./model";
+import type {
+  Battle,
+  GearPiece,
+  Player,
+  Profile,
+  Revision,
+  TeamMeta,
+} from "./model";
 
 type Fields = Record<string, unknown>;
 const obj = (x: unknown): Fields =>
@@ -45,12 +52,136 @@ function stats(d: Fields) {
     ink: amount(d.inked, "涂地量"),
   };
 }
+function parseGear(raw: unknown): GearPiece[] | undefined {
+  const g = obj(raw);
+  const slots = ["head", "clothing", "shoes"] as const;
+  const list: GearPiece[] = [];
+  for (const slot of slots) {
+    const piece = obj(g[slot]);
+    const main = readable(piece.primary_ability) || text(piece.primary_ability);
+    if (!main) continue;
+    const name = readable(piece.gear) || text(piece.name);
+    const subs = Array.isArray(piece.secondary_abilities)
+      ? piece.secondary_abilities
+          .map((a) => readable(a) || text(a))
+          .filter(Boolean)
+      : [];
+    const entry: GearPiece = { slot, main };
+    if (name) entry.name = name;
+    if (subs.length) entry.subs = subs;
+    list.push(entry);
+  }
+  return list.length ? list : undefined;
+}
+function parseMedals(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return;
+  const items = raw
+    .map((m) => {
+      if (typeof m === "string") return text(m);
+      const o = obj(m);
+      return (
+        readable(o) ||
+        text(o.name) ||
+        text(o.canonical) ||
+        readable(o.canonical)
+      );
+    })
+    .filter(Boolean);
+  const uniq = [...new Set(items)];
+  return uniq.length ? uniq : undefined;
+}
+function formatRank(rawRank: unknown, rawSPlus: unknown): string | undefined {
+  const k = key(rawRank) || text(rawRank);
+  const r = readable(rawRank) || k;
+  if (!r) return;
+  const base = k || r;
+  if (base.toLowerCase() === "s+") {
+    if (
+      typeof rawSPlus === "number" &&
+      Number.isSafeInteger(rawSPlus) &&
+      rawSPlus >= 0
+    )
+      return "S+" + rawSPlus;
+    return "S+";
+  }
+  return /^[a-z][+-]?$/i.test(base) ? base.toUpperCase() : r;
+}
+function parsePower(d: Fields): {
+  powerBefore?: number;
+  powerAfter?: number;
+  powerKind?: string;
+} {
+  const pairs: Array<[unknown, unknown, string]> = [
+    [d.x_power_before, d.x_power_after, "X 战力"],
+    [d.bankara_power_before, d.bankara_power_after, "蛮颓开放分"],
+    [undefined, d.event_power, "活动战力"],
+    [undefined, d.fest_power, "祭典战力"],
+    [d.series_weapon_power_before, d.series_weapon_power_after, "武器战力"],
+  ];
+  for (const [rawBefore, rawAfter, kind] of pairs) {
+    const before = number(rawBefore),
+      after = number(rawAfter);
+    if (before !== undefined || after !== undefined) {
+      return {
+        ...(before !== undefined ? { powerBefore: before } : {}),
+        ...(after !== undefined ? { powerAfter: after } : {}),
+        powerKind: kind,
+      };
+    }
+  }
+  return {};
+}
+function parseReplayCode(raw: unknown): string | undefined {
+  const code = text(raw);
+  if (code.length >= 4 && code.length <= 64 && !/[\u0000-\u001f]/.test(code))
+    return code;
+}
+function parseTeamMeta(
+  theme: unknown,
+  role: unknown,
+  color: unknown,
+  streak: unknown,
+): TeamMeta {
+  const meta: TeamMeta = {};
+  const name = text(theme) || readable(theme);
+  const r = key(role) || text(role);
+  const c = text(color);
+  if (name) meta.name = name;
+  if (r) meta.role = r;
+  if (c) meta.color = c;
+  if (
+    typeof streak === "number" &&
+    Number.isSafeInteger(streak) &&
+    streak >= 0
+  )
+    meta.streak = streak;
+  return meta;
+}
+function hasTeamMeta(t: TeamMeta) {
+  return (
+    t.name !== undefined ||
+    t.role !== undefined ||
+    t.color !== undefined ||
+    t.streak !== undefined
+  );
+}
 function team(raw: unknown): Player[] {
   if (raw == null) return [];
   if (!Array.isArray(raw) || raw.length > 8)
     throw Error("队伍成员列表格式错误");
   return raw.map((x) => {
     const p = obj(x);
+    const tag = ident(p.number);
+    const title = text(p.splashtag_title);
+    const crown =
+      text(p.crown_type) ||
+      readable(p.crown_type) ||
+      (typeof p.crown === "string"
+        ? text(p.crown)
+        : p.crown === true
+          ? "crown"
+          : "");
+    const gear = parseGear(p.gears);
     return {
       name: text(p.name),
       me: p.me === true,
@@ -58,6 +189,10 @@ function team(raw: unknown): Player[] {
       ...stats(p),
       disconnected:
         typeof p.disconnected === "boolean" ? p.disconnected : undefined,
+      ...(tag ? { tag } : {}),
+      ...(title ? { title } : {}),
+      ...(crown ? { crown } : {}),
+      ...(gear ? { gear } : {}),
     };
   });
 }
@@ -130,6 +265,43 @@ function parseRow(raw: unknown): Battle {
     ])
     .map(text)
     .filter(Boolean);
+  const medals = parseMedals(d.medals);
+  const rankBefore = formatRank(d.rank_before, d.rank_before_s_plus);
+  const rankAfter = formatRank(d.rank_after, d.rank_after_s_plus);
+  const rankExpChange =
+    typeof d.rank_exp_change === "number" &&
+    Number.isSafeInteger(d.rank_exp_change)
+      ? d.rank_exp_change
+      : undefined;
+  const rankUp =
+    typeof d.rank_up_battle === "boolean" && d.rank_up_battle
+      ? true
+      : undefined;
+  const power = parsePower(d);
+  const replayCode = parseReplayCode(d.replay_code);
+  const teamMetas: TeamMeta[] = [
+    parseTeamMeta(
+      d.our_team_theme,
+      d.our_team_role,
+      d.our_team_color,
+      d.our_team_win_streak,
+    ),
+    parseTeamMeta(
+      d.their_team_theme,
+      d.their_team_role,
+      d.their_team_color,
+      d.their_team_win_streak,
+    ),
+  ];
+  const thirdMeta = parseTeamMeta(
+    d.third_team_theme,
+    d.third_team_role,
+    d.third_team_color,
+    d.third_team_win_streak,
+  );
+  if (third.length || hasTeamMeta(thirdMeta)) teamMetas.push(thirdMeta);
+  const teams = teamMetas.some(hasTeamMeta) ? teamMetas : undefined;
+
   const b: Battle = {
     id: uid(),
     source: "stat.ink",
@@ -155,6 +327,14 @@ function parseRow(raw: unknown): Battle {
     ours: number(turf ? d.our_team_percent : d.our_team_count),
     theirs: number(turf ? d.their_team_percent : d.their_team_count),
     ...stats(d),
+    ...(medals ? { medals } : {}),
+    ...(rankBefore ? { rankBefore } : {}),
+    ...(rankAfter ? { rankAfter } : {}),
+    ...(rankExpChange !== undefined ? { rankExpChange } : {}),
+    ...(rankUp ? { rankUp } : {}),
+    ...power,
+    ...(replayCode ? { replayCode } : {}),
+    ...(teams ? { teams } : {}),
     extra,
     aliases: [...new Set(aliases)],
   };
@@ -289,6 +469,16 @@ const importKeys = [
   "scoreUnit",
   "version",
   "players",
+  "medals",
+  "rankBefore",
+  "rankAfter",
+  "rankExpChange",
+  "rankUp",
+  "powerBefore",
+  "powerAfter",
+  "powerKind",
+  "replayCode",
+  "teams",
 ] as const;
 export type PlanItem = {
   type: "new" | "update" | "repeat" | "conflict" | "candidate";
@@ -303,33 +493,56 @@ function signature(b: Battle) {
     ? JSON.stringify([b.stage, b.weapon, b.mode])
     : "";
 }
-// Only fill unknown connection states if the two rosters otherwise agree,
-// including team order and seat positions. Never infer identity by name.
-function fillConnections(current: Player[][], incoming: Player[][]) {
+// Only fill unknown connection states or player enrichment fields if the two
+// rosters otherwise agree, including team order and seat positions. Never
+// infer identity by name.
+function fillPlayers(
+  current: Player[][],
+  incoming: Player[][],
+  allowDisconnect: boolean,
+) {
   if (current.length !== incoming.length) return;
+  const base = (p: Player) => {
+    const {
+      disconnected: _d,
+      tag: _tag,
+      title: _title,
+      crown: _crown,
+      gear: _gear,
+      ...rest
+    } = p;
+    return rest;
+  };
   const next: Player[][] = [];
   for (const [t, team] of current.entries()) {
     if (team.length !== incoming[t].length) return;
     const players: Player[] = [];
     for (const [i, old] of team.entries()) {
       const fresh = incoming[t][i];
-      if (
-        !same(
-          { ...old, disconnected: undefined },
-          { ...fresh, disconnected: undefined },
+      if (!same(base(old), base(fresh))) return;
+      if (allowDisconnect) {
+        if (
+          old.disconnected != null &&
+          fresh.disconnected != null &&
+          old.disconnected !== fresh.disconnected
         )
-      )
+          return;
+      } else if (old.disconnected !== fresh.disconnected) {
         return;
-      if (
-        old.disconnected != null &&
-        fresh.disconnected != null &&
-        old.disconnected !== fresh.disconnected
-      )
-        return;
-      players.push({
+      }
+      const merged: Player = {
         ...old,
-        disconnected: old.disconnected ?? fresh.disconnected,
-      });
+        disconnected: allowDisconnect
+          ? (old.disconnected ?? fresh.disconnected)
+          : old.disconnected,
+      };
+      for (const ext of ["tag", "title", "crown", "gear"] as const) {
+        const ov = old[ext],
+          fv = fresh[ext];
+        if (ov != null && fv != null && !same(ov, fv)) return;
+        if (ov == null && fv != null) Object.assign(merged, { [ext]: fv });
+      }
+      players.push(merged);
     }
     next.push(players);
   }
@@ -349,11 +562,10 @@ function combine(old: Battle, row: Battle, merge: boolean) {
     } else if (!same(old[key], row[key])) {
       const players =
         key === "players" &&
-        !merge &&
         old.players &&
         row.players &&
         !manual.has("players")
-          ? fillConnections(old.players, row.players)
+          ? fillPlayers(old.players, row.players, !merge)
           : undefined;
       if (!players) conflicts.push(key);
       else if (!same(old.players, players)) {

@@ -142,6 +142,7 @@ export function value(b: Battle, k: string, s: Map<string, string>) {
   return String(b[k as keyof Battle] ?? "");
 }
 export function searchText(b: Battle, generic = false) {
+  const myTitle = b.players?.flat().find((p) => p.me)?.title;
   return [
     b.title,
     day(b.time),
@@ -155,6 +156,13 @@ export function searchText(b: Battle, generic = false) {
     ...(b.tags || []),
     ...(b.aliases || []),
     b.session,
+    ...(b.medals || []),
+    b.rankBefore,
+    b.rankAfter,
+    b.powerKind,
+    b.replayCode,
+    ...(b.teams?.map((t) => t.name) || []),
+    myTitle,
   ]
     .join(" ")
     .toLowerCase();

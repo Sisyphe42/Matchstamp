@@ -72,6 +72,57 @@ function label(raw: unknown) {
   return { key: name.trim() };
 }
 
+function formatColor(raw: unknown): string | undefined {
+  if (typeof raw === "string" && raw.trim()) return raw.trim();
+  const c = object(raw);
+  if (
+    typeof c.r === "number" &&
+    typeof c.g === "number" &&
+    typeof c.b === "number" &&
+    [c.r, c.g, c.b].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)
+  ) {
+    const hex = (v: number) =>
+      Math.round(v * 255)
+        .toString(16)
+        .padStart(2, "0");
+    return "#" + hex(c.r) + hex(c.g) + hex(c.b);
+  }
+}
+
+function tricolorRole(raw: unknown): string | undefined {
+  if (typeof raw !== "string" || !raw.trim()) return;
+  const upper = raw.trim().toUpperCase();
+  if (upper === "ATTACK" || upper === "ATTACK1" || upper === "ATTACK2" || upper === "ATTACKER")
+    return "attacker";
+  if (upper === "DEFENSE" || upper === "DEFENDER") return "defender";
+  return raw.trim().toLowerCase();
+}
+
+function validPower(raw: unknown): number | undefined {
+  return typeof raw === "number" && Number.isFinite(raw) && raw >= 0
+    ? raw
+    : undefined;
+}
+
+function gearPiece(raw: unknown) {
+  const g = object(raw);
+  const primary = object(g.primaryGearPower).name;
+  if (typeof primary !== "string" || !primary.trim()) return;
+  const subs = Array.isArray(g.additionalGearPowers)
+    ? g.additionalGearPowers
+        .map((a) => object(a).name)
+        .filter((n): n is string => typeof n === "string" && !!n.trim())
+        .map((n) => ({ key: n.trim() }))
+    : [];
+  return {
+    ...(typeof g.name === "string" && g.name.trim()
+      ? { gear: { key: g.name.trim() } }
+      : {}),
+    primary_ability: { key: primary.trim() },
+    ...(subs.length ? { secondary_abilities: subs } : {}),
+  };
+}
+
 function player(raw: unknown) {
   const p = object(raw),
     r = object(p.result);
@@ -83,6 +134,17 @@ function player(raw: unknown) {
     [r.kill, r.assist, r.death, r.special].some((v) => typeof v !== "number")
   )
     throw Error("缺少选手结算数据");
+  const head = gearPiece(p.headGear),
+    clothing = gearPiece(p.clothingGear),
+    shoes = gearPiece(p.shoesGear);
+  const gears =
+    head || clothing || shoes
+      ? {
+          ...(head ? { head } : {}),
+          ...(clothing ? { clothing } : {}),
+          ...(shoes ? { shoes } : {}),
+        }
+      : undefined;
   return {
     name: p.name,
     me: p.isMyself,
@@ -93,11 +155,24 @@ function player(raw: unknown) {
     assist: r.assist,
     death: r.death,
     special: r.special,
+    ...(typeof p.nameId === "string" && p.nameId.trim()
+      ? { number: p.nameId.trim() }
+      : {}),
+    ...(typeof p.byname === "string" && p.byname.trim()
+      ? { splashtag_title: p.byname.trim() }
+      : {}),
+    ...(typeof p.crown === "string" && p.crown.trim()
+      ? { crown_type: p.crown.trim() }
+      : p.crown === true
+        ? { crown: true }
+        : {}),
+    ...(gears ? { gears } : {}),
   };
 }
 
 function team(raw: unknown) {
-  const { players, result } = object(raw);
+  const t = object(raw);
+  const { players, result } = t;
   if (!Array.isArray(players) || !players.length || players.length > 8)
     throw Error("队伍成员列表格式错误");
   const { paintRatio, score } = object(result);
@@ -115,6 +190,18 @@ function team(raw: unknown) {
     players: players.map(player),
     score,
     percent: paintRatio == null ? undefined : paintRatio * 100,
+    theme:
+      typeof t.festTeamName === "string" && t.festTeamName.trim()
+        ? t.festTeamName.trim()
+        : undefined,
+    role: tricolorRole(t.tricolorRole),
+    color: formatColor(t.color),
+    streak:
+      typeof t.festStreakWinCount === "number" &&
+      Number.isSafeInteger(t.festStreakWinCount) &&
+      t.festStreakWinCount >= 0
+        ? t.festStreakWinCount
+        : undefined,
   };
 }
 
@@ -182,6 +269,25 @@ async function convert(raw: unknown) {
   if (me.length !== 1 || others.some((t) => t.players.some((p) => p.me)))
     throw Error("无法唯一确定己方本人");
   const [theirs, third] = others;
+  const awards = Array.isArray(d.awards)
+    ? d.awards
+        .map((a) => object(a).name)
+        .filter((n): n is string => typeof n === "string" && !!n.trim())
+        .map((n) => n.trim())
+    : undefined;
+  const xMatch = object(d.xMatch),
+    bankaraMatch = object(d.bankaraMatch),
+    leagueMatch = object(d.leagueMatch),
+    festMatch = object(d.festMatch);
+  const xPower = validPower(xMatch.lastXPower);
+  const bankaraPower = validPower(object(bankaraMatch.bankaraPower).power);
+  const earnedUdemaePoint =
+    typeof bankaraMatch.earnedUdemaePoint === "number" &&
+    Number.isSafeInteger(bankaraMatch.earnedUdemaePoint)
+      ? bankaraMatch.earnedUdemaePoint
+      : undefined;
+  const eventPower = validPower(leagueMatch.myLeaguePower);
+  const festPower = validPower(festMatch.myFestPower);
   const parsed = parseStatInk([
     {
       ...me[0],
@@ -206,6 +312,32 @@ async function convert(raw: unknown) {
       their_team_percent: theirs.percent,
       our_team_count: ours.score,
       their_team_count: theirs.score,
+      ...(awards?.length ? { medals: awards } : {}),
+      ...(xPower !== undefined ? { x_power_before: xPower } : {}),
+      ...(bankaraPower !== undefined
+        ? { bankara_power_after: bankaraPower }
+        : {}),
+      ...(earnedUdemaePoint !== undefined
+        ? { rank_exp_change: earnedUdemaePoint }
+        : {}),
+      ...(eventPower !== undefined ? { event_power: eventPower } : {}),
+      ...(festPower !== undefined ? { fest_power: festPower } : {}),
+      ...(ours.theme ? { our_team_theme: ours.theme } : {}),
+      ...(ours.role ? { our_team_role: ours.role } : {}),
+      ...(ours.color ? { our_team_color: ours.color } : {}),
+      ...(ours.streak !== undefined ? { our_team_win_streak: ours.streak } : {}),
+      ...(theirs.theme ? { their_team_theme: theirs.theme } : {}),
+      ...(theirs.role ? { their_team_role: theirs.role } : {}),
+      ...(theirs.color ? { their_team_color: theirs.color } : {}),
+      ...(theirs.streak !== undefined
+        ? { their_team_win_streak: theirs.streak }
+        : {}),
+      ...(third?.theme ? { third_team_theme: third.theme } : {}),
+      ...(third?.role ? { third_team_role: third.role } : {}),
+      ...(third?.color ? { third_team_color: third.color } : {}),
+      ...(third?.streak !== undefined
+        ? { third_team_win_streak: third.streak }
+        : {}),
     },
   ]);
   const row = parsed.rows[0];

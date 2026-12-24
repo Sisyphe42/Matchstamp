@@ -22,6 +22,16 @@ export const fieldNames: Record<string, string> = {
   theirs: "对方分数",
   scoreUnit: "计分单位",
   players: "队伍成员",
+  medals: "徽章",
+  rankBefore: "赛前段位",
+  rankAfter: "赛后段位",
+  rankExpChange: "段位分变化",
+  rankUp: "升段战",
+  powerBefore: "赛前战力",
+  powerAfter: "赛后战力",
+  powerKind: "战力类型",
+  replayCode: "对战记忆",
+  teams: "队伍信息",
   issue: "有效性",
   title: "标题",
   notes: "笔记",
@@ -49,6 +59,27 @@ function summary(b: Battle, key: keyof Battle) {
       return value === "win" ? "胜" : value === "lose" ? "负" : "其他";
     case "tags":
       return b.tags?.join("、") || "无";
+    case "medals":
+      return b.medals?.join("、") || "无";
+    case "rankExpChange":
+      return typeof value === "number" && value > 0
+        ? "+" + value
+        : String(value);
+    case "teams":
+      return (
+        b.teams
+          ?.map((t) =>
+            [
+              t.name,
+              t.role,
+              t.streak != null ? t.streak + "连胜" : "",
+            ]
+              .filter(Boolean)
+              .join("/"),
+          )
+          .filter(Boolean)
+          .join(" vs ") || (b.teams?.length ? b.teams.length + " 队" : "无")
+      );
     case "players":
       return b.players?.map((t) => t.length).join(" 对 ") || "无";
   }
