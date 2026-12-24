@@ -39,8 +39,40 @@ function isSampleBattleId(id: string): boolean {
   return Number.isInteger(idx) && idx >= 0 && idx <= 59;
 }
 
+const LEGACY_DEMO_GEAR_NAMES = new Set([
+  "工作帽",
+  "复刻夹克",
+  "高帮球鞋",
+  "战术护目镜",
+  "暗影连帽衫",
+  "厚底短靴",
+  "复古头盔",
+  "工装马甲",
+  "重型工装靴",
+  "渔夫帽",
+  "学院风卫衣",
+  "轻便跑鞋",
+  "棒球反戴帽",
+  "机能冲锋衣",
+  "竞速钉鞋",
+  "经典贝雷帽",
+  "条纹针织衫",
+  "帆布板鞋",
+]);
+
 function needsBattleEnrichment(b: Battle): boolean {
-  return isSampleBattleId(b.id) && !b.rankAfter && !b.medals?.length;
+  if (!isSampleBattleId(b.id)) return false;
+  if (!b.rankAfter && !b.medals?.length) return true;
+  if (b.players?.some((team) => team.some((p) => !p.nameplate))) return true;
+  if (
+    b.players?.some((team) =>
+      team.some((p) =>
+        p.gear?.some((g) => g.name && LEGACY_DEMO_GEAR_NAMES.has(g.name)),
+      ),
+    )
+  )
+    return true;
+  return false;
 }
 
 function cloneGear(gear: Player["gear"]): Player["gear"] {
@@ -48,6 +80,32 @@ function cloneGear(gear: Player["gear"]): Player["gear"] {
     ...piece,
     ...(piece.subs ? { subs: [...piece.subs] } : {}),
   }));
+}
+
+function cloneNameplate(np: Player["nameplate"]): Player["nameplate"] {
+  if (!np) return undefined;
+  return {
+    ...np,
+    ...(np.badges ? { badges: [...np.badges] } : {}),
+  };
+}
+
+function mergeSampleGear(
+  current: Player["gear"],
+  ref: Player["gear"],
+): Player["gear"] {
+  if (!ref) return current;
+  if (!current) return cloneGear(ref);
+  return current.map((piece, idx) => {
+    const refPiece = ref.find((r) => r.slot === piece.slot) || ref[idx];
+    if (
+      refPiece?.name &&
+      (!piece.name || LEGACY_DEMO_GEAR_NAMES.has(piece.name))
+    ) {
+      return { ...piece, name: refPiece.name };
+    }
+    return piece;
+  });
 }
 
 function mergeSamplePlayers(
@@ -59,6 +117,9 @@ function mergeSamplePlayers(
     return sample.map((team) =>
       team.map((player) => ({
         ...player,
+        ...(player.nameplate
+          ? { nameplate: cloneNameplate(player.nameplate) }
+          : {}),
         ...(player.gear ? { gear: cloneGear(player.gear) } : {}),
       })),
     );
@@ -67,6 +128,7 @@ function mergeSamplePlayers(
     team.map((player, si) => {
       const ref = sample[ti]?.[si];
       if (!ref) return player;
+      const gear = mergeSampleGear(player.gear, ref.gear);
       return {
         ...player,
         ...(player.tag === undefined && ref.tag !== undefined
@@ -78,9 +140,10 @@ function mergeSamplePlayers(
         ...(player.crown === undefined && ref.crown !== undefined
           ? { crown: ref.crown }
           : {}),
-        ...(player.gear === undefined && ref.gear !== undefined
-          ? { gear: cloneGear(ref.gear) }
+        ...(player.nameplate === undefined && ref.nameplate !== undefined
+          ? { nameplate: cloneNameplate(ref.nameplate) }
           : {}),
+        ...(gear ? { gear } : {}),
       };
     }),
   );
