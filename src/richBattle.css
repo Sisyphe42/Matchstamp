@@ -1000,6 +1000,7 @@
   outline-offset: -5px;
   border-radius: 4px;
   box-shadow: 7px 7px 0 #090908;
+  overflow-x: hidden;
   overflow-y: scroll;
   scrollbar-color: #4f4f47 #121210;
   scrollbar-width: thin;
@@ -1728,8 +1729,23 @@
   position: relative;
   z-index: 2;
 }
+.ink-mode .battleDetailBody {
+  overflow-x: clip;
+  overflow-clip-margin: 10px;
+}
 .ink-mode .battleDetailBody .rosterTableScroll {
   background: #252522;
+  overflow: clip;
+  overflow-clip-margin: 8px;
+}
+@media (max-width: 600px) {
+  .ink-mode .battleDetailBody .rosterTableScroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .ink-mode .battleDetailBody .roster tbody tr.mine {
+    transform: none;
+  }
 }
 .ink-mode .battleDetailBody .rosterTeamTitleWrap {
   position: relative;
