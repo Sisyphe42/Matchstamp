@@ -14,6 +14,7 @@ import {
   useSplatAssetsReady,
 } from "./splatAssets";
 import { tallyAbilities, weaponKit } from "./weaponKits";
+import { pickRandomInks } from "./inkPool";
 
 const SLOT_ORDER: Record<GearPiece["slot"], number> = {
   head: 0,
@@ -87,6 +88,7 @@ export function PlayerCardModal({
   const weaponImg = resolveOfficialWeaponImage(player.weapon);
   const subImg = resolveOfficialSubImage(kit?.sub);
   const specialImg = resolveOfficialSpecialImage(kit?.special);
+  const cardInk = useMemo(() => pickRandomInks(1)[0], [player]);
   const nplBg = resolveNameplateBackground(player.nameplate?.background);
   const nplTextColor = player.nameplate?.textColor || nplBg?.textColor;
   const nplBadges = (player.nameplate?.badges || [])
@@ -110,7 +112,17 @@ export function PlayerCardModal({
       ref={ref}
       className="playerCardDialog"
       aria-label={`${displayName} 的名牌与配装`}
-      style={{ "--team-ink": teamInk } as CSSProperties}
+      style={
+        {
+          "--team-ink": teamInk,
+          ...(cardInk
+            ? {
+                "--ink-weapon": cardInk.cssUrl,
+                "--ink-weapon-rot": cardInk.rot,
+              }
+            : {}),
+        } as CSSProperties
+      }
       onCancel={(e) => {
         e.preventDefault();
         close();

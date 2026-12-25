@@ -28,7 +28,9 @@
 | [index-pc-battle-ink-2.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/2.png) | 单局详情队伍头墨渍贴图 | ebd0df27fd22 |
 | [index-pc-battle-ink-3.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/3.png) | 单局详情队伍头副墨渍剪影 | d0f81c9077cb |
 | [index-pc-battle-ink-4.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/4.png) | 单局详情队伍头墨渍贴图 | 7de130d134d6 |
-| [index-pc-battle-ink-7.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/7.png) | 总览主图、单局详情涂鸦轮换 | 2607d5685cea |
+| [index-pc-battle-ink-5.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/5.png) | 单局详情与选手卡动态随机墨渍池 | ed59fda2caa7 |
+| [index-pc-battle-ink-6.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/6.png) | 单局详情与选手卡动态随机墨渍池 | 3b0d02331433 |
+| [index-pc-battle-ink-7.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/7.png) | 总览主图、单局详情涂鸦与随机墨渍池 | 2607d5685cea |
 | [index-pc-battle-ink-8.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/battle/ink/8.png) | 单局详情队伍头副墨渍剪影 | 0c380aa7b0d3 |
 | [index-pc-style-img_buki1.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/style/img_buki1.png) | 武器分析 | 6de6e867bc39 |
 | [index-pc-style-img_buki2.png](https://www.nintendo.com/jp/switch/av5ja/assets/images/index/pc/style/img_buki2.png) | 武器分析 | 09ea34a0de33 |

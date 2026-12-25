@@ -11,6 +11,7 @@ import {
   SpecialIcon,
 } from "./GameIcons";
 import { PlayerCardModal } from "./PlayerCardModal";
+import { pickRandomInks } from "./inkPool";
 import { weaponKit } from "./weaponKits";
 import { stageImage, stageName } from "./stageArt";
 import { applyChanges, changes, type BulkChange } from "./bulk";
@@ -224,6 +225,16 @@ export function Detail({
   );
   const myPlayer = b.players?.flat().find((x) => x.me);
   const myKit = weaponKit(b.weapon, myPlayer?.sub, myPlayer?.special);
+  const teamInks = useMemo(() => {
+    const count = Math.max(b.players?.length ?? 2, 2);
+    const picks = pickRandomInks(count * 4);
+    return Array.from({ length: count }, (_, idx) => ({
+      bite: picks[idx * 4],
+      under: picks[idx * 4 + 1],
+      headA: picks[idx * 4 + 2],
+      headB: picks[idx * 4 + 3],
+    }));
+  }, [b.id]);
   async function copyReplay() {
     if (!rich.replayCode) return;
     try {
@@ -462,16 +473,46 @@ export function Detail({
                       ? "lose"
                       : "win"
                     : undefined;
+              const inkSlot = teamInks[i] || teamInks[0];
+              const teamStyle = {
+                "--team-ink": teamInk,
+                ...(inkSlot?.bite
+                  ? {
+                      "--ink-bite": inkSlot.bite.cssUrl,
+                      "--ink-bite-rot": inkSlot.bite.rot,
+                    }
+                  : {}),
+                ...(inkSlot?.under
+                  ? {
+                      "--ink-under": inkSlot.under.cssUrl,
+                      "--ink-under-rot": inkSlot.under.rot,
+                    }
+                  : {}),
+                ...(inkSlot?.headA
+                  ? {
+                      "--ink-head-a": inkSlot.headA.cssUrl,
+                      "--ink-head-a-rot": inkSlot.headA.rot,
+                    }
+                  : {}),
+                ...(inkSlot?.headB
+                  ? {
+                      "--ink-head-b": inkSlot.headB.cssUrl,
+                      "--ink-head-b-rot": inkSlot.headB.rot,
+                    }
+                  : {}),
+              } as CSSProperties;
               return (
                 <section
                   key={i}
                   className="rosterTeamBlock"
                   data-team={i}
-                  style={{ "--team-ink": teamInk } as CSSProperties}
+                  style={teamStyle}
                 >
                   <header className="rosterTeamHead">
                     <span className="rosterTeamHeadInk" aria-hidden="true" />
                     <span className="rosterTeamTitleWrap">
+                      <span className="rosterTeamRibbonInkUnder" aria-hidden="true" />
+                      <span className="rosterTeamRibbonShadow" aria-hidden="true" />
                       <i className="rosterTeamSlash" aria-hidden="true" />
                       {teamOutcome && (
                         <span className={"rosterTeamOutcome " + teamOutcome}>
