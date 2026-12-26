@@ -693,185 +693,282 @@
    Strictly scoped under .ink-mode so .simple stays light and crisp.
    ========================================================================== */
 
+.ink-mode .coopView {
+  --ink: #232320;
+  --muted: #605f57;
+  --accent: #a33d00;
+}
+.ink-mode .coopView :is(.coopSeg, .coopStageCount, .coopStageBar),
+.ink-mode :is(.coopRowMain, .coopLatestLeft) .coopRuleTag {
+  background: #eeede6;
+  color: #4f4f47;
+}
+.ink-mode .coopView .coopSeg button {
+  color: #4f4f47;
+}
+.ink-mode .coopView .coopSeg button[aria-pressed="true"] {
+  background: #232320;
+  color: #f5c318;
+  box-shadow: 0 2px 0 #090908;
+}
+.ink-mode .coopView .coopSeg button[aria-pressed="true"]:not(:disabled):hover {
+  background: #30302b;
+  color: #ffcf44;
+}
+.ink-mode .coopView .coopRowOpen:not(:disabled):hover,
+.ink-mode .coopView .coopSeg button[aria-pressed="false"]:hover,
+.ink-mode :is(.coopRowMetrics, .coopLatestBar) .coopKing {
+  background: #fff0df;
+  color: #883400;
+}
+.ink-mode :is(.coopRowMain, .coopLatestLeft) .coopStatus,
+.ink-mode :is(.coopRowMetrics, .coopLatestBar) .coopKing.defeated {
+  background: #e7f5b9;
+  color: #32450e;
+  border-radius: 3px;
+}
+.ink-mode :is(.coopRowMain, .coopLatestLeft) .coopStatus.fail {
+  background: #ffe4dd;
+  color: #a22a17;
+}
 .ink-mode dialog.sheet:has(.coopDetailBody)::backdrop {
-  background: #060a10c4;
-  backdrop-filter: blur(5px);
+  background: #090908c4;
+  backdrop-filter: none;
 }
 .ink-mode dialog.sheet:has(.coopDetailBody) {
-  background:
-    repeating-linear-gradient(
-      -45deg,
-      transparent 0 13px,
-      #ff6a1a08 13px 14px
-    ),
-    radial-gradient(#ffffff07 1px, transparent 1.2px) 0 0 / 12px 12px,
-    linear-gradient(180deg, #1b202b 0%, #171b23 48%, #13171e 100%);
-  color: #eef3fa;
-  border: 1px solid #364154;
-  box-shadow:
-    0 26px 84px #04070cd8,
-    0 0 0 1px #ff6a1a30;
+  background: #1b1b19;
+  color: #f0efe9;
+  border: 3px solid #0b0b0a;
+  outline: 1px solid #30302b;
+  outline-offset: -5px;
+  border-radius: 4px;
+  box-shadow: 7px 7px 0 #090908;
+  overflow-x: hidden;
+  overflow-y: scroll;
+}
+.ink-mode dialog.sheet.wide:has(.coopDetailBody),
+.ink-mode dialog.sheet.wide:has(.coopDetailBody) * {
+  scrollbar-width: thin;
+  scrollbar-color: #4f4f47 #121210;
+}
+@supports selector(::-webkit-scrollbar) {
+  .ink-mode dialog.sheet.wide:has(.coopDetailBody),
+  .ink-mode dialog.sheet.wide:has(.coopDetailBody) * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  .ink-mode dialog.sheet.wide:has(.coopDetailBody)::-webkit-scrollbar-track,
+  .ink-mode dialog.sheet.wide:has(.coopDetailBody) ::-webkit-scrollbar-track {
+    background: #121210;
+  }
+  .ink-mode dialog.sheet.wide:has(.coopDetailBody)::-webkit-scrollbar-thumb,
+  .ink-mode dialog.sheet.wide:has(.coopDetailBody) ::-webkit-scrollbar-thumb {
+    background: #4f4f47;
+    border: 1px solid #121210;
+    border-radius: 2px;
+  }
+  .ink-mode dialog.sheet.wide:has(.coopDetailBody)::-webkit-scrollbar-thumb:hover,
+  .ink-mode dialog.sheet.wide:has(.coopDetailBody) ::-webkit-scrollbar-thumb:hover {
+    background: #ff6b1a;
+  }
 }
 .ink-mode dialog.sheet:has(.coopDetailBody) .sheetTitle {
-  background: #171b23ee;
-  backdrop-filter: blur(10px);
-  border-bottom: 2px solid #ff6a1a88;
-  color: #ffffff;
+  background: #151513;
+  border-bottom: 2px solid #0b0b0a;
+  color: #f4f3ee;
 }
 .ink-mode dialog.sheet:has(.coopDetailBody) .sheetTitle h2 {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #ffffff;
   font-weight: 800;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.ink-mode dialog.sheet:has(.coopDetailBody) .sheetTitle h2::before {
+.ink-mode dialog.sheet:has(.coopDetailBody) .sheetTitle h2::before,
+.ink-mode .coopDetailBody .coopSectionTitle::before {
   content: "";
-  display: inline-block;
-  flex-shrink: 0;
-  width: 6px;
-  height: 18px;
-  background: #ff6a1a;
-  transform: skewX(-18deg);
-  box-shadow: 3px 2px 0 #f5be18;
-}
-.ink-mode
-  dialog.sheet:has(.coopDetailBody)
-  .sheetTitle
-  button[aria-label="关闭"] {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #252c3a;
-  border: 1px solid #3f4b61;
-  color: #f0f4fa;
-  padding: 0;
-  flex-shrink: 0;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease,
-    border-color 140ms ease;
-}
-.ink-mode
-  dialog.sheet:has(.coopDetailBody)
-  .sheetTitle
-  button[aria-label="关闭"]:not(:disabled):hover {
-  background: #ff6a1a;
-  border-color: #ff6a1a;
-  color: #141820;
+  flex: none;
+  width: 5px;
+  height: 1em;
+  background: #ff6b1a;
+  transform: skewX(-16deg);
+  box-shadow: 2px 2px 0 #0b0b0a;
 }
 .ink-mode dialog.sheet:has(.coopDetailBody) .sheetBody {
-  color: #eef3fa;
+  --coop-dot: #00000059;
+  position: relative;
+  isolation: isolate;
   overflow-x: clip;
+}
+.ink-mode dialog.sheet:has(.coopDetailBody) :is(.sheetTitle, .sheetBody, .coopDetailBody)::before,
+.ink-mode dialog.sheet:has(.coopDetailBody) :is(.sheetTitle, .sheetBody, .coopDetailBody)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  color: var(--coop-dot, #ffffff1c);
+  top: 6px;
+  box-shadow:
+    12px 0 0 -0.4px, 24px 0 0 -0.8px, 36px 0 0 -1.2px,
+    48px 0 0 -1.6px, 60px 0 0 -2px, 72px 0 0 -2.4px,
+    6px 10px 0 -0.5px, 18px 10px 0 -0.9px, 30px 10px 0 -1.3px,
+    42px 10px 0 -1.7px, 54px 10px 0 -2.1px, 66px 10px 0 -2.5px,
+    0 20px 0 -1px, 12px 20px 0 -1.4px, 24px 20px 0 -1.8px,
+    36px 20px 0 -2.2px, 48px 20px 0 -2.6px,
+    6px 30px 0 -1.5px, 18px 30px 0 -1.9px, 30px 30px 0 -2.3px,
+    0 40px 0 -2px, 12px 40px 0 -2.4px, 6px 50px 0 -2.5px;
+}
+.ink-mode dialog.sheet:has(.coopDetailBody) :is(.sheetTitle, .sheetBody, .coopDetailBody)::before {
+  left: 6px;
+}
+.ink-mode dialog.sheet:has(.coopDetailBody) :is(.sheetTitle, .sheetBody, .coopDetailBody)::after {
+  right: 6px;
+  transform: scaleX(-1);
+}
+.ink-mode dialog.sheet:has(.coopDetailBody) .sheetBody::before,
+.ink-mode dialog.sheet:has(.coopDetailBody) .sheetBody::after {
+  top: auto;
+  bottom: 6px;
+  scale: 1 -1;
 }
 
 .ink-mode .coopDetailBody .coopDetailMeta {
   padding: 2px 2px 4px;
-  color: #c5d0e3;
+  color: #d0cfc6;
 }
 .ink-mode .coopDetailBody .coopHeroStatus {
   padding: 5px 13px;
-  border-radius: 6px;
+  border: 2px solid #0b0b0a;
+  border-radius: 2px;
   transform: skewX(-10deg) rotate(-1deg);
   font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   font-style: italic;
   font-size: 14px;
   letter-spacing: 0.03em;
-  box-shadow: 3px 3px 0 #090c11;
+  box-shadow: 3px 3px 0 #090908;
 }
 .ink-mode .coopDetailBody .coopHeroStatus.clear {
-  background: #85f02c;
-  color: #102105;
-  box-shadow:
-    3px 3px 0 #090c11,
-    0 0 14px #85f02c40;
+  background: #c3f527;
+  color: #141412;
 }
 .ink-mode .coopDetailBody .coopHeroStatus.clear::before {
-  content: "CLEAR! ";
-  font-style: italic;
+  content: "CLEAR!";
+  margin-right: 5px;
 }
 .ink-mode .coopDetailBody .coopHeroStatus.fail {
-  background: #ff5733;
+  background: #e64833;
   color: #ffffff;
-  box-shadow:
-    3px 3px 0 #090c11,
-    0 0 14px #ff573345;
 }
-.ink-mode .coopDetailBody .coopRuleTag {
-  background: #242b3a;
-  border: 1px solid #3e4a61;
-  color: #dce5f5;
-  padding: 3px 9px;
-  border-radius: 999px;
-}
-.ink-mode .coopDetailBody .coopRuleTag.big_run {
-  background: #3a235c;
-  border-color: #8452cc;
-  color: #e9d6ff;
-}
-.ink-mode .coopDetailBody .coopRuleTag.eggstra_work {
-  background: #423012;
-  border-color: #b8841c;
-  color: #ffe394;
-}
-.ink-mode .coopDetailBody .coopMetaChip {
+.ink-mode .coopDetailBody :is(.coopRuleTag, .coopMetaChip) {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #222836;
-  border: 1px solid #384357;
-  color: #eaf0fa;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: #2b2b27;
+  border: 1px solid #474740;
+  color: #ecebe4;
   font-size: 12px;
   font-weight: 600;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+.ink-mode .coopDetailBody .coopRuleTag.big_run {
+  background: #422712;
+  border-color: #ae5322;
+  color: #ffae76;
+}
+.ink-mode .coopDetailBody .coopRuleTag.eggstra_work {
+  background: #392e12;
+  border-color: #9b771a;
+  color: #ffda58;
+}
+.ink-mode .coopDetailBody .coopDelta {
+  color: #c8c7be;
+}
 .ink-mode .coopDetailBody .coopDelta.pos {
-  color: #85f02c;
+  color: #c3f527;
 }
 .ink-mode .coopDetailBody .coopDelta.neg {
-  color: #ff806e;
+  color: #ff8c77;
 }
 .ink-mode .coopDetailBody .coopDetailActions {
   gap: 6px;
+  margin-left: auto;
 }
+.ink-mode dialog.sheet:has(.coopDetailBody) .sheetTitle button,
+.ink-mode .coopDetailBody .coopDetailActions button,
+.ink-mode .coopDetailBody .btn {
+  background: #30302b;
+  border: 2px solid #0b0b0a;
+  border-radius: 4px;
+  color: #f0efe9;
+  box-shadow: 2px 2px 0 #090908;
+  flex-shrink: 0;
+}
+.ink-mode dialog.sheet:has(.coopDetailBody) .sheetTitle button,
 .ink-mode .coopDetailBody .coopDetailActions button {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border-radius: 9px;
-  background: #242b38;
-  border: 1px solid #3e4a61;
-  color: #edf3fc;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease;
 }
 .ink-mode .coopDetailBody .coopDetailActions button.gold {
-  color: #ffd54a;
-  border-color: #876818;
-  background: #352b14;
+  color: #f5c318;
+  background: #403314;
 }
-.ink-mode .coopDetailBody .coopDetailActions button:not(:disabled):hover {
-  background: #ff6a1a;
-  border-color: #ff6a1a;
-  color: #141820;
+.ink-mode dialog.sheet:has(.coopDetailBody) .sheetTitle button:hover,
+.ink-mode .coopDetailBody .coopDetailActions button:not(:disabled):hover,
+.ink-mode .coopDetailBody .btn.primary {
+  background: #ff6b1a;
+  color: #141412;
 }
 
 .ink-mode .coopDetailBody .coopMetrics {
-  background: linear-gradient(145deg, #212836 0%, #1a202c 100%);
-  border: 1px solid #364257;
-  border-top: 3px solid #ff6a1a;
-  box-shadow:
-    inset 0 1px 0 #ffffff0d,
-    0 6px 18px #06090f55;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: #262622;
+  border: 2px solid #0b0b0a;
+  border-top: 3px solid #ff6b1a;
+  border-radius: 2px;
+  box-shadow: 0 4px 0 #090908;
+  clip-path: polygon(
+    0 0, 100% 0, 100% calc(100% - 8px),
+    calc(100% - 12px) calc(100% + 4px),
+    12px calc(100% + 4px), 0 calc(100% - 8px)
+  );
+  font-variant-numeric: tabular-nums;
+  padding: 13px 0;
+  gap: 12px 0;
+}
+.ink-mode .coopDetailBody .coopMetrics > div {
+  padding: 0 12px;
+}
+.ink-mode .coopDetailBody .coopMetrics > div + div {
+  border-left: 2px dashed #0b0b0a;
+}
+.ink-mode .coopDetailBody .coopMetrics::after,
+.ink-mode .coopDetailBody .coopFooter::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  background: #ff6b1a;
+  width: 154px;
+  height: 140px;
+  bottom: -40px;
+  right: -26px;
+  opacity: 0.13;
+  mask: var(--coop-ink) center / contain no-repeat;
+  transform: rotate(var(--coop-ink-rot)) scaleX(var(--coop-ink-flip));
 }
 .ink-mode .coopDetailBody .coopMetrics span {
-  color: #b4c0d6;
+  color: #c8c7be;
   font-weight: 600;
 }
 .ink-mode .coopDetailBody .coopMetrics strong {
@@ -880,213 +977,265 @@
     "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
+  font-variant-numeric: tabular-nums;
   color: #ffffff;
 }
 .ink-mode .coopDetailBody .coopMetrics .coopMetricGolden strong {
-  color: #f5be18;
+  color: #f5c318;
 }
 .ink-mode .coopDetailBody .coopMetrics .coopMetricHazard strong {
-  color: #ff823a;
+  color: #ff883e;
 }
 .ink-mode .coopDetailBody .coopMetrics .coopMetricKing strong {
   font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
   font-weight: 800;
-  font-size: 16px;
-  color: #ffe399;
+  font-size: 15px;
+  color: #ffe19c;
 }
 .ink-mode .coopDetailBody .coopMetrics .coopScaleItem {
   font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
   font-size: 13px;
-  color: #f5f8ff;
-}
-.ink-mode .coopDetailBody .coopMetrics .scaleDot.gold {
-  background: #f5be18;
-}
-.ink-mode .coopDetailBody .coopMetrics .scaleDot.silver {
-  background: #d2dae8;
-}
-.ink-mode .coopDetailBody .coopMetrics .scaleDot.bronze {
-  background: #df8e57;
+  color: #f0efe9;
 }
 
 .ink-mode .coopDetailBody .coopSectionTitle {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #ffffff;
+  color: #f4f3ee;
 }
-.ink-mode .coopDetailBody .coopSectionTitle::before {
-  content: "";
-  display: inline-block;
-  width: 4px;
-  height: 14px;
-  background: #ff6a1a;
-  transform: skewX(-16deg);
-  box-shadow: 2px 1px 0 #f5be18;
-}
-
 .ink-mode .coopDetailBody .coopTableWrap {
-  border-radius: 11px;
-  border: 1px solid #323c4f;
-  background: #1a1f2a;
-  box-shadow: inset 0 1px 0 #ffffff0a;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  border-radius: 3px;
+  border: 2px solid #0b0b0a;
+  background: #252522;
+  box-shadow: 0 3px 0 #090908;
 }
 .ink-mode .coopDetailBody .coopTable {
-  color: #edf2fa;
+  color: #f0efe9;
+  border-collapse: collapse;
 }
 .ink-mode .coopDetailBody .coopTable thead th {
-  background: #232a38;
-  color: #b8c4d9;
-  border-bottom: 2px solid #3a465c;
+  background: #1f1f1c;
+  color: #d0cfc6;
+  border-bottom: 2px solid #0b0b0a;
   font-weight: 700;
-  padding: 10px;
+  padding: 9px 10px;
+}
+.ink-mode .coopDetailBody .coopTable tbody tr {
+  background: #252522;
+}
+.ink-mode .coopDetailBody .coopTable tbody tr:not(:last-child):not(.mine) {
+  background:
+    repeating-linear-gradient(90deg, #0b0b0a 0 10px, transparent 10px 16px)
+      left bottom / 100% 2px no-repeat,
+    #252522;
+}
+.ink-mode .coopDetailBody .coopTable tbody tr:not(.mine):hover {
+  background-color: #30302b;
 }
 .ink-mode .coopDetailBody .coopTable tbody td {
-  background: #1b202b;
-  color: #edf2fa;
-  border-bottom: 1px solid #2b3445;
+  background: transparent;
+  border: 0;
+  color: inherit;
   padding: 10px;
 }
-.ink-mode .coopDetailBody .coopTable tbody tr:nth-child(even) td {
-  background: #202633;
-}
-.ink-mode .coopDetailBody .coopTable tbody tr:hover td {
-  background: #283042;
+.ink-mode .coopDetailBody .coopTable .coopNum {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .ink-mode .coopDetailBody .coopTable .coopWaveNum {
   font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   font-weight: 400;
-  color: #ff8e47;
+  color: #ff914f;
 }
-.ink-mode .coopDetailBody .coopTable tbody tr.mine td {
-  background: #2f261d;
-  color: #fff4d6;
-  font-weight: 700;
+.ink-mode .coopDetailBody .coopTable tbody tr.mine {
+  --coop-mine: #f5b82e;
+  position: relative;
+  isolation: isolate;
+  background: var(--coop-mine);
+  color: #141412;
+  font-weight: 800;
+  border: 2px solid #0b0b0a;
 }
-.ink-mode .coopDetailBody .coopTable tbody tr.mine:hover td {
-  background: #3a2f23;
+/* A single row-sized layer avoids hairlines at fractional display scales. */
+.ink-mode .coopDetailBody .coopTable tr.mine td:first-child::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: var(--coop-mine);
+  box-shadow: inset 0 -3px 0 #d99417;
 }
-.ink-mode .coopDetailBody .coopTable tbody tr.mine td:first-child {
-  box-shadow: inset 4px 0 0 #ff6a1a;
+.ink-mode .coopDetailBody .coopTable tbody tr.disconnected:not(.mine) {
+  color: #ff9985;
 }
-.ink-mode .coopDetailBody .coopTable tbody tr.disconnected td {
-  opacity: 0.62;
-  color: #ff9c8a;
+.ink-mode .coopDetailBody .coopTable td:not(.coopNum),
+.ink-mode .coopDetailBody .coopWeaponItem {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ink-mode .coopDetailBody .coopTable:has(.coopWeaponList) td:first-child {
+  min-width: 86px;
+}
+.ink-mode .coopDetailBody .coopWeaponItem .inlineWeapon {
+  flex-shrink: 0;
+  margin-right: 0;
+  width: 22px;
+  height: 20px;
+  filter: none;
+}
+.ink-mode .coopDetailBody .coopTide {
+  background: #383833;
+  color: #eeede6;
+  border: 1px solid #585850;
+  border-radius: 999px;
 }
 .ink-mode .coopDetailBody .coopTide.high {
-  background: #4f2213;
-  color: #ffa16b;
-  border: 1px solid #9e4324;
+  background: #482512;
+  color: #ffab74;
+  border-color: #a64d1c;
 }
 .ink-mode .coopDetailBody .coopTide.low {
-  background: #123b45;
-  color: #6ce8f7;
-  border: 1px solid #23798c;
-}
-.ink-mode .coopDetailBody .coopTide.normal {
-  background: #293244;
-  color: #d2dcf0;
-  border: 1px solid #47546e;
+  background: #393319;
+  color: #ffdc6a;
+  border-color: #806817;
 }
 .ink-mode .coopDetailBody .coopWaveQuota b {
   color: #ffffff;
 }
 .ink-mode .coopDetailBody .coopWaveBar {
   height: 6px;
-  background: #0f131a;
-  border: 1px solid #323c4e;
+  border-radius: 1px;
+  background: #0b0b0a;
 }
 .ink-mode .coopDetailBody .coopWaveBar i.met {
-  background: linear-gradient(90deg, #ff6a1a 0%, #85f02c 100%);
+  background: #c3f527;
 }
 .ink-mode .coopDetailBody .coopWaveBar i.miss {
-  background: linear-gradient(90deg, #e83d2e 0%, #ff7d47 100%);
+  background: #e64833;
+}
+.ink-mode .coopDetailBody .coopTable .coopStatus {
+  border-radius: 3px;
 }
 .ink-mode .coopDetailBody .coopTable .coopStatus.clear {
-  background: #173d1c;
-  color: #85f02c;
-  border: 1px solid #2c7834;
+  background: #2e361a;
+  color: #c3f527;
+  border: 1px solid #566829;
 }
 .ink-mode .coopDetailBody .coopTable .coopStatus.fail {
-  background: #471c19;
-  color: #ff8e7d;
-  border: 1px solid #8a352e;
+  background: #421f18;
+  color: #ff9685;
+  border: 1px solid #8f3527;
 }
 
 .ink-mode .coopDetailBody .coopBossCard {
-  background: #202633;
-  border: 1px solid #354054;
-  border-left: 3px solid #f5be18;
-  color: #eef3fa;
+  background: #232320;
+  border: 2px solid #0b0b0a;
+  border-left: 4px solid #f5c318;
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 #0b0b0a;
+  clip-path: polygon(
+    0 0, calc(100% + 2px) 0, calc(100% + 2px) calc(100% - 9px),
+    calc(100% - 9px) calc(100% + 2px), 0 calc(100% + 2px)
+  );
+  font-variant-numeric: tabular-nums;
 }
 .ink-mode .coopDetailBody .coopBossCard b {
-  color: #ffffff;
+  color: #f4f3ee;
 }
 .ink-mode .coopDetailBody .coopBossCard span {
-  color: #b7c3d8;
+  color: #c8c7be;
 }
-
-.ink-mode .coopDetailBody textarea,
-.ink-mode
-  .coopDetailBody
-  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]) {
-  background: #11151d;
-  border: 1px solid #384357;
-  color: #f1f5fc;
+.ink-mode .coopDetailBody :is(textarea, input) {
+  background: #141412;
+  border: 1px solid #505049;
+  border-radius: 4px;
+  color: #f4f3ee;
 }
-.ink-mode .coopDetailBody textarea::placeholder,
-.ink-mode .coopDetailBody input::placeholder {
-  color: #8c98ad;
+.ink-mode .coopDetailBody :is(textarea, input)::placeholder {
+  color: #a3a398;
 }
-.ink-mode .coopDetailBody textarea:focus,
-.ink-mode .coopDetailBody input:focus {
-  border-color: #ff6a1a;
-  outline-color: #ff6a1a;
+.ink-mode .coopDetailBody :is(textarea, input):focus {
+  border-color: #ff6b1a;
 }
-.ink-mode .coopDetailBody .coopNoteRow .btn {
-  flex-shrink: 0;
-}
-.ink-mode .coopDetailBody .btn {
-  background: #242b38;
-  border: 1px solid #3e4a61;
-  color: #eef3fa;
-}
-.ink-mode .coopDetailBody .btn:not(:disabled):hover {
-  background: #30394a;
-  border-color: #ff8e47;
-  color: #ffffff;
+.ink-mode dialog.sheet:has(.coopDetailBody) :focus-visible {
+  outline: 2px solid #ff6b1a;
+  outline-offset: 2px;
 }
 .ink-mode .coopDetailBody .btn.primary {
-  background: #ff6a1a;
-  border-color: #ff6a1a;
-  color: #13171f;
   font-weight: 800;
 }
 .ink-mode .coopDetailBody .btn.primary:not(:disabled):hover {
-  background: #ff823d;
-  border-color: #ff823d;
-  color: #10131a;
+  background: #ff913f;
+  border-color: #0b0b0a;
+  color: #141412;
 }
 .ink-mode .coopDetailBody .btn.primary:disabled {
-  background: #28303e;
-  border-color: #3c475c;
-  color: #8f9bb0;
-  opacity: 0.72;
+  background: #30302b;
+  color: #aaa99e;
+  opacity: 1;
 }
 .ink-mode .coopDetailBody .btn.danger {
-  background: #3b1c1c;
-  border-color: #7d3430;
-  color: #ff9f94;
+  background: #3d211c;
+  border-color: #853627;
+  color: #ffab9c;
 }
 .ink-mode .coopDetailBody .btn.danger:not(:disabled):hover {
-  background: #522424;
-  border-color: #b54741;
-  color: #ffd6d1;
+  background: #b33220;
+  border-color: #0b0b0a;
+  color: #ffffff;
 }
 .ink-mode .coopDetailBody .coopFooter {
-  padding-top: 6px;
-  border-top: 1px solid #2d3647;
+  position: relative;
+  isolation: isolate;
+  padding-top: 12px;
+  border-top: 1px dashed #4f4f47;
+}
+.ink-mode .coopDetailBody .coopFooter::before {
+  width: 105px;
+  height: 74px;
+  right: 7%;
+  bottom: -12px;
+  background: #090908;
+  opacity: 0.4;
+  mask-image: var(--coop-accent);
+  transform: rotate(var(--coop-accent-rot)) scaleX(var(--coop-accent-flip));
 }
 .ink-mode .coopDetailBody .coopSource {
-  color: #9ba7bd;
+  color: #b5b4a9;
+}
+
+@media (max-width: 760px) {
+  .ink-mode .coopDetailBody .coopTable thead th,
+  .ink-mode .coopDetailBody .coopTable tbody td {
+    padding: 8px 5px;
+  }
+  .ink-mode .coopDetailBody .coopMetrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ink-mode .coopDetailBody .coopMetrics > div:nth-child(4) {
+    border-left: 0;
+  }
+}
+@media (max-width: 600px) {
+  .ink-mode .coopDetailBody .coopTableWrap {
+    overflow-x: auto;
+  }
+  .ink-mode .coopDetailBody .coopTable {
+    min-width: 410px;
+  }
+  .ink-mode .coopDetailBody .coopTable:has(.coopWeaponList) {
+    min-width: 540px;
+  }
+  .ink-mode .coopDetailBody .coopMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ink-mode .coopDetailBody .coopMetrics > div:nth-child(odd) {
+    border-left: 0;
+  }
+  .ink-mode .coopDetailBody .coopMetrics > div:nth-child(even) {
+    border-left: 2px dashed #0b0b0a;
+  }
 }

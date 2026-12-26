@@ -223,6 +223,15 @@ function mergeSampleBattle(b: Battle, ref: Battle): Battle {
   };
 }
 
+const LEGACY_COOP_WEAPONS = new Map([
+  ["洗洁精", "回旋泼桶"],
+  ["九六加仑", ".96加仑"],
+  ["斯普拉泼桶", "飞溅泼桶"],
+  ["长热泡枪", "远距爆破枪"],
+  ["重桶旋转枪", "桶装旋转枪"],
+  ["双枪杜宾", "双重清洁枪"],
+]);
+
 /**
  * Losslessly upgrades legacy `demo-splatoon3` profiles:
  * - Backfills 12 Salmon Run shifts when `coops === undefined` (respects empty `[]`).
@@ -236,14 +245,18 @@ export function upgradeDemoProfile(p: Profile): Profile {
 
   const needsCoops = p.coops === undefined;
   const needsCoopNames = Boolean(
-    p.coops?.some((c) =>
-      c.players?.some((pl) => isLegacyDemoPlayerName(pl.name)),
+    p.coops?.some(
+      (c) =>
+        c.id.startsWith("demo-coop-") &&
+        c.players?.some(
+          (pl) =>
+            isLegacyDemoPlayerName(pl.name) ||
+            pl.weapons?.some((w) => LEGACY_COOP_WEAPONS.has(w)),
+        ),
     ),
   );
   const needsViews = p.prefs.views === undefined;
   const needsBattles = p.battles.some(needsBattleEnrichment);
-
-  if (!needsCoops && !needsCoopNames && !needsViews && !needsBattles) return p;
 
   let battles = p.battles;
   if (needsBattles) {
@@ -260,19 +273,29 @@ export function upgradeDemoProfile(p: Profile): Profile {
     coops = demoCoops();
   } else if (needsCoopNames && p.coops) {
     const refCoopById = new Map(demoCoops().map((c) => [c.id, c]));
-    coops = p.coops.map((c) => {
+    const next = p.coops.map((c) => {
       const ref = refCoopById.get(c.id);
       if (!ref?.players || !c.players) return c;
-      return {
-        ...c,
-        players: c.players.map((pl, idx) =>
-          isLegacyDemoPlayerName(pl.name) && ref.players?.[idx]?.name
-            ? { ...pl, name: ref.players[idx].name }
-            : pl,
-        ),
-      };
+      const players = c.players.map((pl, idx) => {
+        const name = isLegacyDemoPlayerName(pl.name) && ref.players?.[idx]?.name;
+        const weapons = pl.weapons?.some((w) => LEGACY_COOP_WEAPONS.has(w))
+          ? pl.weapons.map((w) => LEGACY_COOP_WEAPONS.get(w) ?? w)
+          : undefined;
+        if (!name && !weapons) return pl;
+        return {
+          ...pl,
+          ...(name ? { name } : {}),
+          ...(weapons ? { weapons } : {}),
+        };
+      });
+      return players.every((pl, i) => pl === c.players?.[i])
+        ? c
+        : { ...c, players };
     });
+    if (next.some((c, i) => c !== p.coops?.[i])) coops = next;
   }
+
+  if (coops === p.coops && !needsViews && !needsBattles) return p;
 
   return {
     ...p,

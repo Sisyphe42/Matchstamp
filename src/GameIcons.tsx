@@ -508,7 +508,7 @@ const COOP_BOSS_ENTRIES: [string[], string][] = [
   [["辰龙", "horrorboros", "tatsu"], bossHorrorboros],
   [["巨颚", "megalodontia", "joe"], bossMegalodontia],
   [["头目联合", "triumvirate"], bossTriumvirate],
-  [["炸弹鱼", "steelhead", "bakudan"], bossSteelhead],
+  [["炸弹鱼", "爆弹", "steelhead", "bakudan"], bossSteelhead],
   [["垫肩飞鱼", "flyfish", "katapad"], bossFlyfish],
   [["铁板鱼", "scrapper", "teppan"], bossScrapper],
   [["蛇鱼", "steeleel", "hebi"], bossSteelEel],

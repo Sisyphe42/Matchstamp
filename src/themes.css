@@ -1297,45 +1297,71 @@
 }
 
 .ink-mode .homeGrid .full.coopCard {
-  border-color: #edd7c7;
-  background: linear-gradient(180deg, #fffaf6 0%, #ffffff 36%);
+  border: 2px solid #232320;
+  border-radius: 6px;
+  background: #fbfaf5;
+  box-shadow: 3px 3px 0 #232320;
+  --ink: #141412;
+  --muted: #56564e;
 }
 .ink-mode .homeGrid .full.coopCard h2:before {
-  background: #ef5e24;
-  box-shadow: 3px 2px #ffb928;
+  background: #ff6b1a;
+  box-shadow: 3px 2px #f5c318;
 }
-.ink-mode .coopCardItem {
-  background: linear-gradient(155deg, #21253d 0%, #2b2d49 100%);
-  border-color: #36385b;
-  border-top: 3px solid #f26426;
+.ink-mode .homeGrid .full.coopCard .textBtn {
+  color: #a33d00;
 }
-.ink-mode .coopCardItem span {
-  color: #c8c9e0;
+.ink-mode .homeGrid .full.coopCard .textBtn:hover {
+  background: #ffe4c8;
 }
-.ink-mode .coopCardItem strong {
+.ink-mode .coopCardItem,
+.ink-mode .coopView .coopSummary .coopStatCard {
+  background: #232320;
+  border: 2px solid #0b0b0a;
+  border-top: 3px solid #ff6b1a;
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 #090908;
+  clip-path: polygon(
+    0 0, calc(100% + 3px) 0, calc(100% + 3px) calc(100% - 12px),
+    calc(100% - 12px) calc(100% + 3px), 0 calc(100% + 3px)
+  );
+  font-variant-numeric: tabular-nums;
+}
+.ink-mode .coopCardItem span,
+.ink-mode .coopView .coopSummary .coopStatCard span {
+  color: #d5d4cb;
+}
+.ink-mode .coopCardItem strong,
+.ink-mode .coopView .coopSummary .coopStatCard strong {
   font:
     400 21px/1.25 "Splatoon",
     "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
+  font-variant-numeric: tabular-nums;
   color: #ffffff;
   letter-spacing: -0.02em;
 }
-.ink-mode .coopCardItem small {
-  color: #a9abc8;
+.ink-mode .coopCardItem small,
+.ink-mode .coopView .coopSummary .coopStatCard small {
+  color: #bcbbae;
 }
-.ink-mode .coopCardItem .coopScaleItem {
+.ink-mode .coopCardItem .coopScaleItem,
+.ink-mode .coopView .coopSummary .coopStatCard .coopScaleItem {
   font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
   font-size: 13px;
-  color: #f8f7ff;
+  color: #f4f3ee;
 }
 .ink-mode .coopLatestBar {
-  border-color: #ecd8ca;
-  background: #fff9f5;
+  border: 2px solid #232320;
+  border-left: 5px solid #ff6b1a;
+  border-radius: 3px;
+  background: #f1f0e8;
+  font-variant-numeric: tabular-nums;
 }
 .ink-mode .coopLatestBar:not(:disabled):hover {
-  border-color: #ef7c45;
-  background: #fff3eb;
+  border-color: #0b0b0a;
+  background: #ffe2bd;
 }
 
 .ink-mode .coopView .panel > .row > h2 {
@@ -1351,31 +1377,6 @@
   width: 6px;
   transform: skewX(-18deg);
   box-shadow: 3px 2px #ffb928;
-}
-.ink-mode .coopView .coopSummary .coopStatCard {
-  background: linear-gradient(155deg, #21253d 0%, #2b2d49 100%);
-  border-color: #36385b;
-  border-top: 3px solid #f26426;
-}
-.ink-mode .coopView .coopSummary .coopStatCard span {
-  color: #c8c9e0;
-}
-.ink-mode .coopView .coopSummary .coopStatCard strong {
-  font:
-    400 22px/1.25 "Splatoon",
-    "Archivo Black",
-    "Microsoft YaHei UI",
-    sans-serif;
-  color: #ffffff;
-  letter-spacing: -0.02em;
-}
-.ink-mode .coopView .coopSummary .coopStatCard small {
-  color: #a9abc8;
-}
-.ink-mode .coopView .coopSummary .coopStatCard .coopScaleItem {
-  font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
-  font-size: 13px;
-  color: #f8f7ff;
 }
 .ink-mode .coopStageCard.active,
 .ink-mode .coopStageCard[aria-pressed="true"] {

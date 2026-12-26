@@ -624,7 +624,7 @@ const COOP_SEEDS: CoopSeed[] = [
       { num: 3, tide: "low", quota: 30, delivered: 42, appearances: 56, cleared: true },
       { num: 4, tide: "normal", cleared: true },
     ],
-    weaponSet: ["斯普拉射击枪", "碳纤维滚筒", "斯普拉蓄力狙击枪", "洗洁精"],
+    weaponSet: ["斯普拉射击枪", "碳纤维滚筒", "斯普拉蓄力狙击枪", "回旋泼桶"],
     favorite: true,
     notes: "满潮雾天全员靠篮边拉金鲑鱼，EX 局用加农炮稳清周边 Boss，提前 18 秒击倒横纲！",
     tags: ["横纲击倒", "满潮雾", "高危险度"],
@@ -650,7 +650,7 @@ const COOP_SEEDS: CoopSeed[] = [
       { num: 3, tide: "high", quota: 32, delivered: 46, appearances: 62, cleared: true },
       { num: 4, tide: "high", cleared: true },
     ],
-    weaponSet: ["窄域标记枪", "斯普拉机动枪", "飞溅泼桶", "九六加仑"],
+    weaponSet: ["窄域标记枪", "斯普拉机动枪", "飞溅泼桶", ".96加仑"],
     favorite: true,
     notes: "大型跑 148 金蛋个人新高！W2 搬运车吸蛋衔接极顺，EX 局用巨颚咬击反杀两只垫肩飞鱼。",
     tags: ["大型跑", "巨颚击倒", "高金蛋"],
@@ -697,7 +697,7 @@ const COOP_SEEDS: CoopSeed[] = [
       { num: 2, tide: "high", event: "狂潮", quota: 27, delivered: 31, appearances: 44, cleared: true },
       { num: 3, tide: "high", quota: 29, delivered: 24, appearances: 48, cleared: false },
     ],
-    weaponSet: ["新叶射击枪", "电动马达滚筒", "斯普拉泼桶", "长热泡枪"],
+    weaponSet: ["新叶射击枪", "电动马达滚筒", "飞溅泼桶", "远距爆破枪"],
     notes: "",
     tags: [],
   },
@@ -722,7 +722,7 @@ const COOP_SEEDS: CoopSeed[] = [
       { num: 3, tide: "normal", event: "雾", quota: 29, delivered: 40, appearances: 54, cleared: true },
       { num: 4, tide: "normal", cleared: false },
     ],
-    weaponSet: ["斯普拉射击枪", "重桶旋转枪", "双枪杜宾", "三发猎鱼弓"],
+    weaponSet: ["斯普拉射击枪", "桶装旋转枪", "双重清洁枪", "三发猎鱼弓"],
   },
   {
     id: "demo-coop-6",
@@ -782,7 +782,7 @@ const COOP_SEEDS: CoopSeed[] = [
       { num: 4, tide: "normal", quota: 28, delivered: 38, appearances: 52, cleared: true },
       { num: 5, tide: "low", quota: 30, delivered: 41, appearances: 55, cleared: true },
     ],
-    weaponSet: ["新叶射击枪", "桶装旋转枪", "斯普拉机动枪", "洗洁精"],
+    weaponSet: ["新叶射击枪", "桶装旋转枪", "斯普拉机动枪", "回旋泼桶"],
   },
   {
     id: "demo-coop-9",
@@ -805,7 +805,7 @@ const COOP_SEEDS: CoopSeed[] = [
       { num: 3, tide: "normal", event: "搬运车", quota: 26, delivered: 37, appearances: 48, cleared: true },
       { num: 4, tide: "low", cleared: false },
     ],
-    weaponSet: ["斯普拉射击枪", "斯普拉滚筒", "斯普拉泼桶", "三发猎鱼弓"],
+    weaponSet: ["斯普拉射击枪", "斯普拉滚筒", "飞溅泼桶", "三发猎鱼弓"],
   },
   {
     id: "demo-coop-10",
@@ -824,7 +824,7 @@ const COOP_SEEDS: CoopSeed[] = [
       { num: 2, tide: "normal", event: "烤架鱼", quota: 23, delivered: 32, appearances: 43, cleared: true },
       { num: 3, tide: "normal", quota: 25, delivered: 34, appearances: 47, cleared: true },
     ],
-    weaponSet: ["新叶射击枪", "电动马达滚筒", "桶装旋转枪", "双枪杜宾"],
+    weaponSet: ["新叶射击枪", "电动马达滚筒", "桶装旋转枪", "双重清洁枪"],
   },
   {
     id: "demo-coop-11",
@@ -843,7 +843,7 @@ const COOP_SEEDS: CoopSeed[] = [
       { num: 1, tide: "normal", quota: 20, delivered: 26, appearances: 38, cleared: true },
       { num: 2, tide: "high", event: "狂潮", quota: 22, delivered: 17, appearances: 35, cleared: false },
     ],
-    weaponSet: ["窄域标记枪", "碳纤维滚筒", "长热泡枪", "洗洁精"],
+    weaponSet: ["窄域标记枪", "碳纤维滚筒", "远距爆破枪", "回旋泼桶"],
   },
   {
     id: "demo-coop-12",
@@ -862,7 +862,7 @@ const COOP_SEEDS: CoopSeed[] = [
       { num: 2, tide: "low", quota: 21, delivered: 31, appearances: 41, cleared: true },
       { num: 3, tide: "normal", quota: 23, delivered: 33, appearances: 44, cleared: true },
     ],
-    weaponSet: ["斯普拉射击枪", "斯普拉机动枪", "九六加仑", "飞溅泼桶"],
+    weaponSet: ["斯普拉射击枪", "斯普拉机动枪", ".96加仑", "飞溅泼桶"],
   },
 ];
 

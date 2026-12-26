@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createServer } from "vite";
 import {
   backup,
   blank,
@@ -9,8 +10,10 @@ import {
   sortRows,
 } from "../src/core";
 import { upgradeDemoProfile, upgradeVault } from "../src/AppSettings";
+import { demoCoops } from "../src/demoData";
 import type { Vault } from "../src/storage";
 import { validateBackup } from "../src/validation";
+import weaponNames from "../src/weaponNames.json" with { type: "json" };
 
 test("demo profile passes strict validateBackup round-trip", () => {
   const demo = example();
@@ -196,6 +199,40 @@ test("demo coops provide 12 complete Salmon Run shifts without dangling batches"
   assert.equal(notedCoops.length, 3);
 });
 
+test("demo coop weapons and bosses resolve to icons", async (t) => {
+  const names = new Set(Object.values(weaponNames).flat());
+  const shifts = demoCoops();
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, watch: null, hmr: false },
+    optimizeDeps: { noDiscovery: true },
+    esbuild: { jsx: "automatic" },
+  });
+  t.after(() => server.close());
+  const { WeaponSticker } = await server.ssrLoadModule("/src/Stickers.tsx");
+  const { CoopBossIcon } = await server.ssrLoadModule("/src/GameIcons.tsx");
+
+  await t.test("all weapons", () => {
+    for (const shift of shifts) {
+      for (const player of shift.players!) {
+        for (const name of player.weapons!) {
+          assert.ok(names.has(name), `${shift.id}: ${name}`);
+          assert.ok(WeaponSticker({ name })?.props.src, name);
+        }
+      }
+    }
+  });
+  await t.test("all bosses and kings", () => {
+    for (const shift of shifts) {
+      const bosses = shift.bosses!.map((boss) => boss.name);
+      if (shift.king) bosses.push(shift.king);
+      for (const name of bosses) {
+        assert.ok(CoopBossIcon({ name })?.props.src, `${shift.id}: ${name}`);
+      }
+    }
+  });
+});
+
 test("demo media replay codes, marks and preset views avoid stage keyword collision and link valid battles", () => {
   const demo = example();
   const battleIds = new Set(demo.battles.map((b) => b.id));
@@ -341,6 +378,48 @@ test("upgradeVault losslessly upgrades legacy demo-splatoon3 even with media and
 
   // Calling upgradeVault a second time is idempotent
   assert.equal(upgradeVault(upgraded), upgraded);
+});
+
+test("upgradeDemoProfile repairs only legacy demo coop names and weapons", () => {
+  const demo = example();
+  demo.id = "demo-splatoon3";
+  const legacy = ["我", "浪花", "阿鲑", "海盐", "潮汐", "浮标"];
+  const shifts = demo.coops!;
+  const imported = {
+    ...shifts[0],
+    id: "import-1",
+    players: [{ name: "我", weapons: ["洗洁精"] }],
+  };
+  shifts.push(imported);
+  Object.assign(shifts[0], {
+    notes: "保留笔记",
+    tags: ["自定义"],
+    favorite: false,
+  });
+  shifts[0].players![2].name = "自定义队友";
+  shifts[0].players![2].weapons![0] = "新叶射击枪";
+  const expected = structuredClone(shifts);
+  const oldWeapons = new Map([
+    ["回旋泼桶", "洗洁精"],
+    [".96加仑", "九六加仑"],
+    ["飞溅泼桶", "斯普拉泼桶"],
+    ["远距爆破枪", "长热泡枪"],
+    ["桶装旋转枪", "重桶旋转枪"],
+    ["双重清洁枪", "双枪杜宾"],
+  ]);
+  for (const shift of shifts) {
+    for (const player of shift.players!) {
+      player.weapons = player.weapons!.map((w) => oldWeapons.get(w) ?? w);
+    }
+  }
+  assert.deepEqual(upgradeDemoProfile(demo).coops, expected);
+  for (const [i, name] of legacy.entries()) shifts[i].players![i % 4].name = name;
+
+  const upgraded = upgradeDemoProfile(demo);
+  assert.deepEqual(upgraded.coops, expected);
+  assert.equal(upgraded.coops!.at(-1), imported);
+  assert.equal(shifts[0].players![0].name, "我");
+  assert.equal(upgradeDemoProfile(upgraded), upgraded);
 });
 
 test("upgradeDemoProfile respects explicitly cleared coops [] and views []", () => {

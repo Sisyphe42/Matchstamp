@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -24,6 +24,7 @@ import {
   TideIcon,
 } from "./GameIcons";
 import { WeaponSticker } from "./Stickers";
+import { pickRandomInks } from "./inkPool";
 import "./coop.css";
 
 const PAGE_SIZE = 30;
@@ -113,6 +114,7 @@ function CoopDetail({
 }) {
   const [note, setNote] = useState(shift.notes || "");
   const [tags, setTags] = useState(shift.tags?.join(" ") || "");
+  const [ink, accent] = useMemo(() => pickRandomInks(2), [shift.id]);
 
   useEffect(() => {
     setNote(shift.notes || "");
@@ -135,6 +137,16 @@ function CoopDetail({
       <div
         className="coopDetailBody"
         data-cleared={shift.cleared ? "true" : "false"}
+        style={
+          {
+            "--coop-ink": ink?.cssUrl,
+            "--coop-ink-rot": ink?.rot,
+            "--coop-ink-flip": ink?.flipX,
+            "--coop-accent": accent?.cssUrl,
+            "--coop-accent-rot": accent?.rot,
+            "--coop-accent-flip": accent?.flipX,
+          } as CSSProperties
+        }
       >
         <div className="coopDetailMeta">
           <span
@@ -265,8 +277,8 @@ function CoopDetail({
                     <th>波次</th>
                     <th>潮位</th>
                     <th>特殊事件</th>
-                    <th>交付 / 目标</th>
-                    <th>生成数</th>
+                    <th className="coopNum">交付 / 目标</th>
+                    <th className="coopNum">生成数</th>
                     <th>状态</th>
                   </tr>
                 </thead>
@@ -302,7 +314,7 @@ function CoopDetail({
                           )}
                         </td>
                         <td>{w.event || "—"}</td>
-                        <td>
+                        <td className="coopNum">
                           {w.delivered != null || w.quota != null ? (
                             <div className="coopWaveQuota">
                               <span>
@@ -325,7 +337,7 @@ function CoopDetail({
                             "—"
                           )}
                         </td>
-                        <td>{w.appearances ?? "—"}</td>
+                        <td className="coopNum">{w.appearances ?? "—"}</td>
                         <td>
                           {w.cleared == null ? (
                             "—"
@@ -357,27 +369,27 @@ function CoopDetail({
                   <tr>
                     <th>成员</th>
                     <th>武器</th>
-                    <th>
+                    <th className="coopNum">
                       <span className="coopThIcon">
                         <EggIcon kind="golden" size={14} />
                         金蛋
                       </span>
                     </th>
-                    <th>
+                    <th className="coopNum">
                       <span className="coopThIcon">
                         <EggIcon kind="power" size={14} />
                         红蛋
                       </span>
                     </th>
-                    <th>
+                    <th className="coopNum">
                       <span className="coopThIcon">
-                        <RescueIcon kind="rescue" size={14} />
+                        <RescueIcon kind="rescue" size={18} />
                         救援 /
-                        <RescueIcon kind="rescued" size={14} />
+                        <RescueIcon kind="rescued" size={18} />
                         被救
                       </span>
                     </th>
-                    <th>击倒 Boss</th>
+                    <th className="coopNum">击倒 Boss</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -407,21 +419,21 @@ function CoopDetail({
                           "—"
                         )}
                       </td>
-                      <td>
+                      <td className="coopNum">
                         {p.golden ?? "—"}
                         {p.assist ? ` (+${p.assist})` : ""}
                       </td>
-                      <td>{p.power ?? "—"}</td>
-                      <td>
+                      <td className="coopNum">{p.power ?? "—"}</td>
+                      <td className="coopNum">
                         {p.rescues != null || p.rescued != null ? (
                           <span className="coopRescuePair">
                             <span className="coopRescueVal">
-                              <RescueIcon kind="rescue" size={14} />
+                              <RescueIcon kind="rescue" size={18} />
                               {p.rescues ?? "—"}
                             </span>
                             <span className="coopRescueSep">/</span>
                             <span className="coopRescueVal">
-                              <RescueIcon kind="rescued" size={14} />
+                              <RescueIcon kind="rescued" size={18} />
                               {p.rescued ?? "—"}
                             </span>
                           </span>
@@ -429,7 +441,7 @@ function CoopDetail({
                           "—"
                         )}
                       </td>
-                      <td>{p.bosses ?? "—"}</td>
+                      <td className="coopNum">{p.bosses ?? "—"}</td>
                     </tr>
                   ))}
                 </tbody>
