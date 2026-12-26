@@ -146,6 +146,7 @@
     "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 .bcScore {
   margin-inline: 9px 11px;
@@ -387,6 +388,8 @@
     "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
+  color: #f4f3ee;
+  font-variant-numeric: tabular-nums;
 }
 .bcIssue {
   font-size: 12px;
@@ -509,18 +512,49 @@
   display: none;
 }
 .ink-mode .battleCard {
-  border-color: #d9d5f2;
-  box-shadow: 0 3px 10px #1b134212;
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
+  background: #232320;
+  border: 2px solid #0b0b0a;
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 #090908;
+  color: #f0efe9;
 }
-.ink-mode .battleCard:has(.bcOpen:hover) {
-  border-color: #6b4ef2;
-  box-shadow: 0 6px 18px #26145e22;
+.ink-mode .battleCard:hover {
+  border-color: #c3f527;
+  box-shadow: 4px 4px 0 #090908;
+}
+.ink-mode .battleCard.bcSelected {
+  border-color: #c3f527;
+  background: #292d1f;
+}
+@media (forced-colors: active) {
+  .ink-mode .battleCard.bcSelected {
+    border-color: Highlight;
+  }
+}
+.ink-mode .battleCard .bcOpen:focus-visible {
+  outline-color: #c3f527;
 }
 .ink-mode .bcScene {
   padding-bottom: 16px;
+  border-radius: 4px 4px 0 0;
+  background: #1b1b19;
+  color: #f4f3ee;
+}
+.ink-mode .bcScene::before {
+  background: linear-gradient(
+    0deg,
+    rgba(16, 16, 14, 0.96),
+    rgba(20, 20, 18, 0.6) 44%,
+    transparent 76%,
+    rgba(12, 12, 10, 0.34)
+  );
+}
+.ink-mode .bcSceneTitle {
+  text-shadow: 0 1px 0 #0b0b0a;
+}
+.ink-mode .bcSceneTitle .ruleIcon,
+.ink-mode .bcFlags svg {
+  filter: drop-shadow(1px 2px 0 #0b0b0a);
 }
 .ink-mode .bcInkBar {
   display: flex;
@@ -528,87 +562,126 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 3.5px;
-  background: var(--bc-their-ink, #ff4f79);
+  height: 4px;
+  background: var(--bc-their-ink, #e65c2e);
+  box-shadow: 0 -1px 0 #0b0b0a;
   overflow: hidden;
   z-index: 2;
 }
 .ink-mode .bcInkBar i {
   display: block;
   height: 100%;
-  background: var(--bc-our-ink, #c7f432);
-  box-shadow: 2px 0 0 #0e0a24;
+  background: var(--bc-our-ink, #c3f527);
+  box-shadow: 2px 0 0 #0b0b0a;
 }
 .ink-mode .bcResult {
-  border: 1px solid #ffffff26;
-  box-shadow: 2px 3px 0 #0d0a22;
+  background: #141412;
+  border: 1.5px solid #0b0b0a;
+  border-radius: 4px;
+  box-shadow: 2px 3px 0 #090908;
+}
+.ink-mode .bcOutcome {
+  background: #33332e;
+  color: #e6e5de;
 }
 .ink-mode .bcOutcome.win {
-  background: #d6fa34;
-  color: #181233;
+  background: #c3f527;
+  color: #141412;
 }
 .ink-mode .bcOutcome.lose {
-  background: #ff4d6d;
-  color: #ffffff;
+  background: #262622;
+  color: #f4f3ee;
 }
 .ink-mode .bcOutcome b {
   padding: 0 4px;
   border-radius: 3px;
-  background: #17122e24;
+  background: #141412;
+  color: #f5c318;
   font-size: 11.5px;
   line-height: 1.3;
 }
-.ink-mode .bcOutcome.lose b {
-  background: #ffffff26;
+.ink-mode .bcCheck,
+.ink-mode .bcFav button {
+  background: #151513;
+  color: #f4f3ee;
+  border: 1.5px solid #0b0b0a;
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 #090908;
 }
-.ink-mode .bcChip.bcLobby {
-  background: #211c3b;
-  color: #dcd8f7;
-  border-color: #3a3363;
+.ink-mode .bcCheck:hover,
+.ink-mode .bcFav button:hover {
+  background: #30302b;
+  border-color: #c3f527;
+}
+.ink-mode .bcFav button.gold,
+.ink-mode .bcFav button.gold:hover {
+  color: #f5c318;
+}
+.ink-mode .bcCheck:has(input:checked) {
+  background: #c3f527;
+  color: #141412;
+  border-color: #0b0b0a;
+  box-shadow: 2px 2px 0 #090908;
+}
+.ink-mode .bcCheck:has(:focus-visible),
+.ink-mode .bcFav button:focus-visible {
+  outline: 2px solid #c3f527;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #0b0b0a;
+}
+.ink-mode .bcMeta {
+  border-bottom: 1.5px dashed #0e0e0c;
+  color: #f0efe9;
+}
+.ink-mode .bcTime span {
+  color: #a8a79e;
+}
+.ink-mode .bcChip {
+  background: #161614;
+  color: #f0efe9;
+  border: 1.5px solid #0b0b0a;
+  box-shadow: 1px 2px 0 #0b0b0a;
 }
 .ink-mode .bcChip.bcRank {
-  background: #231b4d;
-  color: #f3f0ff;
-  border-color: #3f3282;
   font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   font-weight: 400;
 }
 .ink-mode .bcChip.bcRank.bcRankSPlus {
   color: #ffbe4f;
-  border-color: #8f5c1a;
 }
 .ink-mode .bcChip.bcRank.bcRankS {
   color: #d69eff;
-  border-color: #6b3ea6;
 }
 .ink-mode .bcChip.bcRank.bcRankA {
   color: #7eb8ff;
-  border-color: #355e9c;
 }
 .ink-mode .bcChip.bcRank.bcRankB {
   color: #5ee6ff;
-  border-color: #216e85;
 }
 .ink-mode .bcChip.bcRank.bcRankC {
   color: #63f2a7;
-  border-color: #23754c;
 }
 .ink-mode .bcChip.bcRank.bcRankUp {
-  background: linear-gradient(135deg, #ffeb7a, #f4b722);
-  color: #241400;
-  border-color: #dfa010;
+  background: #f5c318;
+  color: #141412;
 }
 .ink-mode .bcChip.bcPower {
-  background: #281e59;
-  color: #d6fa34;
-  border-color: #493899;
+  color: #f0e45c;
   font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   font-weight: 400;
   font-size: 11px;
   letter-spacing: 0.01em;
 }
 .ink-mode .bcChip.bcMedals {
-  background: linear-gradient(135deg, #fff1b8, #f5cd5e);
-  color: #331e00;
-  border-color: #deb23c;
+  background: #f4f3ee;
+  color: #141412;
+}
+.ink-mode .bcStats {
+  color: #a8a79e;
+}
+.ink-mode .bcStats > span + span {
+  border-left: 1.5px dashed #0e0e0c;
+}
+.ink-mode .bcIssue {
+  color: #f0e45c;
 }
