@@ -1,9 +1,11 @@
 import { StageGallery, Moment, type StageView } from "./StageGallery";
 import { RuleIcon } from "./RuleIcon";
 import { InkArt } from "./InkArt";
+import { BattleSeries, PerformancePlot } from "./HomeSeries";
+import { pickRandomInks } from "./inkPool";
 import { StatSticker, WeaponSticker } from "./Stickers";
-import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   X,
   Timer,
@@ -35,6 +37,7 @@ import {
   ScaleIcon,
 } from "./GameIcons";
 import "./coop.css";
+import "./home.css";
 
 export function Modal({
   title,
@@ -48,7 +51,8 @@ export function Modal({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // Close before detaching the dialog so the browser can restore its opener.
+  useLayoutEffect(() => {
     const d = ref.current!;
     d.showModal();
     d.querySelector<HTMLInputElement>("[data-search-input]")?.select();
@@ -80,7 +84,9 @@ export function Result({ b }: { b: Battle }) {
   return (
     <span
       className={"outcome " + b.result}
-      aria-label={b.result === "win" ? "胜" : b.result === "lose" ? "负" : "未定"}
+      aria-label={
+        b.result === "win" ? "胜" : b.result === "lose" ? "负" : "未定"
+      }
     >
       {b.result === "win" ? "WIN!" : b.result === "lose" ? "LOSE..." : "—"}
     </span>
@@ -173,26 +179,19 @@ export function Home({
   changeStage: (v: StageView) => void;
   openCoop?: () => void;
 }) {
-  const [peek, setPeek] = useState<Battle>();
+  const [hoverId, hoverMatch] = useState<string>();
+  const [focusId, focusMatch] = useState<string>();
+  const [ink] = useState(() => pickRandomInks(1)[0]);
   const { rows, drill, detail, profile } = a;
   const w = wins(rows),
     pct = ((w * 100) / rows.length).toFixed(1);
   const [select, setSelect] =
     useState<(typeof performanceKeys)[number]>("kills");
   const [inspect, setInspect] = useState(false);
-  const accessible = (b: Battle) =>
-    day(b.time) +
-    " " +
-    clock(b.time) +
-    " · " +
-    modeName(b.mode) +
-    " · " +
-    b.stage +
-    " · " +
-    (b.result === "win" ? "胜" : "负");
   const chart = rows.slice(0, 30).reverse();
-  const ceiling =
-    2 * Math.ceil(Math.max(4, ...chart.map((b) => b[select] || 0)) / 2);
+  // A pointer crossing the timeline must not page a focused bar out of the DOM.
+  const peek = chart.find((b) => b.id === (focusId ?? hoverId));
+  const series = { battles: chart, peek, focusMatch, hoverMatch, open: detail };
   const linked = profile.media.filter((m) => m.kind === "video");
   const links = linked.flatMap((m) => m.links.map((l) => ({ ...l, m })));
   const groups = [
@@ -214,15 +213,24 @@ export function Home({
   const hidden = Array.isArray(profile.prefs.hidden)
     ? profile.prefs.hidden
     : [];
+  const showChart = !hidden.includes("chart");
   const alltime = rows.reduce((s, b) => s + (b.duration || 0), 0);
   return (
     <div className="homeGrid">
-      <section className="hero">
-        {peek && chart.includes(peek) ? (
-          <Moment b={peek} />
-        ) : (
-          <InkArt className="poster" />
-        )}
+      <section
+        className="hero"
+        aria-label="对战战绩"
+        style={
+          ink
+            ? ({
+                "--home-ink": ink.cssUrl,
+                "--home-twist": ink.rot,
+                "--home-flip": ink.flipX,
+              } as CSSProperties)
+            : undefined
+        }
+      >
+        {peek ? <Moment b={peek} /> : <InkArt className="poster" />}
         <svg
           className="heroArt"
           viewBox="0 0 640 300"
@@ -257,12 +265,20 @@ export function Home({
         </svg>
         <div className="heroHead">
           <div>
-            <div className="heroTag">
-              {masked ? "已筛选结果" : "胜率"} · {rows.length} 局
-            </div>
+            <h2 className="heroTag">
+              <span>
+                {masked ? "已筛选结果" : "胜率 · " + rows.length + " 局"}
+              </span>
+            </h2>
             <button
               className="winBig"
               onClick={() => setInspect(true)}
+              aria-label={
+                (masked
+                  ? rows.length + " 局"
+                  : "胜率 " + parseFloat(pct) + "%") + "，查看统计口径"
+              }
+              aria-haspopup="dialog"
               title="查看统计口径"
             >
               {masked ? rows.length : parseFloat(pct)}
@@ -272,6 +288,7 @@ export function Home({
           <div className="breakdown">
             <div>
               <button
+                disabled={!w}
                 onClick={() =>
                   drill(
                     rows.filter((b) => b.result === "win"),
@@ -283,6 +300,7 @@ export function Home({
               </button>
               <i>/</i>
               <button
+                disabled={w === rows.length}
                 onClick={() =>
                   drill(
                     rows.filter((b) => b.result === "lose"),
@@ -296,51 +314,22 @@ export function Home({
             {!masked && (
               <span className="ratioTrack" aria-hidden="true">
                 <i style={{ width: pct + "%" }} />
+                {w > 0 && w < rows.length && <b style={{ left: pct + "%" }} />}
               </span>
             )}
-            <button onClick={() => setInspect(true)}>
+            <button aria-haspopup="dialog" onClick={() => setInspect(true)}>
               <Timer size={15} /> 对战时长 {alltime ? duration(alltime) : "—"}
             </button>
           </div>
-          <button className="sourceBtn" onClick={() => setInspect(true)}>
+          <button
+            className="sourceBtn"
+            aria-haspopup="dialog"
+            onClick={() => setInspect(true)}
+          >
             统计口径 <ArrowUpRight size={14} />
           </button>
         </div>
-        <div className="timeline" role="group" aria-label="逐局结果，从早到晚">
-          {chart.map((b) => (
-            <button
-              key={b.id}
-              className={b.result + (peek === b ? " isPreview" : "")}
-              onPointerEnter={(e) => {
-                if (e.pointerType === "mouse") setPeek(b);
-              }}
-              onPointerLeave={() => setPeek(undefined)}
-              onFocus={(e) => {
-                if (e.target.matches(":focus-visible")) setPeek(b);
-              }}
-              onBlur={() => setPeek(undefined)}
-              aria-label={
-                accessible(b) +
-                " · " +
-                (b.weapon || "武器待补") +
-                " · " +
-                duration(b.duration)
-              }
-              onClick={() => detail(b.id)}
-              title={
-                day(b.time) +
-                " " +
-                clock(b.time) +
-                " · " +
-                modeName(b.mode) +
-                " · " +
-                b.stage
-              }
-            >
-              {b.result === "win" ? "胜" : "负"}
-            </button>
-          ))}
-        </div>
+        <BattleSeries {...series} />
         <div className="row between timelineCaption">
           <span className="timeRange">
             {rows.length > 30 ? "最近 30 局" : "逐局结果"}
@@ -367,104 +356,57 @@ export function Home({
           </button>
         </div>
       </section>
-      <div className="panel totals">
+      <div
+        className="panel totals"
+        role="group"
+        aria-label={
+          showChart
+            ? "每分钟表现，选择逐局图表指标"
+            : "每分钟表现，查看统计口径"
+        }
+      >
         {performanceKeys.map((k, index) => {
           const m = measure(rows, k);
           return (
             <button
               key={k}
               title={m.calculation + " · " + m.used.length + " 局"}
-              aria-pressed={select === k}
-              className={select === k ? "chosen" : ""}
+              aria-label={m.label + " " + m.text}
+              aria-pressed={showChart ? select === k : undefined}
+              aria-controls={showChart ? "home-performance" : undefined}
+              aria-haspopup={showChart ? undefined : "dialog"}
+              className={showChart && select === k ? "chosen" : ""}
               onClick={() => {
                 setSelect(k);
-                if (hidden.includes("chart")) setInspect(true);
+                if (!showChart) setInspect(true);
               }}
             >
               <StatSticker index={index} />
-              <span>{names[k]} / 分</span>
+              <span>
+                {k === "specials" ? "特殊" : k === "ink" ? "涂地" : names[k]}
+                <span className="perMinute">/分</span>
+              </span>
               <strong>{m.text}</strong>
             </button>
           );
         })}
       </div>
-      {!hidden.includes("maps") && (
-        <StageGallery
-          a={a}
-          view={stageView}
-          change={changeStage}
-          peek={peek && chart.includes(peek) ? peek : undefined}
-          masked={masked}
-        />
-      )}
-      {!hidden.includes("chart") && (
-        <section className="panel chartPanel">
-          <div className="between row">
-            <h2>逐局{names[select]}</h2>
-            <span className="muted">最近 {chart.length} 局 · 原值</span>
-          </div>
-          <div className="barArea">
-            <div className="yAxis">
-              {[1, 0.5, 0].map((f) => (
-                <span key={f}>{Math.round(ceiling * f)}</span>
-              ))}
-            </div>
-            <div className="barChart">
-              {chart.map((b, i) => (
-                <button
-                  key={b.id}
-                  className={peek === b ? "isPreview" : ""}
-                  onClick={() => detail(b.id)}
-                  aria-label={
-                    accessible(b) +
-                    " · " +
-                    names[select] +
-                    " " +
-                    (b[select] ?? "—")
-                  }
-                  title={
-                    accessible(b) +
-                    " · " +
-                    names[select] +
-                    " " +
-                    (b[select] ?? "—")
-                  }
-                >
-                  <i
-                    className={b.result}
-                    style={{ height: ((b[select] || 0) / ceiling) * 100 + "%" }}
-                  >
-                    <b>{b[select] ?? "—"}</b>
-                    <span
-                      className="barResult"
-                      hidden={(b[select] || 0) / ceiling < 0.15}
-                    >
-                      {b.result === "win" ? "胜" : "负"}
-                    </span>
-                  </i>
-                  <small>
-                    {i === 0 ||
-                    i === chart.length - 1 ||
-                    ((i + 1) % 5 === 0 && i < chart.length - 2)
-                      ? i + 1
-                      : ""}
-                  </small>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="row between">
-            <div className="legend">
-              <i />胜 <i />负
-            </div>
+      {showChart && (
+        <section id="home-performance" className="panel chartPanel">
+          <PerformancePlot
+            key={chart[0].id + ":" + chart.at(-1)!.id}
+            {...series}
+            metric={select}
+          />
+          <div className="plotActions">
             <button className="textBtn" onClick={() => a.goto("analysis")}>
-              专题分析 <ChartNoAxesCombined size={15} />
+              专题分析 <ChartNoAxesCombined size={16} />
             </button>
+            <details>
+              <summary>逐局数据表</summary>
+              <Recent a={a} list={chart} />
+            </details>
           </div>
-          <details>
-            <summary>逐局数据表</summary>
-            <Recent a={a} list={chart} />
-          </details>
         </section>
       )}
       {!hidden.includes("weapons") && (
@@ -502,6 +444,15 @@ export function Home({
               </button>
             ))}
         </section>
+      )}
+      {!hidden.includes("maps") && (
+        <StageGallery
+          a={a}
+          view={stageView}
+          change={changeStage}
+          peek={peek}
+          masked={masked}
+        />
       )}
       <section className="panel full">
         <div className="row between">
