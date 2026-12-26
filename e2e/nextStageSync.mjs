@@ -309,7 +309,11 @@ try {
   await expect(detail.locator(".richStrip")).toContainText("升段战");
   await expect(detail.locator(".richStrip")).toContainText("2168.4");
   await expect(detail.locator(".richStrip")).toContainText("最多涂地面积第一名");
-  await expect(detail.locator(".teamBar")).toContainText("未来派");
+  await expect(detail.locator(".teamBar")).toHaveCount(0);
+  await expect(detail.locator(".rosterTeamName")).toHaveText([
+    "我方 · 未来派",
+    "对方 · 现在派",
+  ]);
   await detail.locator(".rosterPlayerBtn").first().click();
   const playerCard = page.locator("dialog.playerCardDialog[open]");
   await expect(playerCard).toBeVisible();

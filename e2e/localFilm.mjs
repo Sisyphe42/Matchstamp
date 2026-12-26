@@ -54,12 +54,17 @@ try {
       )
       .toEqual([]);
   }
-  const list = page.locator(".ml-list button");
+  const items = page
+    .getByRole("navigation", { name: "素材列表" })
+    .getByRole("button");
+  const list = items.filter({ hasText: /^nawabari(?:-short)?\.(?:mp4|webm)/ });
+  const codes = items.filter({ hasText: "仅索引" });
   await page.goto(origin);
   await expect(button("媒体")).toBeVisible();
   expect(files).toEqual([]);
   await button("媒体").click();
   await expect(list).toHaveCount(2);
+  await expect(codes).toHaveCount(2);
   await expect(page.locator(".ml-preview")).toContainText("任天堂");
   await expect(page.locator(".ml a,iframe,.filmCover,.watchMatch")).toHaveCount(
     0,
@@ -202,6 +207,7 @@ try {
   page.once("dialog", (d) => d.accept());
   await button("移除素材").click();
   await expect(list).toHaveCount(1);
+  await expect(codes).toHaveCount(2);
   await expect(page.locator(".local")).toHaveText("已保存到本地");
   const countMovies = () =>
     files.filter((path) => !path.endsWith(".scan.mp4")).length;
