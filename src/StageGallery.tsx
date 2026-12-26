@@ -45,13 +45,14 @@ export function StageGallery({
     <section className="stageGallery panel full">
       <div className="row galleryTools">
         <h2>对战地图</h2>
-        <small>
+        <small aria-live="polite" aria-atomic="true">
           {groups.length} 张地图 · {list.length} 局
         </small>
         <div className="spacer" />
         {rules.length > 0 && (
           <select
             aria-label="仅筛选对战地图的规则"
+            aria-controls="home-map-list"
             value={ruleGroup?.[0] || ""}
             onChange={(e) => change({ rule: e.target.value, limit: 3 })}
           >
@@ -67,6 +68,7 @@ export function StageGallery({
           <button
             className="textBtn"
             aria-expanded={view.limit > 3}
+            aria-controls="home-map-list"
             onClick={() =>
               change({ ...view, limit: canExpand ? view.limit + 27 : 3 })
             }
@@ -76,7 +78,7 @@ export function StageGallery({
           </button>
         )}
       </div>
-      <div className="mapGrid">
+      <div className="mapGrid" id="home-map-list">
         {groups.slice(0, view.limit).map(([name, battles]) => {
           const first = battles[0];
           const modes = grouped(battles, (b) => b.mode);
@@ -139,7 +141,9 @@ export function StageGallery({
               {!masked && (
                 <span className="mapRun" aria-hidden="true">
                   {recent.map((b) => (
-                    <i key={b.id} className={b.result} />
+                    <i key={b.id} className={b.result}>
+                      {b.result === "win" ? "胜" : "负"}
+                    </i>
                   ))}
                 </span>
               )}

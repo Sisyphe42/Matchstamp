@@ -109,13 +109,44 @@ try {
   await expect(bars.nth(1)).toHaveClass(/isPreview/);
   await checkDialog(bars.nth(1));
   await press("Tab");
+  await home.locator(".sourceBtn").focus();
+  await checkDialog(home.locator(".sourceBtn"));
+  const recent = home.getByRole("table", { name: "最近对局" });
+  await expect(recent.getByRole("columnheader")).toHaveCount(11);
+  await expect(recent.getByRole("columnheader", { name: "收藏" })).toHaveCount(
+    1,
+  );
+  const first = recent.getByRole("row").nth(1);
+  await expect(first.getByRole("img", { name: "胜" })).toBeVisible();
+  await expect(first).toContainText("632p");
+  const favorite = first.getByRole("button", { name: /^收藏 .*金眼鲷美术馆/ });
+  await expect(favorite).toHaveAttribute("aria-pressed", "false");
+  await favorite.click();
+  await expect(favorite).toHaveAttribute("aria-pressed", "true");
+  await favorite.click();
+  const match = first.getByRole("button", { name: /查看对局/ });
+  await match.focus();
+  await checkDialog(match);
+  await expect(
+    home.getByRole("rowheader", { name: "真格塔楼", exact: true }),
+  ).toBeVisible();
+  await expect(
+    home.getByRole("button", { name: /真格塔楼 · KO 胜 · 1 局/ }),
+  ).toBeVisible();
+  await expect(
+    home.locator(".mapTile").first().locator(".mapRun i"),
+  ).toHaveText(["胜", "胜", "胜", "胜"]);
   await page.getByLabel("时间范围").selectOption("all");
   await expect(timeline).toHaveCount(30);
-  for (const width of [320, 360, 390, 768, 1061, 1280, 1440]) {
+  await home.locator(".plotActions summary").click();
+  await expect(
+    home.getByRole("table", { name: "逐局数据表" }).getByRole("row"),
+  ).toHaveCount(31);
+  for (const width of [320, 360, 390, 732, 768, 1061, 1280, 1440]) {
     await page.setViewportSize({ width, height: 860 });
     await fits(
       page.locator(
-        "html, .hero, .timeline, .totals, .totals button, .chartPanel",
+        "html, .hero, .timeline, .totals, .totals button, .chartPanel, .homeTable, .recent, .recent tr, .ruleSummary, .mapRun",
       ),
     );
     for (const series of [timeline, bars]) {
@@ -130,6 +161,16 @@ try {
         .toBeGreaterThanOrEqual(24);
     }
   }
+  await page.getByRole("button", { name: "切换游戏" }).click();
+  await page.getByRole("checkbox", { name: "游戏主题" }).uncheck();
+  await press("Escape");
+  await page.setViewportSize({ width: 320, height: 820 });
+  await expect(page.locator(".shell.simple")).toBeVisible();
+  await expect(home.locator(".mapRun").first()).toBeHidden();
+  await expect(home.locator(".poster")).toBeHidden();
+  await fits(
+    page.locator("html, .homeTable, .recent, .timeline, .totals, .chartPanel"),
+  );
   expect(errors).toEqual([]);
   console.log("总览通过 · 逐局预览、键盘定位、焦点回退、图表分页和窄屏尺寸");
 } finally {

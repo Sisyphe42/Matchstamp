@@ -2,6 +2,29 @@
 .homeGrid {
   container: overview / inline-size;
 }
+.simple .homeGrid .hero .timelineCaption button {
+  background: #4229aa;
+  color: white;
+}
+.simple .homeGrid .hero .breakdown > button {
+  color: white;
+}
+.simple .homeGrid .hero .breakdown button:not(:disabled):hover {
+  background: #412b9a;
+}
+.simple .homeGrid .barChart .lose {
+  background-color: #ededed;
+  background-blend-mode: multiply;
+}
+.simple .homeGrid .barChart .barResult:not([hidden]) {
+  display: block;
+  font-size: 12px;
+}
+@container overview (max-width: 670px) {
+  .simple .homeGrid .heroArt {
+    opacity: 0.2;
+  }
+}
 .ink-mode .homeGrid {
   --board: #1b1b19;
   --edge-ink: #0b0b0a;
@@ -248,9 +271,6 @@
 .ink-mode .hero .stageMoment {
   padding: 10px 3% 10px 23%;
 }
-.ink-mode .hero .stageMoment::after {
-  background: linear-gradient(94deg, #151513 5%, #151513d9 60%, #15151373);
-}
 .ink-mode .hero .timeline {
   grid-column: 1 / -1;
   border-top: 2px solid var(--edge-ink);
@@ -441,7 +461,7 @@
 .homeGrid .plotActions details {
   overflow: visible;
 }
-.ink-mode .homeGrid :is(.chartPanel, .weaponPanel) {
+.ink-mode .homeGrid > .panel:not(.totals, .coopCard) {
   --muted: #55554f;
   --line: #cccac0;
   padding: clamp(12px, 1.6cqi, 20px);
@@ -452,7 +472,7 @@
   color: #1b1b19;
   gap: 10px;
 }
-.ink-mode .homeGrid .panel:is(.chartPanel, .weaponPanel) h2::before {
+.ink-mode .homeGrid > .panel:not(.coopCard) h2::before {
   background: #232320;
   box-shadow: 3px 2px var(--lime);
 }
@@ -534,11 +554,12 @@
   width: 16px;
   height: 12px;
 }
-.ink-mode .homeGrid .plotActions :is(summary, .textBtn) {
+.ink-mode .homeGrid > .panel:not(.coopCard) :is(summary, .textBtn) {
   color: var(--board);
   font-size: 14px;
+  min-height: 38px;
 }
-.ink-mode .homeGrid .plotActions :is(summary, .textBtn):hover {
+.ink-mode .homeGrid > .panel:not(.coopCard) :is(summary, .textBtn):hover {
   background: #e4f7a8;
 }
 .ink-mode .weaponPanel .weaponItem {
@@ -633,7 +654,13 @@
     width: 100%;
   }
   .ink-mode .hero .stageMoment {
-    padding: 42px 6px 4px 15%;
+    padding: 42px 6px 4px 11%;
+    mask-image: linear-gradient(90deg, transparent, black 11%);
+  }
+  .ink-mode .hero .momentHeading .ruleIcon {
+    height: 22px;
+    width: 22px;
+    margin-right: 4px;
   }
   .ink-mode .stageMoment .momentHeading span {
     display: block;
@@ -643,6 +670,16 @@
   .ink-mode .hero .stageMoment .momentGear {
     overflow-wrap: anywhere;
     max-width: 100%;
+  }
+  .ink-mode .hero .stageMoment strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+    text-wrap: balance;
+    flex-shrink: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
   .ink-mode .homeGrid .totals {
     margin-top: -7px;
@@ -700,5 +737,472 @@
   }
   .homeGrid .plotHead {
     gap: 4px;
+  }
+}
+
+/* Rows reflow inside their own available width, including the chart disclosure. */
+.homeGrid .homeTable {
+  container: records / inline-size;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.homeGrid .homeTable :is(td, th) {
+  overflow: visible;
+  padding: 8px 7px;
+  text-align: right;
+}
+.homeGrid .recent :is(.recentPlace, .recentWeapon, th:nth-child(-n + 4)),
+.homeGrid .ruleSummary th:first-child {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.homeGrid .recent :is(td, th):nth-child(-n + 2),
+.homeGrid .recent :is(td, th):last-child {
+  text-align: center;
+}
+.homeGrid .recent .recentPlace {
+  max-width: 290px;
+}
+.homeGrid .recent .recentWeapon {
+  max-width: 185px;
+}
+.homeGrid .recentPlace button {
+  min-height: 38px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.homeGrid .recentPlace img,
+.homeGrid .recentWeapon img {
+  flex-shrink: 0;
+  margin-right: 0;
+}
+.homeGrid .recentWeapon .inlineWeapon {
+  margin-right: 6px;
+}
+.homeGrid .recentWeapon .weaponName {
+  display: inline-flex;
+  align-items: center;
+  text-wrap: balance;
+}
+.homeGrid .recentValue {
+  font-weight: 700;
+}
+.homeGrid .recentLength svg {
+  display: none;
+}
+.homeGrid .recentFav button,
+.homeGrid .ruleSummary .deepLink {
+  min-height: 38px;
+  min-width: 40px;
+}
+.homeGrid .ruleSummary .homeTable tr > :not(:first-child) {
+  text-align: center;
+}
+.homeGrid .ruleSummary tbody th {
+  font-size: 14px;
+  background: none;
+  color: inherit;
+}
+.homeGrid .ruleSummary .deepLink {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.homeGrid .compactLabel {
+  display: none;
+}
+.homeGrid .chartPanel .homeTable {
+  max-height: min(60dvh, 520px);
+  overflow: auto;
+  scrollbar-color: #85857e #242421;
+}
+.homeGrid .chartPanel:has(details[open]) + .weaponPanel {
+  align-self: start;
+}
+.ink-mode .homeGrid .homeTable table {
+  background: #242421;
+  border: 2px solid var(--edge-ink);
+  color: var(--paper);
+  border-collapse: separate;
+}
+.ink-mode .homeTable thead th {
+  background: #151513;
+  color: #d5d4cb;
+  font-weight: 650;
+  border-color: var(--edge-ink);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.ink-mode .homeTable .recentValue .statSticker {
+  display: inline-block;
+  vertical-align: middle;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+}
+.ink-mode .homeGrid .homeTable tbody :is(td, th) {
+  border: none;
+  background: none;
+}
+.ink-mode .homeGrid .homeTable tbody tr + tr {
+  background: var(--dash) top left / 100% 2px no-repeat;
+}
+.ink-mode .homeGrid .homeTable tbody tr:is(:hover, :focus-within) {
+  background-color: #35352f;
+}
+.ink-mode .homeTable .deepLink {
+  color: var(--lime);
+}
+.ink-mode .homeGrid .homeTable button:is(:hover, :focus-visible) {
+  background: var(--lime);
+  color: #141412;
+}
+.ink-mode .homeTable .recentFav .gold {
+  color: #ffcf45;
+}
+.ink-mode .homeTable .recentFav button {
+  border-radius: 50%;
+}
+.ink-mode .homeTable .outcome {
+  font: 400 15px/1.1 var(--display-face);
+  box-shadow: 2px 2px var(--edge-ink);
+  border-radius: 2px;
+}
+.ink-mode .homeTable .outcome.win {
+  color: #141412;
+  background: var(--lime);
+}
+.ink-mode .homeTable .outcome.lose {
+  color: var(--coral);
+  background: var(--edge-ink);
+  box-shadow:
+    inset 0 0 0 1px #7f575b,
+    2px 2px var(--edge-ink);
+}
+.ink-mode .homeTable td.recentValue {
+  font-size: 15px;
+}
+@container records (680px <= width <= 960px) {
+  .homeGrid .homeTable .recent :is(td, th) {
+    padding-inline: 4px;
+  }
+  .ink-mode .homeGrid .homeTable .recent .recentValue {
+    text-align: center;
+  }
+  .ink-mode .homeTable .recentValue .statSticker {
+    display: block;
+    margin: 0 auto 1px;
+  }
+}
+@container records (680px <= width < 825px) {
+  .homeGrid .recentPlace .stageSeparator {
+    display: none;
+  }
+  .homeGrid .recentPlace .recentStage {
+    display: block;
+    font-size: 12px;
+    text-wrap: balance;
+  }
+}
+@container records (width < 680px) {
+  .homeGrid .recent,
+  .homeGrid .recent tbody {
+    display: block;
+  }
+  .homeGrid .recent thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .homeGrid .recent tbody tr {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    padding: 7px clamp(6px, 2cqi, 16px) 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .homeGrid .recent tbody td {
+    padding: 0;
+    max-width: none;
+    border: none;
+    text-align: center;
+  }
+  .homeGrid .recent tbody .recentResult {
+    text-align: left;
+  }
+  .homeGrid .recent .recentTime {
+    grid-column: 2 / 4;
+  }
+  .homeGrid .recent .recentLength {
+    grid-area: 1 / 4;
+  }
+  .homeGrid .recentLength svg {
+    display: inline;
+    margin-right: 2px;
+    vertical-align: -1px;
+  }
+  .homeGrid .recent tbody .recentFav {
+    grid-area: 1 / 5;
+    text-align: right;
+  }
+  .homeGrid .recent tbody .recentPlace {
+    grid-column: 1 / 4;
+    text-align: left;
+  }
+  .homeGrid .recent tbody .recentWeapon {
+    grid-column: 4 / 6;
+    text-align: right;
+  }
+  .homeGrid .recent tbody .recentValue {
+    padding-top: 6px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .homeGrid .recent .compactLabel {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .ink-mode .homeGrid .recent tbody tr {
+    border: none;
+  }
+  .ink-mode .homeGrid .recent .compactLabel {
+    color: #c9c9be;
+  }
+}
+@container records (max-width: 540px) {
+  .homeGrid .recent tbody :is(.recentPlace, .recentWeapon) {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  .homeGrid .recent tbody .recentWeapon {
+    padding: 0 3px;
+  }
+  .homeGrid .recent .recentTime,
+  .homeGrid .recent .recentLength {
+    font-size: 12px;
+  }
+  .homeGrid .recent .outcome {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+}
+@container records (max-width: 620px) {
+  .homeGrid .ruleSummary table,
+  .homeGrid .ruleSummary tbody {
+    display: block;
+  }
+  .homeGrid .ruleSummary thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .homeGrid .ruleSummary tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 6px;
+  }
+  .homeGrid .ruleSummary tbody th {
+    grid-column: 1 / -1;
+  }
+  .homeGrid .ruleSummary .homeTable td {
+    display: grid;
+    align-items: center;
+    grid-template-rows: auto 38px;
+    padding: 3px 0;
+    white-space: normal;
+    border: none;
+  }
+  .homeGrid .ruleSummary .compactLabel {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ink-mode .homeGrid .ruleSummary .compactLabel {
+    color: #c9c9be;
+  }
+  .homeGrid .ruleSummary .deepLink {
+    font-size: 16px;
+    justify-self: center;
+    width: 90%;
+  }
+}
+.ink-mode .homeGrid .recordingCoverage .btn {
+  border-radius: 4px;
+  background: #242421;
+  border: 2px solid var(--edge-ink);
+  color: var(--paper);
+}
+.ink-mode .homeGrid .recordingCoverage .btn b {
+  color: var(--lime);
+}
+.ink-mode .homeGrid .recordingCoverage .btn:disabled {
+  background: #efeee6;
+  border-color: #dad9cf;
+  color: #53534b;
+  opacity: 1;
+}
+.ink-mode .homeGrid .recordingCoverage .btn:disabled b {
+  color: inherit;
+}
+.ink-mode .homeGrid .recordingCoverage .btn:enabled:hover {
+  background: #424239;
+}
+@container overview (max-width: 600px) {
+  .homeGrid .recordingCoverage .row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .homeGrid .recordingCoverage .btn {
+    flex-direction: column;
+    padding: 8px 4px;
+  }
+  .homeGrid .recordingCoverage .textBtn {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The metric dialog is a child of this overview, never the match detail sheet. */
+.ink-mode .homeGrid > dialog.sheet {
+  background: var(--board);
+  color: var(--paper);
+  border: 3px solid var(--edge-ink);
+  border-radius: 5px;
+  box-shadow: 5px 5px var(--edge-ink);
+  scrollbar-color: #8a8a7f #141412;
+}
+.ink-mode .homeGrid > dialog.sheet::backdrop {
+  background: #09090899;
+  backdrop-filter: none;
+}
+.ink-mode .homeGrid .sheetTitle {
+  border-color: var(--edge-ink);
+  background: #141412;
+}
+.ink-mode .homeGrid .sheetTitle h2::before {
+  content: "";
+  display: inline-block;
+  vertical-align: -2px;
+  width: 6px;
+  height: 18px;
+  transform: skewX(-18deg);
+  margin-right: 10px;
+  background: var(--lime);
+}
+.ink-mode .homeGrid .sheetTitle button {
+  background: #30302b;
+  color: white;
+  border: 1px solid #87877e;
+  width: 38px;
+  height: 38px;
+}
+.ink-mode .homeGrid .sheetBody {
+  gap: 0;
+}
+.ink-mode .homeGrid .sheetBody p {
+  color: #d5d4cb;
+  margin-bottom: 12px;
+}
+.ink-mode .homeGrid .statRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border: none;
+  background: #272723 var(--dash) left bottom / 100% 2px no-repeat;
+  padding: 12px;
+}
+.ink-mode .homeGrid .statRow strong {
+  color: var(--lime);
+  margin-left: 6px;
+}
+.ink-mode .homeGrid .statRow > span {
+  font-size: 13px;
+  color: #d5d4cb;
+  grid-column: 1;
+}
+.ink-mode .homeGrid .statRow .row {
+  grid-area: 1 / 2 / 3 / 3;
+  gap: 6px;
+}
+.ink-mode .homeGrid .statRow button {
+  min-width: 66px;
+  min-height: 38px;
+  border-radius: 4px;
+  color: var(--paper);
+  background: #393934;
+  border: 1px solid #87877e;
+}
+.ink-mode .homeGrid .statRow button:disabled {
+  background: none;
+  color: #b7b7aa;
+  opacity: 1;
+  border-color: transparent;
+}
+.ink-mode .homeGrid .sheet button:not(:disabled):hover {
+  background: var(--lime);
+  color: #141412;
+}
+@container overview (max-width: 480px) {
+  .ink-mode .homeGrid .statRow {
+    display: flex;
+    align-items: flex-start;
+  }
+}
+
+.ink-mode
+  .homeGrid
+  > .panel:not(.totals, .coopCard)
+  :is(
+    .textBtn,
+    .weaponItem,
+    .galleryTools select,
+    .btn,
+    .plotPages button,
+    summary
+  ):focus-visible {
+  outline: 3px solid #141412;
+  outline-offset: 2px;
+}
+.ink-mode .homeGrid :is(.homeTable, .sheet) button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+@container overview (max-width: 320px) {
+  .simple .homeGrid .timeline:has(button:nth-child(6)) {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (forced-colors: active) {
+  .homeGrid .totals button[aria-pressed="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: -4px;
+    text-decoration: underline;
+  }
+  .homeGrid .barChart .plotBar i,
+  .homeGrid .gauge i,
+  .homeGrid .ratioTrack i,
+  .homeGrid .legend i,
+  .ink-mode .homeGrid .legend i {
+    border: 2px solid CanvasText;
+  }
+  .homeGrid .barChart .plotBar i.lose,
+  .homeGrid .legend i + i,
+  .ink-mode .homeGrid .legend i + i,
+  .homeGrid .gauge i + i {
+    border-style: dashed;
+  }
+  .homeGrid .mapTile .stageScenery,
+  .homeGrid .stageMoment .momentPhoto {
+    visibility: hidden;
   }
 }

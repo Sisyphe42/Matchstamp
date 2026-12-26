@@ -1,4 +1,9 @@
-import { StageGallery, Moment, type StageView } from "./StageGallery";
+import {
+  StageGallery,
+  Moment,
+  stageLabel,
+  type StageView,
+} from "./StageGallery";
 import { RuleIcon } from "./RuleIcon";
 import { InkArt } from "./InkArt";
 import { BattleSeries, PerformancePlot } from "./HomeSeries";
@@ -15,7 +20,7 @@ import {
   ChevronRight,
   ChartNoAxesCombined,
 } from "lucide-react";
-import { day, clock, duration, lobbyName, modeName } from "./labels";
+import { day, clock, duration, modeName } from "./labels";
 import type { Actions, Battle } from "./model";
 import {
   measure,
@@ -84,6 +89,7 @@ export function Result({ b }: { b: Battle }) {
   return (
     <span
       className={"outcome " + b.result}
+      role="img"
       aria-label={
         b.result === "win" ? "胜" : b.result === "lose" ? "负" : "未定"
       }
@@ -92,10 +98,20 @@ export function Result({ b }: { b: Battle }) {
     </span>
   );
 }
-export function Fav({ a, b }: { a: Actions; b: Battle }) {
+export function Fav({
+  a,
+  b,
+  context,
+}: {
+  a: Actions;
+  b: Battle;
+  context?: string;
+}) {
   return (
     <button
       title={b.favorite ? "取消收藏" : "收藏"}
+      aria-label={context ? "收藏 " + context : undefined}
+      aria-pressed={context ? !!b.favorite : undefined}
       className={b.favorite ? "gold" : ""}
       onClick={() =>
         a.update((p) => {
@@ -108,64 +124,170 @@ export function Fav({ a, b }: { a: Actions; b: Battle }) {
     </button>
   );
 }
-export function Recent({ a, list }: { a: Actions; list: Battle[] }) {
+const shortName = { ...names, specials: "特殊", ink: "涂地" };
+
+function Recent({
+  a,
+  list,
+  label,
+}: {
+  a: Actions;
+  list: Battle[];
+  label: string;
+}) {
   return (
-    <div className="scroll">
-      <table className="recent">
+    <div className="homeTable">
+      <table className="recent" aria-label={label}>
         <thead>
           <tr>
-            {[
-              "结果",
-              "时间",
-              "规则 / 场地",
-              "武器",
-              "局时",
-              "击倒 / 助攻 / 阵亡",
-              "特殊",
-              "涂地",
-              "",
-            ].map((t) => (
-              <th key={t}>{t}</th>
+            {["结果", "时间", "规则 / 场地", "武器", "局时"].map((t) => (
+              <th key={t} scope="col">
+                {t}
+              </th>
             ))}
+            {performanceKeys.map((k, index) => (
+              <th key={k} scope="col" className="recentValue" title={names[k]}>
+                <StatSticker index={index} />
+                <span>{shortName[k]}</span>
+              </th>
+            ))}
+            <th scope="col">收藏</th>
           </tr>
         </thead>
         <tbody>
-          {list.map((b) => (
-            <tr key={b.id}>
-              <td>
-                <Result b={b} />
-              </td>
-              <td>
-                {day(b.time).slice(5)} {clock(b.time)}
-              </td>
-              <td>
-                <button className="deepLink" onClick={() => a.detail(b.id)}>
-                  <RuleIcon mode={b.mode} />
-                  {modeName(b.mode)} · {b.stage || "未知"}
-                </button>
-              </td>
-              <td>
-                <WeaponSticker name={b.weapon} inline />
-                {b.weapon || "—"}
-              </td>
-              <td>{duration(b.duration)}</td>
-              <td>
-                {[b.kills, b.assists, b.deaths]
-                  .map((v) => v ?? "—")
-                  .join(" / ")}
-              </td>
-              <td>{b.specials ?? "—"}</td>
-              <td>{b.ink ?? "—"}</td>
-              <td>
-                <Fav a={a} b={b} />
-              </td>
-            </tr>
-          ))}
+          {list.map((b) => {
+            const time = b.time
+              ? day(b.time).slice(5) + " " + clock(b.time)
+              : "时间待补";
+            const place = modeName(b.mode) + " · " + stageLabel(b);
+            return (
+              <tr key={b.id}>
+                <td className="recentResult">
+                  <Result b={b} />
+                </td>
+                <td className="recentTime">{time}</td>
+                <td className="recentPlace">
+                  <button
+                    className="deepLink"
+                    onClick={() => a.detail(b.id)}
+                    aria-haspopup="dialog"
+                    aria-label={place + "，" + time + "，查看对局"}
+                  >
+                    <RuleIcon mode={b.mode} />
+                    <span>
+                      {modeName(b.mode)}
+                      <span className="stageSeparator"> · </span>
+                      <span className="recentStage">{stageLabel(b)}</span>
+                    </span>
+                  </button>
+                </td>
+                <td className="recentWeapon">
+                  <span className="weaponName">
+                    <WeaponSticker name={b.weapon} inline />
+                    <span>{b.weapon || "—"}</span>
+                  </span>
+                </td>
+                <td className="recentLength">
+                  <Timer size={12} aria-hidden="true" />
+                  {duration(b.duration)}
+                </td>
+                {performanceKeys.map((k) => (
+                  <td key={k} className="recentValue">
+                    <span className="compactLabel" aria-hidden="true">
+                      {shortName[k]}
+                    </span>
+                    {b[k] == null ? "—" : b[k] + (k === "ink" ? "p" : "")}
+                  </td>
+                ))}
+                <td className="recentFav">
+                  <Fav a={a} b={b} context={time + " · " + stageLabel(b)} />
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
   );
 }
+
+const endings = [
+  "全部",
+  "KO 胜",
+  "KO 负",
+  "非 KO 胜",
+  "非 KO 负",
+  "未知 / 不适用",
+];
+
+function RuleSummary({ a: { rows, drill } }: { a: Actions }) {
+  return (
+    <section className="panel full ruleSummary">
+      <div className="row between wrap">
+        <h2>规则与结束方式</h2>
+        <span className="muted">选择数字查看对局</span>
+      </div>
+      <div className="homeTable">
+        <table aria-label="规则与结束方式">
+          <thead>
+            <tr>
+              <th scope="col">规则</th>
+              {endings.map((label) => (
+                <th key={label} scope="col">
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {grouped(rows, (b) => b.mode).map(([key, list]) => (
+              <tr key={key}>
+                <th scope="row">
+                  <span aria-hidden="true">
+                    <RuleIcon mode={key} />
+                  </span>
+                  {modeName(key)}
+                </th>
+                {[
+                  list,
+                  ...[true, false].flatMap((ko) =>
+                    ["win", "lose"].map((r) =>
+                      list.filter(
+                        (b) => knowsKO(b) && b.ko === ko && b.result === r,
+                      ),
+                    ),
+                  ),
+                  list.filter((b) => !knowsKO(b)),
+                ].map((matches, i) => {
+                  const label = modeName(key) + " · " + endings[i];
+                  return (
+                    <td key={label}>
+                      <span className="compactLabel" aria-hidden="true">
+                        {endings[i]}
+                      </span>
+                      {matches.length ? (
+                        <button
+                          className="deepLink"
+                          aria-label={label + " · " + matches.length + " 局"}
+                          onClick={() => drill(matches, label)}
+                        >
+                          {matches.length}
+                        </button>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 export function Home({
   a,
   masked,
@@ -383,7 +505,7 @@ export function Home({
             >
               <StatSticker index={index} />
               <span>
-                {k === "specials" ? "特殊" : k === "ink" ? "涂地" : names[k]}
+                {shortName[k]}
                 <span className="perMinute">/分</span>
               </span>
               <strong>{m.text}</strong>
@@ -404,7 +526,7 @@ export function Home({
             </button>
             <details>
               <summary>逐局数据表</summary>
-              <Recent a={a} list={chart} />
+              <Recent a={a} list={chart} label="逐局数据表" />
             </details>
           </div>
         </section>
@@ -454,90 +576,18 @@ export function Home({
           masked={masked}
         />
       )}
-      <section className="panel full">
+      <section className="panel full recentPanel">
         <div className="row between">
           <h2>最近对局</h2>
           <button className="textBtn" onClick={() => drill(rows, "当前范围")}>
             全部对局 <ChevronRight size={16} />
           </button>
         </div>
-        <Recent a={a} list={rows.slice(0, 5)} />
+        <Recent a={a} list={rows.slice(0, 5)} label="最近对局" />
       </section>
-      <section className="panel full">
-        <div className="row between">
-          <h2>规则与结束方式</h2>
-          <span className="muted">选择数字查看对局</span>
-        </div>
-        <div className="scroll">
-          <table>
-            <thead>
-              <tr>
-                {[
-                  "规则",
-                  "全部",
-                  "KO 胜",
-                  "KO 负",
-                  "非 KO 胜",
-                  "非 KO 负",
-                  "未知 / 不适用",
-                ].map((t) => (
-                  <th key={t}>{t}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {grouped(rows, (b) => b.mode).map(([key, list]) => (
-                <tr key={key}>
-                  <td>
-                    <RuleIcon mode={key} />
-                    {modeName(key)}
-                  </td>
-                  {[
-                    list,
-                    ...[true, false].flatMap((ko) =>
-                      ["win", "lose"].map((r) =>
-                        list.filter(
-                          (b) => knowsKO(b) && b.ko === ko && b.result === r,
-                        ),
-                      ),
-                    ),
-                    list.filter((b) => !knowsKO(b)),
-                  ].map((v, i) => (
-                    <td key={i}>
-                      {v.length ? (
-                        <button
-                          className="deepLink"
-                          onClick={() =>
-                            drill(
-                              v,
-                              modeName(key) +
-                                " · " +
-                                [
-                                  "全部",
-                                  "KO 胜",
-                                  "KO 负",
-                                  "非 KO 胜",
-                                  "非 KO 负",
-                                  "未知",
-                                ][i],
-                            )
-                          }
-                        >
-                          {v.length}
-                        </button>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <RuleSummary a={a} />
       {!hidden.includes("coverage") && (
-        <section className="panel full">
+        <section className="panel full recordingCoverage">
           <h2>录像覆盖</h2>
           <div className="row wrap">
             {groups.map(([label, g]) => {
@@ -547,9 +597,13 @@ export function Home({
                 <button
                   key={label}
                   className="btn"
+                  disabled={!list.length}
                   onClick={() => drill(list, label)}
                 >
-                  {label} {list.length} / {rows.length}
+                  {label}{" "}
+                  <b>
+                    {list.length} / {rows.length}
+                  </b>
                 </button>
               );
             })}
@@ -712,7 +766,7 @@ export function Home({
             return (
               <div className="statRow" key={k}>
                 <b>
-                  {m.label}　{m.text}
+                  {m.label} <strong>{m.text}</strong>
                 </b>
                 <span>{m.calculation}</span>
                 <div className="row">
@@ -720,6 +774,10 @@ export function Home({
                     <button
                       key={i}
                       className="textBtn"
+                      disabled={!v.length}
+                      aria-label={
+                        m.label + (i ? "排除" : "纳入") + v.length + " 局"
+                      }
                       onClick={() =>
                         drill(v, m.label + (i ? " · 缺失" : " · 有效"))
                       }

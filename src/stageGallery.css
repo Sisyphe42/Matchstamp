@@ -45,10 +45,37 @@
   min-width: 0;
   background: #f5f4fb;
 }
+.ink-mode .stageGallery .galleryTools select {
+  color: var(--board);
+  min-height: 38px;
+  border: 1px solid #65655c;
+  border-radius: 4px;
+  background-color: var(--paper);
+}
+.ink-mode .stageGallery .mapGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(206px, 31%)), 1fr));
+}
+@container overview (450px <= width < 680px) {
+  .ink-mode .stageGallery .mapGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ink-mode .mapTile:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .ink-mode .mapTile .mapBottom strong {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+  }
+}
 .ink-mode .stageGallery .mapTile {
   color: white;
-  min-height: clamp(130px, 14cqi, 170px);
-  background: #181534 var(--collage) center/cover;
+  min-height: clamp(162px, 15cqi, 188px);
+  background: var(--board) var(--collage) center/cover;
+  border: 2px solid var(--edge-ink);
+  border-radius: 4px;
+  box-shadow: 2px 3px var(--edge-ink);
+  gap: 8px;
 }
 .ink-mode .stageScenery {
   display: block;
@@ -59,25 +86,34 @@
   object-fit: cover;
   z-index: -2;
 }
-.ink-mode .stageGallery .mapTile:before {
+.ink-mode .stageGallery .mapTile::before {
   position: absolute;
   content: "";
   inset: 0;
   z-index: -1;
-  background: linear-gradient(
-    180deg,
-    #1b162865 0%,
-    transparent 28%,
-    #17103163 51%,
-    #130e26ed 94%
-  );
+  background: linear-gradient(180deg, #0b0b0a55, transparent 28%, #0b0b0ac7 50%, #141412 100%);
 }
-.ink-mode .stageGallery .mapTile:hover {
+.ink-mode .stageGallery .mapTile:is(:hover, :focus-visible, .isPreview) {
   color: white;
-  box-shadow: 0 0 0 3px #6547f4;
+  outline: 3px solid var(--edge-ink);
+  outline-offset: 0;
+  border-color: var(--lime);
 }
-.ink-mode .mapTile:hover .mapBottom b {
-  color: var(--flash);
+.ink-mode .mapTile:is(:hover, :focus-visible, .isPreview) .mapBottom b {
+  color: var(--lime);
+}
+.ink-mode .mapTile .mapBottom {
+  margin-top: auto;
+  text-shadow: 1px 2px 1px var(--edge-ink);
+}
+.ink-mode .mapTile .mapTop > svg {
+  background: var(--paper);
+  color: var(--edge-ink);
+  box-shadow: 2px 2px var(--edge-ink);
+  border-radius: 3px;
+}
+.ink-mode .mapTile:is(:hover, :focus-visible, .isPreview) .mapTop > svg {
+  background: var(--lime);
 }
 .mapTile .mapTop,
 .mapTile .mapBottom {
@@ -105,11 +141,13 @@
   overflow-wrap: anywhere;
 }
 .ink-mode .mapTile .modeTag {
-  background: #16132dea;
+  background: #191917;
   color: #fff;
-  padding: 4px 10px 4px 6px;
-  border-radius: 5px;
+  font-size: 13px;
+  padding: 4px 10px 4px 7px;
+  border-radius: 2px;
   transform: rotate(-2deg);
+  box-shadow: 2px 2px var(--edge-ink);
 }
 .ink-mode .mapTile .ruleIcon {
   width: 21px;
@@ -148,8 +186,8 @@
     "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
-  color: var(--flash);
-  text-shadow: 1px 2px #151029;
+  color: var(--lime);
+  text-shadow: 2px 2px var(--edge-ink);
 }
 .ink-mode .mapBottom small {
   font:
@@ -164,25 +202,12 @@
   object-fit: cover;
   margin-bottom: 5px;
 }
-.homeGrid > .stageGallery + .weaponPanel {
-  grid-column: 1/-1;
-}
 .ink-mode .stageMoment {
-  position: absolute;
-  display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  right: 0;
-  top: 0;
-  width: 49%;
-  height: 68%;
-  padding: 15px 3% 12px 9%;
   color: white;
-  pointer-events: none;
   isolation: isolate;
-  overflow: hidden;
-  z-index: -1;
 }
 .stageMoment .momentPhoto,
 .ink-mode .scoreScene {
@@ -202,7 +227,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, #140a36bd 26%, #140a3636 94%);
+  background: linear-gradient(94deg, #151513 5%, #151513d9 60%, #15151373);
   z-index: -1;
 }
 .momentHeading,
@@ -212,7 +237,7 @@
   flex-wrap: wrap;
   font-size: 13px;
   font-weight: 650;
-  text-shadow: 0 1px 2px #170f39;
+  text-shadow: 0 1px 2px #090908;
 }
 .momentHeading span {
   margin-left: 14px;
@@ -229,10 +254,10 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-  text-shadow: 0 2px 4px #100927;
+  text-shadow: 2px 2px #090908;
 }
 .momentGear {
-  color: var(--flash);
+  color: var(--lime);
   font-size: 14px;
 }
 .matchScore {
@@ -387,12 +412,6 @@
   .stageGallery .mapGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .ink-mode .stageMoment {
-    height: 62%;
-    width: 52%;
-    padding: 30px 6px 0 15px;
-  }
-  .stageMoment .momentHeading span,
   .stageMoment .momentGear img {
     display: none;
   }
@@ -409,7 +428,7 @@
     grid-template-columns: 1fr;
   }
   .ink-mode .stageGallery .mapTile {
-    min-height: 117px;
+    min-height: 148px;
     padding: 10px 13px;
   }
   .mapTile .mapBottom {
@@ -425,7 +444,11 @@
     font-size: 17px;
   }
   .stageGallery .galleryTools small {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
   }
 }
 @media (max-width: 760px) {
@@ -463,52 +486,31 @@
 .mapRun {
   display: none;
 }
-.ink-mode .mapTile {
-  position: relative;
-}
 .ink-mode .mapTile .mapRun {
-  position: absolute;
-  left: 16px;
-  bottom: 12px;
   display: flex;
   gap: 3px;
-  transform: skewX(-14deg);
+  transform: skewX(-10deg);
 }
 .mapRun i {
-  width: 12px;
-  height: 5px;
-  background: var(--flash);
+  flex: 0 1 22px;
+  min-width: 0;
+  background: var(--lime);
+  color: #141412;
+  line-height: 18px;
+  font-size: 12px;
+  font-weight: 800;
+  font-style: normal;
+  text-align: center;
   border-radius: 1px;
 }
 .mapRun .lose {
-  background: #ff8295;
-}
-.ink-mode .mapTile:has(.mapRun) .mapBottom {
-  padding-bottom: 11px;
-}
-.ink-mode .stageGallery .mapTile:before {
-  background: linear-gradient(
-    180deg,
-    #130e2655,
-    transparent 23%,
-    #130e2688 62%,
-    #100b24 100%
-  );
+  background: var(--coral);
 }
 .ink-mode .stageScenery {
   transition: transform 200ms ease-out;
 }
 .ink-mode .mapTile:is(:hover, :focus-visible, .isPreview) .stageScenery {
   transform: scale(1.05);
-}
-.ink-mode .stageGallery .mapTile.isPreview {
-  box-shadow: 0 0 0 3px var(--win);
-}
-.ink-mode .mapTile:is(:hover, :focus-visible, .isPreview) .mapTop > svg {
-  background: var(--flash);
-}
-.ink-mode .mapTile .mapTop > svg {
-  padding: 4px;
 }
 .mapTile .mapInfo b {
   line-height: 1.35;
@@ -728,21 +730,6 @@
 .roster .mine td:first-child {
   box-shadow: inset 3px 0 var(--accent);
 }
-@container (max-width:810px) {
-  .ink-mode .mapTile .mapRun {
-    left: 11px;
-    bottom: 10px;
-  }
-  .mapRun i {
-    width: 9px;
-  }
-}
-@container (max-width:520px) {
-  .ink-mode .mapTile .mapRun {
-    left: 13px;
-  }
-}
-
 @container (max-width:360px) {
   .stageGallery .galleryTools {
     gap: 4px;
