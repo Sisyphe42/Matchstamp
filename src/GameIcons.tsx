@@ -61,6 +61,13 @@ import srBronzeScale from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Bronze Scal
 import srTideHigh from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - High.png";
 import srTideMid from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - Mid.png";
 import srTideLow from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - Low.png";
+import srTideNightHigh from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - Night High.png";
+import srTideNightMid from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - Night Mid.png";
+import srTideNightLow from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - Night Low.png";
+import srMeterCoho from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Coho Meter 5.png";
+import srMeterHoro from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Horo Meter 5.png";
+import srMeterMegalo from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Megalo Meter 5.png";
+import srMeterTrium from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Triumvirate 5.png";
 import srHazardMax from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Hazard MAX.png";
 
 import stageHydroplant from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Gone Fission Hydroplant.png";
@@ -408,24 +415,60 @@ export function ScaleIcon({
 
 export function TideIcon({
   tide,
+  night = false,
   size = 16,
 }: {
   tide?: string;
+  night?: boolean;
   size?: number;
 }) {
   if (!tide) return null;
   const src =
     tide === "high"
-      ? srTideHigh
+      ? night
+        ? srTideNightHigh
+        : srTideHigh
       : tide === "low"
-        ? srTideLow
+        ? night
+          ? srTideNightLow
+          : srTideLow
         : tide === "normal"
-          ? srTideMid
+          ? night
+            ? srTideNightMid
+            : srTideMid
           : undefined;
   if (!src) return null;
   return (
     <img
-      className="pxIcon tidePxIcon"
+      className={"pxIcon tidePxIcon" + (night ? " night" : "")}
+      src={src}
+      alt=""
+      width={size}
+      height={size}
+      style={{ width: size, height: size } as CSSProperties}
+    />
+  );
+}
+
+export function SalmometerIcon({
+  king,
+  size = 18,
+}: {
+  king?: string;
+  size?: number;
+}) {
+  const k = king ? norm(king) : "";
+  const src =
+    k.includes("辰龙") || k.includes("horrorboros") || k.includes("tatsu")
+      ? srMeterHoro
+      : k.includes("巨颚") || k.includes("megalodontia") || k.includes("joe")
+        ? srMeterMegalo
+        : k.includes("头目联合") || k.includes("triumvirate")
+          ? srMeterTrium
+          : srMeterCoho;
+  return (
+    <img
+      className="pxIcon salmometerPxIcon"
       src={src}
       alt=""
       width={size}

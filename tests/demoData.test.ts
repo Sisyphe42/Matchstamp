@@ -210,7 +210,9 @@ test("demo coop weapons and bosses resolve to icons", async (t) => {
   });
   t.after(() => server.close());
   const { WeaponSticker } = await server.ssrLoadModule("/src/Stickers.tsx");
-  const { CoopBossIcon } = await server.ssrLoadModule("/src/GameIcons.tsx");
+  const { CoopBossIcon, TideIcon, SalmometerIcon } = await server.ssrLoadModule(
+    "/src/GameIcons.tsx",
+  );
 
   await t.test("all weapons", () => {
     for (const shift of shifts) {
@@ -221,6 +223,29 @@ test("demo coop weapons and bosses resolve to icons", async (t) => {
         }
       }
     }
+  });
+  await t.test("grizzco rare weapons and night/meter icons", () => {
+    for (const name of [
+      "熊先生印章爆破枪",
+      "熊先生印章防空伞",
+      "熊先生印章狙击枪",
+      "熊先生印章机动枪",
+      "熊先生印章滚筒",
+      "熊先生印章泼桶",
+      "熊先生印章刮水刀",
+      "熊先生印章猎鱼弓",
+      "随机武器",
+      "黄金随机",
+    ]) {
+      assert.ok(WeaponSticker({ name })?.props.src, name);
+    }
+    assert.ok(TideIcon({ tide: "high", night: true })?.props.src);
+    assert.ok(TideIcon({ tide: "normal", night: true })?.props.src);
+    assert.ok(TideIcon({ tide: "low", night: true })?.props.src);
+    assert.ok(SalmometerIcon({ king: "巨颚" })?.props.src);
+    assert.ok(SalmometerIcon({ king: "辰龙" })?.props.src);
+    assert.ok(SalmometerIcon({ king: "头目联合" })?.props.src);
+    assert.ok(SalmometerIcon({})?.props.src);
   });
   await t.test("all bosses and kings", () => {
     for (const shift of shifts) {
