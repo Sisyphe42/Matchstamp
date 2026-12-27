@@ -437,6 +437,131 @@
 .ia-evidence .ia-link {
   margin-right: 12px;
 }
+
+.ink-mode .ia-analysis .ia-panel {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--edge-ink);
+  background: var(--surface);
+}
+.ink-mode .ia-analysis .ia-sections nav button,
+.ink-mode .ia-analysis .ia-control {
+  border: 2px solid var(--edge-ink);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--edge-ink);
+  color: var(--ink);
+}
+.ink-mode .ia-analysis .ia-sections nav button {
+  background: var(--raised);
+}
+.ink-mode .ia-analysis .ia-control button {
+  border-radius: 2px;
+}
+.ink-mode .ia-analysis .ia-control button:not(:disabled):hover,
+.ink-mode
+  .ia-analysis
+  .ia-sections
+  nav
+  button:not([aria-pressed="true"]):hover {
+  background: var(--hover);
+  color: var(--accent);
+  border-color: var(--edge-ink);
+}
+.ink-mode .ia-analysis .ia-control button[aria-pressed="true"],
+.ink-mode .ia-analysis .ia-control button:not(:disabled):hover {
+  box-shadow: 1px 1px 0 var(--edge-ink);
+}
+.ink-mode
+  .ia-analysis
+  :is(.ia-sections nav, .ia-control)
+  button[aria-pressed="true"] {
+  background: var(--solid);
+  color: var(--on-solid);
+  border-color: var(--edge-ink);
+}
+.ink-mode
+  .ia-analysis
+  :is(.ia-sections nav, .ia-control)
+  button[aria-pressed="true"]:hover {
+  background: var(--solid-hover);
+  color: var(--on-solid);
+}
+.ink-mode .ia-analysis .ia-stats > div {
+  border-left: 2px dashed var(--edge-ink);
+  padding-left: 10px;
+}
+.ink-mode .ia-analysis .ia-stats button,
+.ink-mode dialog.ia-evidence h2 {
+  font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.ink-mode .ia-analysis .ia-scroll,
+.ink-mode .ia-analysis .ia-plot {
+  border: 2px solid var(--edge-ink);
+  border-radius: 4px;
+  background: var(--well);
+}
+.ink-mode .ia-analysis table {
+  background: var(--surface);
+  --divider: repeating-linear-gradient(
+      90deg,
+      var(--edge-ink) 0 10px,
+      transparent 10px 16px
+    )
+    left bottom / 100% 1px no-repeat;
+}
+.ink-mode .ia-analysis table th {
+  background: var(--well);
+  border-bottom: 2px solid var(--edge-ink);
+}
+.ink-mode .ia-analysis table td {
+  border-bottom: 0;
+  background: transparent;
+}
+.ink-mode .ia-analysis table tr:hover {
+  --row-bg: var(--hover);
+}
+.ink-mode .ia-analysis table tr.ia-active {
+  --row-bg: var(--tint);
+}
+/* Paint the dashes across the row, then repeat them on the opaque sticky cell. */
+.ink-mode .ia-analysis table tbody tr,
+.ink-mode .ia-analysis table td:first-child {
+  background: var(--row-bg, var(--surface));
+}
+.ink-mode .ia-analysis table tbody tr:not(:last-child),
+.ink-mode .ia-analysis table tr:not(:last-child) td:first-child {
+  background: var(--divider), var(--row-bg, var(--surface));
+}
+.ink-mode .ia-analysis .ia-share {
+  padding-bottom: 9px;
+}
+.ink-mode .ia-analysis .ia-share::before,
+.ink-mode .ia-analysis .ia-share span {
+  height: 6px;
+  border: 1px solid var(--edge-ink);
+  transform: skewX(-12deg);
+  border-radius: 1px;
+}
+.ink-mode .ia-analysis .ia-dot {
+  background: var(--stamp);
+  border: 1.5px solid var(--edge-ink);
+  box-shadow: none;
+}
+.ink-mode .ia-analysis .ia-dot.ia-loss {
+  background: var(--rival);
+}
+.ink-mode dialog.ia-evidence {
+  border: 3px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 6px 6px 0 var(--edge-ink);
+  background: var(--surface);
+}
+.ink-mode dialog.ia-evidence::backdrop {
+  background: var(--scrim);
+  backdrop-filter: none;
+}
 @media (max-width: 820px) {
   .ia-analysis .ia-panel {
     padding: 16px 14px;

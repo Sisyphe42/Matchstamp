@@ -108,12 +108,13 @@
 }
 .ink-mode .mapTile .mapTop > svg {
   background: var(--raised);
-  color: var(--edge-ink);
+  color: var(--ink);
   box-shadow: 2px 2px var(--edge-ink);
   border-radius: 3px;
 }
 .ink-mode .mapTile:is(:hover, :focus-visible, .isPreview) .mapTop > svg {
   background: var(--marker);
+  color: var(--marker-ink);
 }
 .mapTile .mapTop,
 .mapTile .mapBottom {
@@ -297,12 +298,13 @@
   gap: 1px;
 }
 .ink-mode .scoreLinks button {
-  text-shadow: 0 1px 4px #080429;
+  text-shadow: 1px 1px var(--print-shadow);
   font-weight: 700;
 }
-.ink-mode .scoreLinks button:hover:not(:disabled) {
-  background: #1a123ab0;
-  color: var(--flash);
+.ink-mode .scoreLinks button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--solid);
+  color: var(--on-solid);
+  text-shadow: none;
 }
 .ink-mode .scoreLinks button svg {
   opacity: 0.85;
@@ -311,7 +313,7 @@
   opacity: 1;
 }
 .ink-mode .scoreLinks button:focus-visible {
-  outline-color: var(--flash);
+  outline-color: var(--focus);
 }
 .ink-mode .scoreLinks button .inlineWeapon {
   margin: 0;
@@ -326,21 +328,23 @@
   flex-wrap: wrap;
   gap: 16px;
   min-height: 125px;
-  background: var(--night);
-  padding: 15px 25px;
+  background: var(--well);
+  padding: 15px 25px 14px;
   overflow: hidden;
-  color: white;
-  border-radius: 13px;
+  color: var(--score-ink);
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px 6px 0 0;
+  box-shadow: 3px 3px 0 var(--edge-ink);
 }
 .ink-mode .matchScore:before {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    100deg,
-    #100a28e0 0%,
-    #140b2955 46%,
-    #10092ddd 100%
+    95deg,
+    color-mix(in srgb, var(--well) 94%, transparent),
+    color-mix(in srgb, var(--well) 42%, transparent) 55%,
+    color-mix(in srgb, var(--well) 92%, transparent)
   );
   z-index: -1;
 }
@@ -348,12 +352,12 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  text-shadow: 1px 2px 3px #170d33;
+  text-shadow: 1px 2px var(--print-shadow);
 }
 .ink-mode .scoreCaption .ruleIcon {
   width: 47px;
   height: 47px;
-  filter: drop-shadow(2px 3px #120a26);
+  filter: drop-shadow(2px 3px var(--edge-ink));
 }
 .scoreCaption b {
   display: block;
@@ -364,21 +368,27 @@
   grid-template-columns: auto auto auto;
   gap: 0 12px;
   text-align: right;
-  text-shadow: 0 2px 4px #150927;
+  text-shadow: 1px 2px var(--print-shadow);
 }
 .matchScore h3 span {
   grid-column: 1/-1;
   font-size: 14px;
 }
+.ink-mode .matchScore h3 span {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--score-side);
+}
 .ink-mode .matchScore h3 b {
   font:
-    italic 800 29px/1.25 "Splatoon",
+    italic 800 32px/1.15 "Splatoon",
     "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
+  text-shadow: 2px 3px var(--print-shadow);
 }
 .ink-mode .matchScore h3 b:first-of-type {
-  color: var(--flash);
+  color: var(--stamp);
 }
 .ink-mode .matchScore + .quickStats {
   margin-top: -10px;
@@ -470,9 +480,6 @@
   .ink-mode .scoreGauge {
     height: 10px;
   }
-  .ink-mode .matchScore h3 span {
-    font-size: 12px;
-  }
   .ink-mode .matrixPhoto {
     width: 80px;
     height: 41px;
@@ -535,26 +542,6 @@
 .matchMeta button[title$="一局"] svg {
   width: 18px;
 }
-.ink-mode .matchScore {
-  border-radius: 14px 14px 0 0;
-  border: 1px solid #3c3468;
-  border-bottom: 0;
-  padding-bottom: 14px;
-}
-.ink-mode .matchScore h3 b {
-  font:
-    italic 800 32px/1.15 "Splatoon",
-    "Archivo Black",
-    "Microsoft YaHei UI",
-    sans-serif;
-  text-shadow: 2px 3px 0 #100826;
-}
-.ink-mode .matchScore h3 span {
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  opacity: 0.88;
-  color: #dcd7fa;
-}
 .scoreGauge {
   display: none;
 }
@@ -566,12 +553,11 @@
   max-width: 100%;
   height: 12px;
   margin-top: 2px;
-  border-radius: 6px;
+  border: 2px solid var(--edge-ink);
+  border-radius: 3px;
   overflow: hidden;
-  background: #0d0a1c;
-  box-shadow:
-    0 3px 10px #06031499,
-    inset 0 0 0 1px #ffffff2b;
+  background: var(--track);
+  box-shadow: 0 3px 0 var(--edge-ink);
 }
 .ink-mode .scoreGaugeOurs {
   width: var(--our-pct, 50%);
@@ -583,11 +569,7 @@
       transparent 0 7px,
       #ffffff20 7px 10px
     ),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--our-ink, #c7f432) 82%, white),
-      var(--our-ink, #c7f432)
-    );
+    var(--our-ink, var(--stamp));
 }
 .ink-mode .scoreGaugeTheirs {
   flex: 1;
@@ -599,7 +581,7 @@
       transparent 0 7px,
       rgba(255, 255, 255, 0.14) 7px 10px
     ),
-    var(--their-ink, #e65c2e);
+    var(--their-ink, var(--rival));
 }
 .scoreGaugeRow {
   flex: 0 0 100%;
@@ -637,27 +619,11 @@
   color: var(--ink);
   border-color: var(--line);
 }
-.ink-mode .battleDetailBody .matchScore {
-  background: #1e1e1b;
-  border: 2px solid #0b0b0a;
-  border-radius: 6px 6px 0 0;
-  box-shadow: 3px 3px 0 #0b0b0a;
-}
-.ink-mode .battleDetailBody .matchScore:before {
-  background: linear-gradient(
-    95deg,
-    rgba(20, 20, 18, 0.94),
-    rgba(24, 24, 21, 0.42) 55%,
-    rgba(20, 20, 18, 0.92)
-  );
-}
 .ink-mode .battleDetailBody .scoreGauge {
   height: 18px;
-  border-radius: 3px;
   transform: skewX(-20deg);
-  border: 2.5px solid #0b0b0a;
-  background: #141412;
-  box-shadow: 0 4px 0 #090908;
+  border-width: 2.5px;
+  box-shadow: 0 4px 0 var(--edge-ink);
 }
 .ink-mode .battleDetailBody .scoreGaugeOurs {
   background:
@@ -666,19 +632,12 @@
       transparent 0 6px,
       rgba(255, 255, 255, 0.22) 6px 9px
     ),
-    var(--our-ink, #3f76e6);
+    var(--our-ink, var(--stamp));
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.28),
     inset 0 -3px 0 rgba(0, 0, 0, 0.34);
 }
 .ink-mode .battleDetailBody .scoreGaugeTheirs {
-  background:
-    repeating-linear-gradient(
-      -55deg,
-      transparent 0 7px,
-      rgba(255, 255, 255, 0.14) 7px 10px
-    ),
-    var(--their-ink, #e65c2e);
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.22),
     inset 0 -3px 0 rgba(0, 0, 0, 0.34);
@@ -714,9 +673,6 @@
 }
 .ink-mode .scoreScene {
   object-position: center 57%;
-}
-.ink-mode .matchScore:before {
-  background: linear-gradient(95deg, #0e082bfa, #140b2940 55%, #130b31ea);
 }
 .roster :is(td, th):nth-child(n + 3) {
   text-align: right;

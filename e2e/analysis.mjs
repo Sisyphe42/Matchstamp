@@ -31,18 +31,24 @@ const measureTabs = () =>
   tabButtons.evaluateAll((els) =>
     els.map((el) => {
       const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
       return {
         text: (el.textContent ?? "").trim(),
         x: rect.x,
         y: rect.y,
         width: rect.width,
         height: rect.height,
+        padding: style.padding,
+        borderWidth: style.borderWidth,
+        fontSize: style.fontSize,
+        fontWeight: style.fontWeight,
         pressed: el.getAttribute("aria-pressed"),
       };
     }),
   );
 
-async function verifyTabs(inkMode) {
+async function verifyTabs(inkMode, color) {
+  await expect(page.locator("html")).toHaveAttribute("data-color", color);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(tabButtons).toHaveCount(tabSpecs.length);
   const initial = await measureTabs();
@@ -64,27 +70,38 @@ async function verifyTabs(inkMode) {
     expect(pressed[0].text).toBe(spec.name);
 
     for (let i = 0; i < initial.length; i++) {
+      for (const prop of ["padding", "borderWidth", "fontSize", "fontWeight"]) {
+        expect(current[i][prop]).toBe(initial[i][prop]);
+      }
       for (const prop of ["x", "y", "width", "height"]) {
         expect(
           Math.abs(current[i][prop] - initial[i][prop]),
-          `${inkMode ? "ink-mode" : "simple"} tab ${spec.name} shifted ${current[i].text}.${prop}: ${initial[i][prop]} -> ${current[i][prop]}`,
+          `${color} ${inkMode ? "ink-mode" : "simple"} tab ${spec.name} shifted ${current[i].text}.${prop}: ${initial[i][prop]} -> ${current[i][prop]}`,
         ).toBeLessThanOrEqual(0.5);
       }
     }
 
     await activeBtn.hover();
-    const expectedColor = await activeBtn.evaluate((el, isInk) => {
-      const token = isInk ? "--on-solid" : "--accent";
-      const val = getComputedStyle(el).getPropertyValue(token).trim();
+    const expected = await activeBtn.evaluate((el, isInk) => {
+      const style = getComputedStyle(el);
       const probe = document.createElement("span");
-      probe.style.color = val;
+      probe.style.color = style.getPropertyValue(
+        isInk ? "--on-solid" : "--accent",
+      );
+      probe.style.backgroundColor = style.getPropertyValue("--solid-hover");
       probe.style.display = "none";
       document.body.appendChild(probe);
-      const resolved = getComputedStyle(probe).color;
+      const { color, backgroundColor } = getComputedStyle(probe);
       probe.remove();
-      return resolved;
+      return { color, backgroundColor };
     }, inkMode);
-    await expect(activeBtn).toHaveCSS("color", expectedColor);
+    await expect(activeBtn).toHaveCSS("color", expected.color);
+    if (inkMode) {
+      await expect(activeBtn).toHaveCSS(
+        "background-color",
+        expected.backgroundColor,
+      );
+    }
     const styles = await activeBtn.evaluate((el) => {
       const cs = getComputedStyle(el);
       return { color: cs.color, backgroundColor: cs.backgroundColor };
@@ -102,11 +119,20 @@ async function verifyTabs(inkMode) {
   }
 }
 
+async function verifyBothColors(inkMode) {
+  const toggle = page.locator(".colorToggle");
+  await verifyTabs(inkMode, "dark");
+  await toggle.click();
+  await verifyTabs(inkMode, "light");
+  await toggle.click();
+  await expect(page.locator("html")).toHaveAttribute("data-color", "dark");
+}
+
 try {
   await page.goto(app);
   await go();
   await expect(page.locator(".shell.ink-mode")).toHaveCount(1);
-  await verifyTabs(true);
+  await verifyBothColors(true);
   await run("表现趋势");
   await expect(view.locator(".ia-plot button")).toHaveCount(20);
   await run("按日");
@@ -193,14 +219,16 @@ try {
   await page.keyboard.press("Escape");
   await expect(page.locator(".shell.simple")).toHaveCount(1);
   await run("表现趋势");
-  await verifyTabs(false);
+  await verifyBothColors(false);
   await page.getByRole("button", { name: "切换游戏" }).click();
   await page.getByRole("checkbox", { name: "游戏主题" }).check();
   await page.keyboard.press("Escape");
   await expect(page.locator(".shell.ink-mode")).toHaveCount(1);
 
   expect(errors).toEqual([]);
-  console.log("分析通过 · Tab 零抖动、趋势、分母、交叉表、终局、A/B、地图下钻");
+  console.log(
+    "分析通过 · 深浅双色双主题 Tab 零抖动、趋势、分母、交叉表、终局、A/B、地图下钻",
+  );
 } finally {
   await browser.close();
 }
