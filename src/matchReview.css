@@ -87,3 +87,9 @@
     width: 100%;
   }
 }
+
+.ink-mode .match-review {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 var(--edge-ink);
+}

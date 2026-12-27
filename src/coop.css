@@ -693,6 +693,28 @@
    Strictly scoped under .ink-mode so .simple stays light and crisp.
    ========================================================================== */
 
+.ink-mode .coopView > .panel {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--edge-ink);
+}
+.ink-mode .coopView .coopStages .coopStageCard {
+  border: 2px solid var(--edge-ink);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 var(--edge-ink);
+}
+.ink-mode .coopView .coopStages .coopStageCard:is(.active, [aria-pressed="true"]) {
+  border-color: #ff6b1a;
+}
+.ink-mode .coopList,
+.ink-mode .coopRow {
+  border: 0;
+  background: repeating-linear-gradient(90deg, var(--edge-ink) 0 10px, transparent 10px 16px)
+    left bottom / 100% 2px no-repeat;
+}
+.ink-mode .coopList {
+  background-position: left top;
+}
 .ink-mode .coopView {
   --accent: var(--salmon);
 }
@@ -1005,7 +1027,7 @@
     var(--surface);
 }
 .ink-mode .coopDetailBody .coopTable tbody tr:not(.mine):hover {
-  background: var(--hover);
+  background-color: var(--hover);
 }
 .ink-mode .coopDetailBody .coopTable tbody td {
   background: transparent;
