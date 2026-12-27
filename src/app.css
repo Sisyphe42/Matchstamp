@@ -1172,6 +1172,29 @@ details[open] summary {
 }
 .ink-mode .coopNoteItem {
   border-left-color: #ff6b1a;
+  font-variant-numeric: tabular-nums;
+}
+.ink-mode .coopNoteItem .noteHead {
+  padding-bottom: 7px;
+  border-bottom: 1px dashed var(--border);
+}
+.ink-mode .coopNoteItem :is(.coopStatus, .coopRuleTag, .noteMeta, .noteTags span) {
+  border-radius: 3px;
+  font-weight: 700;
+}
+.ink-mode .coopNoteItem .coopStatus {
+  border: 1px solid currentColor;
+}
+.ink-mode .coopNoteItem .coopRuleTag {
+  background: #ff6b1a;
+  color: #141412;
+}
+.ink-mode .coopNoteItem .noteMeta {
+  background: #ffda83;
+  color: #462709;
+}
+.ink-mode .coopNoteItem .noteTags span {
+  border: 1px solid currentColor;
 }
 .noteHead {
   display: flex;

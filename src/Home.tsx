@@ -39,7 +39,9 @@ import {
   CoopStageIcon,
   EggIcon,
   HazardMaxIcon,
+  SalmometerIcon,
   ScaleIcon,
+  TideIcon,
 } from "./GameIcons";
 import "./coop.css";
 import "./home.css";
@@ -642,12 +644,18 @@ export function Home({
             </div>
             <div className="coopCardStats">
               <div className="coopCardItem">
-                <span>总班次</span>
+                <span className="coopCardLabel">
+                  <CoopRuleIcon rule="regular" size={14} />
+                  总班次
+                </span>
                 <strong>{cs.total}</strong>
                 <small>{cs.cleared} 通关</small>
               </div>
               <div className="coopCardItem">
-                <span>通关率</span>
+                <span className="coopCardLabel">
+                  <TideIcon tide="normal" size={14} />
+                  通关率
+                </span>
                 <strong>{(cs.clearRate * 100).toFixed(1)}%</strong>
                 <small>
                   {cs.cleared} / {cs.total}
@@ -662,7 +670,10 @@ export function Home({
                 <small>最高 {cs.maxGolden}</small>
               </div>
               <div className="coopCardItem">
-                <span>头目击倒</span>
+                <span className="coopCardLabel">
+                  <SalmometerIcon size={14} />
+                  头目击倒
+                </span>
                 <strong>
                   {cs.kingDefeated} / {cs.kingSeen}
                 </strong>
@@ -671,7 +682,10 @@ export function Home({
                 </small>
               </div>
               <div className="coopCardItem">
-                <span>鳞片</span>
+                <span className="coopCardLabel">
+                  <ScaleIcon kind="gold" size={14} />
+                  鳞片
+                </span>
                 <strong>
                   <span className="coopScales">
                     <span className="coopScaleItem" title="金鳞片">
@@ -732,6 +746,7 @@ export function Home({
                 {latest.goldenEggs != null && (
                   <span className="coopMetric">
                     <EggIcon kind="golden" size={15} />
+                    <span className="sr-only">金蛋 </span>
                     <b>{latest.goldenEggs}</b>
                   </span>
                 )}
@@ -741,7 +756,9 @@ export function Home({
                       "coopKing" + (latest.kingDefeated ? " defeated" : "")
                     }
                   >
-                    <CoopBossIcon name={latest.king} size={18} />
+                    <span aria-hidden="true">
+                      <CoopBossIcon name={latest.king} size={18} />
+                    </span>
                     {latest.king}
                     {latest.kingDefeated ? " · 击倒" : ""}
                   </span>

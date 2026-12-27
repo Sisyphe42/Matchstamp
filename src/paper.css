@@ -45,7 +45,6 @@
   & .homeGrid .hero,
   & .homeGrid .hero :is(.timeline, .timelineCaption),
   & .battleCard,
-  & .coopStatCard,
   & .ia-panel,
   & .notePaper,
   & .notePaper ~ .panel,
@@ -53,7 +52,6 @@
   & .settingsCard,
   & .settingsPage > .credits,
   & .ml .panel,
-  & .coopView > .panel,
   & .dt-modal,
   & dialog.sheet:not(.homeGrid > .sheet, :has(.battleDetailBody, .coopDetailBody)) {
     background-image: var(--grain);
@@ -247,6 +245,122 @@
       scrollbar-width: thin;
       background: none;
       color: inherit;
+    }
+  }
+}
+
+/* 熊先生商会 · 牛皮纸工单 */
+:root[data-color="light"] .ink-mode {
+  & .homeGrid .full.coopCard,
+  & .coopView .coopBoard,
+  & dialog.sheet:has(.coopDetailBody) .coopDetailBody {
+    --ink: #241e17;
+    --muted: #5b4b39;
+    --salmon: #913409;
+    --warning: #714304;
+    --danger: #942d18;
+    --well: #efe5d1;
+    --surface: #faf4e6;
+    --raised: #fff9ec;
+    --hover: #f6e2bf;
+    color: var(--ink);
+  }
+  & .homeGrid .full.coopCard,
+  & .coopView .coopBoard {
+    background: var(--grain), #ede5d2;
+  }
+  & .homeGrid .coopCardItem,
+  & .coopBoard .coopSummary .coopStatCard,
+  & .coopBoard .coopStages .coopStageCard {
+    background: var(--grain), var(--raised);
+  }
+  & .coopBoard .coopStages .coopStageCard:not(:disabled):hover {
+    background-color: var(--hover);
+  }
+  & .coopBoard .coopStages .coopStageCard[aria-pressed="true"] {
+    background: var(--grain), #ffdda5;
+    border-color: var(--salmon);
+    color: var(--ink);
+  }
+  & .coopBoard .coopBrandTag {
+    color: #fff4da;
+    background: #482a18;
+  }
+  & .coopBoard .coopGradeBadge {
+    color: #381c09;
+    background: #ffc268;
+  }
+
+  & dialog.sheet:has(.coopDetailBody) {
+    & .coopJobHero {
+      position: relative;
+      overflow: visible;
+      background: var(--grain), #ebe2cc;
+      border: 2px solid var(--edge-ink);
+      color: var(--ink);
+    }
+    & .coopJobHero::before,
+    & .coopJobHero::after {
+      content: "";
+      position: absolute;
+      inset: -3px auto auto -8px;
+      width: min(14%, 46px);
+      height: 13px;
+      border-radius: 0;
+      opacity: 1;
+      mask: none;
+      z-index: 1;
+      background: var(--grain), #d5954b99;
+      box-shadow: inset 0 -1px #70411d42;
+      clip-path: var(--tear);
+      transform: rotate(-31deg);
+      pointer-events: none;
+    }
+    & .coopJobHero::after {
+      inset: -3px -8px auto auto;
+      transform: rotate(29deg);
+    }
+    & .coopMetrics,
+    & .coopBossGrid .coopBossCard {
+      background: var(--grain), var(--raised);
+      color: var(--ink);
+    }
+    & .coopMetrics .coopMetricGrade {
+      color: var(--ink);
+    }
+    & .coopJobHero .coopFailReason,
+    & .coopCrewTable .coopDcTag {
+      background: #ffdfce;
+      color: #84250f;
+    }
+    & :is(.coopWaveTable, .coopCrewTable) {
+      background-color: var(--surface);
+      color: var(--ink);
+    }
+    & :is(.coopWaveTable, .coopCrewTable) thead th {
+      background: var(--grain), #e5d8bd;
+      color: #49341f;
+    }
+    & .coopWaveTable .coopEventTag,
+    & .coopBossCard .coopBossRatio {
+      background: #ffe4b1;
+      color: #623408;
+    }
+    & .coopCrewTable tbody tr.mine {
+      --coop-mine: #ffc453;
+      --ink: #141412;
+      --muted: #45301b;
+      background-color: var(--coop-mine);
+      color: #141412;
+    }
+    & .coopCrewTable tr.mine .coopMeTag,
+    & .coopCrewTable .coopAssistTag {
+      background: #382817;
+      color: #fff5db;
+    }
+    & .coopBossCard .coopBossRatio.allCleared {
+      background: var(--success-bg);
+      color: var(--success);
     }
   }
 }
