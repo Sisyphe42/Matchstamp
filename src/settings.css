@@ -22,7 +22,7 @@
   border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--line);
-  box-shadow: 0 1px 2px #1c1d3108;
+  box-shadow: var(--panel-shadow);
 }
 
 .settingsHeroMain {
@@ -89,7 +89,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
-  box-shadow: 0 1px 2px #1c1d3108;
+  box-shadow: var(--panel-shadow);
   overflow: hidden;
   min-width: 0;
 }
@@ -199,8 +199,8 @@
   background: var(--tint);
   color: var(--accent);
   box-shadow:
-    0 1px 3px #1c1d311a,
-    0 0 0 1px #1c1d3108;
+    0 1px 3px var(--shade),
+    0 0 0 1px var(--line);
 }
 
 /* Status pill with indicator dot */
@@ -224,7 +224,7 @@
   height: 7px;
   border-radius: 50%;
   flex: none;
-  background: #8e90a8;
+  background: var(--scroll);
 }
 
 .statusPill.ok {
@@ -249,10 +249,6 @@
 .statusPill.off {
   background: var(--well);
   color: var(--muted);
-}
-
-.statusPill.off .statusDot {
-  background: #9b9db4;
 }
 
 .settingBadges {
@@ -331,7 +327,7 @@
   height: 14px;
   border-radius: 50%;
   background: var(--ink);
-  box-shadow: 0 1px 2px #1c1d3130;
+  box-shadow: 0 1px 2px var(--shade);
   transition: transform 0.16s ease;
 }
 
@@ -515,8 +511,32 @@
   padding: 0;
   gap: 0;
   border-radius: 14px;
-  box-shadow: 0 1px 2px #1c1d3108;
+  box-shadow: var(--panel-shadow);
   overflow: hidden;
+}
+
+.ink-mode :is(.settingsHero, .settingsCard, .settingsPage > .credits) {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--edge-ink);
+}
+
+.ink-mode .settingsGroup > h2::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 14px;
+  transform: skewX(-16deg);
+  background: var(--accent);
+}
+
+.ink-mode :is(.segControl, .settingListItem) {
+  border: 1.5px solid var(--edge-ink);
+  border-radius: 5px;
+}
+
+.ink-mode .settingsMetricCell strong {
+  font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
 }
 
 .settingsDisclosure summary,

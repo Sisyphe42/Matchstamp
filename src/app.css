@@ -120,7 +120,7 @@ button.gold {
 }
 ::backdrop {
   background: var(--scrim);
-  backdrop-filter: blur(3px);
+  backdrop-filter: none;
 }
 .row {
   display: flex;
@@ -700,6 +700,32 @@ details[open] summary {
   padding: 22px 24px;
   overflow-wrap: anywhere;
 }
+.ink-mode .dt-modal,
+.ink-mode dialog.sheet:not(.homeGrid > .sheet, :has(.battleDetailBody, .coopDetailBody)) {
+  border: 3px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 6px 6px 0 var(--edge-ink);
+
+  & > header,
+  & > .history-view > header,
+  & > div > .sheetTitle {
+    border-bottom: 2px solid var(--edge-ink);
+
+    & > h2 {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    & > h2::before {
+      content: "";
+      flex: none;
+      width: 5px;
+      height: 16px;
+      transform: skewX(-16deg);
+      background: var(--accent);
+    }
+  }
+}
 .sheetBody .statRow {
   display: flex;
   flex-direction: column;
@@ -725,11 +751,18 @@ details[open] summary {
   bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
-  background: #212038;
-  color: white;
+  background: var(--raised);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 10px;
   box-shadow: 0 8px 35px var(--shade);
   padding: 12px 20px;
   z-index: 99;
+}
+.ink-mode .toast {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--edge-ink);
 }
 .item {
   border-bottom: 1px solid var(--line);
@@ -1115,14 +1148,30 @@ details[open] summary {
 }
 .noteItem:not(:disabled):hover {
   background: var(--tint);
-  border-color: var(--border);
   color: inherit;
-  box-shadow: 0 2px 10px var(--shade);
 }
 .coopNoteItem:not(:disabled):hover {
   background: var(--salmon-bg);
+}
+.noteItem:where(:not(:disabled):hover) {
   border-color: var(--border);
   box-shadow: 0 2px 10px var(--shade);
+}
+.ink-mode .notePaper,
+.ink-mode .notePaper ~ .panel {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--edge-ink);
+}
+.ink-mode .noteItem {
+  border: 2px solid var(--edge-ink);
+  border-left: 5px solid var(--accent);
+  border-radius: 4px;
+  background: var(--raised);
+  box-shadow: 2px 2px 0 var(--edge-ink);
+}
+.ink-mode .coopNoteItem {
+  border-left-color: #ff6b1a;
 }
 .noteHead {
   display: flex;

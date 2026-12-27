@@ -42,7 +42,7 @@
   }
   .rail .gameButton {
     background: var(--surface);
-    box-shadow: 0 2px 6px #251c5009;
+    box-shadow: 0 2px 6px var(--shade);
     border-color: var(--line);
   }
   .rail .gameButton:hover {
@@ -83,6 +83,14 @@
 .panel {
   box-shadow: var(--edge);
 }
+.ml-screen .reel-stage {
+  background: #0b0b0a;
+}
+.reel-stage :is(.reel-center, .reel-wait) {
+  background: #161714eb;
+  box-shadow: 0 3px 18px var(--shade);
+  backdrop-filter: none;
+}
 .toolbar h1 {
   letter-spacing: -0.025em;
 }
@@ -111,7 +119,7 @@
 .scopeTools > button[title],
 .scopeSelect select,
 .galleryTools select {
-  box-shadow: 0 1px 2px #251c5008;
+  box-shadow: 0 1px 2px var(--shade);
 }
 .btn.primary {
   box-shadow:
@@ -157,6 +165,12 @@ kbd {
 }
 .toolbar .search kbd {
   margin-left: auto;
+}
+.ink-mode .toolbar :is(.btn, .demo),
+.ink-mode :is(.recordTabs, .filters, .syncNotice) {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 var(--edge-ink);
 }
 .scopeTools {
   gap: 8px;

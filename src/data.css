@@ -24,7 +24,7 @@
 }
 .dt-modal::backdrop {
   background: var(--scrim);
-  backdrop-filter: blur(3px);
+  backdrop-filter: none;
 }
 .dt-modal header,
 .dt-modal footer,
@@ -298,7 +298,7 @@
   right: 1%;
   height: 113%;
   z-index: -1;
-  filter: drop-shadow(0 4px 1px #3f287422);
+  filter: drop-shadow(0 4px 1px #09090844);
   transition: transform 0.2s ease-out;
 }
 .ink-mode .dt-drop::before {
@@ -875,22 +875,24 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-width: max-content;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  overflow-wrap: anywhere;
   padding: 9px 10px 9px 16px;
-  border-radius: 12px;
   font-size: 13px;
 }
 .import-toast button {
   min-height: 34px;
-  color: white;
+  flex: none;
+  color: var(--ink);
 }
 .import-toast button:first-of-type {
-  color: #baf7e8;
+  color: var(--accent);
   font-weight: 600;
 }
 .import-toast button:not(:disabled):hover {
-  background: #ffffff20;
-  color: white;
+  background: var(--tint);
+  color: var(--accent);
 }
 
 .dt-local-right {

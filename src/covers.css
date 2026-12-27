@@ -26,7 +26,7 @@
 .shelf .selectedGame {
   top: 9px;
   left: 9px;
-  background: #201745ee;
+  background: #161714eb;
   color: white;
   border: 1px solid #ffffff40;
   padding: 3px 7px;
@@ -218,7 +218,7 @@
   bottom: 7px;
   font-size: 12px;
   padding: 3px 7px;
-  background: #100e2bdb;
+  background: #161714eb;
   color: white;
   border-radius: 5px;
 }

@@ -45,7 +45,17 @@
   & .homeGrid .hero,
   & .homeGrid .hero :is(.timeline, .timelineCaption),
   & .battleCard,
-  & .coopStatCard {
+  & .coopStatCard,
+  & .ia-panel,
+  & .notePaper,
+  & .notePaper ~ .panel,
+  & .settingsHero,
+  & .settingsCard,
+  & .settingsPage > .credits,
+  & .ml .panel,
+  & .coopView > .panel,
+  & .dt-modal,
+  & dialog.sheet:not(.homeGrid > .sheet, :has(.battleDetailBody, .coopDetailBody)) {
     background-image: var(--grain);
   }
   & .homeGrid .hero::before {
