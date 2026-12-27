@@ -3,7 +3,7 @@
   flex-direction: column;
   min-height: 0;
   color: var(--ink);
-  --history-red: #ad392e;
+  --history-red: var(--danger);
 }
 .history-view .dt-body {
   padding: 0 var(--pad);
@@ -17,7 +17,7 @@
 .history-impact,
 .history-find {
   padding: 12px var(--pad);
-  background: #f9f9fd;
+  background: var(--well);
   border-bottom: 1px solid var(--line);
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -40,7 +40,7 @@
   align-items: center;
   gap: 10px;
   color: var(--muted);
-  background: white;
+  background: var(--field);
 }
 .history-find > svg {
   flex: none;
@@ -144,15 +144,15 @@
   color: var(--history-red);
 }
 .history-effect.keep {
-  color: #087464;
+  color: var(--success);
 }
 .history-effect.revert {
   color: var(--accent);
 }
 .history-view .history-notice {
   padding: 10px 14px;
-  background: #e4f8f0;
-  color: #086646;
+  background: var(--success-bg);
+  color: var(--success);
   border-radius: 8px;
 }
 .history-view .history-danger {
@@ -174,7 +174,7 @@
   padding: 9px 12px;
   border-radius: 8px;
   margin: 10px 0;
-  background: #f6f7fb;
+  background: var(--well);
   font-size: 13px;
   line-height: 1.85;
   white-space: pre-wrap;

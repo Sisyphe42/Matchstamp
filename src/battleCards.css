@@ -3,18 +3,18 @@
   gap: 3px;
   padding: 3px;
   border-radius: 10px;
-  background: #f0eff8;
+  background: var(--well);
 }
 .battleView button {
   padding: 6px 10px;
-  color: #5b5a74;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 600;
 }
 .battleView button[aria-pressed="true"] {
-  background: white;
-  color: #5032c7;
-  box-shadow: 0 1px 4px #18003d1c;
+  background: var(--raised);
+  color: var(--accent);
+  box-shadow: 0 1px 4px var(--shade);
 }
 .bcToolbar,
 .bcToolbar select {
@@ -34,7 +34,7 @@
     position: sticky;
     top: 6px;
     z-index: 1;
-    box-shadow: 0 3px 10px #38255620;
+    box-shadow: 0 3px 10px var(--shade);
   }
 }
 .battleCards {
@@ -47,19 +47,19 @@
   position: relative;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: white;
+  background: var(--raised);
   isolation: isolate;
   container-type: inline-size;
-  box-shadow: 0 2px 4px #18163108;
+  box-shadow: 0 2px 4px var(--shade);
 }
 .battleCard:has(.bcOpen:hover) {
-  border-color: #aa9bef;
-  box-shadow: 0 4px 14px #28175b1a;
+  border-color: var(--accent);
+  box-shadow: 0 4px 14px var(--shade);
 }
 .battleCard.bcSelected {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);
-  background: #f4f2ff;
+  background: var(--tint);
 }
 .battleCard .bcOpen,
 .battleCard .bcOpen:not(:disabled):hover {
@@ -132,8 +132,8 @@
   font-weight: 900;
   white-space: nowrap;
   border-radius: inherit;
-  color: #161331;
-  background: #f8f7fd;
+  color: var(--ink);
+  background: var(--raised);
 }
 .bcOutcome b,
 .bcScore {
@@ -273,7 +273,7 @@
 }
 .bcCheck:has(input:checked) {
   background: var(--accent);
-  color: white;
+  color: var(--on-solid);
   box-shadow: inset 0 0 0 2px #fff;
 }
 .bcCheck:has(input:checked) svg {
@@ -331,9 +331,9 @@
   font-weight: 700;
   line-height: 1.35;
   white-space: nowrap;
-  background: #f0effa;
-  color: #3d2e8c;
-  border: 1px solid #e2dff5;
+  background: var(--tint);
+  color: var(--accent);
+  border: 1px solid var(--line);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -346,24 +346,24 @@
   image-rendering: pixelated;
 }
 .bcChip.bcLobby {
-  background: #f3f2fb;
-  color: #4b476e;
-  border-color: #e2e0f2;
+  background: var(--well);
+  color: var(--muted);
+  border-color: var(--line);
 }
 .bcChip.bcRankUp {
-  background: #fff4d4;
-  color: #7c4b00;
-  border-color: #ecc66c;
+  background: var(--warning-bg);
+  color: var(--warning);
+  border-color: var(--line);
 }
 .bcChip.bcPower {
-  background: #ece7ff;
-  color: #492ac6;
-  border-color: #d9d0fc;
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--line);
 }
 .bcChip.bcMedals {
-  background: #fdf3d8;
-  color: #784c04;
-  border-color: #eed691;
+  background: var(--warning-bg);
+  color: var(--warning);
+  border-color: var(--line);
 }
 .bcStats {
   display: grid;
@@ -388,17 +388,17 @@
     "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
-  color: #f4f3ee;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .bcIssue {
   font-size: 12px;
-  color: #875600;
+  color: var(--warning);
   padding: 0 14px 11px;
   overflow-wrap: anywhere;
 }
 .simple .bcScene {
-  background: #f2f2f8;
+  background: var(--well);
   color: var(--ink);
   gap: 12px;
   min-height: 0;
@@ -415,22 +415,24 @@
   filter: none;
 }
 .simple .bcResult {
-  background: white;
+  background: var(--raised);
   box-shadow: none;
   transform: none;
 }
 .simple .bcOutcome.win {
-  background: #e4defd;
+  background: var(--tint);
+  color: var(--accent);
 }
 .simple .bcOutcome.lose {
-  background: #ffd4d8;
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 .simple :is(.bcCheck:not(:has(:checked)), .bcFav button) {
-  background: white;
-  color: #504f72;
+  background: var(--raised);
+  color: var(--muted);
 }
 .simple .bcFav button.gold {
-  color: #a06300;
+  color: var(--warning);
 }
 @container (max-width: 310px) {
   .bcScene {
@@ -512,19 +514,19 @@
   display: none;
 }
 .ink-mode .battleCard {
-  background: #232320;
-  border: 2px solid #0b0b0a;
+  background: var(--surface);
+  border: 2px solid var(--edge-ink);
   border-radius: 6px;
-  box-shadow: 4px 4px 0 #090908;
-  color: #f0efe9;
+  box-shadow: 4px 4px 0 var(--edge-ink);
+  color: var(--ink);
 }
 .ink-mode .battleCard:hover {
-  border-color: #c3f527;
-  box-shadow: 4px 4px 0 #090908;
+  border-color: var(--accent);
+  box-shadow: 4px 4px 0 var(--edge-ink);
 }
 .ink-mode .battleCard.bcSelected {
-  border-color: #c3f527;
-  background: #292d1f;
+  border-color: var(--accent);
+  background: var(--tint);
 }
 @media (forced-colors: active) {
   .ink-mode .battleCard.bcSelected {
@@ -532,7 +534,7 @@
   }
 }
 .ink-mode .battleCard .bcOpen:focus-visible {
-  outline-color: #c3f527;
+  outline-color: var(--accent);
 }
 .ink-mode .bcScene {
   padding-bottom: 16px;
@@ -576,21 +578,21 @@
 }
 .ink-mode .bcResult {
   background: #141412;
-  border: 1.5px solid #0b0b0a;
+  border: 1.5px solid var(--edge-ink);
   border-radius: 4px;
-  box-shadow: 2px 3px 0 #090908;
+  box-shadow: 2px 3px 0 var(--edge-ink);
 }
 .ink-mode .bcOutcome {
-  background: #33332e;
-  color: #e6e5de;
+  background: var(--raised);
+  color: var(--ink);
 }
 .ink-mode .bcOutcome.win {
-  background: #c3f527;
-  color: #141412;
+  background: var(--stamp);
+  color: var(--stamp-ink);
 }
 .ink-mode .bcOutcome.lose {
-  background: #262622;
-  color: #f4f3ee;
+  background: var(--rival);
+  color: var(--rival-ink);
 }
 .ink-mode .bcOutcome b {
   padding: 0 4px;
@@ -630,58 +632,58 @@
   box-shadow: 0 0 0 2px #0b0b0a;
 }
 .ink-mode .bcMeta {
-  border-bottom: 1.5px dashed #0e0e0c;
-  color: #f0efe9;
+  border-bottom: 1.5px dashed var(--edge-ink);
+  color: var(--ink);
 }
 .ink-mode .bcTime span {
-  color: #a8a79e;
+  color: var(--muted);
 }
 .ink-mode .bcChip {
-  background: #161614;
-  color: #f0efe9;
-  border: 1.5px solid #0b0b0a;
-  box-shadow: 1px 2px 0 #0b0b0a;
+  background: var(--well);
+  color: var(--ink);
+  border: 1.5px solid var(--edge-ink);
+  box-shadow: 1px 2px 0 var(--edge-ink);
 }
 .ink-mode .bcChip.bcRank {
   font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   font-weight: 400;
 }
 .ink-mode .bcChip.bcRank.bcRankSPlus {
-  color: #ffbe4f;
+  color: var(--rank-sp);
 }
 .ink-mode .bcChip.bcRank.bcRankS {
-  color: #d69eff;
+  color: var(--rank-s);
 }
 .ink-mode .bcChip.bcRank.bcRankA {
-  color: #7eb8ff;
+  color: var(--rank-a);
 }
 .ink-mode .bcChip.bcRank.bcRankB {
-  color: #5ee6ff;
+  color: var(--rank-b);
 }
 .ink-mode .bcChip.bcRank.bcRankC {
-  color: #63f2a7;
+  color: var(--rank-c);
 }
 .ink-mode .bcChip.bcRank.bcRankUp {
   background: #f5c318;
   color: #141412;
 }
 .ink-mode .bcChip.bcPower {
-  color: #f0e45c;
+  color: var(--warning);
   font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   font-weight: 400;
   font-size: 11px;
   letter-spacing: 0.01em;
 }
 .ink-mode .bcChip.bcMedals {
-  background: #f4f3ee;
-  color: #141412;
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 .ink-mode .bcStats {
-  color: #a8a79e;
+  color: var(--muted);
 }
 .ink-mode .bcStats > span + span {
-  border-left: 1.5px dashed #0e0e0c;
+  border-left: 1.5px dashed var(--edge-ink);
 }
 .ink-mode .bcIssue {
-  color: #f0e45c;
+  color: var(--warning);
 }

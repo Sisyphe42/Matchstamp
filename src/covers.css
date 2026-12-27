@@ -7,21 +7,21 @@
 }
 .shelf .loadGame,
 .gameForm .gameStyles button {
-  background: white;
+  background: var(--raised);
   border: 1px solid var(--line);
-  box-shadow: 0 2px 4px #15133d08;
+  box-shadow: 0 2px 4px var(--shade);
 }
 .shelf .loadGame:hover,
 .gameForm .gameStyles button:hover {
-  border-color: #a59de7;
+  border-color: var(--accent);
 }
 .shelf .loadGame[aria-pressed="true"],
 .gameForm .gameStyles button[aria-pressed="true"] {
   border-color: var(--accent);
   box-shadow:
     0 0 0 1px var(--accent),
-    0 3px 7px #44319415;
-  background: #f6f5ff;
+    0 3px 7px var(--shade);
+  background: var(--tint);
 }
 .shelf .selectedGame {
   top: 9px;
@@ -65,13 +65,13 @@
   bottom: 16px;
   right: 10px;
   border: 1px solid var(--line);
-  background: white;
-  color: #514e75;
+  background: var(--raised);
+  color: var(--ink);
   padding: 8px;
   border-radius: 9px;
 }
 .shelf .addGame {
-  background: #f9f8ff;
+  background: var(--well);
 }
 .shelf .addGame:nth-child(odd) {
   grid-column: 1/-1;
@@ -93,23 +93,24 @@
     width: 38px;
     height: 22px;
     padding: 3px;
-    background: #767792;
+    background: var(--border);
     border-radius: 22px;
     cursor: pointer;
   }
   .shelf + .themeSwitch input:checked {
-    background: var(--accent);
+    background: var(--solid);
   }
   .shelf + .themeSwitch input::before {
     content: "";
     display: block;
-    background: white;
+    background: var(--ink);
     width: 16px;
     height: 16px;
     border-radius: 50%;
   }
   .shelf + .themeSwitch input:checked::before {
     margin-left: auto;
+    background: var(--on-solid);
   }
 }
 .gameForm > label,
@@ -144,7 +145,7 @@
   gap: 3px;
 }
 .gameStyles [aria-pressed="true"] .styleName {
-  color: #5032c7;
+  color: var(--accent);
 }
 .gameForm .gameScope,
 .gameForm .coverTools small {
@@ -161,7 +162,7 @@
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--line);
-  background: #fafafe;
+  background: var(--well);
   border-radius: 12px;
 }
 .gameForm .coverTools .danger {
@@ -173,7 +174,7 @@
 .focusControls label span {
   float: right;
   font-weight: 500;
-  color: var(--game);
+  color: var(--accent);
 }
 .coverTools input[type="file"][hidden] {
   display: none;
@@ -188,11 +189,11 @@
   display: grid;
   gap: 8px;
   font-size: 13px;
-  color: #48465f;
+  color: var(--ink);
   font-weight: 600;
 }
 .coverTools .focusControls input[type="range"] {
-  accent-color: var(--game);
+  accent-color: var(--accent);
   padding: 0;
   cursor: pointer;
   margin: 3px 0 0;

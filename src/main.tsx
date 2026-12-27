@@ -66,6 +66,8 @@ import {
   FlaskConical,
   Database,
   ShieldCheck,
+  Sun,
+  Moon,
   CloudDownload,
   Star,
   X,
@@ -74,6 +76,7 @@ import { Generic, GenericEditor } from "./Generic";
 import { GameButton, GamePicker, ThemeSwitch, builtin } from "./GamePicker";
 import { AppSettings, upgradeVault, type RailMode } from "./AppSettings";
 import { loadMotionPref, saveMotionPref, type MotionPref } from "./motion";
+import { useColorMode } from "./colorMode";
 import { activate, gameId, profilesFor, renameGame, gamesIn } from "./games";
 import "./app.css";
 import "./themes.css";
@@ -81,6 +84,7 @@ import "./workspace.css";
 import "./navigation.css";
 import "./settings.css";
 import "./motion.css";
+import "./appearance.css";
 
 const icons = {
   home: LayoutDashboard,
@@ -341,6 +345,8 @@ function App({ initial }: { initial: Vault }) {
       notify("无法记住动效偏好");
     }
   }
+  const color = useColorMode(notify);
+  const switchLabel = color.light ? "切换到深色模式" : "切换到浅色模式";
   const [rich, setRich] = useState(() => preference("ink-theme") !== "simple");
   function toggle(value: boolean) {
     setRich(value);
@@ -355,6 +361,7 @@ function App({ initial }: { initial: Vault }) {
     changeRail("pinned");
     changeMotion("auto");
     notify("已恢复默认界面设置");
+    color.change("dark");
   }
   const [sw, swOpen] = useState(false);
   const [undo, setUndo] = useState<Scope>();
@@ -587,16 +594,16 @@ function App({ initial }: { initial: Vault }) {
     >
       <aside className="rail">
         <div className="logo">
-          <svg width="39" height="39" viewBox="0 0 40 40">
+          <svg width="39" height="39" viewBox="0 0 40 40" aria-hidden="true">
             <g transform="skewX(-12) translate(5,0)">
-              <rect x="1" width="32" y="4" height="32" rx="9" fill="#6042df" />
+              <rect x="1" width="32" y="4" height="32" rx="9" fill="var(--solid)" />
               <path
                 d="M7 21L24 9h5L12 21h15L10 32H6l15-11Z"
-                fill="white"
-                stroke="white"
+                fill="var(--on-solid)"
+                stroke="var(--on-solid)"
                 strokeWidth="2"
               />
-              <circle cx="34" cy="5" r="4" fill="#ef624a" />
+              <circle cx="34" cy="5" r="4" fill="var(--rival)" />
             </g>
           </svg>
           <span>回场</span>
@@ -693,6 +700,15 @@ function App({ initial }: { initial: Vault }) {
             </button>
           )}
           <div className="spacer" />
+          <button
+            type="button"
+            className="btn colorToggle"
+            aria-label={switchLabel}
+            title={switchLabel}
+            onClick={() => color.change(color.light ? "dark" : "light")}
+          >
+            {color.light ? <Moon size={18} /> : <Sun size={18} />}
+          </button>
           <button
             title="全局搜索"
             aria-label="搜索对局和素材"
@@ -1318,6 +1334,8 @@ function App({ initial }: { initial: Vault }) {
               {settingsTab === "app" ? (
                 <AppSettings
                   db={db}
+                  colorMode={color.mode}
+                  onChangeColorMode={color.change}
                   rail={rail}
                   onChangeRail={changeRail}
                   motion={motion}

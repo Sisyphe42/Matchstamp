@@ -3,14 +3,6 @@
   font-size: 14px;
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
-  color: #1c1d31;
-  background: #f4f5fa;
-  --ink: #1c1d31;
-  --muted: #686983;
-  --line: #e5e5ef;
-  --accent: #6042df;
-  --lose: #ef624a;
-  --win: #6042df;
   --teal: #aff5e7;
 }
 * {
@@ -61,8 +53,8 @@ button:disabled {
   opacity: 0.45;
 }
 button:not(:disabled):hover {
-  background-color: #eeebff;
-  color: #4a2aba;
+  background-color: var(--tint);
+  color: var(--accent);
 }
 button svg {
   flex-shrink: 0;
@@ -74,8 +66,8 @@ input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
 select,
 textarea,
 .btn {
-  background: white;
-  border: 1px solid #dbdce7;
+  background: var(--field);
+  border: 1px solid var(--border);
   border-radius: 9px;
   padding: 8px 12px;
   min-width: 0;
@@ -102,33 +94,33 @@ textarea {
 }
 .btn:hover,
 .btn.active {
-  border-color: #ad9ffc;
-  background: #f0edff;
-  color: #5032ce;
+  border-color: var(--border);
+  background: var(--tint);
+  color: var(--accent);
 }
 button.primary,
 .btn.primary {
-  background: #6042df;
-  color: white;
-  border-color: #6042df;
+  background: var(--solid);
+  color: var(--on-solid);
+  border-color: var(--solid);
 }
 button.primary:hover:not(:disabled),
 .btn.primary:hover {
-  background: #4b2bce;
-  color: white;
+  background: var(--solid-hover);
+  color: var(--on-solid);
 }
 button.danger {
-  color: #bd3d30;
+  color: var(--danger);
 }
 button.gold {
-  color: #c17b09;
+  color: var(--warning);
 }
 :focus-visible {
-  outline: 3px solid #9687fa;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 ::backdrop {
-  background: #12122b62;
+  background: var(--scrim);
   backdrop-filter: blur(3px);
 }
 .row {
@@ -155,7 +147,7 @@ small {
 .textBtn,
 .deepLink {
   font-weight: 600;
-  color: #573bcb;
+  color: var(--accent);
 }
 .textBtn {
   font-size: 13px;
@@ -172,7 +164,7 @@ small {
   min-width: 0;
 }
 .panel {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 22px;
@@ -188,21 +180,21 @@ table {
 th,
 td {
   padding: 12px 10px;
-  border-bottom: 1px solid #ededf5;
+  border-bottom: 1px solid var(--line);
   text-align: left;
 }
 th {
-  color: #65647d;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 600;
-  background: #f6f7fb;
+  background: var(--well);
 }
 tr:last-child td {
   border-bottom: 0;
 }
 tbody tr:hover td,
 tr.mine td {
-  background: #f6f4ff;
+  background: var(--tint);
 }
 td {
   max-width: 355px;
@@ -227,8 +219,8 @@ details[open] summary {
 .notice {
   padding: 12px 15px;
   border-radius: 10px;
-  background: #fdf1d9;
-  color: #704900;
+  background: var(--warning-bg);
+  color: var(--warning);
   font-size: 13px;
 }
 .desk > .notice {
@@ -245,7 +237,7 @@ details[open] summary {
   top: 0;
   display: flex;
   flex-direction: column;
-  background: white;
+  background: var(--surface);
   border-right: 1px solid var(--line);
   padding: 28px 17px 20px;
   overflow-y: auto;
@@ -270,15 +262,15 @@ details[open] summary {
   justify-content: flex-start;
   text-align: left;
   font-weight: 600;
-  color: #62637b;
+  color: var(--muted);
   gap: 15px;
   padding: 12px 17px;
   border-radius: 10px;
   white-space: nowrap;
 }
 .rail nav button[aria-current] {
-  background: #eeebff;
-  color: #5234d7;
+  background: var(--tint);
+  color: var(--accent);
 }
 .rail nav button:last-child {
   margin-top: 22px;
@@ -310,8 +302,8 @@ details[open] summary {
   font-size: 12px;
 }
 .profile i {
-  background: #e5e0ff;
-  color: #4729ca;
+  background: var(--tint);
+  color: var(--accent);
   font-size: 16px;
   border-radius: 50%;
   font-weight: bold;
@@ -327,10 +319,10 @@ details[open] summary {
   gap: 7px;
   padding: 14px 5px;
   font-size: 12px;
-  color: #696982;
+  color: var(--muted);
 }
 .local svg {
-  color: #268568;
+  color: var(--success);
 }
 .desk {
   width: 100%;
@@ -344,16 +336,16 @@ details[open] summary {
   margin-bottom: 25px;
 }
 .toolbar .search {
-  background: #ececf4;
+  background: var(--well);
   border-color: transparent;
-  color: #686983;
+  color: var(--muted);
   min-width: 190px;
   justify-content: flex-start;
   font-weight: 400;
 }
 .demo {
-  background: #e8e3ff;
-  color: #5636d1;
+  background: var(--tint);
+  color: var(--accent);
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 600;
@@ -389,8 +381,8 @@ details[open] summary {
   padding: 5px 10px;
 }
 .chip {
-  background: #ede9ff;
-  color: #4d30cb;
+  background: var(--tint);
+  color: var(--accent);
   font-size: 13px;
 }
 .compactSwitch {
@@ -551,7 +543,7 @@ details[open] summary {
   letter-spacing: -0.75px;
 }
 .totals .chosen {
-  color: #5735d8;
+  color: var(--accent);
 }
 .totals .chosen:after {
   content: "";
@@ -559,7 +551,7 @@ details[open] summary {
   bottom: -14px;
   width: 32%;
   height: 3px;
-  background: var(--win);
+  background: var(--accent);
   border-radius: 3px;
 }
 .barArea {
@@ -583,7 +575,7 @@ details[open] summary {
   border-bottom: 1px solid var(--line);
   background: linear-gradient(
     transparent 49.5%,
-    #f0f0f8 50%,
+    var(--track) 50%,
     transparent 50.5%
   );
   border-top: 1px solid var(--line);
@@ -601,7 +593,7 @@ details[open] summary {
   width: 100%;
   max-width: 40px;
   border-radius: 5px 5px 0 0;
-  color: #4a4866;
+  color: var(--muted);
   min-height: 2px;
   font-size: 11px;
   font-style: normal;
@@ -609,12 +601,12 @@ details[open] summary {
 .barChart .win,
 .legend i,
 .gauge i {
-  background: var(--win);
+  background: var(--stamp);
 }
 .barChart .lose,
 .legend i + i,
 .gauge i + i {
-  background: var(--lose);
+  background: var(--rival);
 }
 .barChart small,
 .barChart b {
@@ -659,7 +651,7 @@ details[open] summary {
 }
 .gauge {
   height: 7px;
-  background: #efeff6;
+  background: var(--well);
   display: flex;
   border-radius: 4px;
   overflow: hidden;
@@ -673,25 +665,26 @@ details[open] summary {
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-  background: #eee;
-  color: #555;
+  background: var(--well);
+  color: var(--muted);
 }
 .outcome.win {
-  background: #e9e4ff;
-  color: #5636cf;
+  background: var(--tint);
+  color: var(--accent);
 }
 .outcome.lose {
-  background: #ffebe6;
-  color: #be412c;
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 .sheet {
+  background: var(--surface);
   width: min(570px, 94vw);
   max-height: 90dvh;
   border-radius: 18px;
   padding: 0;
   color: inherit;
   border: 0;
-  box-shadow: 0 20px 80px #14133540;
+  box-shadow: 0 20px 80px var(--shade);
 }
 .sheet.wide {
   width: min(870px, 94vw);
@@ -699,7 +692,7 @@ details[open] summary {
 .sheetTitle {
   position: sticky;
   top: 0;
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
   padding: 17px 24px;
   z-index: 1;
@@ -720,7 +713,7 @@ details[open] summary {
   grid-template-columns: repeat(5, 1fr);
   padding: 14px;
   border-radius: 12px;
-  background: #f6f5fc;
+  background: var(--well);
   text-align: center;
   font-size: 13px;
 }
@@ -735,7 +728,7 @@ details[open] summary {
   transform: translateX(-50%);
   background: #212038;
   color: white;
-  box-shadow: 0 8px 35px #14133525;
+  box-shadow: 0 8px 35px var(--shade);
   padding: 12px 20px;
   z-index: 99;
 }
@@ -920,7 +913,7 @@ details[open] summary {
   .toolbar .btn {
     font-size: 12px;
   }
-  .toolbar .btn svg:not(.search svg) {
+  .toolbar .btn svg:not(.search svg, .colorToggle svg) {
     display: none;
   }
 }
@@ -955,26 +948,20 @@ details[open] summary {
   position: absolute;
   font-size: 10px;
   font-weight: 700;
-  color: white;
+  color: var(--stamp-ink);
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
   line-height: 17px;
 }
 .barChart .lose {
-  background: repeating-linear-gradient(
-    135deg,
-    #d84432,
-    #d84432 4px,
-    #c43d2e 4px,
-    #c43d2e 7px
-  );
+  background: var(--rival) repeating-linear-gradient(135deg, transparent 0 5px, #16070924 5px 8px);
 }
 .barChart i {
   overflow: visible;
 }
 .barChart button:has(.lose) .barResult {
-  color: #fff;
+  color: var(--rival-ink);
 }
 .barArea {
   margin-top: 25px;
@@ -1026,10 +1013,10 @@ details[open] summary {
   margin: -4px 0 16px;
   padding: 10px 12px 10px 14px;
   border-radius: 12px;
-  background: linear-gradient(90deg, #f1eeff, #f6f4ff);
-  border: 1px solid #d7cffb;
-  box-shadow: 0 2px 8px #4a2bd40d;
-  color: #3a238e;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px var(--shade);
+  color: var(--accent);
   font-size: 13px;
   max-width: 100%;
   transition:
@@ -1048,8 +1035,8 @@ details[open] summary {
 .syncNotice .textBtn {
   padding: 5px 11px;
   border-radius: 8px;
-  background: white;
-  border: 1px solid #d2c8fa;
+  background: var(--surface);
+  border: 1px solid var(--border);
   font-size: 12px;
   transition:
     background 0.15s ease,
@@ -1057,14 +1044,14 @@ details[open] summary {
     transform 0.12s ease;
 }
 .syncNotice .textBtn:hover {
-  background: #f5f2ff;
-  border-color: #a998f8;
+  background: var(--tint);
+  border-color: var(--border);
 }
 .syncNotice button[aria-label] {
   width: 28px;
   height: 28px;
   border-radius: 7px;
-  color: #625696;
+  color: var(--accent);
   transition:
     background 0.15s ease,
     color 0.15s ease;
@@ -1076,8 +1063,8 @@ details[open] summary {
   gap: 4px;
   padding: 3px;
   margin: 0 0 16px;
-  background: #eaeaf4;
-  border: 1px solid #dfe0ec;
+  background: var(--well);
+  border: 1px solid var(--line);
   border-radius: 11px;
   max-width: 100%;
 }
@@ -1094,13 +1081,13 @@ details[open] summary {
     box-shadow 0.16s ease;
 }
 .recordTabs button:not([aria-pressed="true"]):hover {
-  background: #ffffff80;
+  background: var(--hover);
   color: var(--ink);
 }
 .recordTabs button[aria-pressed="true"] {
-  background: white;
+  background: var(--surface);
   color: var(--accent);
-  box-shadow: 0 1px 4px #251c5018;
+  box-shadow: 0 1px 4px var(--shade);
 }
 
 .noteList {
@@ -1118,8 +1105,8 @@ details[open] summary {
   min-width: 0;
   padding: 13px 16px;
   border-radius: 12px;
-  border: 1px solid #e7e7f2;
-  background: #fbfbfe;
+  border: 1px solid var(--line);
+  background: var(--well);
   text-align: left;
   overflow-wrap: anywhere;
   transition:
@@ -1128,15 +1115,15 @@ details[open] summary {
     box-shadow 0.16s ease;
 }
 .noteItem:not(:disabled):hover {
-  background: #f5f3ff;
-  border-color: #c3b7fa;
+  background: var(--tint);
+  border-color: var(--border);
   color: inherit;
-  box-shadow: 0 2px 10px #3c22a80f;
+  box-shadow: 0 2px 10px var(--shade);
 }
 .coopNoteItem:not(:disabled):hover {
-  background: #fff8f2;
-  border-color: #f3bc92;
-  box-shadow: 0 2px 10px #c4540e12;
+  background: var(--salmon-bg);
+  border-color: var(--border);
+  box-shadow: 0 2px 10px var(--shade);
 }
 .noteHead {
   display: flex;
@@ -1153,7 +1140,7 @@ details[open] summary {
   overflow-wrap: anywhere;
 }
 .noteFav {
-  color: #d4890a;
+  color: var(--warning);
   flex: none;
 }
 .noteDate {
@@ -1167,8 +1154,8 @@ details[open] summary {
   align-items: center;
   padding: 2px 7px;
   border-radius: 6px;
-  background: #fff3da;
-  color: #824d00;
+  background: var(--warning-bg);
+  color: var(--warning);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -1176,7 +1163,7 @@ details[open] summary {
 .noteBody {
   font-size: 13px;
   line-height: 1.62;
-  color: #363750;
+  color: var(--ink);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -1191,14 +1178,14 @@ details[open] summary {
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #eeebff;
-  color: #4f31cb;
+  background: var(--tint);
+  color: var(--accent);
   font-size: 11.5px;
   font-weight: 600;
 }
 .coopNoteItem .noteTags span {
-  background: #fff0e2;
-  color: #a64609;
+  background: var(--salmon-bg);
+  color: var(--salmon);
 }
 .bookmarkItem .noteHead {
   gap: 6px 10px;
@@ -1208,17 +1195,13 @@ details[open] summary {
   align-items: center;
   padding: 2px 8px;
   border-radius: 6px;
-  background: #271e50;
-  color: #d6f9ee;
+  background: var(--tint);
+  color: var(--accent);
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
   white-space: nowrap;
-}
-.ink-mode .bookmarkTime {
-  background: #25185c;
-  color: #d6fa34;
 }
 .bookmarkMedia {
   margin-left: auto;

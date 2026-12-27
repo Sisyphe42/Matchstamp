@@ -2,10 +2,13 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Database,
   Info,
+  Monitor,
+  Moon,
   Palette,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Sun,
   Trash2,
   Wifi,
   WifiOff,
@@ -22,6 +25,7 @@ import type {
   UseAutoSyncReturn,
 } from "./autoSync";
 import { prefersReducedMotion, type MotionPref } from "./motion";
+import type { ColorMode } from "./colorMode";
 
 if (typeof document !== "undefined") {
   void import("./settings.css");
@@ -346,6 +350,8 @@ function readThirdPartyLicenses(): string {
 
 export type AppSettingsProps = {
   db: Vault;
+  colorMode: ColorMode;
+  onChangeColorMode: (mode: ColorMode) => void;
   rail: RailMode;
   onChangeRail: (mode: RailMode) => void;
   motion: MotionPref;
@@ -362,6 +368,12 @@ export type AppSettingsProps = {
   artCredits: ReactNode;
 };
 
+const COLOR_OPTIONS = [
+  { mode: "dark", label: "深色", icon: Moon },
+  { mode: "light", label: "浅色", icon: Sun },
+  { mode: "system", label: "跟随系统", icon: Monitor },
+] as const;
+
 const RAIL_OPTIONS: readonly { mode: RailMode; label: string }[] = [
   { mode: "pinned", label: "固定展开" },
   { mode: "compact", label: "固定收起" },
@@ -376,6 +388,8 @@ const MOTION_OPTIONS: readonly { pref: MotionPref; label: string }[] = [
 
 export function AppSettings({
   db,
+  colorMode,
+  onChangeColorMode,
   rail,
   onChangeRail,
   motion,
@@ -502,6 +516,27 @@ export function AppSettings({
           外观与导航
         </h2>
         <div className="settingsCard">
+          <div className="settingRow">
+            <div className="settingInfo">
+              <b>颜色模式</b>
+              <small>适用于本机所有游戏和档案</small>
+            </div>
+            <div className="settingControl">
+              <div className="segControl colorModes" role="group" aria-label="颜色模式">
+                {COLOR_OPTIONS.map(({ mode, label, icon: Icon }) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={colorMode === mode}
+                    onClick={() => onChangeColorMode(mode)}
+                  >
+                    <Icon size={15} aria-hidden="true" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
           <div className="settingRow">
             <div className="settingInfo">
               <b>游戏主题</b>
@@ -735,7 +770,7 @@ export function AppSettings({
           <div className="settingRow">
             <div className="settingInfo">
               <b>界面偏好</b>
-              <small>恢复默认主题、侧栏布局与动态效果</small>
+              <small>恢复默认颜色模式、游戏主题、侧栏布局与动态效果</small>
             </div>
             <div className="settingControl">
               <button

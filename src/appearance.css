@@ -1,0 +1,165 @@
+/* App chrome and functional colors are independent of game artwork. */
+:root {
+  --canvas: #171815;
+  --edge-ink: #0b0b0a;
+  --print-shadow: #080907;
+  --illustration: #20211e;
+  --surface: #222320;
+  --raised: #2c2d29;
+  --well: #1b1c19;
+  --field: #292a26;
+  --ink: #f5f4ed;
+  --muted: #c1c1b6;
+  --line: #41423b;
+  --border: #606157;
+  --accent: #c3f527;
+  --tint: #343e20;
+  --hover: #383a32;
+  --solid: #c3f527;
+  --solid-hover: #d5ff5a;
+  --on-solid: #171914;
+  --focus: #e3ff84;
+  --success: #74e6be;
+  --success-bg: #1e3b33;
+  --danger: #ff9aab;
+  --danger-bg: #482831;
+  --warning: #ffd174;
+  --warning-bg: #45361f;
+  --salmon: #ffab73;
+  --salmon-bg: #442d21;
+  --scroll: #797b70;
+  --shade: #06070445;
+  --scrim: #070805b3;
+  --track: #44453e;
+  --panel-shadow: 0 2px 4px #08090633;
+  --stamp: #c3f527;
+  --stamp-ink: #171914;
+  --rival: #ff8a9e;
+  --rival-ink: #330e18;
+  --marker: #c3f527;
+  --marker-ink: #141412;
+  --score-ink: #f7f6ef;
+  --score-side: #c7c7ba;
+  --rank-sp: #ffbe4f;
+  --rank-s: #d9a6ff;
+  --rank-a: #86bcff;
+  --rank-b: #5ee6ff;
+  --rank-c: #63f2a7;
+}
+
+:root[data-color="light"] {
+  --canvas: #edeae1;
+  --edge-ink: #201f1b;
+  --print-shadow: #d2cdbc;
+  --illustration: #343552;
+  --surface: #fcfaf3;
+  --raised: #fffdf8;
+  --well: #f1eee4;
+  --field: #fffef9;
+  --ink: #1e1e2b;
+  --muted: #5e5c60;
+  --line: #d5d0c2;
+  --border: #aaa699;
+  --accent: #3944b1;
+  --tint: #e5e7ff;
+  --hover: #e9e6db;
+  --solid: #464fc9;
+  --solid-hover: #353eab;
+  --on-solid: #fffef9;
+  --focus: #343bac;
+  --success: #12614e;
+  --success-bg: #d9f1e6;
+  --danger: #ad381e;
+  --danger-bg: #ffe3d7;
+  --warning: #80510a;
+  --warning-bg: #fff0c6;
+  --salmon: #a83d11;
+  --salmon-bg: #ffe5cf;
+  --scroll: #908b7f;
+  --shade: #29231820;
+  --scrim: #17162299;
+  --track: #d6d1c5;
+  --panel-shadow: 0 2px 2px #3128150a;
+  --stamp: #454fc9;
+  --stamp-ink: #fffef9;
+  --rival: #c04624;
+  --rival-ink: #fffef9;
+  --marker: #edff4a;
+  --marker-ink: #1a1a22;
+  --score-ink: #1d1d2c;
+  --score-side: #535154;
+  --rank-sp: #8d4006;
+  --rank-s: #6d21ba;
+  --rank-a: #234ebc;
+  --rank-b: #03657b;
+  --rank-c: #05673a;
+}
+
+:root {
+  background: var(--canvas);
+  color: var(--ink);
+  scrollbar-color: var(--scroll) var(--canvas);
+  accent-color: var(--solid);
+}
+::selection {
+  background: var(--marker);
+  color: var(--marker-ink);
+}
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+:root .shell {
+  --edge: var(--panel-shadow);
+}
+.toolbar .colorToggle {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  color: var(--ink);
+}
+.colorModes button {
+  gap: 5px;
+  min-height: 34px;
+}
+@media (max-width: 1060px) {
+  .toolbar .colorToggle {
+    position: absolute;
+    top: 18px;
+    right: 91px;
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (max-width: 630px) {
+  .shell .rail {
+    grid-template-columns: auto minmax(0, 1fr) 92px;
+    column-gap: 9px;
+  }
+  .toolbar .colorToggle {
+    top: 16px;
+    right: 60px;
+  }
+  .toolbar .compactSwitch {
+    top: 17px;
+    right: 10px;
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .desk .toolbar {
+    gap: 4px;
+  }
+  .desk .toolbar h1 {
+    font-size: 18px;
+  }
+  .desk .toolbar .search {
+    width: 33px;
+  }
+  .colorModes button {
+    padding-inline: 4px;
+    gap: 3px;
+  }
+}

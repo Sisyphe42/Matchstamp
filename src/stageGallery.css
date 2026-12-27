@@ -43,14 +43,14 @@
   text-align: left;
   border-radius: 12px;
   min-width: 0;
-  background: #f5f4fb;
+  background: var(--well);
 }
 .ink-mode .stageGallery .galleryTools select {
-  color: var(--board);
+  color: var(--ink);
   min-height: 38px;
-  border: 1px solid #65655c;
+  border: 1px solid var(--border);
   border-radius: 4px;
-  background-color: var(--paper);
+  background-color: var(--field);
 }
 .ink-mode .stageGallery .mapGrid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(206px, 31%)), 1fr));
@@ -71,7 +71,7 @@
 .ink-mode .stageGallery .mapTile {
   color: white;
   min-height: clamp(162px, 15cqi, 188px);
-  background: var(--board) var(--collage) center/cover;
+  background: #1b1b19 var(--collage) center/cover;
   border: 2px solid var(--edge-ink);
   border-radius: 4px;
   box-shadow: 2px 3px var(--edge-ink);
@@ -97,23 +97,23 @@
   color: white;
   outline: 3px solid var(--edge-ink);
   outline-offset: 0;
-  border-color: var(--lime);
+  border-color: var(--marker);
 }
 .ink-mode .mapTile:is(:hover, :focus-visible, .isPreview) .mapBottom b {
-  color: var(--lime);
+  color: var(--marker);
 }
 .ink-mode .mapTile .mapBottom {
   margin-top: auto;
   text-shadow: 1px 2px 1px var(--edge-ink);
 }
 .ink-mode .mapTile .mapTop > svg {
-  background: var(--paper);
+  background: var(--raised);
   color: var(--edge-ink);
   box-shadow: 2px 2px var(--edge-ink);
   border-radius: 3px;
 }
 .ink-mode .mapTile:is(:hover, :focus-visible, .isPreview) .mapTop > svg {
-  background: var(--lime);
+  background: var(--marker);
 }
 .mapTile .mapTop,
 .mapTile .mapBottom {
@@ -126,8 +126,8 @@
   align-items: flex-end;
 }
 .mapTile .mapTop > svg {
-  background: #fff;
-  color: #241946;
+  background: var(--field);
+  color: var(--ink);
   padding: 3px;
   width: 25px;
   height: 25px;
@@ -186,7 +186,7 @@
     "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
-  color: var(--lime);
+  color: var(--marker);
   text-shadow: 2px 2px var(--edge-ink);
 }
 .ink-mode .mapBottom small {
@@ -257,7 +257,7 @@
   text-shadow: 2px 2px #090908;
 }
 .momentGear {
-  color: var(--lime);
+  color: var(--marker);
   font-size: 14px;
 }
 .matchScore {
@@ -494,8 +494,8 @@
 .mapRun i {
   flex: 0 1 22px;
   min-width: 0;
-  background: var(--lime);
-  color: #141412;
+  background: var(--stamp);
+  color: var(--stamp-ink);
   line-height: 18px;
   font-size: 12px;
   font-weight: 800;
@@ -504,7 +504,8 @@
   border-radius: 1px;
 }
 .mapRun .lose {
-  background: var(--coral);
+  background: var(--rival);
+  color: var(--rival-ink);
 }
 .ink-mode .stageScenery {
   transition: transform 200ms ease-out;
@@ -632,9 +633,9 @@
 .simple .scoreGaugeVal {
   font-family: inherit;
   font-weight: 700;
-  background: #f1f5f9;
-  color: #0f172a;
-  border-color: #cbd5e1;
+  background: var(--well);
+  color: var(--ink);
+  border-color: var(--line);
 }
 .ink-mode .battleDetailBody .matchScore {
   background: #1e1e1b;

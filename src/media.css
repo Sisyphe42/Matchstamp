@@ -1,6 +1,6 @@
 .ml {
   min-width: 0;
-  color: #272340;
+  color: var(--ink);
   display: grid;
   gap: 16px;
   grid-template-columns: minmax(0, 1fr);
@@ -42,8 +42,8 @@
   height: 16px;
 }
 .ml .btn[aria-pressed="true"] {
-  background: #eeeaff;
-  color: #6042df;
+  background: var(--tint);
+  color: var(--accent);
 }
 .ml :is(input, textarea, select) {
   min-width: 0;
@@ -66,7 +66,7 @@
   margin: 0;
 }
 .ml .ml-empty > svg {
-  color: #6042df;
+  color: var(--accent);
 }
 .ml .ml-grid {
   display: grid;
@@ -95,7 +95,7 @@
   justify-content: space-between;
 }
 .ml-filter {
-  color: #59567a;
+  color: var(--muted);
   gap: 2px;
 }
 .ml-filter select {
@@ -168,11 +168,11 @@
 }
 .ml .ml-list button:hover,
 .ml .ml-name:enabled:hover {
-  background: #f4f2ff;
+  background: var(--tint);
 }
 .ml .ml-list button[aria-current="true"] {
-  background: #ede9ff;
-  color: #4e32c5;
+  background: var(--tint);
+  color: var(--accent);
   font-weight: 700;
 }
 .ml .ml-list button svg {
@@ -184,7 +184,7 @@
 .ml small {
   display: block;
   font-size: 12px;
-  color: #66647a;
+  color: var(--muted);
   font-weight: 400;
   line-height: 1.5;
 }
@@ -201,7 +201,7 @@
   cursor: text;
 }
 .ml .ml-name b {
-  color: #5036cc;
+  color: var(--accent);
   font-variant-numeric: tabular-nums;
   margin-right: 8px;
 }
@@ -239,8 +239,8 @@
   box-shadow: none;
 }
 .ml .ml-file .btn:last-child:hover {
-  background: #fff0ec;
-  color: #b82f29;
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 .ml .ml-file-title small {
   margin: 2px 0 0;
@@ -256,7 +256,7 @@
   white-space: pre-wrap;
 }
 .ml [role="alert"] {
-  color: #a51d45;
+  color: var(--danger);
 }
 .ml .ml-preview > img {
   background: #171523;
@@ -268,7 +268,7 @@
 }
 .ml .ml-code,
 .ml .ml-lost {
-  background: #f6f5fb;
+  background: var(--well);
   border-radius: 9px;
 }
 .ml .ml-code strong {
@@ -282,7 +282,7 @@
   gap: 10px;
   grid-template-columns: minmax(0, 1fr);
   padding: 14px;
-  background: #f6f5fb;
+  background: var(--well);
   border-radius: 10px;
 }
 .ml .ml-form label {
@@ -291,14 +291,14 @@
   gap: 4px;
   font-size: 13px;
   min-width: 0;
-  color: #504e69;
+  color: var(--ink);
 }
 .ml .ml-form label :is(input, textarea, select) {
   width: 100%;
-  background: white;
+  background: var(--field);
 }
 .ml .ml-entry {
-  border-top: 1px solid #e6e5f0;
+  border-top: 1px solid var(--line);
   padding-top: 10px;
 }
 @media (max-width: 960px) {

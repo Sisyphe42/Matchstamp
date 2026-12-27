@@ -6,12 +6,12 @@
   max-height: 90dvh;
   margin: auto;
   padding: 0;
-  border: 1px solid #dfdded;
+  border: 1px solid var(--line);
   border-radius: 20px;
-  color: #242137;
-  background: white;
+  color: var(--ink);
+  background: var(--surface);
   overflow: hidden;
-  box-shadow: 0 18px 80px #24213740;
+  box-shadow: 0 18px 80px var(--shade);
   text-align: left;
   line-height: 1.55;
   font-size: 14px;
@@ -23,7 +23,7 @@
   min-height: 0;
 }
 .dt-modal::backdrop {
-  background: rgba(27, 23, 52, 0.38);
+  background: var(--scrim);
   backdrop-filter: blur(3px);
 }
 .dt-modal header,
@@ -39,7 +39,7 @@
 }
 .dt-modal header {
   padding: 18px 24px;
-  border-bottom: 1px solid #eae8f2;
+  border-bottom: 1px solid var(--line);
 }
 .dt-modal header h2 {
   font-size: 19px;
@@ -49,12 +49,12 @@
 .dt-modal footer {
   padding: 16px 24px;
   justify-content: flex-end;
-  border-top: 1px solid #eae8f2;
+  border-top: 1px solid var(--line);
 }
 .dt-modal footer span {
   margin-right: auto;
   font-size: 13px;
-  color: #68637d;
+  color: var(--muted);
 }
 .dt-body {
   padding: 20px 24px;
@@ -72,12 +72,12 @@
 }
 .dt-body details {
   border-radius: 10px;
-  background: #f7f7fb;
+  background: var(--well);
   margin: 12px 0;
   padding: 12px 16px;
 }
 .dt-body summary {
-  color: #4c4565;
+  color: var(--ink);
   cursor: pointer;
   font-size: 13px;
 }
@@ -86,17 +86,17 @@
   gap: 8px;
 }
 .dt-body .muted {
-  color: #68637d;
+  color: var(--muted);
   font-size: 13px;
 }
 .dt-body .dt-warning {
-  background: #fff4e2;
+  background: var(--warning-bg);
   border-radius: 10px;
-  color: #784601;
+  color: var(--warning);
   padding: 10px 14px;
 }
 .dt-risk {
-  color: #92470d;
+  color: var(--warning);
   font-size: 13px;
 }
 .dt-errors {
@@ -113,7 +113,7 @@
   margin-top: 12px;
 }
 .dt-fields label {
-  color: #574e72;
+  color: var(--ink);
   font-size: 13px;
   display: grid;
   gap: 4px;
@@ -128,11 +128,11 @@
   max-width: 100%;
   width: 100%;
   font-size: 14px;
-  background: white;
-  border: 1px solid #dcd8e8;
+  background: var(--field);
+  border: 1px solid var(--border);
   border-radius: 8px;
   line-height: 1.45;
-  color: #242137;
+  color: var(--ink);
   padding: 7px 9px;
   height: 38px;
 }
@@ -156,7 +156,7 @@
 .dt-confirm input[type="checkbox"] {
   width: 17px;
   height: 17px;
-  accent-color: #6042df;
+  accent-color: var(--solid);
 }
 .dt-player {
   display: grid;
@@ -179,7 +179,7 @@
   .dt-player {
     grid-template-columns: 1fr 1fr;
     padding-bottom: 8px;
-    border-bottom: 1px solid #eae8f2;
+    border-bottom: 1px solid var(--line);
   }
 }
 
@@ -261,8 +261,8 @@
   overflow: hidden;
   padding: 25px;
   width: 100%;
-  background: #f5f4ff;
-  border: 1px dashed #998adf;
+  background: var(--tint);
+  border: 1px dashed var(--accent);
   border-radius: 14px;
 }
 .dt-drop > * {
@@ -274,7 +274,7 @@
 }
 .dt-drop span {
   font-size: 13px;
-  color: #585875;
+  color: var(--muted);
   line-height: 1.75;
 }
 .dt-drop b {
@@ -282,8 +282,8 @@
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  color: white;
-  background: var(--accent);
+  color: var(--on-solid);
+  background: var(--solid);
   border-radius: 9px;
   margin-top: 8px;
   font-weight: 600;
@@ -306,12 +306,12 @@
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: radial-gradient(#c5bbf8 1.1px, transparent 1.5px) 0 0 / 9px 9px;
+  background: radial-gradient(color-mix(in srgb, var(--accent) 23%, transparent) 1.1px, transparent 1.5px) 0 0 / 9px 9px;
   mask-image: linear-gradient(115deg, transparent 50%, black);
 }
 .dt-importer .dt-drop:not(:disabled):hover,
 .dt-importer .dt-drop.dragging {
-  background: #eeebff;
+  background: var(--hover);
   color: var(--ink);
   border-color: var(--accent);
 }
@@ -367,7 +367,7 @@
   gap: 10px 12px;
   padding-bottom: 10px;
   margin-bottom: 2px;
-  border-bottom: 1px solid #ecebf5;
+  border-bottom: 1px solid var(--line);
 }
 .dt-mode-tabs {
   display: inline-flex;
@@ -375,8 +375,8 @@
   gap: 3px;
   padding: 3px;
   border-radius: 10px;
-  background: #eaeaf4;
-  border: 1px solid #dfdeec;
+  background: var(--well);
+  border: 1px solid var(--line);
   max-width: 100%;
 }
 .dt-mode-tabs button {
@@ -384,7 +384,7 @@
   border-radius: 7px;
   font-size: 13px;
   font-weight: 700;
-  color: #575874;
+  color: var(--muted);
   white-space: nowrap;
   transition:
     background 0.15s ease,
@@ -392,14 +392,14 @@
     box-shadow 0.15s ease;
 }
 .dt-mode-tabs button:not([aria-pressed="true"]):hover {
-  background: #ffffff7a;
+  background: var(--hover);
   color: var(--ink);
 }
 .dt-mode-tabs button[aria-pressed="true"],
 .dt-mode-tabs button[aria-pressed="true"]:hover {
-  background: white;
+  background: var(--surface);
   color: var(--accent);
-  box-shadow: 0 1px 4px #2419581a;
+  box-shadow: 0 1px 4px var(--shade);
 }
 .dt-local .dt-chips {
   margin-top: 0;
@@ -408,16 +408,16 @@
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 600;
-  color: #5c5e78;
-  background: #f8f8fc;
-  border: 1px solid #dedde9;
+  color: var(--muted);
+  background: var(--well);
+  border: 1px solid var(--line);
   border-radius: 7px;
 }
 .dt-local-right .dt-chips button[aria-pressed="true"],
 .dt-local-right .dt-chips button[aria-pressed="true"]:hover {
-  background: #efecff;
-  border-color: #bdb1f7;
-  color: #4c2fc9;
+  background: var(--tint);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .dt-verify {
   color: var(--accent);
@@ -439,8 +439,8 @@
   padding: 10px 12px;
   border-radius: 8px;
   font-size: 13px;
-  background: #e9f8f3;
-  color: #087464;
+  background: var(--success-bg);
+  color: var(--success);
 }
 .dt-verified span {
   margin-left: auto;
@@ -448,7 +448,7 @@
 .dt-sync details {
   margin: 2px 0;
   padding: 0;
-  background: #f6f7fb;
+  background: var(--well);
 }
 .dt-sync summary {
   display: flex;
@@ -528,7 +528,7 @@
 }
 .dt-run > div svg {
   flex: none;
-  color: #087464;
+  color: var(--success);
 }
 .dt-run button {
   flex: none;
@@ -540,7 +540,7 @@
 }
 .dt-result {
   padding: 14px 16px;
-  background: #f4f3fd;
+  background: var(--tint);
   border-radius: 10px;
 }
 .dt-result p:last-child {
@@ -566,7 +566,7 @@
   padding: 14px var(--pad) 12px;
   min-width: 0;
   border-bottom: 1px solid var(--line);
-  background: #fafaff;
+  background: var(--well);
 }
 .dt-origin,
 .dt-repeat {
@@ -603,7 +603,7 @@
 .dt-repeat {
   margin-top: 8px;
   font-size: 13px;
-  color: #087464;
+  color: var(--success);
 }
 .dt-chips {
   display: flex;
@@ -614,14 +614,14 @@
 .dt-chips button {
   font-size: 13px;
   padding: 5px 10px;
-  color: #535570;
-  background: #edecf6;
+  color: var(--muted);
+  background: var(--well);
   border-radius: 7px;
 }
 .dt-chips button[aria-pressed="true"],
 .dt-chips button[aria-pressed="true"]:hover {
-  background: #5136cc;
-  color: white;
+  background: var(--solid);
+  color: var(--on-solid);
 }
 .dt-review {
   padding-block: 0;
@@ -640,13 +640,13 @@
 .dt-reasons button {
   padding: 5px 9px;
   border-radius: 6px;
-  background: #fff5e4;
-  color: #815115;
+  background: var(--warning-bg);
+  color: var(--warning);
   font-size: 12px;
 }
 .dt-reasons button[aria-pressed="true"] {
-  background: #815115;
-  color: #fff;
+  background: var(--warning);
+  color: var(--surface);
 }
 .dt-record {
   display: grid;
@@ -659,20 +659,20 @@
   line-height: 1.5;
 }
 .dt-record + .dt-record {
-  border-top: 1px solid #ededf5;
+  border-top: 1px solid var(--line);
 }
 .dt-kind {
   color: var(--muted);
   font-weight: 600;
 }
 .dt-record.new .dt-kind {
-  color: #087464;
+  color: var(--success);
 }
 .dt-record.update .dt-kind {
   color: var(--accent);
 }
 .dt-record:is(.candidate, .conflict) .dt-kind {
-  color: #994b0e;
+  color: var(--warning);
 }
 .dt-game {
   display: flex;
@@ -702,10 +702,10 @@
   text-align: center;
 }
 .dt-outcome.win {
-  color: #5230c5;
+  color: var(--accent);
 }
 .dt-outcome.lose {
-  color: #bc402e;
+  color: var(--danger);
 }
 .dt-when {
   text-align: right;
@@ -909,8 +909,8 @@
   gap: 10px 14px;
   padding: 12px 14px;
   border-radius: 11px;
-  background: linear-gradient(180deg, #f8f7ff, #f3f1fe);
-  border: 1px solid #dcd6f8;
+  background: var(--tint);
+  border: 1px solid var(--line);
   font-size: 13px;
   min-width: 0;
   max-width: 100%;
@@ -927,7 +927,7 @@
 }
 .dt-backfill-info small {
   display: block;
-  color: #92470d;
+  color: var(--warning);
   font-size: 12px;
   margin-top: 3px;
 }
@@ -956,9 +956,9 @@
   margin-top: 14px;
   padding: 11px 14px;
   border-radius: 11px;
-  background: #eaf8f3;
-  border: 1px solid #c2e8db;
-  color: #087464;
+  background: var(--success-bg);
+  border: 1px solid var(--line);
+  color: var(--success);
   font-size: 13px;
   min-width: 0;
   max-width: 100%;
@@ -975,9 +975,9 @@
   min-height: 32px;
   padding: 4px 11px;
   font-size: 12px;
-  background: white;
-  border-color: #b7e2d4;
-  color: #076456;
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--success);
 }
 .dt-partial {
   display: flex;
@@ -986,9 +986,9 @@
   margin-top: 14px;
   padding: 12px 14px;
   border-radius: 11px;
-  background: #fff5e5;
-  border: 1px solid #f4d6a8;
-  color: #784601;
+  background: var(--warning-bg);
+  border: 1px solid var(--line);
+  color: var(--warning);
   font-size: 13px;
   min-width: 0;
   max-width: 100%;
@@ -1012,9 +1012,9 @@
   margin-top: 8px;
   padding: 9px 11px;
   border-radius: 8px;
-  background: #fff5e5;
-  border: 1px solid #f4d6a8;
-  color: #784601;
+  background: var(--warning-bg);
+  border: 1px solid var(--line);
+  color: var(--warning);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -1026,7 +1026,7 @@
   margin-top: 14px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #f9f9fd;
+  background: var(--well);
   border: 1px solid var(--line);
   font-size: 13px;
   color: var(--muted);
@@ -1070,8 +1070,8 @@
   border-radius: 5px;
   font-size: 11px;
   font-weight: 600;
-  background: #fff0e5;
-  color: #b54708;
+  background: var(--salmon-bg);
+  color: var(--salmon);
   vertical-align: middle;
 }
 .history-coop-meta {

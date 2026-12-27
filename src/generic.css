@@ -1,21 +1,26 @@
-.ga {
+.ga,
+.ga-form {
+  --ga-accent: var(--game);
   container-type: inline-size;
-  --ga-tint: color-mix(in srgb, var(--game) 7%, white);
+  --ga-tint: color-mix(in srgb, var(--ga-accent) 10%, var(--surface));
+}
+:root[data-color="dark"] :is(.ga, .ga-form) {
+  --ga-accent: var(--flash);
 }
 .ga button:not(:disabled):hover {
   background-color: var(--ga-tint);
-  color: var(--game);
-  border-color: var(--game);
+  color: var(--ga-accent);
+  border-color: var(--ga-accent);
 }
 .ga .ga-link,
 .ga-form .ga-link,
 .ga-filter [aria-pressed="true"] {
-  color: var(--game);
+  color: var(--ga-accent);
   font-weight: 700;
 }
 .ga-filter [aria-pressed="true"] {
   background: var(--ga-tint);
-  border-color: var(--game);
+  border-color: var(--ga-accent);
 }
 .ga .ga-banner {
   position: relative;
@@ -106,8 +111,8 @@
   counter-increment: step;
   border-radius: 12px;
   padding: 18px 20px;
-  background: white;
-  border-bottom: 3px solid var(--game);
+  background: var(--surface);
+  border-bottom: 3px solid var(--ga-accent);
 }
 .ga-intro b {
   font-size: 16px;
@@ -120,7 +125,7 @@
   font:
     italic 22px "Archivo Black",
     sans-serif;
-  color: var(--game);
+  color: var(--ga-accent);
 }
 .ga-intro p {
   margin-top: 7px;
@@ -137,7 +142,7 @@
   padding: 14px 22px;
 }
 .ga-summary b {
-  color: var(--game);
+  color: var(--ga-accent);
   font-size: 20px;
 }
 .ga .ga-quiet {
@@ -148,7 +153,7 @@
 .ga-quiet > svg,
 .ga-groups strong,
 .ga-title svg {
-  color: var(--game);
+  color: var(--ga-accent);
 }
 .ga-filter input {
   flex: 1 1 220px;
@@ -191,7 +196,7 @@
   background: #c74640;
 }
 .ga-pending {
-  background: #babdcd;
+  background: var(--track);
 }
 .ga-legend {
   display: flex;
@@ -237,7 +242,7 @@
 }
 .ga-out {
   color: var(--muted);
-  background: #eef0f6;
+  background: var(--well);
   display: inline-block;
   text-align: center;
   transform: skew(-9deg);
@@ -246,12 +251,12 @@
   border-radius: 3px;
 }
 .ga-out.win {
-  color: #185c53;
-  background: #d4f5e9;
+  color: var(--success);
+  background: var(--success-bg);
 }
 .ga-out.lose {
-  color: #9f332e;
-  background: #ffdfd9;
+  color: var(--danger);
+  background: var(--danger-bg);
 }
 .ga-title {
   display: flex;
@@ -278,7 +283,7 @@
 }
 .ga-notes small {
   display: block;
-  color: var(--game);
+  color: var(--ga-accent);
 }
 .ga-form {
   display: flex;

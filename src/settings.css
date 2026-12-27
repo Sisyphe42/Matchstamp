@@ -20,7 +20,7 @@
   gap: 10px 16px;
   padding: 14px 20px;
   border-radius: 14px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: 0 1px 2px #1c1d3108;
 }
@@ -46,16 +46,16 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: 6px;
-  background: #f1f2f9;
-  border: 1px solid #e4e5f1;
-  color: #555670;
+  background: var(--well);
+  border: 1px solid var(--line);
+  color: var(--muted);
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.01em;
 }
 
-/* Section group = crisp header above white hairline card */
+/* Section group = crisp header above var(--surface) hairline card */
 .settingsGroup {
   display: flex;
   flex-direction: column;
@@ -72,7 +72,7 @@
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: #5b5d78;
+  color: var(--muted);
   line-height: 1.4;
 }
 
@@ -86,7 +86,7 @@
 .settingsCard {
   display: flex;
   flex-direction: column;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: 0 1px 2px #1c1d3108;
@@ -135,7 +135,7 @@
 }
 
 .settingError {
-  color: #bd3d30 !important;
+  color: var(--danger) !important;
   margin-top: 2px;
 }
 
@@ -171,8 +171,8 @@
   gap: 2px;
   padding: 3px;
   border-radius: 10px;
-  background: #eeeef6;
-  border: 1px solid #e2e3ef;
+  background: var(--well);
+  border: 1px solid var(--line);
   max-width: 100%;
 }
 
@@ -182,7 +182,7 @@
   border-radius: 7px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #5e607a;
+  color: var(--muted);
   white-space: nowrap;
   transition:
     background-color 0.16s ease,
@@ -191,12 +191,12 @@
 }
 
 .segControl button:not([aria-pressed="true"]):hover {
-  background: #ffffff96;
+  background: var(--hover);
   color: var(--ink);
 }
 
 .segControl button[aria-pressed="true"] {
-  background: white;
+  background: var(--tint);
   color: var(--accent);
   box-shadow:
     0 1px 3px #1c1d311a,
@@ -213,8 +213,8 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
-  background: #f0f1f7;
-  color: #5a5c76;
+  background: var(--well);
+  color: var(--muted);
   max-width: 100%;
   overflow-wrap: anywhere;
 }
@@ -228,18 +228,18 @@
 }
 
 .statusPill.ok {
-  background: #eaf8f1;
-  color: #17644b;
+  background: var(--success-bg);
+  color: var(--success);
 }
 
 .statusPill.ok .statusDot {
-  background: #1ea870;
+  background: var(--success);
   box-shadow: 0 0 0 2px #1ea87028;
 }
 
 .statusPill.warn {
-  background: #fef4df;
-  color: #824f08;
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 
 .statusPill.warn .statusDot {
@@ -247,8 +247,8 @@
 }
 
 .statusPill.off {
-  background: #f0f1f7;
-  color: #63657f;
+  background: var(--well);
+  color: var(--muted);
 }
 
 .statusPill.off .statusDot {
@@ -278,8 +278,8 @@
   gap: 8px;
   padding: 6px 12px 6px 9px;
   border-radius: 10px;
-  border: 1px solid #e3e4f0;
-  background: #f8f8fc;
+  border: 1px solid var(--line);
+  background: var(--field);
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ink);
@@ -290,8 +290,8 @@
 }
 
 .settingThemeSlot .themeSwitch:hover {
-  border-color: #c8bef7;
-  background: #f4f2ff;
+  border-color: var(--accent);
+  background: var(--tint);
 }
 
 .settingThemeSlot .themeSwitch small {
@@ -303,7 +303,7 @@
 
 /* Modern pill toggle switch for settings checkboxes */
 .settingThemeSlot .themeSwitch input[type="checkbox"],
-.settingToggleInput {
+.settingsCard .settingToggleInput {
   appearance: none;
   -webkit-appearance: none;
   position: relative;
@@ -312,8 +312,8 @@
   margin: 0;
   flex: none;
   border-radius: 999px;
-  background: #d3d5e4;
-  border: 1px solid #c6c8da;
+  background: var(--track);
+  border: 1px solid var(--border);
   cursor: pointer;
   vertical-align: middle;
   transition:
@@ -330,19 +330,20 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: white;
+  background: var(--ink);
   box-shadow: 0 1px 2px #1c1d3130;
   transition: transform 0.16s ease;
 }
 
 .settingThemeSlot .themeSwitch input[type="checkbox"]:checked,
 .settingToggleInput:checked {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--solid);
+  border-color: var(--solid);
 }
 
 .settingThemeSlot .themeSwitch input[type="checkbox"]:checked::after,
 .settingToggleInput:checked::after {
+  background: var(--on-solid);
   transform: translateX(14px);
 }
 
@@ -379,8 +380,8 @@
   padding: 5px 10px;
   min-height: 34px;
   border-radius: 8px;
-  border: 1px solid #dcdde9;
-  background: white;
+  border: 1px solid var(--border);
+  background: var(--field);
   font-size: 13px;
   font-weight: 500;
   color: var(--ink);
@@ -389,7 +390,7 @@
 .settingControl select:disabled,
 .settingSelectLabel select:disabled {
   opacity: 0.55;
-  background: #f5f6fa;
+  background: var(--well);
   cursor: default;
 }
 
@@ -440,8 +441,8 @@
   gap: 8px 12px;
   padding: 9px 12px;
   border-radius: 10px;
-  background: #f8f8fc;
-  border: 1px solid #ececf5;
+  background: var(--field);
+  border: 1px solid var(--line);
 }
 
 /* Integrated 5-cell storage metric strip */
@@ -449,7 +450,7 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 1px;
-  background: #ececf4;
+  background: var(--line);
 }
 
 .settingsMetricCell {
@@ -457,7 +458,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 13px 16px;
-  background: #fafafd;
+  background: var(--raised);
   min-width: 0;
 }
 
@@ -487,7 +488,7 @@
 }
 
 .settingsPrivacyLine svg {
-  color: #1f8665;
+  color: var(--success);
   flex: none;
 }
 
@@ -507,7 +508,7 @@
 .settingsCard > .settingRow + .settingsDisclosure,
 .settingsCard > .settingsDisclosure + .credits,
 .settingsCard > .settingRow + .credits {
-  border-top: 1px solid #efeff6;
+  border-top: 1px solid var(--line);
 }
 
 .settingsPage > .credits {
@@ -529,7 +530,7 @@
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: #464863;
+  color: var(--ink);
   transition: background-color 0.14s ease, color 0.14s ease;
 }
 
@@ -563,7 +564,7 @@
 .settingsDisclosure summary:hover,
 .settingsCard .credits summary:hover,
 .settingsPage > .credits summary:hover {
-  background: #f8f8fc;
+  background: var(--field);
   color: var(--ink);
 }
 
@@ -578,8 +579,8 @@
   margin: 0 20px 16px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #f5f6fb;
-  border: 1px solid #e6e7f2;
+  background: var(--field);
+  border: 1px solid var(--line);
   max-height: 240px;
   overflow: auto;
   white-space: pre-wrap;
@@ -589,7 +590,7 @@
     "Cascadia Mono",
     Consolas,
     monospace;
-  color: #3a3c54;
+  color: var(--ink);
 }
 
 .settingsCard .credits > p,
@@ -613,22 +614,6 @@
 
 .spinIcon {
   animation: settingsSpin 0.9s linear infinite;
-}
-
-/* Ink-mode subtle refinement while preserving calm settings legibility */
-.ink-mode .settingsHero {
-  border-color: #e0dcf5;
-  background: linear-gradient(180deg, #ffffff 0%, #faf9ff 100%);
-}
-
-.ink-mode .settingsMetricCell strong {
-  color: #25185c;
-}
-
-/* Simple theme alignment */
-.simple .settingsHero {
-  background: white;
-  border-color: var(--line);
 }
 
 /* Respect global motion preference */

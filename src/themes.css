@@ -77,11 +77,11 @@
 }
 .gameButton {
   margin-top: 28px;
-  border: 1px solid #dedfeb;
+  border: 1px solid var(--line);
   padding: 10px;
   gap: 9px;
   flex-shrink: 0;
-  background: #f8f8fc;
+  background: var(--field);
   border-radius: 13px;
 }
 .gameButton i {
@@ -150,7 +150,7 @@
 .loadGame[aria-pressed="true"],
 .gameStyles button[aria-pressed="true"] {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px #6741ed25;
+  box-shadow: 0 0 0 2px var(--shade);
 }
 .cover {
   display: block;
@@ -254,9 +254,9 @@
 }
 .addGame {
   flex-direction: column;
-  color: #5343b4;
-  background: #f6f5ff;
-  border: 1.5px dashed #bbb1f0;
+  color: var(--accent);
+  background: var(--tint);
+  border: 1.5px dashed var(--accent);
   min-height: 111px;
   font-weight: 700;
 }
@@ -326,9 +326,9 @@
     position: absolute;
     top: 19px;
     right: 18px;
-    color: #5032c4;
+    color: var(--accent);
     font-weight: 700;
-    background: #efedfc;
+    background: var(--tint);
     padding: 6px 13px;
   }
 }
@@ -415,8 +415,6 @@
   --collage: url("./art/online-pc-decoration_top.png");
   --tee: url("./art/world-pc-mylocker_obj2.png");
   --kits: url("./art/index-pc-style-img_buki1.png");
-  --win: #6941ed;
-  --lose: #f05767;
 }
 .ink-mode .statSticker {
   display: block;
@@ -496,11 +494,11 @@
 .ink-mode :is(.chartPanel, .weaponPanel, .ia-panel, .homeGrid .full) h2:before {
   content: "";
   display: inline-block;
-  background: var(--win);
+  background: var(--ink);
   height: 17px;
   width: 6px;
   transform: skewX(-18deg);
-  box-shadow: 3px 2px #d6fa34;
+  box-shadow: 3px 2px var(--stamp);
 }
 .ink-mode .outcome {
   display: inline-block;
@@ -509,12 +507,12 @@
   font-weight: 900;
 }
 .ink-mode .outcome.win {
-  background: #d6fa34;
-  color: #24154c;
+  background: var(--stamp);
+  color: var(--stamp-ink);
 }
 .ink-mode .outcome.lose {
-  background: #ff93a6;
-  color: #4e0a2b;
+  background: var(--rival);
+  color: var(--rival-ink);
 }
 .ink-mode .quickStats {
   color: white;
@@ -530,19 +528,19 @@
   font-size: 20px;
 }
 .ink-mode .ia-analysis .ia-sections nav button[aria-pressed="true"] {
-  background: #2c1d60;
-  color: white;
-  border-bottom-color: #c7eb37;
+  background: var(--solid);
+  color: var(--on-solid);
+  border-bottom-color: var(--ink);
 }
 .ink-mode .ia-analysis .ia-sections nav button[aria-pressed="true"]:hover {
-  background: #362572;
-  color: white;
-  border-bottom-color: #d6fa34;
+  background: var(--solid-hover);
+  color: var(--on-solid);
+  border-bottom-color: var(--ink);
 }
 .ink-mode .ia-analysis .ia-sections nav button:not([aria-pressed="true"]):hover {
-  background: #ede9ff;
-  color: #3d2499;
-  border-bottom-color: #a995f5;
+  background: var(--tint);
+  color: var(--accent);
+  border-bottom-color: var(--accent);
 }
 @container (max-width:850px) {
   .ink-mode .statSticker {
@@ -561,7 +559,7 @@
   border-radius: 12px;
   color: white;
   padding: 20px 24px;
-  background: #24194d;
+  background: var(--illustration);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -643,7 +641,7 @@
   display: none;
 }
 .barChart button.isPreview {
-  background: #efebff;
+  background: var(--tint);
 }
 .timeRange,
 .timeRange span {
@@ -715,12 +713,12 @@
 
 /* Ink-mode integration for enriched battles, Salmon Run, record tabs, and sync notice */
 .ink-mode .richStrip {
-  background: linear-gradient(145deg, #f8f6ff 0%, #f1ecff 100%);
-  border-color: #d7cdfa;
-  box-shadow: inset 3px 0 0 #6445ea;
+  background: linear-gradient(145deg, var(--surface) 0%, var(--tint) 100%);
+  border-color: var(--line);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .ink-mode .richItem strong {
-  color: #221552;
+  color: var(--ink);
 }
 .ink-mode .richBadge {
   background: linear-gradient(135deg, #ffe98a, #f8c83c);
@@ -738,87 +736,59 @@
   border-color: #cfcde8;
 }
 .ink-mode .teamChip {
-  border-color: #ddd8f6;
-  background: #fcfbff;
+  border-color: var(--line);
+  background: var(--surface);
 }
 .ink-mode .matchGear {
-  background: #f9f8ff;
-  border-color: #dcd5fb;
+  background: var(--surface);
+  border-color: var(--line);
 }
 .ink-mode .gearPreviewChip {
-  background: #eae4ff;
-  color: #3f22b3;
+  background: var(--tint);
+  color: var(--accent);
 }
 .ink-mode .gearCard.mine {
-  border-color: #937bf5;
-  background: #f3f0ff;
+  border-color: var(--accent);
+  background: var(--tint);
 }
 
 .ink-mode .recordTabs {
-  background: #eae7f8;
-  border: 1px solid #dbd5f6;
+  background: var(--well);
+  border: 1px solid var(--line);
 }
 .ink-mode .recordTabs button[aria-pressed="true"] {
-  background: #281b5e;
-  color: #d6fa34;
-  box-shadow: 0 2px 6px #20124d29;
+  background: var(--solid);
+  color: var(--on-solid);
+  box-shadow: 0 2px 6px var(--shade);
 }
 .ink-mode .recordTabs button[aria-pressed="true"]:not(:disabled):hover {
-  background: #332375;
-  color: #e2ff66;
-}
-
-.ink-mode .syncNotice {
-  background: linear-gradient(95deg, #271a5d 0%, #3a2687 100%);
-  border-color: #5138b8;
-  color: #f5f2ff;
-}
-.ink-mode .syncNotice > svg {
-  color: #d6fa34;
-}
-.ink-mode .syncNotice .textBtn {
-  background: #d6fa34;
-  color: #22134d;
-  border-color: transparent;
-  font-weight: 700;
-}
-.ink-mode .syncNotice .textBtn:not(:disabled):hover {
-  background: #e4ff6b;
-  color: #1a0d3d;
-}
-.ink-mode .syncNotice button[aria-label] {
-  color: #d8d0ff;
-}
-.ink-mode .syncNotice button[aria-label]:not(:disabled):hover {
-  background: #ffffff22;
-  color: white;
+  background: var(--solid-hover);
+  color: var(--on-solid);
 }
 
 .ink-mode .homeGrid .full.coopCard {
-  border: 2px solid #232320;
+  border: 2px solid var(--edge-ink);
   border-radius: 6px;
-  background: #fbfaf5;
-  box-shadow: 3px 3px 0 #232320;
-  --ink: #141412;
-  --muted: #56564e;
+  background: var(--surface);
+  box-shadow: 3px 3px 0 var(--edge-ink);
 }
 .ink-mode .homeGrid .full.coopCard h2:before {
   background: #ff6b1a;
   box-shadow: 3px 2px #f5c318;
 }
 .ink-mode .homeGrid .full.coopCard .textBtn {
-  color: #a33d00;
+  color: var(--salmon);
 }
 .ink-mode .homeGrid .full.coopCard .textBtn:hover {
-  background: #ffe4c8;
+  background: var(--salmon-bg);
 }
 .ink-mode .coopCardItem,
 .ink-mode .coopView .coopSummary .coopStatCard {
-  background: #232320;
-  border: 2px solid #0b0b0a;
+  background: var(--raised);
+  border: 2px solid var(--edge-ink);
   border-top: 3px solid #ff6b1a;
   border-radius: 2px;
-  box-shadow: 3px 3px 0 #090908;
+  box-shadow: 3px 3px 0 var(--edge-ink);
   clip-path: polygon(
     0 0, calc(100% + 3px) 0, calc(100% + 3px) calc(100% - 12px),
     calc(100% - 12px) calc(100% + 3px), 0 calc(100% + 3px)
@@ -827,7 +797,7 @@
 }
 .ink-mode .coopCardItem span,
 .ink-mode .coopView .coopSummary .coopStatCard span {
-  color: #d5d4cb;
+  color: var(--muted);
 }
 .ink-mode .coopCardItem strong,
 .ink-mode .coopView .coopSummary .coopStatCard strong {
@@ -837,29 +807,29 @@
     "Microsoft YaHei UI",
     sans-serif;
   font-variant-numeric: tabular-nums;
-  color: #ffffff;
+  color: var(--ink);
   letter-spacing: -0.02em;
 }
 .ink-mode .coopCardItem small,
 .ink-mode .coopView .coopSummary .coopStatCard small {
-  color: #bcbbae;
+  color: var(--muted);
 }
 .ink-mode .coopCardItem .coopScaleItem,
 .ink-mode .coopView .coopSummary .coopStatCard .coopScaleItem {
   font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
   font-size: 13px;
-  color: #f4f3ee;
+  color: var(--ink);
 }
 .ink-mode .coopLatestBar {
-  border: 2px solid #232320;
+  border: 2px solid var(--edge-ink);
   border-left: 5px solid #ff6b1a;
   border-radius: 3px;
-  background: #f1f0e8;
+  background: var(--well);
   font-variant-numeric: tabular-nums;
 }
 .ink-mode .coopLatestBar:not(:disabled):hover {
-  border-color: #0b0b0a;
-  background: #ffe2bd;
+  border-color: var(--edge-ink);
+  background: var(--salmon-bg);
 }
 
 .ink-mode .coopView .panel > .row > h2 {
@@ -879,31 +849,31 @@
 .ink-mode .coopStageCard.active,
 .ink-mode .coopStageCard[aria-pressed="true"] {
   border-color: #ef5e24;
-  background: #fff4ec;
+  background: var(--salmon-bg);
   box-shadow: 0 0 0 1px #ef5e24;
 }
 .ink-mode .coopStageCard:not(:disabled):hover {
-  border-color: #f0a47e;
-  background: #fff9f5;
+  border-color: var(--salmon);
+  background: var(--salmon-bg);
 }
 .ink-mode .coopStageBar i {
   background: linear-gradient(90deg, #ef5e24, #f59e0b);
 }
 .ink-mode .coopSeg button[aria-pressed="true"] {
-  background: #232640;
-  color: #ffd559;
-  box-shadow: 0 2px 5px #181a3030;
+  background: var(--warning-bg);
+  color: var(--warning);
+  box-shadow: 0 2px 5px var(--shade);
 }
 .ink-mode .coopSeg button[aria-pressed="true"]:not(:disabled):hover {
-  background: #2e3252;
-  color: #ffe285;
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 .ink-mode .coopMetrics {
-  background: linear-gradient(135deg, #21253d 0%, #2f2f4d 100%);
+  background: var(--raised);
   border-top: 3px solid #f26426;
 }
 .ink-mode .coopMetrics span {
-  color: #c8c9e0;
+  color: var(--muted);
 }
 .ink-mode .coopMetrics strong {
   font:
@@ -911,12 +881,12 @@
     "Archivo Black",
     "Microsoft YaHei UI",
     sans-serif;
-  color: #ffffff;
+  color: var(--ink);
 }
 .ink-mode .coopMetrics .coopScaleItem {
   font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
   font-size: 13px;
-  color: #f8f7ff;
+  color: var(--ink);
 }
 .ink-mode :is(.coopCardItem, .coopStatCard, .coopMetrics) .scaleDot.gold {
   background: #ffd036;
@@ -928,134 +898,7 @@
   background: #df8e57;
 }
 
-/* ==========================================================================
-   Stylized Scrollbars (.ink-mode Splatoon dark/violet + .simple clean)
-   ========================================================================== */
-
-:root.ink-mode,
-.ink-mode * {
+:is(.shell, dialog) {
   scrollbar-width: thin;
-  scrollbar-color: #a99fe0 transparent;
-}
-:root.ink-mode::-webkit-scrollbar,
-.ink-mode *::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-:root.ink-mode::-webkit-scrollbar-track,
-.ink-mode *::-webkit-scrollbar-track {
-  background: transparent;
-}
-:root.ink-mode::-webkit-scrollbar-thumb,
-.ink-mode *::-webkit-scrollbar-thumb {
-  background: #bab2e6;
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-:root.ink-mode::-webkit-scrollbar-thumb:hover,
-.ink-mode *::-webkit-scrollbar-thumb:hover {
-  background: #6747ea;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-/* Dark NSO charcoal surfaces: battle table, battle detail, player card */
-.ink-mode .battleTableWrap,
-.ink-mode .battleTableWrap *,
-.ink-mode dialog.playerCardDialog,
-.ink-mode dialog.playerCardDialog * {
-  scrollbar-color: #50477d #141124;
-}
-.ink-mode dialog.sheet:has(.battleDetailBody),
-.ink-mode dialog.sheet:has(.battleDetailBody) *,
-.ink-mode dialog.playerCardDialog,
-.ink-mode dialog.playerCardDialog * {
-  scrollbar-width: thin;
-  scrollbar-color: #68685e #121210;
-}
-.ink-mode dialog.sheet:has(.battleDetailBody)::-webkit-scrollbar,
-.ink-mode dialog.sheet:has(.battleDetailBody) .sheetBody::-webkit-scrollbar,
-.ink-mode dialog.playerCardDialog .pcBody::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-.ink-mode dialog.sheet:has(.battleDetailBody)::-webkit-scrollbar-track,
-.ink-mode dialog.sheet:has(.battleDetailBody) .sheetBody::-webkit-scrollbar-track,
-.ink-mode dialog.playerCardDialog .pcBody::-webkit-scrollbar-track {
-  background: #121210;
-  border-left: 1px solid #0b0b0a;
-}
-.ink-mode dialog.sheet:has(.battleDetailBody)::-webkit-scrollbar-thumb,
-.ink-mode dialog.sheet:has(.battleDetailBody) .sheetBody::-webkit-scrollbar-thumb,
-.ink-mode dialog.playerCardDialog .pcBody::-webkit-scrollbar-thumb {
-  background: #68685e;
-  border-radius: 999px;
-  border: 2px solid #121210;
-}
-.ink-mode dialog.sheet:has(.battleDetailBody)::-webkit-scrollbar-thumb:hover,
-.ink-mode dialog.sheet:has(.battleDetailBody) .sheetBody::-webkit-scrollbar-thumb:hover,
-.ink-mode dialog.playerCardDialog .pcBody::-webkit-scrollbar-thumb:hover {
-  background: #c3f527;
-  border: 2px solid #121210;
-}
-.ink-mode .battleTableWrap::-webkit-scrollbar-track {
-  background: #141124;
-  border-radius: 999px;
-}
-.ink-mode .battleTableWrap::-webkit-scrollbar-thumb {
-  background: #4e467a;
-  border-radius: 999px;
-  border: 2px solid #141124;
-}
-.ink-mode .battleTableWrap::-webkit-scrollbar-thumb:hover {
-  background: #d6fa34;
-  border: 2px solid #141124;
-}
-
-/* Grizzco dark industrial Salmon Run detail scrollbar */
-.ink-mode dialog.sheet:has(.coopDetailBody),
-.ink-mode dialog.sheet:has(.coopDetailBody) * {
-  scrollbar-color: #5d647a #121722;
-}
-.ink-mode dialog.sheet:has(.coopDetailBody) ::-webkit-scrollbar-track {
-  background: #121722;
-}
-.ink-mode dialog.sheet:has(.coopDetailBody) ::-webkit-scrollbar-thumb {
-  background: #4c566e;
-  border-radius: 999px;
-  border: 2px solid #121722;
-}
-.ink-mode dialog.sheet:has(.coopDetailBody) ::-webkit-scrollbar-thumb:hover {
-  background: #ff702b;
-  border: 2px solid #121722;
-}
-
-/* Simple mode neutral thin scrollbar */
-:root.simple,
-.simple * {
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
-}
-:root.simple::-webkit-scrollbar,
-.simple *::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-:root.simple::-webkit-scrollbar-track,
-.simple *::-webkit-scrollbar-track {
-  background: transparent;
-}
-:root.simple::-webkit-scrollbar-thumb,
-.simple *::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-:root.simple::-webkit-scrollbar-thumb:hover,
-.simple *::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-  border: 2px solid transparent;
-  background-clip: padding-box;
+  scrollbar-color: var(--scroll) transparent;
 }

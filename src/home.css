@@ -2,19 +2,19 @@
 .homeGrid {
   container: overview / inline-size;
 }
+.simple .homeGrid .hero {
+  background: var(--illustration);
+}
+.simple .homeGrid .hero .sourceBtn,
 .simple .homeGrid .hero .timelineCaption button {
-  background: #4229aa;
+  background: #ffffff19;
   color: white;
 }
 .simple .homeGrid .hero .breakdown > button {
   color: white;
 }
 .simple .homeGrid .hero .breakdown button:not(:disabled):hover {
-  background: #412b9a;
-}
-.simple .homeGrid .barChart .lose {
-  background-color: #ededed;
-  background-blend-mode: multiply;
+  background: #ffffff30;
 }
 .simple .homeGrid .barChart .barResult:not([hidden]) {
   display: block;
@@ -26,11 +26,6 @@
   }
 }
 .ink-mode .homeGrid {
-  --board: #1b1b19;
-  --edge-ink: #0b0b0a;
-  --paper: #fbfaf5;
-  --lime: #c3f527;
-  --coral: #ff8a9e;
   --display-face: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   --dash: repeating-linear-gradient(
     90deg,
@@ -42,13 +37,13 @@
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   padding: 0;
-  background: var(--board);
+  background: var(--well);
   border: 3px solid var(--edge-ink);
   border-radius: 6px 6px 2px 2px;
   box-shadow:
-    inset 0 0 0 1px #3c3c36,
+    inset 0 0 0 1px var(--line),
     3px 3px 0 var(--edge-ink);
-  color: var(--paper);
+  color: var(--ink);
 }
 .ink-mode .hero::before {
   content: "";
@@ -93,7 +88,7 @@
 }
 .ink-mode .heroTag span {
   display: block;
-  background: var(--lime);
+  background: var(--marker);
   padding: 4px 18px;
   transform: skewX(-12deg);
   box-shadow:
@@ -116,7 +111,7 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.035em;
   transform: skewX(-8deg);
-  text-shadow: 3px 5px var(--edge-ink);
+  text-shadow: 3px 5px var(--print-shadow);
 }
 .ink-mode .hero .winBig small {
   font-size: 0.48em;
@@ -157,17 +152,17 @@
   white-space: nowrap;
 }
 .ink-mode .breakdown > div button:first-child {
-  color: var(--lime);
+  color: var(--accent);
 }
 .ink-mode .breakdown > div button:last-child {
-  color: var(--coral);
+  color: var(--rival);
 }
 .ink-mode .breakdown > div button:disabled {
   opacity: 1;
-  color: #c7c7bb;
+  color: var(--ink);
 }
 .ink-mode .breakdown > button {
-  color: #f2f1e9;
+  color: var(--ink);
   margin-top: 6px;
   min-height: 30px;
 }
@@ -177,7 +172,7 @@
   height: 15px;
   margin: 2px 4px;
   transform: skewX(-17deg);
-  background: var(--coral);
+  background: var(--rival);
   border: 2px solid var(--edge-ink);
   box-shadow: 2px 2px var(--edge-ink);
   overflow: hidden;
@@ -185,7 +180,7 @@
 .ink-mode .ratioTrack i {
   display: block;
   height: 100%;
-  background: var(--lime);
+  background: var(--stamp);
   opacity: 1;
   margin: 0;
 }
@@ -214,18 +209,18 @@
 .ink-mode .hero .sourceBtn,
 .ink-mode .hero .timelineCaption button {
   min-height: 34px;
-  border: 1px solid #82827a;
+  border: 1px solid var(--border);
   border-radius: 4px;
-  background: #30302b;
-  color: var(--paper);
+  background: var(--raised);
+  color: var(--ink);
   font-size: 13px;
   font-weight: 650;
   box-shadow: 2px 2px var(--edge-ink);
 }
 .ink-mode .hero .sourceBtn:not(:disabled):hover,
 .ink-mode .hero .timelineCaption button:hover {
-  background: var(--paper);
-  color: #141412;
+  background: var(--solid);
+  color: var(--stamp-ink);
 }
 
 /* Reserve the same area for the print and the match preview. */
@@ -274,7 +269,7 @@
 .ink-mode .hero .timeline {
   grid-column: 1 / -1;
   border-top: 2px solid var(--edge-ink);
-  background: #242421;
+  background: var(--surface);
   overflow: visible;
   margin: 0;
   padding: 14px clamp(14px, 2.3cqi, 30px) 4px;
@@ -290,34 +285,35 @@
   box-shadow:
     inset 0 -3px #0002,
     2px 2px var(--edge-ink);
-  color: #141412;
+  color: var(--stamp-ink);
   font-weight: 850;
   font-size: 14px;
 }
 .ink-mode .hero .timeline button.win {
-  background: var(--lime);
+  background: var(--stamp);
 }
 .ink-mode .hero .timeline button.lose {
-  background: var(--coral);
+  background: var(--rival);
 }
 .ink-mode .hero .timeline button:is(:hover, .isPreview, :focus-visible) {
-  background: white;
+  background: var(--ink);
+  color: var(--surface);
   transform: translateY(-3px) skewX(-8deg);
 }
 .ink-mode .hero .timelineCaption {
   grid-column: 1 / -1;
-  background: #242421;
+  background: var(--surface);
   padding: 8px clamp(12px, 2cqi, 28px) 10px;
   margin: 0;
-  color: var(--paper);
+  color: var(--ink);
   font-size: 13px;
 }
 .ink-mode .hero .timeRange span {
-  color: #d3d3ca;
+  color: var(--ink);
 }
 .ink-mode .hero :is(button, select):focus-visible,
 .ink-mode .homeGrid .totals button:focus-visible {
-  outline: 3px solid white;
+  outline: 3px solid var(--focus);
   box-shadow: 0 0 0 3px #090908;
   outline-offset: 2px;
   z-index: 1;
@@ -326,8 +322,8 @@
   padding: 0;
   border: 3px solid var(--edge-ink);
   border-radius: 3px;
-  background: #262622;
-  color: var(--paper);
+  background: var(--surface);
+  color: var(--ink);
   box-shadow: 3px 3px var(--edge-ink);
   margin-top: -12px;
 }
@@ -341,7 +337,7 @@
   text-align: left;
   font-size: 13px;
   font-weight: 650;
-  color: #e0dfd6;
+  color: var(--ink);
 }
 .ink-mode .totals .statSticker {
   width: 34px;
@@ -358,15 +354,15 @@
 .ink-mode .totals strong {
   font: 400 clamp(21px, 2.4cqi, 27px)/1.24 var(--display-face);
   font-variant-numeric: tabular-nums;
-  color: white;
-  text-shadow: 2px 2px var(--edge-ink);
+  color: var(--ink);
+  text-shadow: 2px 2px var(--print-shadow);
 }
 .ink-mode .homeGrid .totals button:hover {
-  background: #3e3e36;
-  color: white;
+  background: var(--hover);
+  color: var(--ink);
 }
 .ink-mode .homeGrid .totals button.chosen {
-  background: var(--lime);
+  background: var(--marker);
   color: #141412;
 }
 .ink-mode .totals .chosen strong {
@@ -379,7 +375,7 @@
   bottom: 0;
   width: 14px;
   height: 14px;
-  background: linear-gradient(-45deg, var(--board) 50%, transparent 51%);
+  background: linear-gradient(-45deg, var(--well) 50%, transparent 51%);
 }
 .ink-mode .totals button.chosen::before,
 .ink-mode .totals button.chosen + button::before {
@@ -430,8 +426,8 @@
 .homeGrid .plotPages button {
   width: 36px;
   height: 36px;
-  background: #efedfa;
-  color: #42328a;
+  background: var(--tint);
+  color: var(--accent);
 }
 .homeGrid .plotKey {
   justify-content: space-between;
@@ -462,23 +458,21 @@
   overflow: visible;
 }
 .ink-mode .homeGrid > .panel:not(.totals, .coopCard) {
-  --muted: #55554f;
-  --line: #cccac0;
   padding: clamp(12px, 1.6cqi, 20px);
-  border: 2px solid #232320;
+  border: 2px solid var(--edge-ink);
   border-radius: 6px;
-  box-shadow: 3px 3px #232320;
-  background: var(--paper);
-  color: #1b1b19;
+  box-shadow: 3px 3px var(--edge-ink);
+  background: var(--surface);
+  color: var(--ink);
   gap: 10px;
 }
 .ink-mode .homeGrid > .panel:not(.coopCard) h2::before {
-  background: #232320;
-  box-shadow: 3px 2px var(--lime);
+  background: var(--ink);
+  box-shadow: 3px 2px var(--stamp);
 }
 .ink-mode .homeGrid .plotPages button {
-  background: #242421;
-  color: white;
+  background: var(--raised);
+  color: var(--ink);
   border-radius: 4px;
 }
 .homeGrid .plotPages button[aria-disabled="true"] {
@@ -486,11 +480,11 @@
   opacity: 0.5;
 }
 .ink-mode .homeGrid .plotPages button[aria-disabled="false"]:hover {
-  background: var(--lime);
-  color: #141412;
+  background: var(--stamp);
+  color: var(--stamp-ink);
 }
 .ink-mode .homeGrid .barArea {
-  background: var(--board);
+  background: var(--well);
   border: 2px solid var(--edge-ink);
   border-radius: 4px;
   padding: 30px 12px 28px;
@@ -499,17 +493,17 @@
   margin: 0;
 }
 .ink-mode .homeGrid .barChart {
-  color: var(--paper);
-  border-color: #68685e;
+  color: var(--ink);
+  border-color: var(--border);
   background: linear-gradient(
     transparent calc(50% - 1px),
-    #51514b 50%,
+    var(--line) 50%,
     transparent calc(50% + 1px)
   );
 }
 .ink-mode .barArea .yAxis,
 .ink-mode .barChart .plotBar small {
-  color: #d7d7ca;
+  color: var(--muted);
   font-size: 12px;
 }
 .ink-mode .barArea .yAxis {
@@ -521,46 +515,45 @@
   border-radius: 0;
 }
 .ink-mode .barChart button.plotBar i {
-  color: var(--paper);
+  color: var(--ink);
   border-radius: 2px 2px 0 0;
   box-shadow: inset 0 2px #ffffff52;
 }
 .ink-mode .homeGrid :is(.barChart .win, .legend i, .gauge i) {
-  background-color: var(--lime);
+  background-color: var(--stamp);
 }
 .ink-mode .homeGrid :is(.barChart .lose, .legend i + i, .gauge i + i) {
-  background: var(--coral)
+  background: var(--rival)
     repeating-linear-gradient(135deg, transparent 0 5px, #1607093b 5px 8px);
 }
 .ink-mode .homeGrid .barChart .barResult {
   font-size: 12px;
   font-weight: 800;
-  color: #141412;
 }
 .ink-mode .homeGrid .barChart .barResult:not([hidden]) {
   display: block;
 }
 .ink-mode .barChart button.plotBar:is(:focus-visible, :hover, .isPreview) {
-  background: #44443f;
+  background: var(--hover);
 }
 .ink-mode .barChart button.plotBar:focus-visible {
-  outline: 2px solid white;
+  outline: 2px solid var(--focus);
   outline-offset: 0;
 }
 .ink-mode .homeGrid .legend i {
   border-radius: 1px;
-  border: 1px solid #242421;
+  border: 1px solid var(--edge-ink);
   transform: skewX(-12deg);
   width: 16px;
   height: 12px;
 }
 .ink-mode .homeGrid > .panel:not(.coopCard) :is(summary, .textBtn) {
-  color: var(--board);
+  color: var(--ink);
   font-size: 14px;
   min-height: 38px;
 }
 .ink-mode .homeGrid > .panel:not(.coopCard) :is(summary, .textBtn):hover {
-  background: #e4f7a8;
+  background: var(--tint);
 }
 .ink-mode .weaponPanel .weaponItem {
   padding-block: 10px;
@@ -568,14 +561,14 @@
   border-radius: 2px;
 }
 .ink-mode .weaponPanel .weaponItem + .weaponItem {
-  border-top: 2px dashed #d5d3c7;
+  border-top: 2px dashed var(--line);
 }
 .ink-mode .homeGrid .weaponItem:is(:hover, :focus-visible) {
-  background-color: #ededdc;
-  color: var(--board);
+  background-color: var(--tint);
+  color: var(--ink);
 }
 .ink-mode .homeGrid .weaponItem .gauge {
-  background: #44443d;
+  background: var(--track);
   height: 11px;
   border: 2px solid var(--edge-ink);
   transform: skewX(-13deg);
@@ -815,20 +808,20 @@
 .homeGrid .chartPanel .homeTable {
   max-height: min(60dvh, 520px);
   overflow: auto;
-  scrollbar-color: #85857e #242421;
+  scrollbar-color: var(--scroll) var(--well);
 }
 .homeGrid .chartPanel:has(details[open]) + .weaponPanel {
   align-self: start;
 }
 .ink-mode .homeGrid .homeTable table {
-  background: #242421;
+  background: var(--surface);
   border: 2px solid var(--edge-ink);
-  color: var(--paper);
+  color: var(--ink);
   border-collapse: separate;
 }
 .ink-mode .homeTable thead th {
-  background: #151513;
-  color: #d5d4cb;
+  background: var(--well);
+  color: var(--muted);
   font-weight: 650;
   border-color: var(--edge-ink);
   position: sticky;
@@ -850,17 +843,17 @@
   background: var(--dash) top left / 100% 2px no-repeat;
 }
 .ink-mode .homeGrid .homeTable tbody tr:is(:hover, :focus-within) {
-  background-color: #35352f;
+  background-color: var(--hover);
 }
 .ink-mode .homeTable .deepLink {
-  color: var(--lime);
+  color: var(--accent);
 }
 .ink-mode .homeGrid .homeTable button:is(:hover, :focus-visible) {
-  background: var(--lime);
-  color: #141412;
+  background: var(--stamp);
+  color: var(--stamp-ink);
 }
 .ink-mode .homeTable .recentFav .gold {
-  color: #ffcf45;
+  color: var(--warning);
 }
 .ink-mode .homeTable .recentFav button {
   border-radius: 50%;
@@ -871,15 +864,13 @@
   border-radius: 2px;
 }
 .ink-mode .homeTable .outcome.win {
-  color: #141412;
-  background: var(--lime);
+  color: var(--stamp-ink);
+  background: var(--stamp);
 }
 .ink-mode .homeTable .outcome.lose {
-  color: var(--coral);
-  background: var(--edge-ink);
-  box-shadow:
-    inset 0 0 0 1px #7f575b,
-    2px 2px var(--edge-ink);
+  color: var(--rival-ink);
+  background: var(--rival);
+  box-shadow: 2px 2px var(--edge-ink);
 }
 .ink-mode .homeTable td.recentValue {
   font-size: 15px;
@@ -973,7 +964,7 @@
     border: none;
   }
   .ink-mode .homeGrid .recent .compactLabel {
-    color: #c9c9be;
+    color: var(--muted);
   }
 }
 @container records (max-width: 540px) {
@@ -1027,7 +1018,7 @@
     color: var(--muted);
   }
   .ink-mode .homeGrid .ruleSummary .compactLabel {
-    color: #c9c9be;
+    color: var(--muted);
   }
   .homeGrid .ruleSummary .deepLink {
     font-size: 16px;
@@ -1037,24 +1028,24 @@
 }
 .ink-mode .homeGrid .recordingCoverage .btn {
   border-radius: 4px;
-  background: #242421;
+  background: var(--surface);
   border: 2px solid var(--edge-ink);
-  color: var(--paper);
+  color: var(--ink);
 }
 .ink-mode .homeGrid .recordingCoverage .btn b {
-  color: var(--lime);
+  color: var(--accent);
 }
 .ink-mode .homeGrid .recordingCoverage .btn:disabled {
-  background: #efeee6;
-  border-color: #dad9cf;
-  color: #53534b;
+  background: var(--well);
+  border-color: var(--line);
+  color: var(--muted);
   opacity: 1;
 }
 .ink-mode .homeGrid .recordingCoverage .btn:disabled b {
   color: inherit;
 }
 .ink-mode .homeGrid .recordingCoverage .btn:enabled:hover {
-  background: #424239;
+  background: var(--hover);
 }
 @container overview (max-width: 600px) {
   .homeGrid .recordingCoverage .row {
@@ -1073,20 +1064,20 @@
 
 /* The metric dialog is a child of this overview, never the match detail sheet. */
 .ink-mode .homeGrid > dialog.sheet {
-  background: var(--board);
-  color: var(--paper);
+  background: var(--well);
+  color: var(--ink);
   border: 3px solid var(--edge-ink);
   border-radius: 5px;
   box-shadow: 5px 5px var(--edge-ink);
-  scrollbar-color: #8a8a7f #141412;
+  scrollbar-color: var(--scroll) var(--well);
 }
 .ink-mode .homeGrid > dialog.sheet::backdrop {
-  background: #09090899;
+  background: var(--scrim);
   backdrop-filter: none;
 }
 .ink-mode .homeGrid .sheetTitle {
   border-color: var(--edge-ink);
-  background: #141412;
+  background: var(--well);
 }
 .ink-mode .homeGrid .sheetTitle h2::before {
   content: "";
@@ -1096,12 +1087,12 @@
   height: 18px;
   transform: skewX(-18deg);
   margin-right: 10px;
-  background: var(--lime);
+  background: var(--stamp);
 }
 .ink-mode .homeGrid .sheetTitle button {
-  background: #30302b;
-  color: white;
-  border: 1px solid #87877e;
+  background: var(--raised);
+  color: var(--ink);
+  border: 1px solid var(--border);
   width: 38px;
   height: 38px;
 }
@@ -1109,7 +1100,7 @@
   gap: 0;
 }
 .ink-mode .homeGrid .sheetBody p {
-  color: #d5d4cb;
+  color: var(--muted);
   margin-bottom: 12px;
 }
 .ink-mode .homeGrid .statRow {
@@ -1121,12 +1112,12 @@
   padding: 12px;
 }
 .ink-mode .homeGrid .statRow strong {
-  color: var(--lime);
+  color: var(--accent);
   margin-left: 6px;
 }
 .ink-mode .homeGrid .statRow > span {
   font-size: 13px;
-  color: #d5d4cb;
+  color: var(--muted);
   grid-column: 1;
 }
 .ink-mode .homeGrid .statRow .row {
@@ -1137,19 +1128,19 @@
   min-width: 66px;
   min-height: 38px;
   border-radius: 4px;
-  color: var(--paper);
-  background: #393934;
-  border: 1px solid #87877e;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--border);
 }
 .ink-mode .homeGrid .statRow button:disabled {
   background: none;
-  color: #b7b7aa;
+  color: var(--muted);
   opacity: 1;
   border-color: transparent;
 }
 .ink-mode .homeGrid .sheet button:not(:disabled):hover {
-  background: var(--lime);
-  color: #141412;
+  background: var(--stamp);
+  color: var(--stamp-ink);
 }
 @container overview (max-width: 480px) {
   .ink-mode .homeGrid .statRow {
@@ -1169,11 +1160,11 @@
     .plotPages button,
     summary
   ):focus-visible {
-  outline: 3px solid #141412;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .ink-mode .homeGrid :is(.homeTable, .sheet) button:focus-visible {
-  outline: 2px solid white;
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 @container overview (max-width: 320px) {

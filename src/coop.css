@@ -17,7 +17,7 @@
   padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: #fafafe;
+  background: var(--surface);
   min-width: 0;
 }
 .coopStatCard span {
@@ -58,7 +58,7 @@
   padding: 9px 11px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: white;
+  background: var(--surface);
   text-align: left;
   min-width: 0;
   transition:
@@ -67,14 +67,14 @@
     box-shadow 140ms ease;
 }
 .coopStageCard:not(:disabled):hover {
-  border-color: #c2b6f6;
-  background: #faf9ff;
+  border-color: var(--accent);
+  background: var(--hover);
   color: inherit;
 }
 .coopStageCard.active,
 .coopStageCard[aria-pressed="true"] {
   border-color: var(--accent);
-  background: #f4f1ff;
+  background: var(--tint);
   box-shadow: 0 0 0 1px var(--accent);
 }
 .coopStageHead {
@@ -111,8 +111,8 @@
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 999px;
-  background: #f0eff8;
-  color: #545272;
+  background: var(--well);
+  color: var(--muted);
 }
 .coopStageMeta {
   display: flex;
@@ -127,7 +127,7 @@
   height: 3px;
   width: 100%;
   border-radius: 999px;
-  background: #ececf4;
+  background: var(--track);
   overflow: hidden;
 }
 .coopStageBar i {
@@ -150,36 +150,36 @@
   gap: 2px;
   padding: 3px;
   border-radius: 10px;
-  background: #f0eff8;
+  background: var(--well);
   max-width: 100%;
 }
 .coopSeg button {
   padding: 5px 10px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #5b5a74;
+  color: var(--muted);
   border-radius: 7px;
 }
 .coopSeg button[aria-pressed="true"] {
-  background: white;
+  background: var(--surface);
   color: var(--accent);
-  box-shadow: 0 1px 4px #18003d1c;
+  box-shadow: 0 1px 4px var(--shade);
 }
 .coopFavFilter {
   padding: 6px 11px;
   min-height: 34px;
   border-radius: 9px;
-  border: 1px solid #dbdce7;
-  background: white;
+  border: 1px solid var(--line);
+  background: var(--surface);
   font-size: 12.5px;
   font-weight: 600;
-  color: #5b5a74;
+  color: var(--muted);
 }
 .coopFavFilter.active,
 .coopFavFilter[aria-pressed="true"] {
-  border-color: #e6b74c;
-  background: #fff7df;
-  color: #8f5b00;
+  border-color: var(--warning);
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 .coopFilters select {
   font-size: 13px;
@@ -246,7 +246,7 @@
   border-radius: 10px;
 }
 .coopRowOpen:not(:disabled):hover {
-  background: #f6f4ff;
+  background: var(--hover);
   color: inherit;
 }
 .coopRowMain {
@@ -281,12 +281,12 @@
   white-space: nowrap;
 }
 .coopStatus.clear {
-  background: #e1f6ee;
-  color: #136e4d;
+  background: var(--success-bg);
+  color: var(--success);
 }
 .coopStatus.fail {
-  background: #ffebe6;
-  color: #be412c;
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 .coopRuleTag {
   display: inline-flex;
@@ -296,17 +296,17 @@
   border-radius: 6px;
   font-size: 11.5px;
   font-weight: 600;
-  background: #f0eff8;
-  color: #554f74;
+  background: var(--well);
+  color: var(--muted);
   white-space: nowrap;
 }
 .coopRuleTag.big_run {
-  background: #ede6ff;
-  color: #5831c8;
+  background: var(--tint);
+  color: var(--accent);
 }
 .coopRuleTag.eggstra_work {
-  background: #fdf1d9;
-  color: #8a5600;
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 .coopRowMetrics {
   display: flex;
@@ -348,13 +348,13 @@
   border-radius: 6px;
   font-size: 11.5px;
   font-weight: 700;
-  background: #f3effe;
-  color: #5736c4;
+  background: var(--tint);
+  color: var(--accent);
   white-space: nowrap;
 }
 .coopKing.defeated {
-  background: #e1f6ee;
-  color: #136e4d;
+  background: var(--success-bg);
+  color: var(--success);
 }
 .coopScales {
   display: inline-flex;
@@ -424,7 +424,7 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: #f6f5fc;
+  background: var(--well);
   min-width: 0;
   max-width: 100%;
 }
@@ -498,10 +498,10 @@
   color: var(--muted);
 }
 .coopDelta.pos {
-  color: #136e4d;
+  color: var(--success);
 }
 .coopDelta.neg {
-  color: #be412c;
+  color: var(--danger);
 }
 .coopSectionTitle {
   font-size: 14px;
@@ -519,16 +519,16 @@
   white-space: nowrap;
 }
 .coopTide.high {
-  background: #fff0e2;
-  color: #b84a0b;
+  background: var(--salmon-bg);
+  color: var(--salmon);
 }
 .coopTide.low {
-  background: #e2f5f8;
-  color: #0e6b7c;
+  background: var(--success-bg);
+  color: var(--success);
 }
 .coopTide.normal {
-  background: #eff0f6;
-  color: #565872;
+  background: var(--track);
+  color: var(--muted);
 }
 .coopWaveQuota {
   display: inline-flex;
@@ -545,7 +545,7 @@
   height: 4px;
   width: 100%;
   border-radius: 999px;
-  background: #e8e9f2;
+  background: var(--track);
   overflow: hidden;
 }
 .coopWaveBar i {
@@ -573,7 +573,7 @@
   padding: 8px 10px;
   border-radius: 9px;
   border: 1px solid var(--line);
-  background: #fafafe;
+  background: var(--surface);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -606,7 +606,7 @@
   gap: 2px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #f8f8fd;
+  background: var(--well);
   border: 1px solid var(--line);
   min-width: 0;
 }
@@ -636,13 +636,13 @@
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: #fafafe;
+  background: var(--surface);
   text-align: left;
   min-width: 0;
 }
 .coopLatestBar:not(:disabled):hover {
-  border-color: #c2b6f6;
-  background: #f6f4ff;
+  border-color: var(--accent);
+  background: var(--hover);
   color: inherit;
 }
 .coopLatestLeft {
@@ -694,88 +694,60 @@
    ========================================================================== */
 
 .ink-mode .coopView {
-  --ink: #232320;
-  --muted: #605f57;
-  --accent: #a33d00;
+  --accent: var(--salmon);
 }
 .ink-mode .coopView :is(.coopSeg, .coopStageCount, .coopStageBar),
 .ink-mode :is(.coopRowMain, .coopLatestLeft) .coopRuleTag {
-  background: #eeede6;
-  color: #4f4f47;
+  background: var(--well);
+  color: var(--muted);
 }
 .ink-mode .coopView .coopSeg button {
-  color: #4f4f47;
+  color: var(--muted);
 }
 .ink-mode .coopView .coopSeg button[aria-pressed="true"] {
-  background: #232320;
-  color: #f5c318;
-  box-shadow: 0 2px 0 #090908;
+  background: var(--warning-bg);
+  color: var(--warning);
+  box-shadow: 0 2px 0 var(--edge-ink);
 }
 .ink-mode .coopView .coopSeg button[aria-pressed="true"]:not(:disabled):hover {
-  background: #30302b;
-  color: #ffcf44;
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 .ink-mode .coopView .coopRowOpen:not(:disabled):hover,
 .ink-mode .coopView .coopSeg button[aria-pressed="false"]:hover,
 .ink-mode :is(.coopRowMetrics, .coopLatestBar) .coopKing {
-  background: #fff0df;
-  color: #883400;
+  background: var(--salmon-bg);
+  color: var(--salmon);
 }
 .ink-mode :is(.coopRowMain, .coopLatestLeft) .coopStatus,
 .ink-mode :is(.coopRowMetrics, .coopLatestBar) .coopKing.defeated {
-  background: #e7f5b9;
-  color: #32450e;
+  background: var(--success-bg);
+  color: var(--success);
   border-radius: 3px;
 }
 .ink-mode :is(.coopRowMain, .coopLatestLeft) .coopStatus.fail {
-  background: #ffe4dd;
-  color: #a22a17;
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 .ink-mode dialog.sheet:has(.coopDetailBody)::backdrop {
-  background: #090908c4;
+  background: var(--scrim);
   backdrop-filter: none;
 }
 .ink-mode dialog.sheet:has(.coopDetailBody) {
-  background: #1b1b19;
-  color: #f0efe9;
-  border: 3px solid #0b0b0a;
-  outline: 1px solid #30302b;
+  background: var(--well);
+  color: var(--ink);
+  border: 3px solid var(--edge-ink);
+  outline: 1px solid var(--line);
   outline-offset: -5px;
   border-radius: 4px;
-  box-shadow: 7px 7px 0 #090908;
+  box-shadow: 7px 7px 0 var(--edge-ink);
   overflow-x: hidden;
   overflow-y: scroll;
 }
-.ink-mode dialog.sheet.wide:has(.coopDetailBody),
-.ink-mode dialog.sheet.wide:has(.coopDetailBody) * {
-  scrollbar-width: thin;
-  scrollbar-color: #4f4f47 #121210;
-}
-@supports selector(::-webkit-scrollbar) {
-  .ink-mode dialog.sheet.wide:has(.coopDetailBody),
-  .ink-mode dialog.sheet.wide:has(.coopDetailBody) * {
-    scrollbar-width: auto;
-    scrollbar-color: auto;
-  }
-  .ink-mode dialog.sheet.wide:has(.coopDetailBody)::-webkit-scrollbar-track,
-  .ink-mode dialog.sheet.wide:has(.coopDetailBody) ::-webkit-scrollbar-track {
-    background: #121210;
-  }
-  .ink-mode dialog.sheet.wide:has(.coopDetailBody)::-webkit-scrollbar-thumb,
-  .ink-mode dialog.sheet.wide:has(.coopDetailBody) ::-webkit-scrollbar-thumb {
-    background: #4f4f47;
-    border: 1px solid #121210;
-    border-radius: 2px;
-  }
-  .ink-mode dialog.sheet.wide:has(.coopDetailBody)::-webkit-scrollbar-thumb:hover,
-  .ink-mode dialog.sheet.wide:has(.coopDetailBody) ::-webkit-scrollbar-thumb:hover {
-    background: #ff6b1a;
-  }
-}
 .ink-mode dialog.sheet:has(.coopDetailBody) .sheetTitle {
-  background: #151513;
-  border-bottom: 2px solid #0b0b0a;
-  color: #f4f3ee;
+  background: var(--well);
+  border-bottom: 2px solid var(--edge-ink);
+  color: var(--ink);
 }
 .ink-mode dialog.sheet:has(.coopDetailBody) .sheetTitle h2 {
   display: flex;
@@ -793,10 +765,10 @@
   height: 1em;
   background: #ff6b1a;
   transform: skewX(-16deg);
-  box-shadow: 2px 2px 0 #0b0b0a;
+  box-shadow: 2px 2px 0 var(--edge-ink);
 }
 .ink-mode dialog.sheet:has(.coopDetailBody) .sheetBody {
-  --coop-dot: #00000059;
+  --coop-dot: var(--shade);
   position: relative;
   isolation: isolate;
   overflow-x: clip;
@@ -839,21 +811,21 @@
 
 .ink-mode .coopDetailBody .coopDetailMeta {
   padding: 2px 2px 4px;
-  color: #d0cfc6;
+  color: var(--muted);
 }
 .ink-mode .coopDetailBody .coopHeroStatus {
   padding: 5px 13px;
-  border: 2px solid #0b0b0a;
+  border: 2px solid var(--edge-ink);
   border-radius: 2px;
   transform: skewX(-10deg) rotate(-1deg);
   font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   font-style: italic;
   font-size: 14px;
   letter-spacing: 0.03em;
-  box-shadow: 3px 3px 0 #090908;
+  box-shadow: 3px 3px 0 var(--edge-ink);
 }
 .ink-mode .coopDetailBody .coopHeroStatus.clear {
-  background: #c3f527;
+  background: var(--marker);
   color: #141412;
 }
 .ink-mode .coopDetailBody .coopHeroStatus.clear::before {
@@ -861,8 +833,8 @@
   margin-right: 5px;
 }
 .ink-mode .coopDetailBody .coopHeroStatus.fail {
-  background: #e64833;
-  color: #ffffff;
+  background: #b93c28;
+  color: white;
 }
 .ink-mode .coopDetailBody :is(.coopRuleTag, .coopMetaChip) {
   display: inline-flex;
@@ -870,32 +842,32 @@
   gap: 5px;
   padding: 3px 9px;
   border-radius: 4px;
-  background: #2b2b27;
-  border: 1px solid #474740;
-  color: #ecebe4;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  color: var(--ink);
   font-size: 12px;
   font-weight: 600;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 .ink-mode .coopDetailBody .coopRuleTag.big_run {
-  background: #422712;
-  border-color: #ae5322;
-  color: #ffae76;
+  background: var(--salmon-bg);
+  border-color: var(--salmon);
+  color: var(--salmon);
 }
 .ink-mode .coopDetailBody .coopRuleTag.eggstra_work {
-  background: #392e12;
-  border-color: #9b771a;
-  color: #ffda58;
+  background: var(--warning-bg);
+  border-color: var(--warning);
+  color: var(--warning);
 }
 .ink-mode .coopDetailBody .coopDelta {
-  color: #c8c7be;
+  color: var(--muted);
 }
 .ink-mode .coopDetailBody .coopDelta.pos {
-  color: #c3f527;
+  color: var(--accent);
 }
 .ink-mode .coopDetailBody .coopDelta.neg {
-  color: #ff8c77;
+  color: var(--danger);
 }
 .ink-mode .coopDetailBody .coopDetailActions {
   gap: 6px;
@@ -904,11 +876,11 @@
 .ink-mode dialog.sheet:has(.coopDetailBody) .sheetTitle button,
 .ink-mode .coopDetailBody .coopDetailActions button,
 .ink-mode .coopDetailBody .btn {
-  background: #30302b;
-  border: 2px solid #0b0b0a;
+  background: var(--raised);
+  border: 2px solid var(--edge-ink);
   border-radius: 4px;
-  color: #f0efe9;
-  box-shadow: 2px 2px 0 #090908;
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--edge-ink);
   flex-shrink: 0;
 }
 .ink-mode dialog.sheet:has(.coopDetailBody) .sheetTitle button,
@@ -918,8 +890,8 @@
   padding: 0;
 }
 .ink-mode .coopDetailBody .coopDetailActions button.gold {
-  color: #f5c318;
-  background: #403314;
+  color: var(--warning);
+  background: var(--warning-bg);
 }
 .ink-mode dialog.sheet:has(.coopDetailBody) .sheetTitle button:hover,
 .ink-mode .coopDetailBody .coopDetailActions button:not(:disabled):hover,
@@ -932,11 +904,11 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  background: #262622;
-  border: 2px solid #0b0b0a;
+  background: var(--raised);
+  border: 2px solid var(--edge-ink);
   border-top: 3px solid #ff6b1a;
   border-radius: 2px;
-  box-shadow: 0 4px 0 #090908;
+  box-shadow: 0 4px 0 var(--edge-ink);
   clip-path: polygon(
     0 0, 100% 0, 100% calc(100% - 8px),
     calc(100% - 12px) calc(100% + 4px),
@@ -950,7 +922,7 @@
   padding: 0 12px;
 }
 .ink-mode .coopDetailBody .coopMetrics > div + div {
-  border-left: 2px dashed #0b0b0a;
+  border-left: 2px dashed var(--edge-ink);
 }
 .ink-mode .coopDetailBody .coopMetrics::after,
 .ink-mode .coopDetailBody .coopFooter::before {
@@ -968,7 +940,7 @@
   transform: rotate(var(--coop-ink-rot)) scaleX(var(--coop-ink-flip));
 }
 .ink-mode .coopDetailBody .coopMetrics span {
-  color: #c8c7be;
+  color: var(--muted);
   font-weight: 600;
 }
 .ink-mode .coopDetailBody .coopMetrics strong {
@@ -978,62 +950,62 @@
     "Microsoft YaHei UI",
     sans-serif;
   font-variant-numeric: tabular-nums;
-  color: #ffffff;
+  color: var(--ink);
 }
 .ink-mode .coopDetailBody .coopMetrics .coopMetricGolden strong {
-  color: #f5c318;
+  color: var(--warning);
 }
 .ink-mode .coopDetailBody .coopMetrics .coopMetricHazard strong {
-  color: #ff883e;
+  color: var(--salmon);
 }
 .ink-mode .coopDetailBody .coopMetrics .coopMetricKing strong {
   font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
   font-weight: 800;
   font-size: 15px;
-  color: #ffe19c;
+  color: var(--warning);
 }
 .ink-mode .coopDetailBody .coopMetrics .coopScaleItem {
   font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
   font-size: 13px;
-  color: #f0efe9;
+  color: var(--ink);
 }
 
 .ink-mode .coopDetailBody .coopSectionTitle {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #f4f3ee;
+  color: var(--ink);
 }
 .ink-mode .coopDetailBody .coopTableWrap {
   overflow: clip;
   overflow-clip-margin: 6px;
   border-radius: 3px;
-  border: 2px solid #0b0b0a;
-  background: #252522;
-  box-shadow: 0 3px 0 #090908;
+  border: 2px solid var(--edge-ink);
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--edge-ink);
 }
 .ink-mode .coopDetailBody .coopTable {
-  color: #f0efe9;
+  color: var(--ink);
   border-collapse: collapse;
 }
 .ink-mode .coopDetailBody .coopTable thead th {
-  background: #1f1f1c;
-  color: #d0cfc6;
-  border-bottom: 2px solid #0b0b0a;
+  background: var(--well);
+  color: var(--muted);
+  border-bottom: 2px solid var(--edge-ink);
   font-weight: 700;
   padding: 9px 10px;
 }
 .ink-mode .coopDetailBody .coopTable tbody tr {
-  background: #252522;
+  background: var(--surface);
 }
 .ink-mode .coopDetailBody .coopTable tbody tr:not(:last-child):not(.mine) {
   background:
-    repeating-linear-gradient(90deg, #0b0b0a 0 10px, transparent 10px 16px)
+    repeating-linear-gradient(90deg, var(--edge-ink) 0 10px, transparent 10px 16px)
       left bottom / 100% 2px no-repeat,
-    #252522;
+    var(--surface);
 }
 .ink-mode .coopDetailBody .coopTable tbody tr:not(.mine):hover {
-  background-color: #30302b;
+  background: var(--hover);
 }
 .ink-mode .coopDetailBody .coopTable tbody td {
   background: transparent;
@@ -1048,7 +1020,7 @@
 .ink-mode .coopDetailBody .coopTable .coopWaveNum {
   font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
   font-weight: 400;
-  color: #ff914f;
+  color: var(--salmon);
 }
 .ink-mode .coopDetailBody .coopTable tbody tr.mine {
   --coop-mine: #f5b82e;
@@ -1057,7 +1029,7 @@
   background: var(--coop-mine);
   color: #141412;
   font-weight: 800;
-  border: 2px solid #0b0b0a;
+  border: 2px solid var(--edge-ink);
 }
 /* A single row-sized layer avoids hairlines at fractional display scales. */
 .ink-mode .coopDetailBody .coopTable tr.mine td:first-child::before {
@@ -1069,7 +1041,7 @@
   box-shadow: inset 0 -3px 0 #d99417;
 }
 .ink-mode .coopDetailBody .coopTable tbody tr.disconnected:not(.mine) {
-  color: #ff9985;
+  color: var(--danger);
 }
 .ink-mode .coopDetailBody .coopTable td:not(.coopNum),
 .ink-mode .coopDetailBody .coopWeaponItem {
@@ -1087,31 +1059,31 @@
   filter: none;
 }
 .ink-mode .coopDetailBody .coopTide {
-  background: #383833;
-  color: #eeede6;
-  border: 1px solid #585850;
+  background: var(--raised);
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 999px;
 }
 .ink-mode .coopDetailBody .coopTide.high {
-  background: #482512;
-  color: #ffab74;
-  border-color: #a64d1c;
+  background: var(--salmon-bg);
+  color: var(--salmon);
+  border-color: var(--salmon);
 }
 .ink-mode .coopDetailBody .coopTide.low {
-  background: #393319;
-  color: #ffdc6a;
-  border-color: #806817;
+  background: var(--warning-bg);
+  color: var(--warning);
+  border-color: var(--warning);
 }
 .ink-mode .coopDetailBody .coopWaveQuota b {
-  color: #ffffff;
+  color: var(--ink);
 }
 .ink-mode .coopDetailBody .coopWaveBar {
   height: 6px;
   border-radius: 1px;
-  background: #0b0b0a;
+  background: var(--edge-ink);
 }
 .ink-mode .coopDetailBody .coopWaveBar i.met {
-  background: #c3f527;
+  background: var(--marker);
 }
 .ink-mode .coopDetailBody .coopWaveBar i.miss {
   background: #e64833;
@@ -1120,22 +1092,22 @@
   border-radius: 3px;
 }
 .ink-mode .coopDetailBody .coopTable .coopStatus.clear {
-  background: #2e361a;
-  color: #c3f527;
-  border: 1px solid #566829;
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid var(--success);
 }
 .ink-mode .coopDetailBody .coopTable .coopStatus.fail {
-  background: #421f18;
-  color: #ff9685;
-  border: 1px solid #8f3527;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid var(--danger);
 }
 
 .ink-mode .coopDetailBody .coopBossCard {
-  background: #232320;
-  border: 2px solid #0b0b0a;
-  border-left: 4px solid #f5c318;
+  background: var(--surface);
+  border: 2px solid var(--edge-ink);
+  border-left: 4px solid var(--warning);
   border-radius: 2px;
-  box-shadow: 2px 2px 0 #0b0b0a;
+  box-shadow: 2px 2px 0 var(--edge-ink);
   clip-path: polygon(
     0 0, calc(100% + 2px) 0, calc(100% + 2px) calc(100% - 9px),
     calc(100% - 9px) calc(100% + 2px), 0 calc(100% + 2px)
@@ -1143,25 +1115,25 @@
   font-variant-numeric: tabular-nums;
 }
 .ink-mode .coopDetailBody .coopBossCard b {
-  color: #f4f3ee;
+  color: var(--ink);
 }
 .ink-mode .coopDetailBody .coopBossCard span {
-  color: #c8c7be;
+  color: var(--muted);
 }
 .ink-mode .coopDetailBody :is(textarea, input) {
-  background: #141412;
-  border: 1px solid #505049;
+  background: var(--field);
+  border: 1px solid var(--line);
   border-radius: 4px;
-  color: #f4f3ee;
+  color: var(--ink);
 }
 .ink-mode .coopDetailBody :is(textarea, input)::placeholder {
-  color: #a3a398;
+  color: var(--muted);
 }
 .ink-mode .coopDetailBody :is(textarea, input):focus {
   border-color: #ff6b1a;
 }
 .ink-mode dialog.sheet:has(.coopDetailBody) :focus-visible {
-  outline: 2px solid #ff6b1a;
+  outline: 2px solid var(--salmon);
   outline-offset: 2px;
 }
 .ink-mode .coopDetailBody .btn.primary {
@@ -1169,42 +1141,42 @@
 }
 .ink-mode .coopDetailBody .btn.primary:not(:disabled):hover {
   background: #ff913f;
-  border-color: #0b0b0a;
+  border-color: var(--edge-ink);
   color: #141412;
 }
 .ink-mode .coopDetailBody .btn.primary:disabled {
-  background: #30302b;
-  color: #aaa99e;
+  background: var(--raised);
+  color: var(--muted);
   opacity: 1;
 }
 .ink-mode .coopDetailBody .btn.danger {
-  background: #3d211c;
-  border-color: #853627;
-  color: #ffab9c;
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  color: var(--danger);
 }
 .ink-mode .coopDetailBody .btn.danger:not(:disabled):hover {
   background: #b33220;
-  border-color: #0b0b0a;
-  color: #ffffff;
+  border-color: var(--edge-ink);
+  color: white;
 }
 .ink-mode .coopDetailBody .coopFooter {
   position: relative;
   isolation: isolate;
   padding-top: 12px;
-  border-top: 1px dashed #4f4f47;
+  border-top: 1px dashed var(--muted);
 }
 .ink-mode .coopDetailBody .coopFooter::before {
   width: 105px;
   height: 74px;
   right: 7%;
   bottom: -12px;
-  background: #090908;
+  background: var(--edge-ink);
   opacity: 0.4;
   mask-image: var(--coop-accent);
   transform: rotate(var(--coop-accent-rot)) scaleX(var(--coop-accent-flip));
 }
 .ink-mode .coopDetailBody .coopSource {
-  color: #b5b4a9;
+  color: var(--muted);
 }
 
 @media (max-width: 760px) {
@@ -1236,6 +1208,6 @@
     border-left: 0;
   }
   .ink-mode .coopDetailBody .coopMetrics > div:nth-child(even) {
-    border-left: 2px dashed #0b0b0a;
+    border-left: 2px dashed var(--edge-ink);
   }
 }

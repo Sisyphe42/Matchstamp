@@ -1,9 +1,32 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-color="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#171815" />
+    <script>
+      try {
+        const mode = localStorage.getItem("matchreel-color");
+        if (
+          mode === "light" ||
+          (mode === "system" &&
+            matchMedia("(prefers-color-scheme: light)").matches)
+        )
+          document.documentElement.dataset.color = "light";
+      } catch {}
+    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+        background: #171815;
+      }
+      :root[data-color="light"] {
+        color-scheme: light;
+        background: #edeae1;
+      }
+    </style>
     <title>回场 · MatchReel</title>
   </head>
   <body style="margin: 0">

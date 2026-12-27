@@ -45,7 +45,7 @@
   }
   .shell[data-rail="floating"] .rail:is(:hover, :has(:focus-visible)) {
     width: var(--wide);
-    box-shadow: 12px 0 32px #1c154022;
+    box-shadow: 12px 0 32px var(--shade);
   }
   .rail > * {
     flex: none;
@@ -114,11 +114,11 @@
     content: none;
   }
   .rail nav button:not([aria-current]):hover {
-    background: #f4f5f9;
-    color: #383650;
+    background: var(--hover);
+    color: var(--ink);
   }
   .rail nav button[aria-current]:hover {
-    background: #e6e1ff;
+    background: var(--tint);
     color: var(--accent);
   }
   .rail nav button[aria-current]::before {
@@ -141,7 +141,7 @@
     padding-top: 8px;
     width: 100%;
     overflow: hidden;
-    color: #666884;
+    color: var(--muted);
   }
   .railControls button {
     flex: none;
@@ -160,7 +160,7 @@
   }
   .railControls button:hover,
   .railControls button:focus-visible {
-    background: #efedff;
+    background: var(--tint);
     color: var(--accent);
   }
   .rail :is(.logo, nav button, .gameButton, .local, .profile) > span,

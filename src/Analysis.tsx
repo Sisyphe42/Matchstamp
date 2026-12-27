@@ -478,7 +478,7 @@ function Trends() {
                       x2={100}
                       y1={y}
                       y2={y}
-                      stroke="#e6e5ed"
+                      stroke="var(--line)"
                       vectorEffect="non-scaling-stroke"
                     />
                   ))}
@@ -492,7 +492,7 @@ function Trends() {
                           x2={(100 * i) / visible.length}
                           y1={0}
                           y2={100}
-                          stroke={split ? "#755bef" : "#aaa8b7"}
+                          stroke={split ? "var(--accent)" : "var(--scroll)"}
                           strokeDasharray="4 4"
                           vectorEffect="non-scaling-stroke"
                         />
@@ -504,7 +504,7 @@ function Trends() {
                         y1={yp(prev)}
                         x2={xp(i)}
                         y2={yp(m.value)}
-                        stroke="#a89cf5"
+                        stroke="var(--accent)"
                         strokeWidth={2}
                         vectorEffect="non-scaling-stroke"
                       />
@@ -687,7 +687,7 @@ function Matrix() {
                       <td
                         key={c ?? "total"}
                         style={{
-                          backgroundColor: "rgba(96,66,223," + shade + ")",
+                          backgroundColor: `color-mix(in srgb, var(--accent) ${shade * 100}%, transparent)`,
                         }}
                       >
                         <Value m={m} />
