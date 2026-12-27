@@ -85,6 +85,7 @@ import "./navigation.css";
 import "./settings.css";
 import "./motion.css";
 import "./appearance.css";
+import "./paper.css";
 
 const icons = {
   home: LayoutDashboard,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
 import type { GearPiece, Player } from "./model";
 import { WeaponSticker } from "./Stickers";
 import { AbilityIcon, CrownIcon, SpecialIcon, SubIcon } from "./GameIcons";
@@ -70,7 +70,7 @@ export function PlayerCardModal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (!d.open) d.showModal();
@@ -125,6 +125,7 @@ export function PlayerCardModal({
       }
       onCancel={(e) => {
         e.preventDefault();
+        e.stopPropagation();
         close();
       }}
       onClick={(e) => {

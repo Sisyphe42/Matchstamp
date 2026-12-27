@@ -1,0 +1,876 @@
+/* Paper stock and cut edges are confined to the illustrated light theme. */
+:root[data-color="light"] .ink-mode {
+  --stock: #f4f0e6;
+  --grain: url("./art/paper-grain.png");
+  --tape: #e2dbc7;
+  --tear: polygon(
+    1% 0,
+    100% 0,
+    99% 11%,
+    100% 24%,
+    99.2% 31%,
+    100% 47%,
+    98.8% 58%,
+    99.5% 69%,
+    98.6% 81%,
+    100% 100%,
+    0 100%,
+    1.2% 82%,
+    0 70%,
+    1.2% 58%,
+    0 50%,
+    1% 35%,
+    0 21%
+  );
+  --crease:
+    linear-gradient(
+      31deg,
+      transparent 40%,
+      #0002 42%,
+      #fff2 43%,
+      transparent 46%
+    ),
+    linear-gradient(
+      155deg,
+      transparent 59%,
+      #0001 60%,
+      #fff2 61%,
+      transparent 64%
+    );
+  --dots: radial-gradient(#6d624729 0.7px, transparent 0.9px) 0 0 / 4px 4px;
+  --our-flag: #414cbd;
+  --their-flag: #b74220;
+
+  & .homeGrid > .panel,
+  & .homeGrid .hero,
+  & .homeGrid .hero :is(.timeline, .timelineCaption),
+  & .battleCard,
+  & .coopStatCard {
+    background-image: var(--grain);
+  }
+  & .homeGrid .hero::before {
+    background: var(--dots);
+  }
+  & .homeGrid .hero .poster .cityStrip {
+    filter: grayscale(0.94) contrast(0.75) brightness(1.25) sepia(0.22);
+    opacity: 0.5;
+  }
+  & .heroTag span {
+    background: var(--grain), var(--marker);
+  }
+  & .homeGrid .totals button.chosen {
+    background: var(--grain), var(--marker);
+  }
+
+  & .lockerHead,
+  & .ia-analysis .armory {
+    color: var(--score-ink);
+    --note: var(--score-side);
+    background: var(--grain), var(--stock);
+    border: 2px solid var(--edge-ink);
+    border-radius: 6px;
+    box-shadow: 3px 3px var(--edge-ink);
+  }
+  & .lockerHead::before,
+  & .ia-analysis .armory::before {
+    filter: sepia(0.5) grayscale(0.35);
+    opacity: 0.18;
+  }
+  & .lockerHead p {
+    color: inherit;
+  }
+  & .lockerHead button {
+    background: var(--marker);
+    color: var(--marker-ink);
+    box-shadow: 2px 2px var(--edge-ink);
+  }
+  & .lockerHead button:not(:disabled):hover {
+    background: var(--solid);
+    color: var(--on-solid);
+  }
+  & .playerCardModal {
+    background: var(--grain), var(--stock);
+  }
+  & .pcBannerWrap {
+    background: var(--dots), var(--tape);
+  }
+  & .pcWeaponShowcase::before {
+    background: var(--tape);
+  }
+  & .pcGearCol {
+    box-shadow: 2px 2px var(--edge-ink);
+  }
+  & dialog.sheet:has(.coopDetailBody) {
+    & :is(.sheetBody, .coopDetailBody)::before,
+    & :is(.sheetBody, .coopDetailBody)::after,
+    & .sheetTitle::before {
+      display: none;
+    }
+  }
+
+  & dialog.sheet:has(.battleDetailBody, .coopDetailBody)::backdrop,
+  & dialog.playerCardDialog::backdrop {
+    background: var(--scrim);
+    backdrop-filter: none;
+  }
+  & dialog.sheet:has(.battleDetailBody, .coopDetailBody) {
+    width: min(820px, 94vw);
+    background: var(--grain), var(--stock);
+    color: var(--score-ink);
+    border: 2px solid var(--edge-ink);
+    border-radius: 14px;
+    outline: none;
+    box-shadow:
+      5px 6px var(--edge-ink),
+      0 16px 54px #241e181f;
+    overflow: visible;
+    scroll-padding: 0;
+  }
+  & dialog.sheet:has(.battleDetailBody, .coopDetailBody) > div {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(90dvh - 4px);
+    border-radius: inherit;
+  }
+  & dialog.sheet:has(.battleDetailBody, .coopDetailBody) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--dots);
+      mask-image:
+        radial-gradient(ellipse 190px 154px at 0 0, black, transparent),
+        radial-gradient(ellipse 140px 220px at 100% 100%, black, transparent);
+      pointer-events: none;
+    }
+    & .sheetTitle {
+      position: relative;
+      flex: none;
+      padding: 12px 26px 12px 20px;
+      background: none;
+      border: 0;
+      color: inherit;
+    }
+    & .sheetTitle::after {
+      border-radius: 0;
+      z-index: 0;
+      content: "";
+      position: absolute;
+      top: -10px;
+      right: 12%;
+      width: min(14%, 110px);
+      height: 28px;
+      transform: rotate(2.4deg);
+      background:
+        repeating-linear-gradient(45deg, transparent 0 5px, #81765b16 5px 6px),
+        repeating-linear-gradient(-45deg, #fffcf12b 0 3px, transparent 3px 8px),
+        var(--grain), #ded7bfd9;
+      box-shadow: inset 0 -1px #574d313b;
+      clip-path: var(--tear);
+      pointer-events: none;
+    }
+    & .sheetTitle h2 {
+      position: relative;
+      isolation: isolate;
+      font-size: 16px;
+      color: var(--edge-ink);
+      gap: 9px;
+      max-width: calc(100% - 70px);
+    }
+    & .sheetTitle h2::before {
+      background: var(--edge-ink);
+      box-shadow: none;
+      width: 6px;
+      height: 16px;
+      transform: skewX(-18deg);
+    }
+    & .sheetTitle h2::after {
+      content: "";
+      position: absolute;
+      inset: -10px -36px -9px -33px;
+      background: var(--crease), var(--grain), #f1e6c6ed;
+      box-shadow: inset 0 -1px 0 #9e907a;
+      clip-path: polygon(
+        0 8%,
+        100% 0,
+        99% 15%,
+        100% 23%,
+        98% 32%,
+        100% 39%,
+        96% 49%,
+        93% 72%,
+        91% 79%,
+        92% 95%,
+        3% 100%,
+        2% 78%,
+        3% 64%,
+        0 49%,
+        1% 35%
+      );
+      transform: rotate(-3deg);
+      z-index: -1;
+    }
+    & .sheetTitle button[aria-label="关闭"] {
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      background: var(--grain), var(--tape);
+      box-shadow: inset 0 -1px #4038232e;
+      border: 0;
+      color: var(--edge-ink);
+    }
+    & .sheetTitle button[aria-label="关闭"]:not(:disabled):hover {
+      background: var(--edge-ink);
+      color: var(--surface);
+    }
+    & .sheetBody {
+      position: relative;
+      padding: 6px 24px 22px 20px;
+      min-height: 0;
+      overflow: auto;
+      border-radius: 0 0 12px 12px;
+      overscroll-behavior: contain;
+      scroll-padding: 10px;
+      scrollbar-gutter: auto;
+      scrollbar-color: var(--scroll) transparent;
+      scrollbar-width: thin;
+      background: none;
+      color: inherit;
+    }
+  }
+}
+
+:root[data-color="light"] .ink-mode .battleDetailBody {
+  & .matchMeta {
+    color: var(--score-side);
+    & .outcome {
+      border: 0;
+      color: var(--surface);
+      background: var(--muted);
+      box-shadow: 2px 2px var(--edge-ink);
+    }
+    & .outcome.win {
+      background: var(--our-flag);
+      color: #f4ff8e;
+    }
+    & .outcome.lose {
+      background: var(--their-flag);
+    }
+    & .metaKo:not(.isKo),
+    & .metaChip,
+    & button {
+      background: #fffef975;
+      color: var(--score-ink);
+      border: 1px solid var(--line);
+    }
+    & button.gold {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+    & button:not(:disabled):hover {
+      background: var(--solid);
+      color: var(--on-solid);
+      border-color: var(--solid);
+    }
+  }
+
+  & .notice {
+    background: var(--warning-bg);
+    color: var(--warning);
+    border: 1px solid var(--line);
+    box-shadow: none;
+  }
+
+  & .matchScore {
+    overflow: visible;
+    background: var(--tape);
+    border: 2px solid var(--edge-ink);
+    border-radius: 5px;
+    box-shadow: 2px 3px var(--edge-ink);
+    color: var(--score-ink);
+  }
+  & .matchScore:before {
+    background:
+      var(--grain),
+      linear-gradient(
+        95deg,
+        #fffbed 0%,
+        #fffbeddf 25%,
+        #fffbed40 57%,
+        #fffbeded 88%
+      );
+    border-radius: inherit;
+  }
+  & .matchScore .scoreScene {
+    border-radius: inherit;
+    filter: saturate(0.85);
+  }
+  & .matchScore :is(.scoreCaption, .scoreLinks button, h3, h3 b) {
+    text-shadow: 0 1px 2px #fff;
+  }
+  & .scoreLinks button:is(:hover, :focus-visible):not(:disabled) {
+    color: var(--on-solid);
+    background: var(--solid);
+    text-shadow: none;
+    outline-color: var(--edge-ink);
+  }
+  & .matchScore h3 span {
+    opacity: 1;
+    color: var(--score-ink);
+  }
+  & .matchScore h3 b:first-of-type {
+    color: var(--our-flag);
+  }
+  & .matchScore h3 b:last-of-type {
+    color: var(--their-flag);
+  }
+  & .matchScore.hasScoreGauge {
+    margin-bottom: 40px;
+    gap: 8px;
+  }
+  & .scoreGaugeRow {
+    justify-content: space-between;
+  }
+  & .scoreGaugeVal {
+    color: var(--on-solid);
+    background: var(--their-flag);
+    border: none;
+    border-radius: 2px;
+    transform: rotate(1deg);
+  }
+  & .scoreGaugeVal.ours {
+    background: var(--our-flag);
+    transform: rotate(-1deg);
+  }
+  & .scoreGauge {
+    position: absolute;
+    width: auto;
+    inset: auto 21px -41px;
+    height: 19px;
+    transform: skewX(-32deg);
+    border: 2px solid var(--edge-ink);
+    border-radius: 1px;
+    box-shadow: 0 1px var(--edge-ink);
+    overflow: visible;
+  }
+  & .scoreGaugeOurs,
+  & .scoreGaugeTheirs {
+    background:
+      repeating-linear-gradient(90deg, transparent 0 6px, #ffffff24 6px 10px),
+      #515bec;
+    box-shadow:
+      inset 0 2px #fff3,
+      inset 0 -2px #170c3329;
+  }
+  & .scoreGaugeTheirs {
+    background-color: #f55030;
+  }
+  & .scoreGaugeSlash {
+    top: -6px;
+    bottom: -6px;
+    width: 8px;
+    transform: rotate(6deg);
+    background: var(--grain), var(--stock);
+    box-shadow:
+      -1px 0 var(--edge-ink),
+      1px 0 var(--edge-ink),
+      0 1px var(--edge-ink),
+      0 -1px var(--edge-ink);
+  }
+
+  & .quickStats {
+    color: var(--score-ink);
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    overflow: visible;
+    border: none;
+    padding: 6px 12px 13px;
+    margin-top: 0;
+  }
+  & .quickStats > div {
+    color: inherit;
+  }
+  & .quickStats > div + div::before {
+    display: none;
+  }
+  & .quickStats > div strong {
+    color: var(--score-ink);
+    text-shadow: none;
+    font-size: clamp(18px, 3.7vw, 22px);
+    margin-top: 1px;
+  }
+  & .quickStats > div::after {
+    content: "";
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 15%;
+    width: 70%;
+    height: 6px;
+    background: var(--edge-ink);
+    clip-path: polygon(
+      0 27%,
+      66% 0,
+      98% 10%,
+      100% 38%,
+      93% 45%,
+      9% 55%,
+      84% 65%,
+      85% 89%,
+      9% 78%,
+      5% 54%,
+      1% 65%
+    );
+    transform: rotate(-0.6deg);
+  }
+  & .quickStats > div:nth-child(even)::after {
+    transform: rotate(-1.2deg) scaleX(-1);
+  }
+
+  & .richStrip {
+    padding: 11px 14px 12px;
+    margin: 0 7px;
+    gap: 10px;
+    color: var(--score-ink);
+    background: var(--grain), #dfd7c385;
+    box-shadow: 0 1px 1px #4135223d;
+    border-radius: 5px 7px 4px 6px;
+    overflow: visible;
+  }
+  & .richStrip::before,
+  & .richStrip::after,
+  & .richRow + .richMedals::after {
+    content: "";
+    position: absolute;
+    inset: 1px auto auto -16px;
+    height: 14px;
+    width: 46px;
+    opacity: 1;
+    background: var(--grain), #e6dbb5ba;
+    box-shadow: inset 0 -1px #62512518;
+    clip-path: var(--tear);
+    transform: rotate(-37deg);
+    filter: none;
+    pointer-events: none;
+    z-index: 0;
+  }
+  & .richStrip::after {
+    inset: 0 -15px auto auto;
+    transform: rotate(28deg);
+  }
+  & .richRow + .richMedals::after {
+    inset: auto auto -10px -30px;
+    transform: rotate(38deg);
+    z-index: -1;
+  }
+  & .richLabel {
+    color: var(--score-side);
+  }
+  & .richItem strong,
+  & .richItem strong.richRankVal {
+    color: var(--score-ink);
+  }
+  & .richDelta {
+    background: var(--tape);
+    color: var(--score-ink);
+    border: 0;
+    box-shadow: none;
+  }
+  & .richDelta.pos {
+    background: #fb7d5e;
+    color: #301714;
+  }
+  & .richDelta.neg {
+    color: var(--on-solid);
+    background: var(--solid);
+  }
+  & .richReplayBtn {
+    gap: 7px;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+    background: none;
+    max-width: 100%;
+    min-width: 0;
+  }
+  & .richReplayBtn .richCode,
+  & .richReplayBtn .richCopy {
+    padding: 3px 7px;
+    line-height: 1.4;
+    border: 1px solid #31291735;
+    border-radius: 5px;
+    color: var(--score-ink);
+    background: #fffdf780;
+    letter-spacing: 0;
+  }
+  & .richReplayBtn .richCopy {
+    flex: none;
+  }
+  & .richReplayBtn:is(:hover, .copied) {
+    background: none;
+  }
+  & .richReplayBtn:is(:hover, .copied) .richCopy {
+    color: var(--on-solid);
+    background: var(--solid);
+  }
+  & .richRow + .richMedals::before {
+    height: 1px;
+    background: repeating-linear-gradient(
+      90deg,
+      #352a185e 0 2px,
+      transparent 2px 5px
+    );
+  }
+  & .richMedals,
+  & .richRow + .richMedals {
+    gap: 9px 19px;
+    padding: 11px 0 0 12px;
+  }
+  & .richMedal {
+    background: var(--grain), #fffdf5cb;
+    border: 2px solid var(--edge-ink);
+    border-radius: 2px 1px 2px 3px;
+    box-shadow: 1px 1px var(--edge-ink);
+    min-height: 28px;
+    max-width: 100%;
+    padding: 3px 12px 3px 23px;
+    font-size: 12px;
+    transform: rotate(-1.6deg);
+  }
+  & .richMedalTab {
+    display: none;
+  }
+  & .richMedal .medalPxIcon {
+    left: -12px;
+    width: 26px !important;
+    height: 26px !important;
+    filter: drop-shadow(1px 2px 1px #251c1245);
+  }
+}
+
+:root[data-color="light"] .ink-mode .battleDetailBody {
+  & .rosterTeams {
+    gap: 21px;
+    padding-top: 10px;
+  }
+  & .rosterTeamBlock {
+    --flag: var(--our-flag);
+    padding: 0;
+  }
+  & .rosterTeamBlock[data-team="1"] {
+    --flag: var(--their-flag);
+  }
+  & .rosterTeamBlock[data-team="2"] {
+    --flag: #137262;
+  }
+  & .rosterTeamBlock::before,
+  & .rosterTeamHead::before,
+  & .rosterTeamHeadInk,
+  & .rosterTeamRibbonInkUnder,
+  & .rosterTeamRibbonShadow,
+  & .rosterTeamTitleWrap::after,
+  & .roster tbody tr.mine td:first-child::before,
+  & .roster tbody tr.mine td:last-child::after {
+    display: none;
+  }
+  & .rosterTeamHead {
+    border: 0;
+    padding: 4px 7px 7px 0;
+  }
+  & .rosterTeamTitleWrap {
+    max-width: 100%;
+    margin-left: -2px;
+    min-height: 41px;
+    min-width: 150px;
+    padding: 6px 46px 6px 17px;
+    gap: 6px 11px;
+    color: white;
+    transform: rotate(-1.2deg);
+    overflow-wrap: anywhere;
+    filter: drop-shadow(0 1px 0 #40332852);
+  }
+  & .rosterTeamBlock:first-child .rosterTeamTitleWrap {
+    min-width: 182px;
+  }
+  & .rosterTeamBlock[data-team="1"] .rosterTeamTitleWrap {
+    transform: rotate(0.75deg);
+  }
+  & .rosterTeamTitleWrap::before {
+    background:
+      linear-gradient(
+        27deg,
+        transparent 53%,
+        #07083238 55%,
+        #fff2 56%,
+        transparent 58%
+      ),
+      linear-gradient(
+        153deg,
+        transparent 58%,
+        #14142e14 62%,
+        #fff1 64%,
+        transparent 67%
+      ),
+      var(--grain), var(--flag);
+    box-shadow: inset 0 0 2px #30231347;
+    clip-path: var(--tear);
+  }
+  & .rosterTeamTitleWrap .rosterTeamSlash {
+    width: 6px;
+    background: #fffef3;
+    transform: skewX(-19deg);
+  }
+  & .rosterTeamOutcome {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: #fffef6;
+    box-shadow: none;
+  }
+  & .rosterTeamOutcome.win {
+    color: #f5ff94;
+  }
+  & .rosterTeamName {
+    font-size: 13px;
+    color: #fffef6;
+    text-shadow: 0 1px #2618123b;
+  }
+  & .rosterTeamSum {
+    min-height: 34px;
+    padding: 4px 11px;
+    gap: 8px;
+    border-radius: 0;
+    border: 0;
+    background: var(--grain), var(--tape);
+    color: var(--score-ink);
+    clip-path: var(--tear);
+    transform: rotate(-1.5deg);
+    box-shadow: inset 0 -1px #42332342;
+  }
+  & .rosterTeamSum strong {
+    color: inherit;
+  }
+  & .rosterTeamSum:last-child .statSticker {
+    width: 31px !important;
+    height: 31px !important;
+  }
+  & .rosterTableScroll {
+    background: transparent;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  & .roster {
+    --seam: repeating-linear-gradient(
+      90deg,
+      currentColor 0 9px,
+      transparent 9px 14px
+    );
+    border-spacing: 0 6px;
+    color: var(--score-ink);
+    font-size: 13px;
+  }
+  & .roster thead tr {
+    background: var(--seam) left bottom / 100% 2px no-repeat;
+  }
+  & .roster thead th {
+    border-bottom: 0;
+    background: transparent;
+    color: var(--score-ink);
+    padding: 4px 12px 8px;
+  }
+  & .roster tbody tr,
+  & .roster tbody tr:not(:last-child):not(.mine) {
+    background: var(--grain), #fffdf6a3;
+    clip-path: polygon(
+      0 2px,
+      calc(100% - 2px) 0,
+      100% 18%,
+      calc(100% - 1px) 39%,
+      100% 54%,
+      calc(100% - 2px) 65%,
+      100% 88%,
+      99.8% 100%,
+      0 100%,
+      2px 86%,
+      0 75%,
+      1px 60%,
+      0 45%,
+      2px 35%
+    );
+    box-shadow: inset 0 -1px #37271133;
+  }
+  & .roster tbody tr.mine {
+    clip-path: polygon(
+      0 1px,
+      12% 0,
+      38% 1px,
+      66% 0,
+      95% 1px,
+      100% 0,
+      calc(100% - 3px) 12%,
+      100% 24%,
+      calc(100% - 2px) 32%,
+      100% 58%,
+      calc(100% - 3px) 73%,
+      100% 80%,
+      calc(100% - 2px) 98%,
+      65% 100%,
+      32% 98%,
+      0 100%,
+      3px 80%,
+      0 70%,
+      2px 61%,
+      0 49%,
+      2px 31%,
+      0 26%,
+      3px 15%
+    );
+    transform: rotate(-0.15deg);
+    background: var(--grain), var(--marker);
+    filter: none;
+    box-shadow: 0 1px #5f550c2b;
+  }
+  & .roster tbody td,
+  & .roster tbody tr.mine td {
+    background: transparent;
+    color: var(--score-ink);
+    box-shadow: none;
+    border: 0;
+    padding: 4px 12px;
+    clip-path: none;
+  }
+  & .roster tbody tr.mine td:first-child,
+  & .roster tbody tr.mine td:last-child {
+    padding-inline: 12px;
+    border: 0;
+    clip-path: none;
+  }
+  @container teams (width > 620px) {
+    & .roster tbody tr.mine + tr td {
+      border-top: 2px dashed var(--edge-ink);
+    }
+    & .roster tbody tr:not(.mine) + tr:not(.mine) td {
+      border-top: 1px dashed var(--border);
+    }
+  }
+  & .roster tbody tr.rosterRowClickable:not(.mine):is(:hover, :focus-within) {
+    background-color: var(--tint);
+  }
+  & .roster tbody tr.mine.rosterRowClickable:hover td {
+    background-color: #ecf71d66;
+  }
+  & .roster .rosterPlayerBtn {
+    gap: 0;
+    border-radius: 2px;
+  }
+  & .roster .rosterPlayerBtn:focus-visible {
+    outline-color: var(--focus);
+    outline-offset: 1px;
+  }
+  & .rosterPlayerSub,
+  & .roster tbody tr.mine .rosterPlayerSub {
+    color: var(--score-side);
+    margin-top: 1px;
+  }
+  & .rosterMeTag {
+    color: var(--surface);
+    background: var(--score-ink);
+    padding-inline: 3px;
+    line-height: 1.3;
+  }
+  & .roster tbody tr.disconnected td {
+    opacity: 1;
+  }
+  & .rosterDcTag {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  & .roster tbody tr.disconnected .rosterPlayerName {
+    color: var(--danger);
+  }
+}
+
+@media (max-width: 600px) {
+  :root[data-color="light"]
+    .ink-mode
+    dialog.sheet:has(.battleDetailBody, .coopDetailBody) {
+    width: calc(100vw - 22px);
+    max-width: none;
+    box-shadow: 3px 4px var(--edge-ink);
+    & .sheetTitle {
+      padding: 9px 12px 9px 14px;
+    }
+    & .sheetTitle h2::after {
+      left: -23px;
+    }
+    & .sheetBody {
+      padding: 4px 12px 16px;
+    }
+    & .quickStats {
+      padding-inline: 0;
+    }
+    & .quickStats > div::after {
+      width: 83%;
+      left: 8.5%;
+    }
+    & .scoreGauge {
+      inset-inline: 9px;
+      height: 16px;
+    }
+    & .matchScore::before {
+      background: var(--grain), #fffbedc9;
+    }
+    & .richStrip {
+      margin-inline: 3px;
+      padding-inline: 9px;
+    }
+    & .richItem,
+    & .richReplayBtn {
+      gap: 4px;
+    }
+    & .richReplayBtn :is(.richCode, .richCopy) {
+      font-size: 12px;
+      padding-inline: 4px;
+    }
+    & .richReplayBtn .richCode {
+      white-space: normal;
+    }
+    & .richMedals {
+      gap: 10px 16px;
+    }
+    & .richStrip::after,
+    & .richStrip::before,
+    & .richRow + .richMedals::after {
+      width: 33px;
+      height: 10px;
+    }
+    & .rosterTeams {
+      padding-top: 2px;
+      gap: 14px;
+    }
+    & .rosterTeamHead {
+      gap: 5px;
+      padding-right: 0;
+    }
+    & .rosterTeamBlock .rosterTeamTitleWrap {
+      min-width: 0;
+      min-height: 36px;
+      padding: 6px 15px 6px 10px;
+      gap: 6px;
+    }
+    & .rosterTeamTotals {
+      margin-left: auto;
+      gap: 5px;
+    }
+    & .rosterTeamSum {
+      gap: 4px;
+      padding-inline: 6px;
+    }
+    & .rosterTeamSum:last-child .statSticker {
+      width: 24px !important;
+      height: 24px !important;
+    }
+  }
+}

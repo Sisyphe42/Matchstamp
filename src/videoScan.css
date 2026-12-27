@@ -38,16 +38,16 @@
   height: 4px;
   border: 0;
   background: #514f6d;
-  accent-color: #c1f952;
+  accent-color: var(--marker);
 }
 .scanProgress progress::-webkit-progress-bar {
   background: #514f6d;
 }
 .scanProgress progress::-webkit-progress-value {
-  background: #c1f952;
+  background: var(--marker);
 }
 .scanProgress progress::-moz-progress-bar {
-  background: #c1f952;
+  background: var(--marker);
 }
 .videoScan .scanProgress button,
 .videoScan .scanError button {

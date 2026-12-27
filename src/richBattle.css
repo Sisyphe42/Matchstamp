@@ -2043,29 +2043,29 @@
 
 /* 5. SplatNet 3 Gear & Splashtag Panel ("1 Big Circle + 3 Small Circles") */
 .ink-mode .battleDetailBody .matchGear {
-  background: #1e1b33;
-  border: 1px solid #38325d;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 13px;
   padding: 12px 14px;
-  color: #f1efff;
+  color: var(--ink);
 }
 .ink-mode .battleDetailBody .matchGear > summary.gearSummary {
-  color: #ffffff;
+  color: var(--ink);
   font-weight: 700;
 }
 .ink-mode .battleDetailBody .matchGear[open] > summary.gearSummary {
-  border-bottom-color: #342e57;
+  border-bottom-color: var(--line);
 }
 .ink-mode .battleDetailBody .gearChevron {
-  color: #b4aed9;
+  color: var(--muted);
 }
 .ink-mode .battleDetailBody .matchGear[open] .gearChevron {
-  color: #d6fa34;
+  color: var(--accent);
 }
 .ink-mode .battleDetailBody .gearPreviewChip {
-  background: #131024;
-  border: 1px solid #4e4582;
-  color: #f3f1ff;
+  background: var(--well);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 999px;
   padding: 2px 9px 2px 4px;
   gap: 5px;
@@ -2077,49 +2077,47 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #27204d;
-  border: 1.5px solid #d6fa34;
-  color: #d6fa34;
+  background: var(--raised);
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
   font-size: 10px;
   opacity: 1;
 }
 .ink-mode .battleDetailBody .gearGroupTitle {
-  color: #d8d4f6;
+  color: var(--muted);
   font-size: 12.5px;
 }
 .ink-mode .battleDetailBody .gearCard {
-  background: linear-gradient(180deg, #2a2448 0%, #1d1933 42px, #1a172e 100%);
-  border: 1px solid #3d3666;
+  background: var(--raised);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  color: #f2f0ff;
+  color: var(--ink);
   padding: 11px 12px;
   gap: 7px;
 }
 .ink-mode .battleDetailBody .gearCard.mine {
-  border-color: #d6fa34;
-  background: linear-gradient(180deg, #3c2f78 0%, #27204d 46px, #211c3f 100%);
-  box-shadow:
-    0 0 0 1px #d6fa3438,
-    0 6px 18px #07041466;
+  border-color: var(--accent);
+  background: var(--tint);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 .ink-mode .battleDetailBody .gearHead b {
-  color: #ffffff;
+  color: var(--ink);
 }
 .ink-mode .battleDetailBody .gearTag {
-  background: #120f22;
-  border: 1px solid #39335e;
-  color: #bfb9e6;
+  background: var(--well);
+  border: 1px solid var(--line);
+  color: var(--muted);
   padding: 0 5px;
   border-radius: 4px;
 }
 .ink-mode .battleDetailBody .gearCrown {
-  color: #ffd54a;
+  color: var(--warning);
 }
 .ink-mode .battleDetailBody .gearTitle {
-  color: #cfcaef;
+  color: var(--muted);
   font-size: 12px;
   padding-bottom: 4px;
-  border-bottom: 1px dashed #37315c;
+  border-bottom: 1px dashed var(--line);
 }
 .ink-mode .battleDetailBody .gearSlot {
   align-items: flex-start;
@@ -2130,50 +2128,46 @@
   height: 22px;
   margin-top: 3px;
   border-radius: 50%;
-  background: #120f22;
-  border: 1px solid #453e73;
-  color: #c9c3ed;
+  background: var(--well);
+  border: 1px solid var(--line);
+  color: var(--muted);
   font-size: 11px;
 }
 .ink-mode .battleDetailBody .gearMainOrb {
-  background: radial-gradient(circle at 32% 28%, #342c5c, #110e21 75%);
-  border: 2px solid #967cff;
-  box-shadow:
-    0 2px 6px #070414aa,
-    inset 0 1px 0 #ffffff24;
+  background: #1b1c19;
+  border: 2px solid var(--accent);
+  box-shadow: 0 2px 4px var(--shade);
 }
 .ink-mode .battleDetailBody .gearCard.mine .gearMainOrb {
-  border-color: #d6fa34;
-  box-shadow:
-    0 0 8px #d6fa3455,
-    0 2px 6px #070414aa;
+  border-color: var(--marker);
+  box-shadow: 0 2px 4px var(--shade);
 }
 .ink-mode .battleDetailBody .gearSubOrb {
-  background: radial-gradient(circle at 32% 28%, #2a2448, #120f22 78%);
-  border: 1.5px solid #59508c;
-  box-shadow: 0 1px 4px #07041488;
+  background: #1b1c19;
+  border: 1.5px solid var(--border);
+  box-shadow: 0 2px 4px var(--shade);
 }
 .ink-mode .battleDetailBody .gearAbilities {
   align-items: center;
   gap: 4px;
 }
 .ink-mode .battleDetailBody .gearMain {
-  background: #131024;
-  border: 1px solid #584c96;
-  color: #ffffff;
+  background: var(--well);
+  border: 1px solid var(--line);
+  color: var(--ink);
   border-radius: 6px;
   padding: 1px 7px;
   font-size: 11.5px;
   font-weight: 700;
 }
 .ink-mode .battleDetailBody .gearCard.mine .gearMain {
-  border-color: #d6fa3499;
-  color: #f6ffca;
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .ink-mode .battleDetailBody .gearSub {
-  background: #272242;
-  border: 1px solid #443d6e;
-  color: #d0cbe8;
+  background: var(--well);
+  border: 1px solid var(--line);
+  color: var(--muted);
   border-radius: 6px;
   padding: 1px 6px;
   font-size: 10.5px;
@@ -2182,7 +2176,7 @@
 /* 6. Media Links, Review Notes, Source Accordion & Footer Actions */
 .ink-mode .battleDetailBody .detailMediaRow b,
 .ink-mode .battleDetailBody .detailHeading {
-  color: #f4f3ee;
+  color: var(--ink);
 }
 .ink-mode .battleDetailBody .detailHeading {
   display: flex;
@@ -2194,25 +2188,25 @@
   display: inline-block;
   width: 4px;
   height: 14px;
-  background: #c3f527;
+  background: var(--accent);
   transform: skewX(-16deg);
 }
 .ink-mode .battleDetailBody .muted,
 .ink-mode .battleDetailBody small {
-  color: #a8a79e;
+  color: var(--muted);
 }
 .ink-mode .battleDetailBody .textBtn {
-  color: #c3f527;
+  color: var(--accent);
 }
 .ink-mode .battleDetailBody .textBtn:not(:disabled):hover {
-  background: #2b2b27;
-  color: #d9ff5c;
+  background: var(--raised);
+  color: var(--accent);
 }
 .ink-mode .battleDetailBody textarea,
 .ink-mode .battleDetailBody input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]) {
-  background: #141412;
-  border: 1.5px solid #0b0b0a;
-  color: #f4f3ee;
+  background: var(--field);
+  border: 1.5px solid var(--edge-ink);
+  color: var(--ink);
 }
 .ink-mode .battleDetailBody textarea::placeholder,
 .ink-mode .battleDetailBody input::placeholder {
@@ -2220,8 +2214,8 @@
 }
 .ink-mode .battleDetailBody textarea:focus,
 .ink-mode .battleDetailBody input:focus {
-  border-color: #c3f527;
-  outline-color: #c3f527;
+  border-color: var(--accent);
+  outline-color: var(--accent);
 }
 .ink-mode .battleDetailBody .detailNoteRow {
   min-width: 0;
@@ -2231,66 +2225,66 @@
   flex-shrink: 0;
 }
 .ink-mode .battleDetailBody .btn {
-  background: #282824;
-  border: 1.5px solid #0b0b0a;
-  box-shadow: 2px 2px 0 #0b0b0a;
-  color: #f0efe9;
+  background: var(--raised);
+  border: 1.5px solid var(--edge-ink);
+  box-shadow: 2px 2px 0 var(--edge-ink);
+  color: var(--ink);
 }
 .ink-mode .battleDetailBody .btn:not(:disabled):hover {
-  background: #353530;
-  border-color: #c3f527;
-  color: #ffffff;
+  background: var(--hover);
+  border-color: var(--accent);
+  color: var(--ink);
 }
 .ink-mode .battleDetailBody .btn.primary {
-  background: #c3f527;
-  border-color: #0b0b0a;
-  color: #141412;
+  background: var(--solid);
+  border-color: var(--edge-ink);
+  color: var(--on-solid);
   font-weight: 800;
 }
 .ink-mode .battleDetailBody .btn.primary:not(:disabled):hover {
-  background: #d8ff5c;
-  border-color: #0b0b0a;
-  color: #141412;
+  background: var(--solid-hover);
+  border-color: var(--edge-ink);
+  color: var(--on-solid);
 }
 .ink-mode .battleDetailBody .btn.primary:disabled {
-  background: #2b2b27;
-  border-color: #0b0b0a;
+  background: var(--raised);
+  border-color: var(--edge-ink);
   color: var(--muted);
   opacity: 1;
 }
 .ink-mode .battleDetailBody .btn.danger {
-  background: #381e1c;
-  border-color: #0b0b0a;
-  color: #ff9a8f;
+  background: var(--danger-bg);
+  border-color: var(--edge-ink);
+  color: var(--danger);
 }
 .ink-mode .battleDetailBody .btn.danger:not(:disabled):hover {
-  background: #4f2623;
+  background: var(--danger-bg);
   border-color: #e64833;
-  color: #ffd5d0;
+  color: var(--danger);
 }
 .ink-mode .battleDetailBody .detailSource {
-  background: #161614;
-  border: 1.5px solid #0b0b0a;
+  background: var(--well);
+  border: 1.5px solid var(--edge-ink);
   border-radius: 6px;
   padding: 8px 12px;
-  color: #c8c7be;
+  color: var(--muted);
   font-size: 12.5px;
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 .ink-mode .battleDetailBody .detailSource summary {
-  color: #b5b4ab;
+  color: var(--muted);
   font-weight: 600;
 }
 .ink-mode .battleDetailBody .detailSource p {
   margin-top: 4px;
-  color: #dcdbd3;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .ink-mode .battleDetailBody .detailFooter {
   padding-top: 8px;
-  border-top: 1px dashed #3d3d37;
+  border-top: 1px dashed var(--line);
 }
 
 @media (max-width: 520px) {
@@ -2442,16 +2436,16 @@ table.battleTable thead th.btNumCol .statSticker {
   border: 1.5px solid #0b0b0a;
 }
 .simple .rosterTeamOutcome.win {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--success-bg);
+  color: var(--success);
   transform: none;
   font-style: normal;
   font-family: inherit;
   font-weight: 800;
 }
 .simple .rosterTeamOutcome.lose {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--well);
+  color: var(--muted);
   transform: none;
   font-style: normal;
   font-family: inherit;
@@ -2482,21 +2476,15 @@ button.rosterPlayerBtn:not(:disabled):active {
   transform: none;
 }
 .rosterPlayerBtn:focus-visible {
-  outline: 2px solid #d6fa34;
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
   border-radius: 6px;
 }
-.ink-mode .battleDetailBody .roster tbody tr.rosterRowClickable:not(.mine):hover {
-  background-color: #30302b;
-}
-.ink-mode .battleDetailBody .roster tbody tr.mine.rosterRowClickable:hover td {
-  background-color: #c8fa38;
-}
 .simple .roster tbody tr.rosterRowClickable:hover td {
-  background: #f1f5f9;
+  background: var(--tint);
 }
 
-/* NSO Player Card Modal — Matte Charcoal Industrial Splatoon 3 Style */
+/* Player card */
 dialog.playerCardDialog {
   padding: 0;
   border: 0;
@@ -2506,8 +2494,8 @@ dialog.playerCardDialog {
   width: 100%;
   overflow: hidden;
   border-radius: 10px;
-  box-shadow: 6px 6px 0 #090908;
-  color: #f0efe9;
+  box-shadow: 6px 6px 0 var(--edge-ink);
+  color: var(--ink);
 }
 dialog.playerCardDialog[open] {
   display: flex;
@@ -2520,8 +2508,8 @@ dialog.playerCardDialog::backdrop {
 .playerCardModal {
   flex: 1 1 auto;
   min-height: 0;
-  background: #1b1b19;
-  border: 2px solid #0b0b0a;
+  background: var(--well);
+  border: 2px solid var(--edge-ink);
   border-radius: 10px;
   overflow: hidden;
   display: flex;
@@ -2535,9 +2523,9 @@ dialog.playerCardDialog::backdrop {
       no-repeat left top,
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='50' viewBox='0 0 140 50'%3E%3Cg fill='%23ffffff' fill-opacity='.08' transform='translate(140 0) scale(-1 1)'%3E%3Ccircle cx='8' cy='8' r='2'/%3E%3Ccircle cx='18' cy='8' r='1.7'/%3E%3Ccircle cx='28' cy='8' r='1.4'/%3E%3Ccircle cx='38' cy='8' r='1.1'/%3E%3Ccircle cx='48' cy='8' r='0.8'/%3E%3Ccircle cx='58' cy='8' r='0.5'/%3E%3Ccircle cx='13' cy='17' r='1.7'/%3E%3Ccircle cx='23' cy='17' r='1.4'/%3E%3Ccircle cx='33' cy='17' r='1.1'/%3E%3Ccircle cx='43' cy='17' r='0.8'/%3E%3Ccircle cx='53' cy='17' r='0.5'/%3E%3Ccircle cx='8' cy='26' r='1.4'/%3E%3Ccircle cx='18' cy='26' r='1.1'/%3E%3Ccircle cx='28' cy='26' r='0.8'/%3E%3Ccircle cx='38' cy='26' r='0.5'/%3E%3Ccircle cx='13' cy='35' r='1'/%3E%3Ccircle cx='23' cy='35' r='0.7'/%3E%3C/g%3E%3C/svg%3E")
       no-repeat right top,
-    #151513;
+    var(--well);
   padding: 12px 14px 10px;
-  border-bottom: 2px solid #0b0b0a;
+  border-bottom: 2px solid var(--edge-ink);
 }
 .pcBanner {
   position: relative;
@@ -2546,10 +2534,10 @@ dialog.playerCardDialog::backdrop {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  background: #232320;
-  border: 2px solid #0b0b0a;
-  box-shadow: 3px 3px 0 #0b0b0a;
-  color: #f4f3ee;
+  background: var(--surface);
+  border: 2px solid var(--edge-ink);
+  box-shadow: 3px 3px 0 var(--edge-ink);
+  color: var(--ink);
   overflow: hidden;
 }
 .pcBanner::before {
@@ -2596,8 +2584,8 @@ dialog.playerCardDialog::backdrop {
   text-shadow: 2px 2px 0 rgba(10, 10, 9, 0.78);
 }
 .pcBanner.hasArt .pcBannerTag {
-  color: var(--npl-text, #ffffff);
-  background: rgba(14, 14, 12, 0.65);
+  color: #f4f3ee;
+  background: rgba(14, 14, 12, 0.84);
   border-color: #0b0b0a;
 }
 .pcNplBadge {
@@ -2615,7 +2603,7 @@ dialog.playerCardDialog::backdrop {
 .pcBannerTitle {
   font-size: 12px;
   font-weight: 700;
-  color: #b8b7ae;
+  color: var(--muted);
   letter-spacing: 0.02em;
 }
 .pcBannerName {
@@ -2623,7 +2611,7 @@ dialog.playerCardDialog::backdrop {
   font-size: 22px;
   font-weight: 400;
   line-height: 1.2;
-  color: #f4f3ee;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 .pcBannerFoot {
@@ -2637,9 +2625,9 @@ dialog.playerCardDialog::backdrop {
   font-family: "Splatoon", "Archivo Black", monospace;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
-  color: #dcdbd3;
-  background: #141412;
-  border: 1.5px solid #0b0b0a;
+  color: var(--ink);
+  background: var(--well);
+  border: 1.5px solid var(--edge-ink);
   padding: 2px 8px;
   border-radius: 4px;
 }
@@ -2672,19 +2660,6 @@ dialog.playerCardDialog::backdrop {
   flex-direction: column;
   gap: 11px;
 }
-.pcBody::-webkit-scrollbar {
-  width: 6px;
-}
-.pcBody::-webkit-scrollbar-track {
-  background: #151513;
-}
-.pcBody::-webkit-scrollbar-thumb {
-  background: #4f4f47;
-  border-radius: 999px;
-}
-.pcBody::-webkit-scrollbar-thumb:hover {
-  background: #c3f527;
-}
 .pcSection {
   flex: 0 0 auto;
   display: flex;
@@ -2699,14 +2674,14 @@ dialog.playerCardDialog::backdrop {
   font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: #e6e5de;
+  color: var(--ink);
 }
 .pcSectionTitle::before {
   content: "";
   display: inline-block;
   width: 4px;
   height: 13px;
-  background: #c3f527;
+  background: var(--accent);
   transform: skewX(-16deg);
   flex-shrink: 0;
 }
@@ -2719,10 +2694,10 @@ dialog.playerCardDialog::backdrop {
   justify-content: center;
   gap: 14px;
   padding: 10px 12px;
-  background: #232320;
-  border: 2px solid #0b0b0a;
+  background: var(--surface);
+  border: 2px solid var(--edge-ink);
   border-radius: 6px;
-  box-shadow: 3px 3px 0 #0b0b0a;
+  box-shadow: 3px 3px 0 var(--edge-ink);
   overflow: hidden;
 }
 .pcWeaponShowcase::before {
@@ -2733,7 +2708,7 @@ dialog.playerCardDialog::backdrop {
   width: 170px;
   height: 170px;
   transform: translate(-65%, -50%) rotate(var(--ink-weapon-rot, -10deg));
-  background: #141412;
+  background: var(--tint);
   -webkit-mask-image: var(--ink-weapon, url("./art/index-pc-battle-ink-4.png"));
   mask-image: var(--ink-weapon, url("./art/index-pc-battle-ink-4.png"));
   -webkit-mask-repeat: no-repeat;
@@ -2753,9 +2728,9 @@ dialog.playerCardDialog::backdrop {
   width: 86px;
   height: 86px;
   border-radius: 8px;
-  background: #161614;
-  border: 2px solid #0b0b0a;
-  box-shadow: 2px 2px 0 #0b0b0a;
+  background: var(--well);
+  border: 2px solid var(--edge-ink);
+  box-shadow: 2px 2px 0 var(--edge-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2792,8 +2767,8 @@ dialog.playerCardDialog::backdrop {
   padding: 2px;
   border-radius: 4px;
   background: #e8e7df;
-  border: 1.5px solid #0b0b0a;
-  box-shadow: 1px 1px 0 #0b0b0a;
+  border: 1.5px solid var(--edge-ink);
+  box-shadow: 1px 1px 0 var(--edge-ink);
   object-fit: contain;
   image-rendering: auto;
 }
@@ -2818,10 +2793,10 @@ dialog.playerCardDialog::backdrop {
   height: 42px;
   border-radius: 7px;
   background: #0e0e0d;
-  border: 2px solid #0b0b0a;
+  border: 2px solid var(--edge-ink);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    2px 2px 0 #0b0b0a;
+    2px 2px 0 var(--edge-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2835,7 +2810,7 @@ dialog.playerCardDialog::backdrop {
 .pcWeaponName {
   font-size: 14px;
   font-weight: 800;
-  color: #f4f3ee;
+  color: var(--ink);
 }
 .pcWeaponKitText {
   display: inline-flex;
@@ -2843,7 +2818,7 @@ dialog.playerCardDialog::backdrop {
   justify-content: center;
   gap: 8px;
   font-size: 12px;
-  color: #b8b7ae;
+  color: var(--muted);
 }
 
 /* 3-Column Gear + 1 Big + 3 Small Pixel Orbs */
@@ -2853,10 +2828,10 @@ dialog.playerCardDialog::backdrop {
   gap: 10px;
 }
 .pcGearCol {
-  background: #232320;
-  border: 2px solid #0b0b0a;
+  background: var(--surface);
+  border: 2px solid var(--edge-ink);
   border-radius: 6px;
-  box-shadow: 2px 2px 0 #0b0b0a;
+  box-shadow: 2px 2px 0 var(--edge-ink);
   padding: 9px 6px 10px;
   display: flex;
   flex-direction: column;
@@ -2880,13 +2855,13 @@ dialog.playerCardDialog::backdrop {
 .pcGearSlotTag {
   font-size: 10.5px;
   font-weight: 800;
-  color: #a8a79e;
+  color: var(--muted);
   letter-spacing: 0.04em;
 }
 .pcGearPieceName {
   font-size: 11px;
   font-weight: 700;
-  color: #ecebe4;
+  color: var(--ink);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2901,19 +2876,19 @@ dialog.playerCardDialog::backdrop {
   flex-wrap: nowrap;
   width: 100%;
   padding-top: 6px;
-  border-top: 1px dashed #3d3d37;
+  border-top: 1px dashed var(--line);
 }
 .pcMainOrb {
   width: 31px;
   height: 31px;
   border-radius: 50%;
   background: #111110;
-  border: 2px solid #c3f527;
+  border: 2px solid var(--accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 1px 2px 0 #0b0b0a;
+  box-shadow: 0 2px 4px var(--shade);
 }
 .pcSubOrbs {
   display: inline-flex;
@@ -2925,7 +2900,7 @@ dialog.playerCardDialog::backdrop {
   height: 21px;
   border-radius: 50%;
   background: #111110;
-  border: 1.5px solid #0b0b0a;
+  border: 1.5px solid var(--edge-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2935,7 +2910,7 @@ dialog.playerCardDialog::backdrop {
   margin: 0;
   text-align: center;
   font-size: 12.5px;
-  color: #a8a79e;
+  color: var(--muted);
   padding: 12px 0;
 }
 
@@ -2943,10 +2918,10 @@ dialog.playerCardDialog::backdrop {
 .pcTallySection {
   position: relative;
   overflow: hidden;
-  background: #232320;
-  border: 2px solid #0b0b0a;
+  background: var(--surface);
+  border: 2px solid var(--edge-ink);
   border-radius: 6px;
-  box-shadow: 3px 3px 0 #0b0b0a;
+  box-shadow: 3px 3px 0 var(--edge-ink);
   padding: 9px 11px 11px;
 }
 .pcTallySection::after {
@@ -2971,7 +2946,7 @@ dialog.playerCardDialog::backdrop {
   align-items: center;
   justify-content: space-between;
   padding-bottom: 6px;
-  border-bottom: 1px dashed #3d3d37;
+  border-bottom: 1px dashed var(--line);
 }
 .pcTallyHead .pcSectionTitle {
   text-align: left;
@@ -2982,9 +2957,9 @@ dialog.playerCardDialog::backdrop {
   font-style: italic;
   font-size: 12px;
   color: #141412;
-  background: #c3f527;
-  border: 1.5px solid #0b0b0a;
-  box-shadow: 2px 2px 0 #0b0b0a;
+  background: var(--marker);
+  border: 1.5px solid var(--edge-ink);
+  box-shadow: 2px 2px 0 var(--edge-ink);
   transform: skewX(-10deg);
   padding: 2px 9px;
   border-radius: 4px;
@@ -2998,21 +2973,21 @@ dialog.playerCardDialog::backdrop {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #1a1a18;
-  border: 1.5px solid #0b0b0a;
+  background: var(--well);
+  border: 1.5px solid var(--edge-ink);
   border-radius: 5px;
   padding: 5px 7px;
   min-width: 0;
 }
 .pcTallyItem.isMainOnly {
-  border-left: 3px solid #c3f527;
+  border-left: 3px solid var(--accent);
 }
 .pcTallyIcon {
   width: 28px;
   height: 28px;
   border-radius: 50%;
   background: #111110;
-  border: 1.5px solid #0b0b0a;
+  border: 1.5px solid var(--edge-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3026,7 +3001,7 @@ dialog.playerCardDialog::backdrop {
 }
 .pcTallyName {
   font-size: 11.5px;
-  color: #ecebe4;
+  color: var(--ink);
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3039,13 +3014,13 @@ dialog.playerCardDialog::backdrop {
   font-family: "Splatoon", "Archivo Black", sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
-  color: #c3f527;
+  color: var(--accent);
 }
 .pcTallyVal small {
   font-family: inherit;
   font-variant-numeric: tabular-nums;
   font-size: 10.5px;
-  color: #a8a79e;
+  color: var(--muted);
 }
 
 /* Bottom Close Bar */
@@ -3053,9 +3028,9 @@ dialog.playerCardDialog::backdrop {
   flex-shrink: 0;
   width: 100%;
   border: 0;
-  border-top: 2px solid #0b0b0a;
-  background: #151513;
-  color: #f4f3ee;
+  border-top: 2px solid var(--edge-ink);
+  background: var(--well);
+  color: var(--ink);
   font-size: 14px;
   font-weight: 800;
   padding: 13px 16px;
@@ -3063,17 +3038,19 @@ dialog.playerCardDialog::backdrop {
   transition: background-color 140ms ease, color 140ms ease;
 }
 .pcCloseBtn:hover {
-  background: #c3f527;
-  color: #141412;
+  background: var(--solid);
+  color: var(--on-solid);
 }
 .pcCloseBtn:focus-visible {
-  outline: 2px solid #c3f527;
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
 /* Simple theme for Player Card Modal */
 .simple dialog.playerCardDialog {
   color: var(--ink);
+  box-shadow: none;
+  border-radius: 14px;
 }
 .simple .playerCardModal {
   background: var(--surface);
@@ -3097,6 +3074,12 @@ dialog.playerCardDialog::backdrop {
 }
 .simple .pcSectionTitle::before {
   background: var(--accent);
+  transform: none;
+  border-radius: 2px;
+}
+.simple .pcBrandImg {
+  border: 1px solid var(--line);
+  box-shadow: none;
 }
 .simple .pcWeaponShowcase {
   background: var(--well);
@@ -3182,11 +3165,225 @@ dialog.playerCardDialog::backdrop {
     width: auto;
     gap: 8px;
   }
-  .pcGearVisual .gearArtSvg {
+  .pcGearVisual :is(.pcGearImg, .gearArtSvg) {
     width: 36px;
     height: 36px;
   }
   .pcTallyGrid {
     grid-template-columns: 1fr;
+  }
+}
+
+.simple .rosterStatTh .sr-only,
+.simple .btNumCol button .sr-only {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  clip: auto;
+  white-space: normal;
+}
+.rosterSmallLabel {
+  display: none;
+}
+.rosterTeams {
+  container: teams / inline-size;
+}
+
+/* Keep each player's five figures alongside their name at narrow widths. */
+@container teams (max-width: 620px) {
+  :root .shell .sheet .battleDetailBody .rosterTableScroll {
+    overflow: visible;
+    background: transparent;
+  }
+  :root .shell .sheet .battleDetailBody .rosterTeams .roster {
+    display: block;
+    width: 100%;
+    min-width: 0;
+
+    & thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & .rosterStatTh {
+      display: none;
+    }
+    & tbody {
+      display: grid;
+      gap: 5px;
+    }
+    & tbody tr {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr) minmax(0, 1.25fr);
+      align-items: center;
+      gap: 5px 0;
+      padding: 9px 10px;
+      transform: none;
+      filter: none;
+    }
+    & tbody tr.mine {
+      background: var(--tint);
+      color: var(--ink);
+    }
+    & tbody tr.mine:hover {
+      background: var(--hover);
+    }
+    & tbody tr td,
+    & tbody tr.mine td,
+    & tbody tr.mine td:is(:first-child, :last-child),
+    & tbody tr.mine.rosterRowClickable:hover td {
+      background: none;
+      box-shadow: none;
+      padding: 0;
+      border: 0;
+      clip-path: none;
+      overflow: visible;
+      min-width: 0;
+      color: inherit;
+    }
+    & tbody tr.mine td::before,
+    & tbody tr.mine td::after {
+      display: none;
+    }
+    & .rosterPlayerCell {
+      grid-column: 1 / 4;
+      margin-right: 3px;
+    }
+    & .rosterWeaponCell {
+      grid-column: 4 / 6;
+      margin-left: -5px;
+    }
+    & .rosterPlayer, & .rosterWeapon, & .rosterWeapon span {
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      font-size: 12px;
+    }
+    & .rosterPlayerBtn {
+      min-height: 34px;
+      justify-content: center;
+      gap: 0;
+    }
+    & .rosterPlayerSub {
+      max-width: calc(100% - 6px);
+    }
+    & tr.mine .rosterPlayerBtn:focus-visible {
+      outline-color: var(--focus);
+    }
+    & tr.mine :is(.rosterPlayerSub, .rosterSmallLabel) {
+      color: var(--muted);
+    }
+    & tr.mine .rosterMeTag {
+      background: var(--solid);
+      color: var(--on-solid);
+    }
+    & tbody td.rosterNum {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+    }
+    & .rosterSmallLabel {
+      display: block;
+      font: 500 11px/1.5 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      color: var(--muted);
+    }
+  }
+  :root .ink-mode .sheet .battleDetailBody .rosterTeams .roster {
+    & tbody tr.mine {
+      background: var(--marker);
+      color: var(--marker-ink);
+    }
+    & tbody tr.mine:hover {
+      background: #deff74;
+    }
+    & tr.mine .rosterPlayerBtn:focus-visible {
+      outline-color: var(--marker-ink);
+    }
+    & tr.mine :is(.rosterPlayerSub, .rosterSmallLabel) {
+      color: #41412d;
+    }
+    & tr.mine .rosterMeTag {
+      color: white;
+      background: #202022;
+    }
+  }
+  :root[data-color="dark"] .ink-mode .rosterTeamBlock {
+    background: var(--well);
+    border: 2px solid var(--edge-ink);
+  }
+  :root[data-color="dark"] .ink-mode .rosterTeamBlock::before {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .shell .sheet .sheetBody:has(.battleDetailBody, .coopDetailBody) {
+    padding-inline: 12px;
+  }
+  .shell .battleDetailBody .matchMeta {
+    gap: 6px;
+  }
+  .ink-mode .battleDetailBody .matchScore {
+    padding: 12px;
+    row-gap: 8px;
+  }
+  .ink-mode .matchScore h3 {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ink-mode .matchScore h3 span {
+    margin-right: auto;
+    white-space: nowrap;
+    letter-spacing: 0;
+  }
+  .ink-mode .battleDetailBody .matchScore h3 b {
+    font-size: clamp(18px, 5.8vw, 25px);
+    white-space: nowrap;
+  }
+  .ink-mode .battleDetailBody .scoreLinks {
+    min-width: 0;
+    gap: 4px;
+  }
+  .ink-mode .battleDetailBody .scoreLinks button {
+    overflow-wrap: anywhere;
+  }
+  .shell .battleDetailBody .richItem {
+    max-width: 100%;
+  }
+  .shell .battleDetailBody .richReplayBtn {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .shell .battleDetailBody .richCopy {
+    flex-shrink: 0;
+  }
+  :root[data-color="dark"] .ink-mode .battleDetailBody .rosterTeamHead {
+    padding: 9px 6px 9px 0;
+    gap: 5px;
+  }
+  :root[data-color="dark"] .ink-mode .battleDetailBody .rosterTeamTitleWrap {
+    padding: 6px 24px 6px 9px;
+    gap: 4px;
+    max-width: 100%;
+  }
+  :root[data-color="dark"] .ink-mode .battleDetailBody .rosterTeamSum .statSticker {
+    width: 18px !important;
+    height: 18px !important;
+  }
+  .ink-mode .battleDetailBody .rosterTeamTotals {
+    gap: 5px;
+  }
+  .ink-mode .battleDetailBody .rosterTeamSum {
+    padding: 3px 6px;
+    gap: 3px;
   }
 }

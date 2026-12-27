@@ -650,15 +650,15 @@
   align-items: center;
 }
 .timeRange span {
-  color: #e3defa;
+  color: var(--muted);
   font-weight: 500;
   gap: 7px;
 }
 .timelineCaption button {
   font-size: 13px;
   gap: 4px;
-  background: #ffffff19;
-  border: 1px solid #ffffff30;
+  background: var(--field);
+  border: 1px solid var(--line);
 }
 .homeGrid .chartPanel .barChart button:focus-visible {
   z-index: 1;

@@ -163,3 +163,26 @@
     gap: 3px;
   }
 }
+
+@media (forced-colors: active) {
+  .shell :is(button[aria-pressed="true"], button[aria-current="page"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+  .shell button:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+  .shell :is(.settingToggleInput, .themeSwitch input) {
+    appearance: auto;
+  }
+  .shell :is(.settingToggleInput, .themeSwitch input)::before {
+    display: none;
+  }
+  .shell .rosterMeTag {
+    border: 1px solid CanvasText;
+  }
+  .shell dialog.sheet {
+    border: 2px solid CanvasText;
+  }
+}

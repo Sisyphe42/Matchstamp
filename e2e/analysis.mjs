@@ -73,11 +73,18 @@ async function verifyTabs(inkMode) {
     }
 
     await activeBtn.hover();
-    if (inkMode) {
-      await expect(activeBtn).toHaveCSS("color", "rgb(255, 255, 255)");
-    } else {
-      await expect(activeBtn).toHaveCSS("color", "rgb(90, 58, 201)");
-    }
+    const expectedColor = await activeBtn.evaluate((el, isInk) => {
+      const token = isInk ? "--on-solid" : "--accent";
+      const val = getComputedStyle(el).getPropertyValue(token).trim();
+      const probe = document.createElement("span");
+      probe.style.color = val;
+      probe.style.display = "none";
+      document.body.appendChild(probe);
+      const resolved = getComputedStyle(probe).color;
+      probe.remove();
+      return resolved;
+    }, inkMode);
+    await expect(activeBtn).toHaveCSS("color", expectedColor);
     const styles = await activeBtn.evaluate((el) => {
       const cs = getComputedStyle(el);
       return { color: cs.color, backgroundColor: cs.backgroundColor };

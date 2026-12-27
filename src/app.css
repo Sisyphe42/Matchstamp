@@ -3,7 +3,6 @@
   font-size: 14px;
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
-  --teal: #aff5e7;
 }
 * {
   box-sizing: border-box;
@@ -403,9 +402,9 @@ details[open] summary {
   border-radius: 20px;
   position: relative;
   isolation: isolate;
-  background: #6042df;
+  background: var(--surface);
   overflow: hidden;
-  color: white;
+  color: var(--ink);
   padding: 26px 30px 17px;
 }
 .heroArt {
@@ -425,15 +424,15 @@ details[open] summary {
 }
 .heroTag {
   font-size: 14px;
-  color: #f0eaff;
+  color: var(--muted);
   font-weight: 600;
 }
 .hero button:hover:not(:disabled) {
-  color: white;
-  background: #ffffff23;
+  color: var(--ink);
+  background: var(--hover);
 }
 .hero button:focus-visible {
-  outline-color: #aff5e7;
+  outline-color: var(--focus);
 }
 .winBig {
   font-family: "Arial", sans-serif;
@@ -451,7 +450,7 @@ details[open] summary {
   color: inherit;
 }
 .breakdown {
-  border-left: 1px solid #ffffff50;
+  border-left: 1px solid var(--line);
   padding-left: 28px;
   margin-top: 12px;
 }
@@ -466,7 +465,7 @@ details[open] summary {
   margin: 0 6px;
 }
 .breakdown > button {
-  color: #e8e3ff;
+  color: var(--muted);
   font-size: 13px;
 }
 .hero .sourceBtn {
@@ -474,12 +473,12 @@ details[open] summary {
   align-self: flex-start;
   font-size: 12px;
   padding: 6px 10px;
-  background: #37289a;
+  background: var(--field);
   border-radius: 8px;
-  color: white;
+  color: var(--ink);
 }
 .hero .sourceBtn:not(:disabled):hover {
-  background: #211568;
+  background: var(--hover);
 }
 .timeline {
   display: flex;
@@ -496,25 +495,25 @@ details[open] summary {
   border-radius: 6px;
   font-size: 13px;
   font-weight: 800;
-  border: 1px solid #ffffff42;
+  border: 1px solid var(--line);
 }
 .timeline button.win {
-  color: #251c61;
-  background: #fafaff;
+  color: var(--accent);
+  background: var(--tint);
 }
 .timeline button.lose {
-  background: #ff967f;
-  color: #542315;
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 .timeline button:hover:not(:disabled) {
-  background: var(--teal);
-  color: #1b2940;
+  background: var(--solid);
+  color: var(--on-solid);
   transform: translateY(-2px);
 }
 .timelineCaption {
   font-size: 12px;
   margin-top: 10px;
-  color: #efebff;
+  color: var(--muted);
 }
 .totals {
   display: grid;
@@ -994,11 +993,11 @@ details[open] summary {
   display: none;
 }
 .timelineCaption button {
-  background: #4229aa;
+  background: var(--field);
   padding: 4px 10px;
 }
 .hero .timelineCaption button:hover {
-  background: #312173;
+  background: var(--hover);
 }
 .homeGrid > .chartPanel:not(:has(+ .weaponPanel)),
 .homeGrid > .totals + .weaponPanel {

@@ -34,6 +34,8 @@ import { exportRows, eligible } from "./core";
 import { Modal, Fav, Result } from "./Home";
 import "./richBattle.css";
 
+const rosterStats = ["纯击倒", "助攻", "阵亡", "特殊", "涂地"] as const;
+
 function normalizeRank(raw?: string): string | undefined {
   const s = raw?.trim();
   if (!s) return;
@@ -550,7 +552,7 @@ export function Detail({
                     )}
                   </header>
                   <div className="scroll rosterTableScroll">
-                    <table className="roster">
+                    <table className="roster" aria-label={teamTitle + "成员战绩"}>
                       <thead>
                         <tr>
                           <th>
@@ -559,15 +561,7 @@ export function Detail({
                           <th>
                             <span className="sr-only">武器</span>
                           </th>
-                          {(
-                            [
-                              ["纯击倒", 0],
-                              ["助攻", 1],
-                              ["阵亡", 2],
-                              ["特殊", 3],
-                              ["涂地", 4],
-                            ] as const
-                          ).map(([label, idx]) => (
+                          {rosterStats.map((label, idx) => (
                             <th
                               key={label}
                               className="rosterNumTh"
@@ -670,6 +664,9 @@ export function Detail({
                                   key={k}
                                   className={"rosterNum rosterNum-" + k}
                                 >
+                                  <span className="rosterSmallLabel" aria-hidden="true">
+                                    {rosterStats[k]}
+                                  </span>
                                   {k === 3 ? (
                                     <span className="rosterSpecialCell">
                                       {pKit?.special ? (

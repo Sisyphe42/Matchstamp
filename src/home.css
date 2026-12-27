@@ -3,27 +3,18 @@
   container: overview / inline-size;
 }
 .simple .homeGrid .hero {
-  background: var(--illustration);
+  border: 1px solid var(--line);
 }
-.simple .homeGrid .hero .sourceBtn,
-.simple .homeGrid .hero .timelineCaption button {
-  background: #ffffff19;
-  color: white;
-}
-.simple .homeGrid .hero .breakdown > button {
-  color: white;
+.simple .homeGrid .heroArt {
+  opacity: .17;
 }
 .simple .homeGrid .hero .breakdown button:not(:disabled):hover {
-  background: #ffffff30;
+  background: var(--tint);
+  color: var(--accent);
 }
 .simple .homeGrid .barChart .barResult:not([hidden]) {
   display: block;
   font-size: 12px;
-}
-@container overview (max-width: 670px) {
-  .simple .homeGrid .heroArt {
-    opacity: 0.2;
-  }
 }
 .ink-mode .homeGrid {
   --display-face: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
