@@ -34,6 +34,10 @@ const bundledSubSpeFiles = import.meta.glob<string>(
   "./splatAssets/subspe/*.png",
   { eager: true, import: "default", query: "?url" },
 );
+const coopSpecialFiles = import.meta.glob<string>(
+  "./splatAssets/coopUI/Wsp_*.png",
+  { eager: true, import: "default", query: "?url" },
+);
 const bundledWeaponFiles = import.meta.glob<string>(
   "./splatAssets/weapon/*.png",
   { eager: true, import: "default", query: "?url" },
@@ -275,6 +279,7 @@ const brandMap = buildAliasMap(brandByStem, BUNDLED_BRAND_ALIASES);
 const weaponMap = buildAliasMap(weaponByStem, BUNDLED_WEAPON_ALIASES);
 const skillMap = buildAliasMap(skillByStem, BUNDLED_SKILL_ALIASES);
 const subMap = buildAliasMap(subSpeByStem, BUNDLED_SUB_ALIASES);
+const coopSpecialMap = buildAliasMap(byStem(coopSpecialFiles), BUNDLED_SPECIAL_ALIASES);
 const specialMap = buildAliasMap(subSpeByStem, BUNDLED_SPECIAL_ALIASES);
 const coopEnemyMap = buildAliasMap(coopEnemyByStem, BUNDLED_COOP_ENEMY_ALIASES);
 const coopSkinMap = buildAliasMap(coopSkinByStem, BUNDLED_COOP_SKIN_ALIASES);
@@ -376,9 +381,13 @@ export function resolveOfficialSubImage(name?: string): string | undefined {
   return subMap.get(norm(name));
 }
 
-export function resolveOfficialSpecialImage(name?: string): string | undefined {
+export function resolveOfficialSpecialImage(
+  name?: string,
+  mode: "battle" | "coop" = "battle",
+): string | undefined {
   if (!name?.trim()) return undefined;
-  return specialMap.get(norm(name));
+  const key = norm(name);
+  return (mode === "coop" ? coopSpecialMap.get(key) : undefined) ?? specialMap.get(key);
 }
 
 export function resolveOfficialSkillImage(name?: string): string | undefined {

@@ -210,14 +210,20 @@ test("demo coop weapons and bosses resolve to icons", async (t) => {
   });
   t.after(() => server.close());
   const { WeaponSticker } = await server.ssrLoadModule("/src/Stickers.tsx");
-  const { CoopBossIcon, TideIcon, SalmometerIcon } = await server.ssrLoadModule(
+  const { CoopBossIcon, TideIcon, SalmometerIcon, CoopStageIcon, RescueIcon, EggIcon, HazardMaxIcon } = await server.ssrLoadModule(
     "/src/GameIcons.tsx",
   );
-  const { resolveCoopScaleImage } = await server.ssrLoadModule(
+  const { resolveCoopScaleImage, resolveOfficialSpecialImage } = await server.ssrLoadModule(
     "/src/splatAssets.ts",
   );
 
   await t.test("all weapons", () => {
+    const specials = new Set(shifts.flatMap(s => s.players!.map(p => p.special!)));
+    assert.equal(specials.size, 9);
+    for (const name of specials) {
+      assert.match(resolveOfficialSpecialImage(name, "coop"), /coopUI/);
+      assert.match(resolveOfficialSpecialImage(name), /subspe/);
+    }
     for (const shift of shifts) {
       for (const name of shift.suppliedWeapons ?? []) {
         assert.ok(WeaponSticker({ name }), `${shift.id}: supplied ${name}`);
@@ -245,9 +251,12 @@ test("demo coop weapons and bosses resolve to icons", async (t) => {
     }
     assert.ok(WeaponSticker({ name: "随机武器" }), "随机武器");
     assert.ok(WeaponSticker({ name: "黄金随机" }), "黄金随机");
-    assert.ok(TideIcon({ tide: "high", night: true })?.props.src);
-    assert.ok(TideIcon({ tide: "normal", night: true })?.props.src);
-    assert.ok(TideIcon({ tide: "low", night: true })?.props.src);
+    for (const tide of ["low", "normal", "high"]) {
+      const icon = TideIcon({ tide, night: true });
+      assert.match(icon.props.className, new RegExp(tide + " night"));
+      assert.match(icon.props.children.props.src, /wave-bg/);
+    }
+    assert.equal(TideIcon({ tide: "unknown" }), null);
     assert.ok(SalmometerIcon({ king: "巨颚" })?.props.src);
     assert.ok(SalmometerIcon({ king: "辰龙" })?.props.src);
     assert.ok(SalmometerIcon({ king: "头目联合" })?.props.src);
@@ -255,6 +264,25 @@ test("demo coop weapons and bosses resolve to icons", async (t) => {
     assert.match(resolveCoopScaleImage("gold") ?? "", /UrocoIcon_00/);
     assert.match(resolveCoopScaleImage("silver") ?? "", /UrocoIcon_01/);
     assert.match(resolveCoopScaleImage("bronze") ?? "", /UrocoIcon_02/);
+  });
+  await t.test("打工原图与场地使用相同标识", () => {
+    for (const [stage, key] of [
+      ["麦年海洋发电所", "Shakedent"], ["生筋子系统交流道遗址", "Shakehighway"],
+      ["时不知鲑烟熏工房", "Shakelift"], ["鲑鱼心脏斗技场", "Shakerail"],
+      ["漂浮落难船", "Shakeship"], ["新卷堡", "Shakespiral"], ["鲑坝", "Shakeup"],
+    ]) {
+      const src = CoopStageIcon({ stage }).props.src;
+      assert.match(src, new RegExp(key + "_Lv00"));
+      assert.equal(CoopStageIcon({ stage: key.toLowerCase() }).props.src, src);
+    }
+    assert.equal(CoopStageIcon({ stage: "未知场地" }), null);
+    assert.match(EggIcon({ kind: "golden" }).props.src, /gold-ikura/);
+    assert.match(EggIcon({ kind: "power" }).props.src, /\/ikura/);
+    assert.match(HazardMaxIcon({}).props.src, /CoopClearDangerRateMax/);
+    for (const kind of ["rescue", "rescued"]) {
+      assert.match(RescueIcon({ kind }).props.src, new RegExp(kind + "-squid"));
+      assert.match(RescueIcon({ kind, species: "OCTOLING" }).props.src, new RegExp(kind + "-octo"));
+    }
   });
   await t.test("all bosses and kings", () => {
     for (const shift of shifts) {

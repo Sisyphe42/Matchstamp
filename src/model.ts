@@ -90,6 +90,7 @@ export type CoopWave = {
 };
 export type CoopPlayer = {
   name: string;
+  species?: "INKLING" | "OCTOLING";
   me?: boolean;
   weapons?: string[];
   special?: string;

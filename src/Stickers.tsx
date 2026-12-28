@@ -1,4 +1,6 @@
 import names from "./weaponNames.json";
+import randomWeapon from "./splatAssets/coopUI/random.png";
+import rareRandomWeapon from "./splatAssets/coopUI/random-rare.png";
 import { resolveOfficialWeaponImage } from "./splatAssets";
 import splats from "@hacceuee/s3-pixel-icons/UI Icons/Splats.png";
 import splatted from "@hacceuee/s3-pixel-icons/UI Icons/Splatted.png";
@@ -59,26 +61,13 @@ export function RandomWeaponMark({
   size?: number;
 }) {
   return (
-    <svg
+    <img
       className={"hiWeapon randomWeaponMark" + (gold ? " gold" : "")}
-      viewBox="0 0 24 24"
+      src={gold ? rareRandomWeapon : randomWeapon}
       width={size}
       height={size}
-      aria-hidden="true"
-      style={{ width: size, height: size }}
-    >
-      <text
-        x="12"
-        y="18.5"
-        textAnchor="middle"
-        fill={gold ? "#ffd026" : "#2af250"}
-        fontFamily="Archivo Black, sans-serif"
-        fontSize={gold ? "15" : "20"}
-        fontWeight="900"
-      >
-        {gold ? "??" : "?"}
-      </text>
-    </svg>
+      alt=""
+    />
   );
 }
 

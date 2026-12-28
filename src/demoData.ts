@@ -543,8 +543,10 @@ const COOP_UNIFORMS = [
   "打工连身工作服 金色",
 ];
 const COOP_SPECIALS = [
-  "终极发射",
-  "巨大防护罩",
+  "赞气弹",
+  "喷射背包",
+  "弹跳声呐",
+  "帝王鱿鱼",
   "扩音器镭射5.1ch",
   "螃蟹坦克",
   "鲨鱼坐骑",
@@ -621,6 +623,7 @@ function buildCoopPlayers(
           : COOP_MATES[(idx + slot) % COOP_MATES.length],
       ...(slot === 0 ? { me: true } : {}),
       weapons,
+      species: (idx + slot) % 2 === 0 ? "INKLING" : "OCTOLING",
       special: COOP_SPECIALS[(idx + slot * 2) % COOP_SPECIALS.length],
       uniform:
         slot === 0

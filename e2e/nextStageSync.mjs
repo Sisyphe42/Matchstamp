@@ -358,7 +358,7 @@ try {
         afterGrade: { name: "传说" },
         afterGradePoint: 80,
         myResult: {
-          player: { name: "我" },
+          player: { name: "我", species: "OCTOLING" },
           weapons: [{ name: "洗洁精" }],
           deliverCount: 28,
           goldenAssistCount: 4,
@@ -413,10 +413,17 @@ try {
   // CoopView displays 3 shifts, filter + detail modal + notes
   await expect(page.locator(".coopView")).toContainText("麦年海洋发电所");
   await expect(page.locator(".coopView")).toContainText("新卷堡");
-  await expect(page.locator(".coopBoard .hazardPxIcon")).toHaveCount(1);
+  await expect(page.locator(".coopBoard .hazardMaxIcon")).toHaveCount(1);
   await expect(page.locator(".coopRowHazard.isMax")).toContainText("MAX");
   await page.locator(".coopRowOpen", { hasText: "新卷堡" }).click();
   await expect(page.locator(".coopScore .isMax")).toContainText("333%");
+  await page.locator(".coopCrewTable .rosterPlayerBtn").first().click();
+  const rescues = page.locator(".coopPlayerStats .rescueIcon");
+  await expect(rescues).toHaveCount(2);
+  await expect
+    .poll(() => rescues.evaluateAll((icons) => icons.map((img) => img.naturalWidth)))
+    .toEqual([140, 120]);
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await page.locator(".coopRowOpen", { hasText: "麦年海洋发电所" }).click();
   await expect(page.locator(".coopScore .coopHazard")).toContainText("332.9%");

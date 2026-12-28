@@ -59,7 +59,7 @@ function Specials({ names }: { names?: string[] }) {
     <span className="coopSpecials">
       {names.map((name, i) => (
         <span key={i} title={name}>
-          <SpecialIcon name={name} size={21} />
+          <SpecialIcon mode="coop" name={name} size={21} />
           <span className="sr-only">{name}</span>
         </span>
       ))}
@@ -283,29 +283,33 @@ export function WaveResults({ shift }: { shift: CoopShift }) {
   );
 }
 
-const crewStats = [
-  {
-    key: "golden",
-    label: "金鲑鱼卵",
-    icon: <EggIcon kind="golden" size={18} />,
-  },
-  { key: "power", label: "鲑鱼卵", icon: <EggIcon kind="power" size={18} /> },
-  {
-    key: "rescues",
-    label: "救援",
-    icon: <RescueIcon kind="rescue" size={19} />,
-  },
-  {
-    key: "rescued",
-    label: "被救助",
-    icon: <RescueIcon kind="rescued" size={19} />,
-  },
-  {
-    key: "bosses",
-    label: "巨大鲑鱼",
-    icon: <CoopRuleIcon rule="regular" size={19} />,
-  },
-] as const;
+function crewStatsFor(species?: CoopPlayer["species"]) {
+  return [
+    {
+      key: "golden",
+      label: "金鲑鱼卵",
+      icon: <EggIcon kind="golden" size={18} />,
+    },
+    { key: "power", label: "鲑鱼卵", icon: <EggIcon kind="power" size={18} /> },
+    {
+      key: "rescues",
+      label: "救援",
+      icon: <RescueIcon kind="rescue" species={species} size={19} />,
+    },
+    {
+      key: "rescued",
+      label: "被救助",
+      icon: <RescueIcon kind="rescued" species={species} size={19} />,
+    },
+    {
+      key: "bosses",
+      label: "巨大鲑鱼",
+      icon: <CoopRuleIcon rule="regular" size={19} />,
+    },
+  ] as const;
+}
+
+const crewStats = crewStatsFor();
 
 function CrewValue({
   player,
@@ -341,7 +345,7 @@ function CoopPlayerKit({
     (extra && player.weapons?.length === waves.length - 1);
   useSplatAssetsReady();
   const suit = player.uniform && resolveCoopSkinImage(player.uniform);
-  const recorded = crewStats.filter(
+  const recorded = crewStatsFor(player.species).filter(
     (stat) =>
       player[stat.key] != null || (stat.key === "golden" && player.assist),
   );
@@ -385,7 +389,7 @@ function CoopPlayerKit({
             {player.special && (
               <div className="pcGearCol">
                 <span className="pcGearSlotTag">特殊武器</span>
-                <SpecialIcon name={player.special} size={54} />
+                <SpecialIcon mode="coop" name={player.special} size={54} />
                 <b className="pcGearPieceName">{player.special}</b>
               </div>
             )}
@@ -487,7 +491,11 @@ export function CoopCrew({ shift }: { shift: CoopShift }) {
                       ))}
                       {player.special && (
                         <span className="coopSpecial" title={player.special}>
-                          <SpecialIcon name={player.special} size={23} />
+                          <SpecialIcon
+                            mode="coop"
+                            name={player.special}
+                            size={23}
+                          />
                           <span className="sr-only">{player.special}</span>
                         </span>
                       )}

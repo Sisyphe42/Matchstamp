@@ -207,6 +207,12 @@ function parseStatInkWaves(
   return waves.length ? waves : undefined;
 }
 
+function coopPlayer(name: string, rawSpecies: unknown): CoopPlayer {
+  const species = (key(rawSpecies) || text(rawSpecies)).toUpperCase();
+  if (species === "INKLING" || species === "OCTOLING") return { name, species };
+  return { name };
+}
+
 function parseStatInkPlayers(raw: unknown): CoopPlayer[] | undefined {
   if (!Array.isArray(raw) || !raw.length) return;
   const players: CoopPlayer[] = [];
@@ -216,7 +222,7 @@ function parseStatInkPlayers(raw: unknown): CoopPlayer[] | undefined {
     const weapons = Array.isArray(p.weapons)
       ? p.weapons.map((w) => readable(w) || text(w)).filter(Boolean)
       : [];
-    const entry: CoopPlayer = { name };
+    const entry = coopPlayer(name, p.species);
     if (p.me === true) entry.me = true;
     if (weapons.length) entry.weapons = weapons;
     const golden = int(p.golden_eggs);
@@ -562,7 +568,7 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
     const weapons = Array.isArray(m.weapons)
       ? m.weapons.map((w) => text(obj(w).name) || text(w)).filter(Boolean)
       : [];
-    const entry: CoopPlayer = { name };
+    const entry = coopPlayer(name, playerObj.species);
     if (me) entry.me = true;
     if (weapons.length) entry.weapons = weapons;
     const special = text(obj(m.specialWeapon).name) || text(m.specialWeapon);

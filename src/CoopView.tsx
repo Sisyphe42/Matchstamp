@@ -26,6 +26,7 @@ import { ScalesInline, ScaleSummary } from "./CoopRewards";
 import { CoopHazard } from "./CoopHazard";
 import { CoopRecordingRow } from "./CoopRecordingRow";
 import { StagePhoto } from "./StageGallery";
+import salmonLogo from "./splatAssets/coopUI/salmon-run.png";
 import { stageImage } from "./stageArt";
 import {
   CoopBossIcon,
@@ -514,9 +515,7 @@ export function CoopView({
     <div className="coopView">
       <section className="panel coopBoard">
         <div className="coopBoardHead">
-          <span className="coopBrandTag" aria-hidden="true">
-            GRIZZCO
-          </span>
+          <img className="coopBrandTag" alt="" src={salmonLogo} />
           <h2>打工历史 · {filtered.length}</h2>
           {latestGrade && (
             <span className="coopGradeBadge">

@@ -49,7 +49,14 @@
   width: 38px;
 }
 .coopStatHead .rescueIcon {
-  width: 29px;
+  width: 32px;
+}
+.coopStatHead .eggIcon.power {
+  width: 21px;
+}
+.coopRowEggPod .eggIcon {
+  width: 18px;
+  object-fit: contain;
 }
 .coopCrewTable th.rosterNumTh {
   padding-left: 2px;
@@ -76,11 +83,11 @@
   }
 }
 .ink-mode .coopView {
-  --spots: url("./art/coop-spots.webp") center / 310px auto repeat;
+  --spots: url("./splatAssets/coopUI/spots.png") center top / 255px 127px repeat;
   --salmon-red: #ff5033;
   --tide: #e3e74a;
   --grizzco: #242a30;
-  --coop-sky: #883416;
+  --coop-sky: #632d1a;
   --coop-deck: #20242a;
   --coop-tray: #31221e;
   --coop-type: #fff9f1;
@@ -91,7 +98,7 @@
 }
 :root[data-color="light"] .ink-mode .coopView {
   --grizzco: #fff6df;
-  --coop-sky: #ffd5a5;
+  --coop-sky: #f4dfbd;
   --coop-deck: #fff9ec;
   --coop-tray: #f6e5c9;
   --coop-type: #261b15;
@@ -111,10 +118,10 @@
   background: #321d16;
   color: #ffaf83;
 }
-.ink-mode .coopView .coopStatCard.isPointCard,
-.ink-mode .coopView .coopBrandTag {
-  background-image: url("./art/coop-spots.webp");
-  background-size: 220px auto;
+.ink-mode .coopView .coopStatCard.isPointCard {
+  background-image: url("./splatAssets/coopUI/spots.png");
+  background-size: 180px auto;
+  background-blend-mode: soft-light;
 }
 .ink-mode .coopHazard.isMax .coopHazardLabel {
   box-shadow: 0 0 0 1px #ff993c;
@@ -132,7 +139,8 @@
     content: none;
   }
   & .sheetTitle {
-    background: var(--spots), #251917;
+    background: var(--spots), #141619;
+    background-blend-mode: soft-light;
     color: white;
     border-bottom: 3px solid var(--salmon-red);
     border-radius: 8px 8px 0 0;
@@ -142,7 +150,7 @@
     color: #fff9ef;
   }
   & .sheetTitle h2::before {
-    background: url("./art/coop.png") center / contain no-repeat;
+    background: url("./splatAssets/brand/B97.png") center / contain no-repeat;
     width: 32px;
     height: 32px;
     transform: none;
@@ -157,8 +165,10 @@
   }
   & .sheetBody {
     background:
-      var(--spots), linear-gradient(var(--coop-sky), transparent 720px),
+      linear-gradient(transparent 220px, var(--grizzco) 850px),
+      var(--spots), linear-gradient(var(--coop-sky), transparent 820px),
       var(--grizzco);
+    background-blend-mode: normal, soft-light, normal;
     color: var(--coop-type);
     padding-top: 16px;
   }
@@ -306,12 +316,10 @@
       sans-serif;
   }
   & .coopWaveBar i:not(.miss) {
-    background-image: radial-gradient(
-      ellipse 6px 3px at top,
-      #ffffff60 90%,
-      transparent
-    );
-    background-size: 12px 100%;
+    background-image: url("./splatAssets/coopUI/wave-bg.png");
+    background-size: 12px 4px;
+    background-repeat: repeat-x;
+    background-blend-mode: soft-light;
     background-color: #c7d33a;
   }
   & .coopExtra {
@@ -322,7 +330,8 @@
     padding: 0;
   }
   & .rosterTeamHead {
-    background: var(--spots), #b9321c;
+    background: var(--spots), #82261c;
+    background-blend-mode: soft-light;
     border: none;
     min-height: 0;
     padding: 7px 14px;
@@ -396,10 +405,12 @@
   }
   & .pcBannerWrap {
     background: var(--spots), #431b14;
+    background-blend-mode: soft-light;
     border-bottom: 3px solid var(--salmon-red);
   }
   & .coopWeapons {
-    background: var(--spots), var(--coop-tray);
+    background: var(--spots), var(--coop-deck);
+    background-blend-mode: soft-light;
     border: 0;
     border-radius: 10px;
     box-shadow: none;
@@ -410,6 +421,11 @@
     border-radius: 4px;
     padding: 2px 6px;
   }
+  & .coopGear .specialHiIcon {
+    background: #0c0b0e;
+    padding: 6px;
+    border-radius: 50%;
+  }
   & .coopGear .pcGearCol {
     background: var(--coop-deck);
     border: 0;
@@ -418,7 +434,8 @@
   }
   & .coopPlayerStats {
     color: #fff5ea;
-    background: var(--spots), #421c15;
+    background: var(--spots), #301c19;
+    background-blend-mode: soft-light;
     border-radius: 10px;
     border: 0;
   }

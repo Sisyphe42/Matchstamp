@@ -376,7 +376,12 @@ const images = import.meta.glob<string>("./stages/{Vss,Cop}_*.png", {
   query: "?url",
 });
 
-type Entry = { name: string; image: string };
+const coopBadges = import.meta.glob<string>(
+  "./splatAssets/badge/Badge_CoopGrade_Normal_*_Lv00.png",
+  { eager: true, import: "default", query: "?url" },
+);
+
+type Entry = { name: string; image: string; badge?: string };
 const names = new Map<string, Entry>();
 const keys = new Map<string, Entry>();
 
@@ -400,7 +405,10 @@ for (const [
   const image = stem.startsWith("Cop_")
     ? images[`./stages/${stem}.png`]
     : images[`./stages/Vss_${stem}.png`];
-  const entry = { name, image };
+  const badge = stem.startsWith("Cop_")
+    ? coopBadges[`./splatAssets/badge/Badge_CoopGrade_Normal_${stem.slice(4)}_Lv00.png`]
+    : undefined;
+  const entry = { name, image, badge };
   for (const label of [name, traditional, english, japanese, key])
     names.set(normalize(label), entry);
   for (const id of [key, ...aliases]) keys.set(normalize(id), entry);
@@ -416,6 +424,10 @@ function resolve(stage: string, key?: string) {
 
 export function stageImage(stage: string, key?: string): string | undefined {
   return resolve(stage, key)?.image;
+}
+
+export function coopStageBadge(stage: string): string | undefined {
+  return resolve(stage, stage)?.badge;
 }
 
 export function stageName(stage: string, key?: string): string {

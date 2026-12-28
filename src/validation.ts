@@ -183,6 +183,7 @@ const coopWave = shape({
 });
 const coopPlayer = shape({
   name: string,
+  species: maybe(oneOf("INKLING", "OCTOLING")),
   me: maybe(flag),
   weapons: maybe(strings),
   special: maybe(string),

@@ -703,16 +703,13 @@
   pointer-events: none;
 }
 .ink-mode .coopBrandTag {
-  display: inline-block;
-  padding: 4px 10px;
-  transform: skewX(-11deg) rotate(-2deg);
-  font:
-    400 15px/1.3 "Archivo Black",
-    sans-serif;
-  background: #ff6b1a;
-  color: #141412;
-  border: 2px solid var(--edge-ink);
-  box-shadow: 3px 3px 0 var(--edge-ink);
+  display: block;
+  width: clamp(104px, 16cqw, 142px);
+  height: auto;
+  flex: none;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #232524;
 }
 .ink-mode .coopGradeBadge {
   background: #1c1612;
@@ -959,6 +956,47 @@
   text-align: center;
   width: 116px;
 }
+.coopWater {
+  display: inline-block;
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: #28434a;
+  border-radius: 4px;
+  vertical-align: middle;
+  color: #9cedce;
+  --water-line: 48%;
+}
+.coopWater.high {
+  --water-line: 24%;
+}
+.coopWater.low {
+  --water-line: 72%;
+}
+.coopWater.night {
+  background: #231c46;
+  color: #bbacf6;
+}
+.coopWater img {
+  position: absolute;
+  inset: var(--water-line) 0 auto;
+  transform: translateY(-75%);
+  width: 100%;
+  height: 28%;
+  filter: invert(1);
+}
+.coopWater::after {
+  content: "";
+  position: absolute;
+  inset: var(--water-line) 0 0;
+  background: currentColor;
+}
+@media (forced-colors: active) {
+  .coopWater {
+    border: 1px solid CanvasText;
+    color: CanvasText;
+  }
+}
 .coopWaveTable .eggIcon {
   vertical-align: text-bottom;
 }
@@ -1145,18 +1183,19 @@
   background: var(--well);
   border-radius: 5px;
 }
-.ink-mode .coopCrewKit .coopSpecial {
-  background: #e8e4d6;
-  box-shadow: inset 0 0 0 1px #14141240;
-}
+.ink-mode .coopCrewKit .coopSpecial,
 .ink-mode .coopSpecials > span {
-  background: #e8e4d6;
-  padding: 1px;
-  border-radius: 4px;
+  background: #0c0b0e;
+  border-radius: 50%;
   line-height: 0;
+  justify-content: center;
+  padding: 3px;
 }
-.ink-mode .coopDetailBody .coopCrewTable tbody tr.mine {
-  transform: none;
+.ink-mode .coopCrewKit .coopSpecial {
+  aspect-ratio: 1;
+}
+.ink-mode .coopCrewKit .coopSpecial img {
+  height: auto;
 }
 .coopAssists {
   margin-left: 4px;

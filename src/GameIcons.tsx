@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { kingNames } from "./coopRecording";
+import { coopStageBadge } from "./stageArt";
+import type { CoopPlayer } from "./model";
 import { lobbyName } from "./labels";
 import {
   resolveCoopEnemyImage,
@@ -56,34 +57,24 @@ import uiXCrown from "@hacceuee/s3-pixel-icons/UI Icons/Top 500 X-Battle (Embell
 import uiFestCrown from "@hacceuee/s3-pixel-icons/UI Icons/100x Win (Embellished).png";
 
 // Salmon Run mode, scales, tides, stages
-import srGoldenEgg from "@hacceuee/s3-pixel-icons/UI Icons/Golden Eggs.png";
-import srRescue from "@hacceuee/s3-pixel-icons/UI Icons/SR Rescues.png";
-import srRescued from "@hacceuee/s3-pixel-icons/UI Icons/SR Rescued.png";
-import srRegular from "./art/coop.png";
-import srBigRun from "./art/coop.bigrun.png";
-import srEggstra from "./art/coop.eggstra.png";
+import srGoldenEgg from "./splatAssets/coopUI/gold-ikura.png";
+import srPowerEgg from "./splatAssets/coopUI/ikura.png";
+import srRescue from "./splatAssets/coopUI/rescue-squid.png";
+import srRescued from "./splatAssets/coopUI/rescued-squid.png";
+import srRescueOcto from "./splatAssets/coopUI/rescue-octo.png";
+import srRescuedOcto from "./splatAssets/coopUI/rescued-octo.png";
+import srRegular from "./splatAssets/coopUI/coop.png";
+import srBigRun from "./splatAssets/coopUI/big-run.png";
+import srEggstra from "./splatAssets/coopUI/team-contest.png";
 import srGoldScale from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Gold Scale.png";
 import srSilverScale from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Silver Scale.png";
 import srBronzeScale from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Bronze Scale.png";
-import srTideHigh from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - High.png";
-import srTideMid from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - Mid.png";
-import srTideLow from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - Low.png";
-import srTideNightHigh from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - Night High.png";
-import srTideNightMid from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - Night Mid.png";
-import srTideNightLow from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Tide - Night Low.png";
-import srMeterCoho from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Coho Meter 5.png";
-import srMeterHoro from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Horo Meter 5.png";
-import srMeterMegalo from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Megalo Meter 5.png";
-import srMeterTrium from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Triumvirate 5.png";
-import srHazardMax from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Hazard MAX.png";
-
-import stageHydroplant from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Gone Fission Hydroplant.png";
-import stageSockeye from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Sockeye Station.png";
-import stageSpawning from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Spawning Grounds.png";
-import stageMarooners from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Marooner's Bay.png";
-import stageJammin from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Jammin' Salmon Junction.png";
-import stageSmokeyard from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Salmonid Smokeyard.png";
-import stageBonerattle from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Bonerattle Arena.png";
+import srTide from "./splatAssets/coopUI/wave-bg.png";
+import srMeterCoho from "./splatAssets/coopUI/cohozuna.png";
+import srMeterHoro from "./splatAssets/coopUI/horrorboros.png";
+import srMeterMegalo from "./splatAssets/coopUI/megalodontia.png";
+import srMeterTrium from "./splatAssets/coopUI/triumvirate.png";
+import srHazardMax from "./splatAssets/badge/Badge_CoopClearDangerRateMax.png";
 
 // Salmon Run bosses & kings
 import bossBigShot from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Big Shot.png";
@@ -102,7 +93,6 @@ import bossSlamminLid from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Slammin' 
 import bossSteelEel from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Steel Eel.png";
 import bossSteelhead from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Steelhead.png";
 import bossStinger from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Stinger.png";
-import bossTriumvirate from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Triumvirate.png";
 
 // Sub weapons
 import subAutobomb from "@hacceuee/s3-pixel-icons/Subs & Specials/Sub - Autobomb.png";
@@ -383,33 +373,14 @@ export function EggIcon({
   kind: "golden" | "power";
   size?: number;
 }) {
-  if (kind === "golden") {
-    return (
-      <img
-        className="hiIcon eggIcon golden"
-        src={srGoldenEgg}
-        alt=""
-        width={size}
-        height={size}
-      />
-    );
-  }
   return (
-    <svg
-      className="eggIcon power"
-      viewBox="0 0 24 24"
-      width={size}
+    <img
+      className={`hiIcon eggIcon ${kind}`}
+      src={kind === "golden" ? srGoldenEgg : srPowerEgg}
+      alt=""
+      width={kind === "golden" ? size : Math.round(size * 22 / 16)}
       height={size}
-      aria-hidden="true"
-      style={{ width: size, height: size, flexShrink: 0 }}
-    >
-      <path
-        d="M2.5 14.5c2.2 4 6.2 6.2 10.6 5.6 4.7-.6 8.3-4.2 8.4-8.8.1-4-2.8-7.4-6.9-7.4-4 0-7.2 3.1-7.4 7.1-.1 1.6-1.8 3.2-4.7 3.5Z"
-        fill="#242322"
-      />
-      <circle cx="14.2" cy="11.2" r="6.3" fill="#ff5a14" />
-      <circle cx="15.8" cy="9.4" r="2.2" fill="#ffc43b" />
-    </svg>
+    />
   );
 }
 
@@ -473,31 +444,15 @@ export function TideIcon({
   night?: boolean;
   size?: number;
 }) {
-  if (!tide) return null;
-  const src =
-    tide === "high"
-      ? night
-        ? srTideNightHigh
-        : srTideHigh
-      : tide === "low"
-        ? night
-          ? srTideNightLow
-          : srTideLow
-        : tide === "normal"
-          ? night
-            ? srTideNightMid
-            : srTideMid
-          : undefined;
-  if (!src) return null;
+  if (!tide || !["high", "normal", "low"].includes(tide)) return null;
   return (
-    <img
-      className={"pxIcon tidePxIcon" + (night ? " night" : "")}
-      src={src}
-      alt=""
-      width={size}
-      height={size}
-      style={{ width: size, height: size } as CSSProperties}
-    />
+    <span
+      className={`coopWater ${tide}${night ? " night" : ""}`}
+      aria-hidden="true"
+      style={{ width: size, height: Math.round(size * 0.86) }}
+    >
+      <img src={srTide} alt="" />
+    </span>
   );
 }
 
@@ -519,7 +474,7 @@ export function SalmometerIcon({
           : srMeterCoho;
   return (
     <img
-      className="pxIcon salmometerPxIcon"
+      className="hiIcon salmometerIcon"
       src={src}
       alt=""
       width={size}
@@ -532,7 +487,7 @@ export function SalmometerIcon({
 export function HazardMaxIcon({ size = 16 }: { size?: number }) {
   return (
     <img
-      className="pxIcon hazardPxIcon"
+      className="hiIcon hazardMaxIcon"
       src={srHazardMax}
       alt=""
       width={size}
@@ -544,34 +499,26 @@ export function HazardMaxIcon({ size = 16 }: { size?: number }) {
 
 export function RescueIcon({
   kind,
+  species,
   size = 16,
 }: {
   kind: "rescue" | "rescued";
+  species?: CoopPlayer["species"];
   size?: number;
 }) {
+  const octo = species === "OCTOLING";
+  const src = kind === "rescue"
+    ? octo ? srRescueOcto : srRescue
+    : octo ? srRescuedOcto : srRescued;
   return (
     <img
       className="hiIcon rescueIcon"
-      src={kind === "rescue" ? srRescue : srRescued}
+      src={src}
       alt=""
-      width={size}
+      width={Math.round(size * 8 / 3)}
       height={size}
     />
   );
-}
-
-const COOP_STAGE_ENTRIES: [string[], string][] = [
-  [["麦年海洋发电所", "gonefissionhydroplant", "shakeup"], stageHydroplant],
-  [["新卷堡", "sockeyestation", "aramaki"], stageSockeye],
-  [["鲑坝", "spawninggrounds", "dam"], stageSpawning],
-  [["生筋子系统交流道遗址", "生筋子学院", "jamminsalmonjunction", "sujiko"], stageJammin],
-  [["漂浮落难船", "漂浮巨轮", "maroonersbay", "donburako"], stageMarooners],
-  [["时不知鲑烟熏工房", "salmonidsmokeyard", "tokishirazu"], stageSmokeyard],
-  [["鲑鱼心脏斗技场", "bonerattlearena", "donpiko"], stageBonerattle],
-];
-const COOP_STAGE_MAP = new Map<string, string>();
-for (const [aliases, src] of COOP_STAGE_ENTRIES) {
-  for (const a of aliases) COOP_STAGE_MAP.set(norm(a), src);
 }
 
 export function CoopStageIcon({
@@ -582,11 +529,11 @@ export function CoopStageIcon({
   size?: number;
 }) {
   if (!stage) return null;
-  const src = COOP_STAGE_MAP.get(norm(stage));
+  const src = coopStageBadge(stage);
   if (!src) return null;
   return (
     <img
-      className="pxIcon coopStagePxIcon"
+      className="hiIcon coopStageBadge"
       src={src}
       alt=""
       width={size}
@@ -600,7 +547,6 @@ const COOP_BOSS_ENTRIES: [string[], string][] = [
   [["横纲", "cohozuna", "yokozuna"], bossCohozuna],
   [["辰龙", "horrorboros", "tatsu"], bossHorrorboros],
   [["巨颚", "megalodontia", "joe"], bossMegalodontia],
-  [["头目联合", "triumvirate"], bossTriumvirate],
   [["炸弹鱼", "爆弹", "steelhead", "bakudan"], bossSteelhead],
   [["垫肩飞鱼", "flyfish", "katapad"], bossFlyfish],
   [["铁板鱼", "scrapper", "teppan"], bossScrapper],
@@ -630,34 +576,9 @@ export function CoopBossIcon({
   size?: number;
 }) {
   if (!name) return null;
-  const kings = kingNames(name);
-  if (kings.length > 1) {
-    return (
-      <span
-        className="coopTrioIcons"
-        title={name}
-        role="img"
-        aria-label={name}
-        style={{ display: "inline-flex", alignItems: "center", gap: 2, flexShrink: 0 }}
-      >
-        {kings.map((k) => {
-          const url = resolveCoopEnemyImage(k);
-          return url ? (
-            <img
-              key={k}
-              className="hiIcon coopBossHiIcon"
-              src={url}
-              alt=""
-              width={size}
-              height={size}
-              style={{ width: size, height: size } as CSSProperties}
-            />
-          ) : null;
-        })}
-      </span>
-    );
-  }
-  const official = resolveCoopEnemyImage(name);
+  const official = /头目联合|triumvirate/i.test(name)
+    ? srMeterTrium
+    : resolveCoopEnemyImage(name);
   if (official) {
     return (
       <img
@@ -770,14 +691,16 @@ export function specialIconUrl(name?: string): string | undefined {
 
 export function SpecialIcon({
   name,
+  mode,
   size = 20,
   className = "",
 }: {
   name?: string;
   size?: number;
   className?: string;
+  mode?: "battle" | "coop";
 }) {
-  const official = resolveOfficialSpecialImage(name);
+  const official = resolveOfficialSpecialImage(name, mode);
   const src = official || specialIconUrl(name);
   if (!src) return null;
   return (
@@ -788,7 +711,7 @@ export function SpecialIcon({
       title={name}
       width={size}
       height={size}
-      style={{ width: size, height: size } as CSSProperties}
+      style={mode === "coop" ? undefined : { width: size, height: size }}
     />
   );
 }

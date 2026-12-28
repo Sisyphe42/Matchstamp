@@ -168,7 +168,7 @@ function s3siCoopSample(overrides: Record<string, unknown> = {}) {
           },
         ],
         myResult: {
-          player: { name: "阿鱿" },
+          player: { name: "阿鱿", species: "INKLING" },
           weapons: [{ name: "斯普拉射击枪" }, { name: "斯普拉滚筒" }],
           goldenDeliverCount: 33,
           goldenAssistCount: 8,
@@ -179,7 +179,7 @@ function s3siCoopSample(overrides: Record<string, unknown> = {}) {
         },
         memberResults: [
           {
-            player: { name: "队友C" },
+            player: { name: "队友C", species: "OCTOLING" },
             weapons: [{ name: "斯普拉蓄力狙击枪" }],
             goldenDeliverCount: 28,
             goldenAssistCount: 5,
@@ -356,6 +356,7 @@ test("parseSplatNetCoop parses COOP detail and deduplicates cross-source with st
     ["low", "normal", "high"],
   );
   assert.equal(clearShift.players?.[0].me, true);
+  assert.deepEqual(clearShift.players?.map(p => p.species), ["INKLING", "OCTOLING"]);
   assert.equal(clearShift.bosses?.[0].name, "炸弹鱼");
 
   const uploadUuid = clearShift.extra?.["上传编号"];

@@ -10,9 +10,24 @@
 | 地图卡、搜索缩略图、逐局预览、单局结算与地图矩阵 | [26 张场地图及多语言对照](STAGES.md) | [场地匹配](src/stageArt.ts)、[场景组件](src/StageGallery.tsx)、[对局卡片](src/BattleCards.tsx) |
 | 选手卡片装备图、铭牌底图与徽章 | [Leanny/splat3](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189)（© Nintendo，Data provided by Lean） | [本地素材解析](src/splatAssets.ts)、[选手卡片](src/PlayerCardModal.tsx)、[本地同步脚本](scripts/sync-splat-assets.mjs) |
 | 游戏徽章、武器、规则、技能词条、队列、徽章、打工与统计图标 | [s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons) | [武器与统计](src/Stickers.tsx)、[规则](src/RuleIcon.tsx)、[游戏图标库](src/GameIcons.tsx) |
-| 打工模式标识与鲑鱼斑纹 | [Splatoon3.ink 图像库](https://github.com/misenhower/splatoon3.ink/tree/e79d8ced36bc53d4fdc823a5d67b1920834767cd/src/assets/img) 的三款 modes/coop 系列矢量图与 circles-transparent.png。将透明图标按 3 倍尺寸栅格化，斑纹压缩为 WebP，便于离线展示并避免小图白边。 | [模式图标](src/GameIcons.tsx)、[打工主题](src/coopTheme.css) |
+| 打工模式、救援、场地与特殊武器 | [打工图标与纹理](#打工图标与纹理) | [模式图标](src/GameIcons.tsx)、[打工主题](src/coopTheme.css) |
 | 自建游戏的四款预设主题 | [Game-icons.net](https://game-icons.net/)，作者和原始图形链接见下方社区资源 | [预设主题](src/community.tsx) |
 | 导航、操作图标与计分/标题字体 | [Lucide](https://lucide.dev/)、[Archivo Black](https://fontsource.org/fonts/archivo-black)、[splatoon3-fonts (`BlitzMain.woff2`)](https://github.com/North-West-Wind/splatoon3-fonts) | [主界面](src/main.tsx)、[字体声明](src/themes.css)、[依赖版本](package-lock.json) |
+
+## 打工图标与纹理
+
+[任天堂 SplatNet 3 公开前端](https://api.lp1.av5ja.srv.nintendo.net/static/js/main.8f32ce85.js) 和 [样式表](https://api.lp1.av5ja.srv.nintendo.net/static/css/main.11b7f7dd.css) 用于核对图标用途、救援方向、角色类型和三档潮位。为保证单文件可以离线打开，直接保留原始 PNG，将 SVG 按四倍尺寸渲染为透明 PNG，不从截图抠图。打工详情与选手卡沿用网页布局。
+
+| 素材 | 来源与用途 |
+|---|---|
+| 模式 | [Salmon Run 标志](https://api.lp1.av5ja.srv.nintendo.net/static/media/logo.19b64142375951fe1854.png)、[平时的打工](https://api.lp1.av5ja.srv.nintendo.net/static/media/coop.c0281f8b501eff85948dbf5831476e8a.svg)、[大型跑](https://api.lp1.av5ja.srv.nintendo.net/static/media/big_run.858f022b8f0f9b68908af3dee67a4b54.svg)、[团队打工竞赛](https://api.lp1.av5ja.srv.nintendo.net/static/media/team_contest.357dd51d6904d5d0d2bcc6b6de641a10.svg)用于历史标题和模式标识。 |
+| 战绩 | [金鲑鱼卵](https://api.lp1.av5ja.srv.nintendo.net/static/media/gold-ikura.542af9c3faf6cd81f558fb11d2206995.svg)、[鲑鱼卵](https://api.lp1.av5ja.srv.nintendo.net/static/media/ikura.b84a6213dc0a5053e99b63d9be7dd4d3.svg)用于交付量和个人统计。 |
+| 救援 | [鱿鱼救援](https://api.lp1.av5ja.srv.nintendo.net/static/media/helped-squid.de450df6088a71f5519d242fc581d49c.svg)、[鱿鱼被救助](https://api.lp1.av5ja.srv.nintendo.net/static/media/holpen-squid.4913eb25a33651ac3d452c5c379e84b8.svg)、[章鱼救援](https://api.lp1.av5ja.srv.nintendo.net/static/media/helped-octo.c7786b3a4fdd902140c09ea2a8cb2d86.svg)、[章鱼被救助](https://api.lp1.av5ja.srv.nintendo.net/static/media/holpen-octo.ca8ece4bf04f5846f864ec9de29c77f6.svg)分别表示主动和被动救援。选手卡依据记录中的角色类型切换，缺失时沿用鱿鱼图标。 |
+| 头目鲑鱼 | [横纲](https://api.lp1.av5ja.srv.nintendo.net/static/media/boss1_color.08b7d8b199e5966ceac6.png)、[辰龙](https://api.lp1.av5ja.srv.nintendo.net/static/media/boss3_color.137dfea4c40d505f54c9.png)、[巨颚](https://api.lp1.av5ja.srv.nintendo.net/static/media/boss2_color.fbd2a31def86fcf940ea.png)、[头目联合](https://api.lp1.av5ja.srv.nintendo.net/static/media/boss_all_color.8d04a94f9da6dc06cb8a.png)用于统计和联合标识。 |
+| 纹理 | [打工背景](https://api.lp1.av5ja.srv.nintendo.net/static/media/bg.9d2c285fb81ccb8df524.png)、[潮位波纹](https://api.lp1.av5ja.srv.nintendo.net/static/media/wave-bg.91c46cd1065b6e467f09.svg)用于结算页和 WAVE，按深浅色调整混合方式。 |
+| 场地与危险度 | [Leanny/splat3 游戏徽章](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/badge)（© Nintendo，Data provided by Lean）提供七张场地基础徽章和危险度 MAX 图标。按场地照片的标识匹配，保留素材原有描边。徽章仅标识场地和 333% 危险度，不代表玩家取得徽章。 |
+| 随机配发 | Inkipedia 收录的 SplatNet 3 [普通随机](https://splatoonwiki.org/wiki/File:S3_Weapon_Main_Random_2D_Current.png)、[稀有随机](https://splatoonwiki.org/wiki/File:S3_Weapon_Main_Random_Rare_2D_Current.png)用于绿、金两种随机武器。 |
+| 特殊武器 | 依据 Inkipedia [Salmon Run Next Wave 配发范围](https://splatoonwiki.org/wiki/Salmon_Run_Next_Wave)核对演示数据。打工专用彩色图标取自 [螃蟹坦克](https://splatoonwiki.org/wiki/File:S3_Weapon_Special_Crab_Tank.png)、[扩音器镭射 5.1ch](https://splatoonwiki.org/wiki/File:S3_Weapon_Special_Killer_Wail_5.1.png)、[赞气弹](https://splatoonwiki.org/wiki/File:S3_Weapon_Special_Booyah_Bomb.png)、[三重龙卷风](https://splatoonwiki.org/wiki/File:S3_Weapon_Special_Triple_Inkstrike.png)、[喷射背包](https://splatoonwiki.org/wiki/File:S3_Weapon_Special_Inkjet.png)、[鲨鱼坐骑](https://splatoonwiki.org/wiki/File:S3_Weapon_Special_Reefslider.png)、[弹跳声呐](https://splatoonwiki.org/wiki/File:S3_Weapon_Special_Wave_Breaker.png)、[帝王鱿鱼](https://splatoonwiki.org/wiki/File:S3_Weapon_Special_Kraken_Royale.png)、[终极着陆](https://splatoonwiki.org/wiki/File:S3_Weapon_Special_Triple_Splashdown.png)，在深色圆底上保留原图白色细节。 |
 
 ## 任天堂官网
 

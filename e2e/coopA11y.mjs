@@ -423,7 +423,7 @@ async function verify(color, theme) {
   ]);
   await fits(page);
 
-  await expect(board.locator(".hazardPxIcon")).toHaveCount(0);
+  await expect(board.locator(".hazardMaxIcon")).toHaveCount(0);
   const shifts = board.locator(".coopRowOpen");
   const trio = shifts.filter({ hasText: "头目联合" }).first();
   await expect(trio.locator(".coopScaleItem")).toHaveCount(2);
