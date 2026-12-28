@@ -3,6 +3,7 @@ import type { Battle, CoopShift } from "./model";
 import { stageName } from "./stageArt";
 
 export const fieldNames: Record<string, string> = {
+  sourceId: "来源记录编号",
   extra: "上传编号",
   sourceAgent: "采集工具",
   sourceCreated: "上传时间",

@@ -763,8 +763,7 @@ function combine(old: Battle, row: Battle, merge: boolean) {
     }
   }
   if (
-    !merge &&
-    row.source === "stat.ink" &&
+    (row.source === "stat.ink" || row.source === "Splashcat") &&
     !old.extra?.["上传编号"] &&
     row.extra?.["上传编号"]
   ) {
@@ -827,7 +826,7 @@ export function linked(b: Pick<Battle, "extra">): string[] {
 // same way as primary source IDs.
 type Identity = Pick<Battle, "source" | "account" | "extra">;
 export function checkAccounts(existing: Identity[], rows: Identity[]) {
-  for (const source of ["stat.ink", "SplatNet 3"]) {
+  for (const source of ["stat.ink", "SplatNet 3", "Splashcat"]) {
     const incoming = new Set(
       rows.filter((b) => b.source === source).map((b) => b.account),
     );
@@ -862,12 +861,19 @@ export function planImport(existing: Battle[], rows: Battle[]): PlanItem[] {
   checkAccounts(existing, rows);
   const byId = new Map<string, Battle>(),
     byMatch = new Map<string, Battle[]>(),
-    byUpload = new Map<string, Battle[]>();
+    byUpload = new Map<string, Battle[]>(),
+    splashUploads = new Map<string, Battle>();
   for (const b of existing) {
     if (b.sourceId) byId.set(keyOf(b), b);
-    for (const k of linked(b)) byId.set(k, b);
+    const links = linked(b);
+    for (const k of links) byId.set(k, b);
     const upload = b.extra?.["上传编号"];
     if (upload) {
+      if (
+        b.source === "Splashcat" ||
+        links.some((key) => key.startsWith('["Splashcat",'))
+      )
+        splashUploads.set(upload, b);
       if (!byUpload.has(upload)) byUpload.set(upload, []);
       byUpload.get(upload)!.push(b);
     }
@@ -882,6 +888,25 @@ export function planImport(existing: Battle[], rows: Battle[]): PlanItem[] {
     const k = keyOf(row),
       target = byId.get(k),
       line = i + 1;
+    const upload = row.extra?.["上传编号"];
+    if (row.source === "Splashcat" && upload) {
+      const previous = splashUploads.get(upload);
+      if (previous && !target && keyOf(previous) !== k)
+        return {
+          type: "conflict",
+          target: previous,
+          row,
+          line,
+          fields: ["sourceId"],
+        };
+      if (
+        target?.source === "Splashcat" &&
+        target.extra?.["上传编号"] &&
+        target.extra["上传编号"] !== upload
+      )
+        return { type: "conflict", target, row, line, fields: ["extra"] };
+      splashUploads.set(upload, target ?? row);
+    }
     if (seen.has(k)) {
       const prev = seen.get(k)!;
       const fields = importKeys.filter((key) => !same(prev[key], row[key]));
@@ -918,7 +943,6 @@ export function planImport(existing: Battle[], rows: Battle[]): PlanItem[] {
     }
     // The same game can have different localized names in the two exports.
     // Still require explicit confirmation, even when client UUIDs match.
-    const upload = row.extra?.["上传编号"];
     const matched = upload
       ? byUpload.get(upload)?.filter((b) => b.source !== row.source)
       : undefined;

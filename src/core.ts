@@ -173,6 +173,7 @@ export function searchText(b: Battle, generic = false) {
     b.version,
     b.source,
     b.sourceId,
+    b.extra?.["关联来源"],
     b.sourceAgent,
     b.sourceNote,
     b.sourcePeriod,

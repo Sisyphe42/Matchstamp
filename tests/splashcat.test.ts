@@ -6,7 +6,15 @@ import { communityServer } from "../communityServer";
 import { splashRequest } from "../splashcatServer";
 import { splashPath } from "../src/splashcatPath";
 import { readSplashcat, type SplashOptions } from "../src/splashcat";
-import { backup, restore, blank } from "../src/core";
+import {
+  planImport,
+  commitImport,
+  undoBatch,
+  parseStatInk,
+  planWrites,
+} from "../src/importer";
+import { parseSplatNet } from "../src/splatnetExport";
+import { backup, restore, blank, searchText } from "../src/core";
 
 const match = "20260102T120000_11111111-1111-1111-1111-111111111111";
 const username = "tester";
@@ -265,4 +273,103 @@ test("cursor checks, partial recovery, cancellation, duplicate pages and account
       : { errors: [{ path: ["players", 0, "nameplateBadge1"] }] },
   );
   assert.match(degraded.status, /未能读取装备/);
+});
+
+test("cross-site matches require approval in both directions and survive restoration", async () => {
+  const [splash] = (await read(async () => page([node]))).parsed.rows;
+  const uuid = "d0c722b6-726b-5838-91b1-c2126c67544f";
+  assert.equal(splash.extra?.["上传编号"], uuid);
+  const stat = parseStatInk([
+    {
+      uuid,
+      id: "stat-id",
+      user: { id: 7 },
+      result: "win",
+      lobby: { key: "bankara_open" },
+      rule: { key: "yagura" },
+      stage: { key: "other-language" },
+      our_team_members: [],
+      their_team_members: [],
+      note: "public",
+    },
+  ]).rows[0];
+  for (const [first, second] of [
+    [splash, stat],
+    [stat, splash],
+  ]) {
+    const profile = blank("test");
+    profile.battles = [first];
+    const plan = planImport(profile.battles, [second]);
+    assert.equal(plan[0].type, "candidate");
+    assert.equal(plan[0].target?.id, first.id);
+    assert.equal(planWrites(plan, {}).size, 0);
+    const batch = commitImport(profile, plan, "cloud", { 1: "merge" }, "");
+    const p = restore(backup(profile));
+    assert.equal(p.battles.length, 1);
+    assert.equal(p.battles[0].sourceNote, "public");
+    assert.match(searchText(p.battles[0]), /splashcat/);
+    assert.equal(planImport(p.battles, [second])[0].type, "repeat");
+    assert.throws(
+      () => planImport(p.battles, [{ ...splash, account: "different" }]),
+      /账号/,
+    );
+    p.battles[0].notes = "保留我的笔记";
+    undoBatch(p, batch);
+    assert.equal(p.battles[0].notes, "保留我的笔记");
+    assert.equal(planImport(p.battles, [second])[0].type, "candidate");
+  }
+});
+test("SplatNet detail and native rows share a match key and support explicit separation", async () => {
+  const [b] = (await read(async () => page([node]))).parsed.rows;
+  const localTeam = (ours: boolean) => ({
+    players: team(ours).players.map((p) => ({
+      name: p.name,
+      isMyself: p.isSelf,
+      weapon: { name: "weapon" },
+      result: {
+        kill: p.kills,
+        assist: p.assists,
+        death: p.deaths,
+        special: p.specials,
+      },
+    })),
+  });
+  const localParsed = await parseSplatNet({
+    type: "VS",
+    data: {
+      type: "VsInfo",
+      detail: {
+        id: btoa("VsHistoryDetail-u-local:RECENT:" + match),
+        vsStage: { name: "stage" },
+        vsMode: { mode: "BANKARA" },
+        bankaraMatch: { mode: "OPEN" },
+        vsRule: { rule: "LOFT" },
+        playedTime: node.playedTime,
+        duration: 315,
+        judgement: "WIN",
+        myTeam: localTeam(true),
+        otherTeams: [localTeam(false)],
+      },
+    },
+  });
+  assert.deepEqual(localParsed.errors, []);
+  const [local] = localParsed.rows;
+  assert.equal(local.extra?.["上传编号"], b.extra?.["上传编号"]);
+  const p = blank("test");
+  p.battles = [local];
+  const plan = planImport(p.battles, [b]);
+  assert.equal(plan[0].type, "candidate");
+  commitImport(p, plan, "cloud", { 1: "separate" }, "");
+  assert.equal(p.battles.length, 2);
+  assert.equal(planImport(p.battles, [b])[0].type, "repeat");
+  const other = { ...b, id: "new", sourceId: "other" };
+  assert.equal(planImport(p.battles, [other])[0].type, "conflict");
+  assert.deepEqual(
+    planImport([], [b, other]).map((i) => i.type),
+    ["new", "conflict"],
+  );
+  assert.throws(
+    () => planImport([], [b, { ...other, account: "other" }]),
+    /账号/,
+  );
 });
