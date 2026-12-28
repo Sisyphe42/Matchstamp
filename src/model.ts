@@ -17,6 +17,7 @@ export type TeamMeta = {
   streak?: number;
 };
 export type Player = {
+  weaponKey?: string;
   name: string;
   me?: boolean;
   weapon: string;
@@ -37,7 +38,29 @@ export type Player = {
   nameplate?: Nameplate;
   gear?: GearPiece[];
 };
-export type Battle = {
+export type CloudFields = {
+  sourceAgent?: string;
+  sourceCreated?: number;
+  sourcePeriod?: number;
+  stageKey?: string;
+  sourceNote?: string;
+  sourceLink?: string;
+  automated?: boolean;
+};
+export type Battle = CloudFields & {
+  eventName?: string;
+  eventKey?: string;
+  festDragon?: string;
+  conchClash?: string;
+  ourTeamInk?: number;
+  theirTeamInk?: number;
+  thirdTeamInk?: number;
+  rankExpBefore?: number;
+  rankExpAfter?: number;
+  cashBefore?: number;
+  cashAfter?: number;
+  weaponKey?: string;
+
   id: string;
   title?: string;
   time?: number;
@@ -107,6 +130,7 @@ export type CoopPlayer = {
   species?: "INKLING" | "OCTOLING";
   me?: boolean;
   weapons?: string[];
+  weaponKeys?: string[];
   special?: string;
   uniform?: string;
   tag?: string;
@@ -121,6 +145,7 @@ export type CoopPlayer = {
   disconnected?: boolean;
 };
 export type CoopBossStat = {
+  bossKey?: string;
   name: string;
   appearances?: number;
   teamDefeated?: number;
@@ -136,7 +161,11 @@ export type CoopRecording = {
   time?: number;
   kingHp?: Record<string, number>;
 };
-export type CoopShift = {
+export type CoopShift = CloudFields & {
+  predictedKing?: string;
+  scenarioCode?: string;
+  kingKey?: string;
+
   id: string;
   source: string;
   sourceId?: string;

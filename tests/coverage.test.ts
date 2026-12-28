@@ -182,20 +182,111 @@ test("re-reading an unknown legacy result removes the false loss reversibly", ()
   );
 });
 
-test("private shifts and grade changes survive reimport, recovery and undo",()=>{
-  const [row]=parseStatInkCoop({...raw, private:true,title_before:{key:"a"},title_after:{key:"b"},title_exp_before:420,title_exp_after:40,players:[{me:true,name:"M",weapons:["A",null,"B"]}]}).rows;
-  assert.equal(row.gradePointDelta,undefined);
-  assert.equal(row.gradePointBefore,420);
-  const p=blank("test");
-  p.coops=[{...row, private:undefined, gradeBefore:undefined, gradePointBefore:undefined,gradePointDelta:-380,players:[{name:"M",me:true,weapons:["A","B"]}]}];
-  const result=commitCoopImport(p,planCoopImport(p.coops,[row]),"refresh");
-  const shifts=restore(backup(p)).coops!;
-  assert.equal(coopSummary(shifts).total,0);
-  assert.equal(coopSummary(shifts,true).known,1);
-  assert.equal(shifts[0].gradePointDelta,undefined);
-  assert.deepEqual(shifts[0].players![0].weapons,["A","","B"]);
-  assert.equal(planCoopImport(shifts,[row])[0].type,"repeat");
-  undoCoopBatch(p,result.batch);
-  assert.equal(p.coops[0].gradePointDelta,-380);
-  assert.equal(p.coops[0].private,undefined);
+test("private shifts and grade changes survive reimport, recovery and undo", () => {
+  const [row] = parseStatInkCoop({
+    ...raw,
+    private: true,
+    title_before: { key: "a" },
+    title_after: { key: "b" },
+    title_exp_before: 420,
+    title_exp_after: 40,
+    players: [{ me: true, name: "M", weapons: ["A", null, "B"] }],
+  }).rows;
+  assert.equal(row.gradePointDelta, undefined);
+  assert.equal(row.gradePointBefore, 420);
+  const p = blank("test");
+  p.coops = [
+    {
+      ...row,
+      private: undefined,
+      gradeBefore: undefined,
+      gradePointBefore: undefined,
+      gradePointDelta: -380,
+      players: [{ name: "M", me: true, weapons: ["A", "B"] }],
+    },
+  ];
+  const result = commitCoopImport(p, planCoopImport(p.coops, [row]), "refresh");
+  const shifts = restore(backup(p)).coops!;
+  assert.equal(coopSummary(shifts).total, 0);
+  assert.equal(coopSummary(shifts, true).known, 1);
+  assert.equal(shifts[0].gradePointDelta, undefined);
+  assert.deepEqual(shifts[0].players![0].weapons, ["A", "", "B"]);
+  assert.equal(planCoopImport(shifts, [row])[0].type, "repeat");
+  undoCoopBatch(p, result.batch);
+  assert.equal(p.coops[0].gradePointDelta, -380);
+  assert.equal(p.coops[0].private, undefined);
+});
+
+test("cloud metadata preserves zeroes without importing private data or link parameters", () => {
+  const [b] = parseStatInk([
+    {
+      id: 11,
+      user,
+      result: "win",
+      lobby: { key: "event" },
+      rule: { key: "area" },
+      our_team_members: [],
+      their_team_members: [],
+      event: { name: { en_US: "Curling Hurl" } },
+      fest_dragon: { key: "10x" },
+      conch_clash: { key: "33x" },
+      rank_before_exp: -3,
+      rank_after_exp: 0,
+      cash_before: 0,
+      cash_after: 100,
+      our_team_inked: 0,
+      their_team_inked: 941,
+      third_team_inked: 100,
+      automated: false,
+      period: { period: 21 },
+      created_at: { time: 20 },
+      user_agent: {
+        name: "uploader",
+        version: "v1",
+        variables: { secret: "SECRET" },
+      },
+      note: "public",
+      private_note: "SECRET",
+      link_url: ["https:", "", "example.invalid", "replay?token=SECRET"].join(
+        "/",
+      ),
+    },
+  ]).rows;
+  assert.deepEqual(
+    [
+      b.eventName,
+      b.festDragon,
+      b.conchClash,
+      b.rankExpBefore,
+      b.rankExpAfter,
+      b.cashBefore,
+      b.cashAfter,
+      b.ourTeamInk,
+      b.theirTeamInk,
+      b.thirdTeamInk,
+    ],
+    ["Curling Hurl", "10x", "33x", -3, 0, 0, 100, 0, 941, 100],
+  );
+  assert.deepEqual(
+    [b.sourcePeriod, b.sourceAgent, b.automated, b.sourceCreated, b.sourceNote],
+    [21, "uploader v1", false, 20000, "public"],
+  );
+  assert.ok(b.sourceLink?.endsWith("/replay"));
+  const p = blank("cloud");
+  p.battles = [b];
+  p.coops = parseStatInkCoop({
+    ...raw,
+    guessed_king_salmonid: { key: "yoko" },
+    stage: { key: "dam" },
+    note: "public",
+    private_note: "SECRET",
+    players: [{ weapons: [null, { key: "abc" }] }],
+  }).rows;
+  const saved = backup(p);
+  assert.ok(!JSON.stringify(saved).includes("SECRET"));
+  const copy = restore(saved);
+  assert.equal(copy.battles[0].cashBefore, 0);
+  assert.equal(copy.coops![0].predictedKing, "yoko");
+  assert.equal(coopSummary(copy.coops!).kingSeen, 0);
+  assert.deepEqual(copy.coops![0].players![0].weaponKeys, ["", "abc"]);
 });

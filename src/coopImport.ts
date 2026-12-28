@@ -4,7 +4,7 @@ import {
   type BackfillOptions,
   type StatInkGet,
 } from "./communitySync";
-import { checkAccounts, linked, parseNameplate } from "./importer";
+import { cloudFields, checkAccounts, linked, parseNameplate } from "./importer";
 import { parseSplatNetNameplate } from "./splatnetExport";
 import type {
   CoopBossStat,
@@ -261,6 +261,8 @@ function parseStatInkPlayers(raw: unknown): CoopPlayer[] | undefined {
     if (readable(p.uniform)) entry.uniform = readable(p.uniform);
     if (p.me === true) entry.me = true;
     if (weapons.length) entry.weapons = weapons;
+    if (Array.isArray(p.weapons) && p.weapons.some(key))
+      entry.weaponKeys = p.weapons.map(key);
     const golden = int(p.golden_eggs);
     const assist = int(p.golden_assist);
     const power = int(p.power_eggs);
@@ -300,6 +302,8 @@ function parseStatInkBosses(raw: unknown): CoopBossStat[] | undefined {
       int(b.defeated_by_me) ??
       (int(b.teamDefeated) !== undefined ? int(b.defeated) : undefined);
     const stat: CoopBossStat = { name: coopBossCanonicalName(name) };
+    const bossKey = key(b.boss) || text(b.__key);
+    if (bossKey) stat.bossKey = bossKey;
     if (appearances !== undefined) stat.appearances = appearances;
     if (teamDefeated !== undefined) stat.teamDefeated = teamDefeated;
     if (defeated !== undefined) stat.defeated = defeated;
@@ -337,7 +341,10 @@ function parseStatInkCoopRow(raw: unknown): CoopShift {
   const expAfter = int(d.title_exp_after);
   const gradePoint = expAfter;
   const gradePointDelta =
-    gradeBefore && gradeBefore === grade && expBefore !== undefined && expAfter !== undefined
+    gradeBefore &&
+    gradeBefore === grade &&
+    expBefore !== undefined &&
+    expAfter !== undefined
       ? expAfter - expBefore
       : undefined;
 
@@ -395,8 +402,13 @@ function parseStatInkCoopRow(raw: unknown): CoopShift {
   const shift: CoopShift = {
     id: uid(),
     source: "stat.ink",
+    ...cloudFields(d),
+    kingKey: key(d.king_salmonid) || undefined,
+    predictedKing: readable(d.guessed_king_salmonid) || undefined,
+    scenarioCode: text(d.scenario_code) || undefined,
     private: typeof d.private === "boolean" ? d.private : undefined,
-    gradeBefore, gradePointBefore: expBefore,
+    gradeBefore,
+    gradePointBefore: expBefore,
     jobScore: int(d.job_score),
     jobRate: num(d.job_rate),
     jobPoint: int(d.job_point),
@@ -548,8 +560,16 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   const gradePoint = int(d.afterGradePoint);
   const before = int(obj(data.gradeBefore).gradePoint);
   const gradeBefore = text(obj(obj(data.gradeBefore).grade).name) || undefined;
-  const gradePointDelta = gradeBefore && grade && gradeBefore !== grade ? undefined :
-    signedInt(d.gradePointDiff) ?? (gradeBefore && gradeBefore === grade && gradePoint != null && before != null ? gradePoint - before : undefined);
+  const gradePointDelta =
+    gradeBefore && grade && gradeBefore !== grade
+      ? undefined
+      : (signedInt(d.gradePointDiff) ??
+        (gradeBefore &&
+        gradeBefore === grade &&
+        gradePoint != null &&
+        before != null
+          ? gradePoint - before
+          : undefined));
   const group = obj(data.groupInfo);
 
   const bossResult = obj(d.bossResult);
@@ -740,10 +760,17 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   return {
     id: uid(),
     source: "SplatNet 3",
-    private: group.mode === "PRIVATE_CUSTOM" ? true : group.mode === "REGULAR" ? false : undefined,
-    gradeBefore, gradePointBefore: before,
+    private:
+      group.mode === "PRIVATE_CUSTOM"
+        ? true
+        : group.mode === "REGULAR"
+          ? false
+          : undefined,
+    gradeBefore,
+    gradePointBefore: before,
     shiftStart: Date.parse(text(group.startTime)) || undefined,
     shiftEnd: Date.parse(text(group.endTime)) || undefined,
+    scenarioCode: text(d.scenarioCode) || undefined,
     kingMeter: int(d.smellMeter),
     sourceId: "splatnet:" + idMatch[2],
     account: "splatnet:" + idMatch[1],
@@ -875,9 +902,14 @@ function enrichShift(old: CoopShift, row: CoopShift): CoopPlanItem {
   )
     delete next.cleared;
   const extra = fillMissing(old.extra ?? {}, row.extra ?? {});
-  if (row.gradeBefore && row.grade && row.gradeBefore !== row.grade &&
-    row.gradePointBefore != null && row.gradePoint != null &&
-    old.gradePointDelta === row.gradePoint - row.gradePointBefore) {
+  if (
+    row.gradeBefore &&
+    row.grade &&
+    row.gradeBefore !== row.grade &&
+    row.gradePointBefore != null &&
+    row.gradePoint != null &&
+    old.gradePointDelta === row.gradePoint - row.gradePointBefore
+  ) {
     delete next.gradePointDelta;
     delete extra["评价变化"];
   }
@@ -940,11 +972,12 @@ function enrichShift(old: CoopShift, row: CoopShift): CoopPlanItem {
             ? sameSeat
             : undefined;
       if (!incoming) return p;
-      const merged = fillMissing(p,incoming);
+      const merged = fillMissing(p, incoming);
       const slots = incoming.weapons;
       if (slots && p.weapons && old.source === row.source) {
-        if (equal(slots.filter(Boolean),p.weapons)) merged.weapons=slots;
-        else if (slots.length===p.weapons.length) merged.weapons=p.weapons.map((w,i)=>w||slots[i]);
+        if (equal(slots.filter(Boolean), p.weapons)) merged.weapons = slots;
+        else if (slots.length === p.weapons.length)
+          merged.weapons = p.weapons.map((w, i) => w || slots[i]);
       }
       return merged;
     });
@@ -1092,8 +1125,11 @@ export function undoCoopBatch(profile: Profile, batchId: string): number {
   return removed;
 }
 
-export function coopSummary(shifts: CoopShift[], privateOnly = false): CoopSummary {
-  const coops=shifts.filter(s=>!!s.private===privateOnly);
+export function coopSummary(
+  shifts: CoopShift[],
+  privateOnly = false,
+): CoopSummary {
+  const coops = shifts.filter((s) => !!s.private === privateOnly);
   const total = coops.length;
   let known = 0;
   let cleared = 0;

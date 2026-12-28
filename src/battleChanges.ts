@@ -3,6 +3,25 @@ import type { Battle } from "./model";
 import { stageName } from "./stageArt";
 
 export const fieldNames: Record<string, string> = {
+  sourceAgent: "采集工具",
+  sourceCreated: "上传时间",
+  sourcePeriod: "轮换编号",
+  stageKey: "场地键",
+  sourceNote: "站内公开备注",
+  sourceLink: "站内关联链接",
+  automated: "自动上传",
+  eventName: "活动名称",
+  eventKey: "活动编号",
+  festDragon: "祭典倍率赛",
+  conchClash: "海螺争夺战",
+  ourTeamInk: "己方总涂地",
+  theirTeamInk: "对方总涂地",
+  thirdTeamInk: "第三队总涂地",
+  rankExpBefore: "赛前段位分",
+  rankExpAfter: "赛后段位分",
+  cashBefore: "赛前金钱",
+  cashAfter: "赛后金钱",
+  weaponKey: "武器键",
   time: "开局时间",
   stage: "地图",
   weapon: "武器",
@@ -55,6 +74,8 @@ function summary(b: Battle, key: keyof Battle) {
   if (key === "issue" && !value) return "可计入双队统计";
   if (value == null || value === "") return "未填";
   switch (key) {
+    case "sourceCreated":
+      return new Date(b.sourceCreated!).toLocaleString("zh-CN");
     case "time":
       return day(b.time) + " " + new Date(b.time!).toTimeString().slice(0, 8);
     case "duration":

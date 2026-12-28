@@ -169,6 +169,9 @@ export function useDetailNotes(a: Actions, record: Battle | CoopShift) {
 
 const sourceLabels: Record<string, string> = {
   ...fieldNames,
+  predictedKing: "排班预计头目",
+  scenarioCode: "剧本码",
+  kingKey: "头目键",
   waves: "波次",
   bosses: "巨大鲑鱼",
   suppliedWeapons: "提供武器",
@@ -186,7 +189,9 @@ const sourceLabels: Record<string, string> = {
   kingDefeated: "讨伐结果",
   goldenEggs: "金鲑鱼卵",
   powerEggs: "鲑鱼卵",
-  private: "私人打工", gradeBefore: "打工前评价",gradePointBefore:"打工前评价点数",
+  private: "私人打工",
+  gradeBefore: "打工前评价",
+  gradePointBefore: "打工前评价点数",
   grade: "评价",
   gradePoint: "评价点数",
   clearedWaves: "通关波数",
@@ -222,8 +227,9 @@ export function DetailSource({
         record.players && (
           <p>
             完整配装　
-            {record.players.flat().filter((p) => p.gear?.length === 3).length} /{" "}
-            {record.players.flat().length} 人
+            {
+              record.players.flat().filter((p) => p.gear?.length === 3).length
+            } / {record.players.flat().length} 人
           </p>
         )
       )}

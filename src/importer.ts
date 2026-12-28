@@ -1,5 +1,6 @@
 import type {
   Battle,
+  CloudFields,
   GearPiece,
   Nameplate,
   Player,
@@ -28,6 +29,39 @@ function readable(x: unknown) {
   return (
     text(n.zh_CN) || text(n.zh_TW) || text(n.en_US) || text(n.ja_JP) || key(x)
   );
+}
+export function cloudFields(d: Fields): CloudFields {
+  const agent = obj(d.user_agent);
+  const created = number(obj(d.created_at).time);
+  const rawLink = text(d.link_url);
+  let sourceLink: string | undefined;
+  if (rawLink) {
+    try {
+      const url = new URL(rawLink);
+      if (
+        ["https:", "http:"].includes(url.protocol) &&
+        !url.username &&
+        !url.password
+      )
+        sourceLink = url.origin + url.pathname;
+    } catch {
+      /* Unusable links do not invalidate the settlement. */
+    }
+  }
+  return {
+    sourceAgent:
+      [text(agent.name), text(agent.version)].filter(Boolean).join(" ") ||
+      undefined,
+    sourceCreated:
+      created != null && created < 8.64e12
+        ? Math.round(created * 1000)
+        : undefined,
+    sourcePeriod: amount(obj(d.period).period, "轮换编号"),
+    stageKey: key(d.stage) || key(d.big_stage) || undefined,
+    sourceNote: text(d.note) || undefined,
+    sourceLink,
+    automated: typeof d.automated === "boolean" ? d.automated : undefined,
+  };
 }
 const uid = () => crypto.randomUUID();
 const same = (a: unknown, b: unknown) =>
@@ -87,9 +121,7 @@ export function parseNameplate(
     ident(obj(np.background).id) ||
     text(obj(np.background).key);
   const textColor =
-    text(np.textColor) ||
-    text(np.text_color) ||
-    text(obj(np.colors).text);
+    text(np.textColor) || text(np.text_color) || text(obj(np.colors).text);
   const badgeSource = Array.isArray(np.badges)
     ? np.badges
     : Array.isArray(rawBadges)
@@ -187,11 +219,7 @@ function parseTeamMeta(
   if (name) meta.name = name;
   if (r) meta.role = r;
   if (c) meta.color = c;
-  if (
-    typeof streak === "number" &&
-    Number.isSafeInteger(streak) &&
-    streak >= 0
-  )
+  if (typeof streak === "number" && Number.isSafeInteger(streak) && streak >= 0)
     meta.streak = streak;
   return meta;
 }
@@ -231,6 +259,7 @@ function team(raw: unknown): Player[] {
       name: text(p.name),
       me: p.me === true,
       weapon: readable(p.weapon),
+      ...(key(p.weapon) ? { weaponKey: key(p.weapon) } : {}),
       ...(sub ? { sub } : {}),
       ...(special ? { special } : {}),
       ...stats(p),
@@ -325,9 +354,7 @@ function parseRow(raw: unknown): Battle {
       ? d.rank_exp_change
       : undefined;
   const rankUp =
-    typeof d.rank_up_battle === "boolean" && d.rank_up_battle
-      ? true
-      : undefined;
+    typeof d.rank_up_battle === "boolean" ? d.rank_up_battle : undefined;
   const power = parsePower(d);
   const replayCode = parseReplayCode(d.replay_code);
   const teamMetas: TeamMeta[] = [
@@ -356,6 +383,31 @@ function parseRow(raw: unknown): Battle {
   const b: Battle = {
     id: uid(),
     source: "stat.ink",
+    ...cloudFields(d),
+    eventName: readable(d.event) || text(d.event) || undefined,
+    eventKey: ident(obj(d.event).id) || key(d.event) || undefined,
+    festDragon:
+      key(d.fest_dragon) ||
+      readable(d.fest_dragon) ||
+      text(d.fest_dragon) ||
+      undefined,
+    conchClash:
+      key(d.conch_clash) ||
+      readable(d.conch_clash) ||
+      text(d.conch_clash) ||
+      undefined,
+    ourTeamInk: amount(d.our_team_inked, "己方总涂地"),
+    theirTeamInk: amount(d.their_team_inked, "对方总涂地"),
+    thirdTeamInk: amount(d.third_team_inked, "第三队总涂地"),
+    rankExpBefore: Number.isSafeInteger(d.rank_before_exp)
+      ? (d.rank_before_exp as number)
+      : undefined,
+    rankExpAfter: Number.isSafeInteger(d.rank_after_exp)
+      ? (d.rank_after_exp as number)
+      : undefined,
+    cashBefore: amount(d.cash_before, "赛前金钱"),
+    cashAfter: amount(d.cash_after, "赛后金钱"),
+    weaponKey: key(d.weapon) || undefined,
     sourceId,
     account,
     mode,
@@ -514,6 +566,26 @@ export function parseInput(input: unknown) {
 const keyOf = (b: Battle) => JSON.stringify([b.source, b.account, b.sourceId]);
 const missing = (v: unknown) => v == null || v === "";
 const importKeys = [
+  "sourceAgent",
+  "sourceCreated",
+  "sourcePeriod",
+  "stageKey",
+  "sourceNote",
+  "sourceLink",
+  "automated",
+  "eventName",
+  "eventKey",
+  "festDragon",
+  "conchClash",
+  "ourTeamInk",
+  "theirTeamInk",
+  "thirdTeamInk",
+  "rankExpBefore",
+  "rankExpAfter",
+  "cashBefore",
+  "cashAfter",
+  "weaponKey",
+
   "time",
   "duration",
   "stage",
@@ -585,6 +657,7 @@ function fillPlayers(
       gear: _gear,
       nameplate: _nameplate,
       species: _species,
+      weaponKey: _weaponKey,
       teamRank: _rank,
       signal: _signal,
       sub: _sub,
@@ -646,6 +719,7 @@ function fillPlayers(
         "crown",
         "nameplate",
         "species",
+        "weaponKey",
         "teamRank",
         "signal",
         "sub",
@@ -687,6 +761,15 @@ function combine(old: Battle, row: Battle, merge: boolean) {
         fields.push(key);
       }
     }
+  }
+  if (
+    !merge &&
+    row.source === "stat.ink" &&
+    !old.extra?.["上传编号"] &&
+    row.extra?.["上传编号"]
+  ) {
+    next.extra = { ...old.extra, 上传编号: row.extra["上传编号"] };
+    fields.push("extra");
   }
   if (merge) {
     next.extra = { ...row.extra, ...old.extra };

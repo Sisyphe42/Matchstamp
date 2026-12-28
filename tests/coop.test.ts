@@ -22,8 +22,7 @@ import {
 } from "../src/coopRecording";
 import { validateBackup } from "../src/validation";
 
-const coopDetailSuffix =
-  "20260302T143000_33333333-3333-3333-3333-333333333333";
+const coopDetailSuffix = "20260302T143000_33333333-3333-3333-3333-333333333333";
 
 function statInkCoopSample(overrides: Record<string, unknown> = {}) {
   return {
@@ -229,7 +228,9 @@ test("format detectors and rule/tide helpers distinguish coop from VS", () => {
   assert.ok(isStatInkCoop([statInkCoopSample()]));
   assert.ok(isStatInkCoop(statInkCoopSample()));
   assert.ok(!isStatInkCoop([]));
-  assert.ok(!isStatInkCoop([{ id: 1, our_team_members: [], their_team_members: [] }]));
+  assert.ok(
+    !isStatInkCoop([{ id: 1, our_team_members: [], their_team_members: [] }]),
+  );
   assert.ok(!isStatInkCoop(s3siCoopSample()));
 
   assert.ok(isSplatNetCoop(s3siCoopSample()));
@@ -305,6 +306,7 @@ test("parseStatInkCoop parses regular, big run, eggstra work, bosses map/array, 
   assert.equal(reg.players?.[1].nameplate, undefined);
   assert.deepEqual(reg.players?.[0].weapons, ["斯普拉射击枪", "斯普拉滚筒"]);
   assert.deepEqual(reg.bosses?.[0], {
+    bossKey: "steelhead",
     name: "炸弹鱼",
     appearances: 5,
     teamDefeated: 5,
@@ -376,7 +378,10 @@ test("parseSplatNetCoop parses COOP detail and deduplicates cross-source with st
     ["low", "normal", "high"],
   );
   assert.equal(clearShift.players?.[0].me, true);
-  assert.deepEqual(clearShift.players?.map((p) => p.species), ["INKLING", "OCTOLING"]);
+  assert.deepEqual(
+    clearShift.players?.map((p) => p.species),
+    ["INKLING", "OCTOLING"],
+  );
   assert.deepEqual(clearShift.players?.[0].nameplate, {
     background: "2101",
     badges: [null, "5000070"],

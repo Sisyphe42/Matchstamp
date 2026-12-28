@@ -119,6 +119,7 @@ const teamMeta = shape({
   streak: maybe(integer),
 });
 const player = shape({
+  weaponKey: maybe(string),
   name: string,
   weapon: string,
   species: maybe(string),
@@ -135,7 +136,30 @@ const player = shape({
   gear: maybe(list(gearPiece)),
   ...stats,
 });
+const cloudFields = {
+  sourceAgent: maybe(string),
+  sourceCreated: maybe(time),
+  sourcePeriod: maybe(integer),
+  stageKey: maybe(string),
+  sourceNote: maybe(string),
+  sourceLink: maybe(string),
+  automated: maybe(flag),
+};
 const battle = shape({
+  ...cloudFields,
+  eventName: maybe(string),
+  eventKey: maybe(string),
+  festDragon: maybe(string),
+  conchClash: maybe(string),
+  ourTeamInk: maybe(integer),
+  theirTeamInk: maybe(integer),
+  thirdTeamInk: maybe(integer),
+  rankExpBefore: maybe(signedInteger),
+  rankExpAfter: maybe(signedInteger),
+  cashBefore: maybe(integer),
+  cashAfter: maybe(integer),
+  weaponKey: maybe(string),
+
   id,
   title: maybe(string),
   time: maybe(time),
@@ -200,6 +224,7 @@ const coopPlayer = shape({
   species: maybe(oneOf("INKLING", "OCTOLING")),
   me: maybe(flag),
   weapons: maybe(strings),
+  weaponKeys: maybe(strings),
   special: maybe(string),
   uniform: maybe(string),
   tag: maybe(string),
@@ -214,6 +239,7 @@ const coopPlayer = shape({
   disconnected: maybe(flag),
 });
 const coopBossStat = shape({
+  bossKey: maybe(string),
   name: string,
   appearances: maybe(integer),
   teamDefeated: maybe(integer),
@@ -225,6 +251,11 @@ const coopScales = shape({
   gold: maybe(integer),
 });
 const coopShift = shape({
+  ...cloudFields,
+  predictedKing: maybe(string),
+  scenarioCode: maybe(string),
+  kingKey: maybe(string),
+
   id,
   source: string,
   sourceId: maybe(string),
