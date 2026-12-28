@@ -2,6 +2,7 @@
 // Verifies auto-sync notice, incremental sync, backfill partial-failure resume,
 // enriched battle details (including 360px narrow viewport), and Salmon Run E2E.
 import { chromium, expect } from "@playwright/test";
+import { gzipSync } from "node:zlib";
 import { readFile } from "node:fs/promises";
 
 const origin = "http://127.0.0.1:4173";
@@ -264,15 +265,18 @@ try {
   await expect(button("新增 2", modal)).toBeVisible();
   await button("确认导入", modal).click();
 
-  // Auto-sync notice disappears immediately after local coverage hits 100%
-  await expect(notice).toHaveCount(0);
+  // Coverage is independent for battles and shifts.
+  await expect(notice).toContainText("1 班新打工");
+  await expect(notice).not.toContainText("局新记录");
 
   // 3. Re-running incremental sync reports up-to-date in place
   await button("导入").click();
   await button("stat.ink 同步", modal).click();
   await modal.getByLabel("读取范围").selectOption("incremental");
   await button("同步预览", modal).click();
-  await expect(modal.locator(".dt-uptodate")).toContainText("已全部在当前档案中");
+  await expect(modal.locator(".dt-uptodate")).toContainText(
+    "已全部在当前档案中",
+  );
 
   // 4. Backfill partial failure preserves page 1 and records resume cursor
   failPage2 = true;
@@ -293,7 +297,9 @@ try {
   await expect(modal.locator(".dt-backfill-card")).toContainText(
     "上次已补录至第 1 页 · 累计 100 条",
   );
-  await expect(modal.locator(".dt-backfill-card")).toContainText("从第 1 页继续");
+  await expect(modal.locator(".dt-backfill-card")).toContainText(
+    "从第 1 页继续",
+  );
   await button("关闭", modal).click();
 
   // 5. Enriched battle details + Ctrl+K search + 360px narrow viewport fit
@@ -308,7 +314,9 @@ try {
   await expect(detail.locator(".richStrip")).toContainText("-15");
   await expect(detail.locator(".richStrip")).toContainText("升段战");
   await expect(detail.locator(".richStrip")).toContainText("2168.4");
-  await expect(detail.locator(".richStrip")).toContainText("最多涂地面积第一名");
+  await expect(detail.locator(".richStrip")).toContainText(
+    "最多涂地面积第一名",
+  );
   await expect(detail.locator(".teamBar")).toHaveCount(0);
   await expect(detail.locator(".rosterTeamName")).toHaveText([
     "我方 · 未来派",
@@ -335,11 +343,41 @@ try {
   await button("导入").click();
   await button("stat.ink 同步", modal).click();
   await button("打工", modal).click();
-  await button("公开列表 / 其他密钥", modal).click();
+  await modal.getByLabel("读取范围").selectOption("backfill");
+  await expect(modal.locator(".dt-backfill-card")).toHaveCount(0);
   await button("同步预览", modal).click();
   await expect(modal).toContainText("麦年海洋发电所");
   await expect(modal).toContainText("海女美术大学");
   await button("确认导入", modal).click();
+
+  await expect(notice).toHaveCount(0);
+  await button("导入").click();
+  await button("stat.ink 同步", modal).click();
+  await button("打工", modal).click();
+  await modal.getByLabel("读取范围").selectOption("backfill");
+  await expect(modal.locator(".dt-backfill-card")).toContainText("已到末页");
+  await button("关闭", modal).click();
+
+  const richer = structuredClone(coopStatRows[0]);
+  richer.job_point = 333;
+  richer.players[0].uniform = { name: { zh_CN: "橙色工作服" } };
+  await button("导入").click();
+  await modal.locator("input[type=file]").setInputFiles({
+    name: "extra.jsonl.gz",
+    mimeType: "application/gzip",
+    buffer: gzipSync(
+      JSON.stringify(richer) + "\n" + JSON.stringify(coopStatRows[1]),
+    ),
+  });
+  await expect(modal).toContainText("补全");
+  await button("确认导入", modal).click();
+  await page.keyboard.press("Control+k");
+  await finder.fill("橙色工作服");
+  await page
+    .locator(".finder button.item", { hasText: "麦年海洋发电所" })
+    .click();
+  await expect(page.locator("dialog.sheet[open]")).toContainText("333");
+  await page.keyboard.press("Escape");
 
   // Import local s3si.ts COOP file (1 new shift)
   const localCoop = {
@@ -430,7 +468,9 @@ try {
   const rescues = page.locator(".coopPlayerStats .rescueIcon");
   await expect(rescues).toHaveCount(2);
   await expect
-    .poll(() => rescues.evaluateAll((icons) => icons.map((img) => img.naturalWidth)))
+    .poll(() =>
+      rescues.evaluateAll((icons) => icons.map((img) => img.naturalWidth)),
+    )
     .toEqual([140, 120]);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
@@ -448,7 +488,9 @@ try {
   await button("资料与设置", page.locator(".rail")).click();
   await button("批次与修订").click();
   await expect(modal).toContainText("coop-local.json");
-  await expect(modal.locator(".history-tag", { hasText: "打工" }).first()).toBeVisible();
+  await expect(
+    modal.locator(".history-tag", { hasText: "打工" }).first(),
+  ).toBeVisible();
   const coopBatchCard = modal
     .locator(".history-item", { hasText: "coop-local.json" })
     .first();
@@ -457,6 +499,12 @@ try {
   await expect(
     modal.getByRole("status").filter({ hasText: "已撤销" }),
   ).toBeVisible();
+  const patch = modal
+    .locator(".history-item", { hasText: "extra.jsonl.gz" })
+    .first();
+  await button("撤销本批", patch).click();
+  await button("确认撤销整批", modal).click();
+  await expect(patch).toHaveCount(0);
   await button("关闭", modal).click();
 
   const download = page.waitForEvent("download");
@@ -464,6 +512,12 @@ try {
   const backupText = await readFile(await (await download).path(), "utf8");
   const backup = JSON.parse(backupText);
   expect(backup.profile.coops).toHaveLength(2);
+  const kept = backup.profile.coops.find(
+    (row) => row.sourceId === "coop-stat-1",
+  );
+  expect(kept.notes).toBe("满潮雾天优先清炸弹鱼");
+  expect(kept.jobPoint).toBeUndefined();
+  expect(kept.players[0].uniform).toBeUndefined();
   expect(backup.profile.battles.length).toBeGreaterThanOrEqual(2);
 
   expect(errors).toEqual([]);

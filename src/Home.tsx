@@ -658,7 +658,9 @@ export function Home({
                   <TideIcon tide="normal" size={14} />
                   通关率
                 </span>
-                <strong>{cs.known ? (cs.clearRate * 100).toFixed(1) + "%" : "—"}</strong>
+                <strong>
+                  {cs.known ? (cs.clearRate * 100).toFixed(1) + "%" : "—"}
+                </strong>
                 <small>
                   {cs.cleared} / {cs.known}
                 </small>
@@ -693,13 +695,22 @@ export function Home({
               <span className="coopLatestLeft">
                 <span className="coopLatestLabel">最近一场</span>
                 <span
-                  className={"coopStatus " + (latest.cleared ? "clear" : "fail")}
+                  className={
+                    "coopStatus " +
+                    (latest.cleared == null
+                      ? ""
+                      : latest.cleared
+                        ? "clear"
+                        : "fail")
+                  }
                 >
-                  {latest.cleared == null ? "结果未知" : latest.cleared
-                    ? "通关"
-                    : latest.clearedWaves != null
-                      ? `WAVE ${latest.clearedWaves + 1} 失败`
-                      : "失败"}
+                  {latest.cleared == null
+                    ? "结果未知"
+                    : latest.cleared
+                      ? "通关"
+                      : latest.clearedWaves != null
+                        ? `WAVE ${latest.clearedWaves + 1} 失败`
+                        : "失败"}
                 </span>
                 <b className="coopStage">
                   <CoopStageIcon stage={latest.stage} size={18} />
@@ -712,7 +723,10 @@ export function Home({
               </span>
               <span className="coopLatestRight">
                 {latest.hazardLevel != null && (
-                  <CoopHazard level={latest.hazardLevel} className="coopMetric" />
+                  <CoopHazard
+                    level={latest.hazardLevel}
+                    className="coopMetric"
+                  />
                 )}
                 {latest.goldenEggs != null && (
                   <span className="coopMetric">

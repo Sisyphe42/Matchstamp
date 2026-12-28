@@ -58,7 +58,7 @@ function parseGear(raw: unknown): GearPiece[] | undefined {
   const slots = ["head", "clothing", "shoes"] as const;
   const list: GearPiece[] = [];
   for (const slot of slots) {
-    const piece = obj(slot === "head" ? g.headgear ?? g.head : g[slot]);
+    const piece = obj(slot === "head" ? (g.headgear ?? g.head) : g[slot]);
     const main = readable(piece.primary_ability) || text(piece.primary_ability);
     if (!main) continue;
     const name = readable(piece.gear) || text(piece.name);
@@ -387,7 +387,9 @@ function parseRow(raw: unknown): Battle {
     challengeLosses: amount(d.challenge_lose, "结算数据"),
     cloutBefore: amount(d.clout_before, "结算数据"),
     cloutAfter: amount(d.clout_after, "结算数据"),
-    cloutChange: Number.isSafeInteger(d.clout_change) ? d.clout_change as number : undefined,
+    cloutChange: Number.isSafeInteger(d.clout_change)
+      ? (d.clout_change as number)
+      : undefined,
 
     ...(medals ? { medals } : {}),
     ...(rankBefore ? { rankBefore } : {}),
@@ -617,19 +619,38 @@ function fillPlayers(
       if (fresh.gear) {
         const gear = [...(old.gear ?? [])];
         for (const piece of fresh.gear) {
-          const index = gear.findIndex(p => p.slot === piece.slot);
+          const index = gear.findIndex((p) => p.slot === piece.slot);
           if (index < 0) gear.push(piece);
           else {
             const existing = gear[index];
             for (const key of Object.keys(piece) as (keyof GearPiece)[]) {
-              if (existing[key] != null && piece[key] != null && !same(existing[key], piece[key])) return;
+              if (
+                existing[key] != null &&
+                piece[key] != null &&
+                !same(existing[key], piece[key])
+              )
+                return;
             }
             gear[index] = { ...piece, ...existing };
           }
         }
-        merged.gear = gear.sort((a,b) => ["head","clothing","shoes"].indexOf(a.slot) - ["head","clothing","shoes"].indexOf(b.slot));
+        merged.gear = gear.sort(
+          (a, b) =>
+            ["head", "clothing", "shoes"].indexOf(a.slot) -
+            ["head", "clothing", "shoes"].indexOf(b.slot),
+        );
       }
-      for (const ext of ["tag", "title", "crown", "nameplate", "species", "teamRank", "signal", "sub", "special"] as const) {
+      for (const ext of [
+        "tag",
+        "title",
+        "crown",
+        "nameplate",
+        "species",
+        "teamRank",
+        "signal",
+        "sub",
+        "special",
+      ] as const) {
         const ov = old[ext],
           fv = fresh[ext];
         if (ov != null && fv != null && !same(ov, fv)) return;
@@ -673,7 +694,9 @@ function combine(old: Battle, row: Battle, merge: boolean) {
       new Set([...(old.aliases ?? []), ...(row.aliases ?? [])]),
     );
 
-    next.extra["关联来源"] = JSON.stringify([...new Set([...linked(old), keyOf(row)])]);
+    next.extra["关联来源"] = JSON.stringify([
+      ...new Set([...linked(old), keyOf(row)]),
+    ]);
   }
   if (
     next.kills != null &&
@@ -791,7 +814,13 @@ export function planImport(existing: Battle[], rows: Battle[]): PlanItem[] {
     if (target) {
       if (linked(target).includes(k)) {
         const { fields } = combine(target, row, true);
-        return { type: fields.length ? "update" : "repeat", fields, target, row, line };
+        return {
+          type: fields.length ? "update" : "repeat",
+          fields,
+          target,
+          row,
+          line,
+        };
       }
       const { fields, conflicts } = combine(target, row, false);
       if (conflicts.length)
@@ -872,7 +901,11 @@ export function planWrites(
     ) {
       const before = latest.get(target.id) ?? current(target);
       if (!before) continue;
-      const { next } = combine(before, row, type === "candidate" || linked(before).includes(keyOf(row)));
+      const { next } = combine(
+        before,
+        row,
+        type === "candidate" || linked(before).includes(keyOf(row)),
+      );
       latest.set(target.id, next);
       writes.set(item, { before, after: next });
     }

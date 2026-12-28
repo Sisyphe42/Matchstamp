@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Battle } from "./model";
+import { coopUploadCoverage } from "./coopImport";
+import type { Battle, CoopShift } from "./model";
 import {
   localRead,
   recentUploads,
+  recentCoopUploads,
   statConfig,
   uploadCoverage,
 } from "./communitySync";
@@ -23,10 +25,13 @@ const AUTO_SYNC_STORAGE_KEY = "matchreel-auto-sync";
 const VALID_INTERVALS = new Set<number>([5, 10, 30]);
 
 function sanitizePrefs(raw: unknown): AutoSyncPrefs {
-  if (typeof raw !== "object" || raw === null) return { ...DEFAULT_AUTO_SYNC_PREFS };
+  if (typeof raw !== "object" || raw === null)
+    return { ...DEFAULT_AUTO_SYNC_PREFS };
   const rec = raw as Record<string, unknown>;
   const enabled =
-    typeof rec.enabled === "boolean" ? rec.enabled : DEFAULT_AUTO_SYNC_PREFS.enabled;
+    typeof rec.enabled === "boolean"
+      ? rec.enabled
+      : DEFAULT_AUTO_SYNC_PREFS.enabled;
   const intervalMin =
     typeof rec.intervalMin === "number" && VALID_INTERVALS.has(rec.intervalMin)
       ? (rec.intervalMin as AutoSyncInterval)
@@ -61,6 +66,7 @@ export type AutoSyncState = {
   total: number;
   known: number;
   unmatched: number;
+  coopUnmatched: number;
   checkedAt: number | null;
   checking: boolean;
   error: string;
@@ -79,12 +85,15 @@ export type AutoSyncCheckDeps = {
     signal: AbortSignal,
   ) => Promise<{ configured: boolean; username: string }>;
   getUploads?: (signal: AbortSignal) => Promise<Set<string>>;
+  getCoopUploads?: (signal: AbortSignal) => Promise<Set<string>>;
 };
 
 export type AutoSyncCheckResult = {
   configured: boolean;
   username: string;
   ids: Set<string> | null;
+  coopIds: Set<string> | null;
+  error: string;
   coverage: { total: number; known: number; unmatched: number };
   checkedAt: number;
 };
@@ -97,27 +106,33 @@ export async function runAutoSyncCheck(
   deps?: AutoSyncCheckDeps,
 ): Promise<AutoSyncCheckResult> {
   const getConfig = deps?.getConfig ?? statConfig;
-  const getUploads =
-    deps?.getUploads ??
-    ((sig: AbortSignal) =>
-      recentUploads((path) =>
-        localRead("stat.ink", path, { local: true }, sig),
-      ));
-  const cfg = await getConfig(signal);
-  if (!cfg.configured) {
-    return {
-      configured: false,
-      username: cfg.username,
-      ids: null,
-      coverage: { total: 0, known: 0, unmatched: 0 },
-      checkedAt: Date.now(),
-    };
+  const config = await getConfig(signal);
+  const get = (path: string) =>
+    localRead("stat.ink", path, { local: true }, signal);
+  const errors: string[] = [];
+  async function read(kind: string, request: () => Promise<Set<string>>) {
+    if (!config.configured) return null;
+    try {
+      return await request();
+    } catch {
+      signal.throwIfAborted();
+      errors.push(kind + "检查失败");
+      return null;
+    }
   }
-  const ids = await getUploads(signal);
+  const ids = await read(
+    "对战",
+    () => deps?.getUploads?.(signal) ?? recentUploads(get),
+  );
+  const coopIds = await read(
+    "打工",
+    () => deps?.getCoopUploads?.(signal) ?? recentCoopUploads(get),
+  );
   return {
-    configured: true,
-    username: cfg.username,
+    ...config,
     ids,
+    coopIds,
+    error: errors.join(" · "),
     coverage: computeAutoSyncCoverage(ids, battles),
     checkedAt: Date.now(),
   };
@@ -128,6 +143,8 @@ export type UseAutoSyncOptions = {
   active: boolean;
   paused: boolean;
   battles: Battle[];
+  coops?: CoopShift[];
+  profileId?: string;
   prefs: AutoSyncPrefs;
 };
 
@@ -158,6 +175,8 @@ export function useAutoSync({
   active,
   paused,
   battles,
+  coops,
+  profileId,
   prefs,
 }: UseAutoSyncOptions): UseAutoSyncReturn {
   const [meta, setMeta] = useState<MetaState>(IDLE_META);
@@ -169,10 +188,10 @@ export function useAutoSync({
       : document.visibilityState !== "hidden",
   );
 
-  const idsRef = useRef<Set<string> | null>(null);
-  const battlesRef = useRef<Battle[]>(battles);
+  const coopIds = useRef<Set<string> | null>(null);
+  const battlesRef = useRef(battles);
   battlesRef.current = battles;
-
+  const idsRef = useRef<Set<string> | null>(null);
   const checkedAtRef = useRef<number | null>(null);
   const checkingRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -212,6 +231,7 @@ export function useAutoSync({
         const result = await runAutoSyncCheck(signal, battlesRef.current);
         if (controller.signal.aborted) return;
         idsRef.current = result.ids;
+        coopIds.current = result.coopIds;
         checkedAtRef.current = result.checkedAt;
         setIdsVersion((v) => v + 1);
         setMeta({
@@ -219,12 +239,8 @@ export function useAutoSync({
           username: result.username,
           checkedAt: result.checkedAt,
           checking: false,
-          error: "",
+          error: result.error,
         });
-        if (result.coverage.unmatched > lastUnmatchedRef.current) {
-          setDismissed(false);
-        }
-        lastUnmatchedRef.current = result.coverage.unmatched;
       } catch (err) {
         if (controller.signal.aborted) return;
         const message = err instanceof Error ? err.message : "自动检查失败";
@@ -245,15 +261,15 @@ export function useAutoSync({
 
   // Clear cached state when leaving local online mode or active profile.
   useEffect(() => {
-    if (online && active) return;
     abortInFlight();
+    coopIds.current = null;
     idsRef.current = null;
     checkedAtRef.current = null;
     lastUnmatchedRef.current = 0;
     setIdsVersion((v) => v + 1);
     setMeta(IDLE_META);
     setDismissed(false);
-  }, [online, active, abortInFlight]);
+  }, [online, active, profileId, abortInFlight]);
 
   // Abort any in-flight check immediately when paused or hidden so we never
   // contend with manual sync over communityServer.ts's readingStat lock.
@@ -277,7 +293,16 @@ export function useAutoSync({
     return () => {
       clearInterval(timer);
     };
-  }, [online, active, paused, visible, prefs.enabled, prefs.intervalMin, performCheck]);
+  }, [
+    online,
+    active,
+    profileId,
+    paused,
+    visible,
+    prefs.enabled,
+    prefs.intervalMin,
+    performCheck,
+  ]);
 
   // Abort on unmount.
   useEffect(() => () => abortInFlight(), [abortInFlight]);
@@ -287,14 +312,15 @@ export function useAutoSync({
     [battles, idsVersion],
   );
 
+  const coopUnmatched = useMemo(
+    () => coopUploadCoverage(coopIds.current, coops ?? []).unmatched,
+    [coops, idsVersion],
+  );
   useEffect(() => {
-    if (coverage.unmatched === 0) {
-      lastUnmatchedRef.current = 0;
-      setDismissed(false);
-    } else if (coverage.unmatched < lastUnmatchedRef.current) {
-      lastUnmatchedRef.current = coverage.unmatched;
-    }
-  }, [coverage.unmatched]);
+    const total = coverage.unmatched + coopUnmatched;
+    if (!total || total > lastUnmatchedRef.current) setDismissed(false);
+    lastUnmatchedRef.current = total;
+  }, [coverage.unmatched, coopUnmatched]);
 
   const checkNow = useCallback(() => {
     void performCheck(true);
@@ -310,6 +336,7 @@ export function useAutoSync({
     total: coverage.total,
     known: coverage.known,
     unmatched: coverage.unmatched,
+    coopUnmatched,
     checkedAt: meta.checkedAt,
     checking: meta.checking,
     error: meta.error,

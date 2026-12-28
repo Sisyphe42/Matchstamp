@@ -224,6 +224,28 @@ export function Detail({
   const media = a.profile.media.filter((m) =>
     m.links.some((l) => l.battleId === b.id),
   );
+  const settlement = [
+    ["第三队", b.third == null ? undefined : b.third + "%"],
+    ["信号", b.signal],
+    ["队内排名", b.teamRank],
+    [
+      "等级",
+      [b.levelBefore, b.levelAfter].filter((v) => v != null).join(" → ") ||
+        undefined,
+    ],
+    [
+      "挑战",
+      b.challengeWins != null || b.challengeLosses != null
+        ? (b.challengeWins ?? "—") + " 胜 " + (b.challengeLosses ?? "—") + " 负"
+        : undefined,
+    ],
+    [
+      "祭典贡献度",
+      [b.cloutBefore, b.cloutAfter].filter((v) => v != null).join(" → ") ||
+        undefined,
+    ],
+    ["获得贡献度", b.cloutChange],
+  ].filter(([, value]) => value != null);
   const rich = extractRichMeta(b);
   const showTeams = Boolean(
     b.teams &&
@@ -306,6 +328,18 @@ export function Detail({
         </div>
         {b.totalKills != null && (
           <small className="totalKillsHint">含助攻击倒 {b.totalKills}</small>
+        )}
+        {!!settlement.length && (
+          <div className="richStrip">
+            <div className="richRow">
+              {settlement.map(([label, value]) => (
+                <span className="richItem" key={label}>
+                  <span className="richLabel">{label}</span>
+                  <strong>{value}</strong>
+                </span>
+              ))}
+            </div>
+          </div>
         )}
         {rich.hasRich && (
           <div className="richStrip">
@@ -458,15 +492,17 @@ export function Detail({
                 ? team.reduce((sum, x) => sum + (x.ink ?? 0), 0)
                 : undefined;
               const teamOutcome =
-                b.result === "win"
-                  ? i === 0
-                    ? "win"
-                    : "lose"
-                  : b.result === "lose"
+                b.mode === "tricolor" && i > 0
+                  ? undefined
+                  : b.result === "win"
                     ? i === 0
-                      ? "lose"
-                      : "win"
-                    : undefined;
+                      ? "win"
+                      : "lose"
+                    : b.result === "lose"
+                      ? i === 0
+                        ? "lose"
+                        : "win"
+                      : undefined;
               return (
                 <RosterTeam
                   key={i}

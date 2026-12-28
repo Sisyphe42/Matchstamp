@@ -22,7 +22,12 @@ import {
   updateBattle,
   validity,
 } from "./importer";
-import { CommunityPanel, type BackfillMeta, type Site } from "./CommunityPanel";
+import {
+  mergeCursor,
+  CommunityPanel,
+  type BackfillMeta,
+  type Site,
+} from "./CommunityPanel";
 import { PublicData } from "./PublicData";
 import { importLimit, readImportFile } from "./importFile";
 import { isLoopback } from "./communityHost";
@@ -54,6 +59,7 @@ import { MatchReview } from "./MatchReview";
 type Props = Actions & {
   mode: "import" | "edit" | "history";
   battle?: Battle;
+  initialKind?: "vs" | "coop";
   initialSite?: "file" | Site;
   close: () => void;
   onImported: (batch: string, count: number, note?: string) => void;
@@ -77,7 +83,9 @@ function ImportPanel(props: Props) {
   const [name, setName] = useState("");
   const [plan, setPlan] = useState<PlanItem[]>([]);
   const [coopPlan, setCoopPlan] = useState<CoopPlanItem[]>([]);
-  const [coopFilter, setCoopFilter] = useState<"all" | CoopPlanItem["type"]>("all");
+  const [coopFilter, setCoopFilter] = useState<"all" | CoopPlanItem["type"]>(
+    "all",
+  );
   const [backfillMeta, setBackfillMeta] = useState<BackfillMeta | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [blocked, setBlocked] = useState("");
@@ -188,7 +196,8 @@ function ImportPanel(props: Props) {
     setCoopPlan(result);
     if (
       result.some((i) => i.type === "repeat") &&
-      result.some((i) => i.type === "new") && result.every(i=>i.type === "repeat" || i.type === "new")
+      result.some((i) => i.type === "new") &&
+      result.every((i) => i.type === "repeat" || i.type === "new")
     )
       setCoopFilter("new");
     else setCoopFilter("all");
@@ -225,9 +234,10 @@ function ImportPanel(props: Props) {
             throw Error("请选择 JSON 战绩文件。");
           const raw = new Uint8Array(await file.arrayBuffer());
           if (request !== generation.current) return;
-          const { input, size, errors } = readImportFile(raw,remaining);
+          const { input, size, errors } = readImportFile(raw, remaining);
           remaining -= size;
-          for (const error of errors) fileErrors.push(file.name + " · " + error);
+          for (const error of errors)
+            fileErrors.push(file.name + " · " + error);
           const splatCoop = isSplatNetCoop(input);
           const statCoop = !splatCoop && isStatInkCoop(input);
           const splatVs = !splatCoop && !statCoop && isSplatNet(input);
@@ -294,7 +304,7 @@ function ImportPanel(props: Props) {
         previewCoop(
           files.length === 1
             ? files[0].name
-            :  "SplatNet 3 打工 · " + files.length + " 个文件",
+            : "SplatNet 3 打工 · " + files.length + " 个文件",
           {
             rows: coopParsed.rows,
             errors: [...coopParsed.errors, ...fileErrors],
@@ -365,8 +375,10 @@ function ImportPanel(props: Props) {
     !errors.length;
   const coopNewCount = coopPlan.filter((i) => i.type === "new").length;
   const coopRepeatCount = coopPlan.filter((i) => i.type === "repeat").length;
-  const coopUpdateCount = coopPlan.filter(i=>i.type==="update").length;
-  const coopConflictCount = coopPlan.filter(i=>i.type==="conflict").length;
+  const coopUpdateCount = coopPlan.filter((i) => i.type === "update").length;
+  const coopConflictCount = coopPlan.filter(
+    (i) => i.type === "conflict",
+  ).length;
   const coopWrites = coopNewCount + coopUpdateCount;
   const coopRepeatOnly =
     reviewingCoop && !coopWrites && !coopConflictCount && !errors.length;
@@ -375,6 +387,10 @@ function ImportPanel(props: Props) {
       ? coopPlan
       : coopPlan.filter((i) => i.type === coopFilter);
   const fileInput = useRef<HTMLInputElement>(null);
+  function saveProgress(meta: BackfillMeta, coop: boolean) {
+    const id = (coop ? "coop:" : "") + props.profile.id;
+    saveBackfill(id, mergeCursor(loadBackfill(id), meta));
+  }
   function save() {
     if (!writes.size || blocked || busy) return;
     let batch = "";
@@ -389,23 +405,7 @@ function ImportPanel(props: Props) {
           sessionStorage.removeItem(marker);
           let note: string | undefined;
           if (activeBackfill) {
-            if (!activeBackfill.partialError) {
-              const prev = loadBackfill(props.profile.id);
-              const sameUser =
-                prev &&
-                prev.username.toLowerCase() ===
-                  activeBackfill.username.toLowerCase();
-              saveBackfill(props.profile.id, {
-                username: activeBackfill.username,
-                nextPage: activeBackfill.nextPage,
-                pagesDone:
-                  (sameUser ? prev.pagesDone : 0) + activeBackfill.pagesRead,
-                totalRead:
-                  (sameUser ? prev.totalRead : 0) + activeBackfill.totalSeen,
-                reachedEnd: activeBackfill.reachedEnd,
-                updatedAt: Date.now(),
-              });
-            }
+            saveProgress(activeBackfill, false);
             note = activeBackfill.reachedEnd
               ? "已完成公开历史补录"
               : "可在导入中继续第 " + activeBackfill.nextPage + " 页补录";
@@ -430,6 +430,7 @@ function ImportPanel(props: Props) {
         },
         () => {
           sessionStorage.removeItem(marker);
+          if (backfillMeta) saveProgress(backfillMeta, true);
           const written = result.added + result.updated;
           if (written > 0) {
             if (props.onCoopImported) {
@@ -544,12 +545,25 @@ function ImportPanel(props: Props) {
               {site === "file" ? "更换文件" : "修改范围"}
             </button>
           </div>
-          {!reviewingCoop && backfillMeta?.partialError && (
+          {backfillMeta?.partialError && (
             <div role="status" className="dt-partial-banner">
               第 {backfillMeta.failedPage} 页读取失败（
               {backfillMeta.partialError}），已保留前 {backfillMeta.pagesRead}{" "}
               页记录，导入后下次可从第 {backfillMeta.failedPage} 页继续。
             </div>
+          )}
+          {backfillMeta && (repeatOnly || coopRepeatOnly) && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                saveProgress(backfillMeta, reviewingCoop);
+                props.notify("已保存补录进度");
+                props.close();
+              }}
+            >
+              保存本批核对进度
+            </button>
           )}
           {repeatOnly && (
             <div role="status" className="dt-repeat">
@@ -662,7 +676,8 @@ function ImportPanel(props: Props) {
                   </strong>
                   <span>
                     stat.ink JSON / JSONL / Gzip、手录模板
-                    <br />s3si.ts、s3s、nxapi 对战或打工详情（可多选）
+                    <br />
+                    s3si.ts、s3s、nxapi 对战或打工详情（可多选）
                   </span>
                   <b>
                     {busy ? (
@@ -697,6 +712,7 @@ function ImportPanel(props: Props) {
           <div hidden={reviewing}>
             <CommunityPanel
               site={site}
+              initialKind={props.initialKind}
               key={site}
               profileId={props.profile.id}
               batches={props.profile.batches}
@@ -761,18 +777,28 @@ function ImportPanel(props: Props) {
           <>
             {coopFiltered.slice(0, limit).map((item, idx) => {
               const shift = item.row;
-              const outcomeText = shift.cleared == null ? "结果未知" : shift.cleared
-                ? "通关"
-                : shift.clearedWaves !== undefined
-                  ? "W" + (shift.clearedWaves + 1) + " 失败"
-                  : "失败";
+              const outcomeText =
+                shift.cleared == null
+                  ? "结果未知"
+                  : shift.cleared
+                    ? "通关"
+                    : shift.clearedWaves !== undefined
+                      ? "W" + (shift.clearedWaves + 1) + " 失败"
+                      : "失败";
               return (
                 <div
                   key={shift.id + "-" + idx}
                   className={"dt-record dt-coop-record " + item.type}
                 >
                   <span className="dt-kind">
-                    {{new:"新增",repeat:"重复",update:"补全",conflict:"冲突"}[item.type]}
+                    {
+                      {
+                        new: "新增",
+                        repeat: "重复",
+                        update: "补全",
+                        conflict: "冲突",
+                      }[item.type]
+                    }
                   </span>
                   <div className="dt-game">
                     <div>
@@ -800,7 +826,12 @@ function ImportPanel(props: Props) {
                   </span>
                   <span
                     className={
-                      "dt-outcome " + (shift.cleared ? "win" : "lose")
+                      "dt-outcome " +
+                      (shift.cleared == null
+                        ? ""
+                        : shift.cleared
+                          ? "win"
+                          : "lose")
                     }
                   >
                     {outcomeText}
@@ -944,9 +975,7 @@ function ImportPanel(props: Props) {
             className="btn primary"
             onClick={reviewingCoop ? saveCoop : save}
             disabled={
-              busy ||
-              (reviewingCoop ? !coopWrites : !writes.size) ||
-              !!blocked
+              busy || (reviewingCoop ? !coopWrites : !writes.size) || !!blocked
             }
           >
             确认导入

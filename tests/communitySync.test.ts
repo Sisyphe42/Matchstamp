@@ -591,6 +591,21 @@ test("readStatInkIncremental stops early on known streak, all-matched, limit, an
     ["record-0"],
   );
 
+  const lateMatch = await readStatInkIncremental(
+    "alice",
+    allKnownPage,
+    async (path, authorized) =>
+      authorized
+        ? ["client-100"]
+        : path.endsWith("page=2")
+          ? [row(100)]
+          : Array.from({ length: 100 }, (_, i) => row(i)),
+    idle,
+    { matchedOnly: true, maxPages: 2, retryDelayMs: 0 },
+  );
+  assert.equal(lateMatch.pagesRead, 2);
+  assert.equal(lateMatch.parsed.rows[0].sourceId, "record-100");
+
   // 4) Reaches maxPages limit when all pages have unknown items
   let limitCalls = 0;
   const limitRes = await readStatInkIncremental(

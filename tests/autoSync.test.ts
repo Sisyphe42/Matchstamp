@@ -199,12 +199,16 @@ test("runAutoSyncCheck computes unmatched when configured and recomputes to zero
     globalThis.fetch = originalFetch;
   });
 
-  const existing = [
-    makeBattle("b1", "00000000-0000-0000-0000-000000000001"),
-  ];
+  const existing = [makeBattle("b1", "00000000-0000-0000-0000-000000000001")];
   const result = await runAutoSyncCheck(new AbortController().signal, existing);
 
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 3);
+  assert.equal(
+    requests[2].headers.get("X-MatchReel-Path"),
+    "/api/v3/salmon/uuid-list",
+  );
+  assert.equal(requests[2].headers.get("X-MatchReel-Local-Key"), "stat.ink");
+  assert.equal(requests[2].headers.get("Authorization"), null);
   assert.equal(requests[0].url, "/__matchreel/stat-config");
   assert.equal(requests[1].url, "/__matchreel/read");
   assert.equal(requests[1].headers.get("X-MatchReel-Site"), "stat.ink");
@@ -231,5 +235,18 @@ test("runAutoSyncCheck computes unmatched when configured and recomputes to zero
     known: 3,
     unmatched: 0,
   });
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 3);
+});
+
+test("a failed battle request does not hide a new shift", async () => {
+  const result = await runAutoSyncCheck(new AbortController().signal, [], {
+    getConfig: async () => ({ configured: true, username: "test" }),
+    getUploads: async () => {
+      throw Error("offline");
+    },
+    getCoopUploads: async () => new Set(["shift"]),
+  });
+  assert.equal(result.ids, null);
+  assert.ok(result.coopIds?.has("shift"));
+  assert.match(result.error, /对战/);
 });

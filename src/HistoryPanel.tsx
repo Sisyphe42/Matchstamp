@@ -64,11 +64,13 @@ const title = (b: Battle) =>
 const gameTime = (b: Battle) => (b.time ? timestamp(b.time) : "时间未记录");
 const shiftTime = (c: CoopShift) => (c.time ? timestamp(c.time) : "时间未记录");
 const shiftResult = (c: CoopShift) =>
-  c.cleared == null ? "结果未知" : c.cleared
-    ? "通关"
-    : c.clearedWaves !== undefined
-      ? "Wave " + (c.clearedWaves + 1) + " 失败"
-      : "失败";
+  c.cleared == null
+    ? "结果未知"
+    : c.cleared
+      ? "通关"
+      : c.clearedWaves !== undefined
+        ? "Wave " + (c.clearedWaves + 1) + " 失败"
+        : "失败";
 const searchable = (b?: Battle) =>
   b ? [title(b), gameTime(b), b.stage, b.source].join(" ") : "";
 
@@ -197,11 +199,16 @@ export function HistoryPanel({
         : [],
     [screen, profile, coopBatchIds],
   );
-  const updatedIds = useMemo(() => new Set(batch?.coopChanges?.map(change => change.after.id)), [batch]);
+  const updatedIds = useMemo(
+    () => new Set(batch?.coopChanges?.map((change) => change.after.id)),
+    [batch],
+  );
   const batchCoops = useMemo(
     () =>
       batch && isCoopBatch(batch)
-        ? (profile.coops ?? []).filter((c) => c.batch === batch.id || updatedIds.has(c.id))
+        ? (profile.coops ?? []).filter(
+            (c) => c.batch === batch.id || updatedIds.has(c.id),
+          )
         : [],
     [batch, profile.coops, coopBatchIds, updatedIds],
   );
@@ -427,7 +434,15 @@ export function HistoryPanel({
             <p>
               {batchCoops.length ? (
                 <>
-                  将移除 <b>{batchCoops.filter(c=>!updatedIds.has(c.id) && !keepShift(c)).length}</b> 场打工记录。保留笔记、收藏和录像关联，回退本批补全的未改动字段。
+                  将移除{" "}
+                  <b>
+                    {
+                      batchCoops.filter(
+                        (c) => !updatedIds.has(c.id) && !keepShift(c),
+                      ).length
+                    }
+                  </b>{" "}
+                  场打工记录。保留笔记、收藏和录像关联，回退本批补全的未改动字段。
                 </>
               ) : (
                 "本批打工记录已不在档案中，确认后将清理批次记录。"
@@ -542,7 +557,17 @@ export function HistoryPanel({
             batchCoops
               .slice(0, limit)
               .map((shift) => (
-                <CoopShiftRow key={shift.id} shift={shift} effect={updatedIds.has(shift.id) ? "回退补全" : keepShift(shift) ? "保留" : "移除"} />
+                <CoopShiftRow
+                  key={shift.id}
+                  shift={shift}
+                  effect={
+                    updatedIds.has(shift.id)
+                      ? "回退补全"
+                      : keepShift(shift)
+                        ? "保留"
+                        : "移除"
+                  }
+                />
               ))
           ) : (
             byEffect

@@ -40,6 +40,42 @@ import {
 import { WeaponSticker } from "./Stickers";
 import "./coop.css";
 
+export function shiftSearchText(c: CoopShift) {
+  return [
+    c.stage,
+    day(c.time),
+    c.version,
+    c.source,
+    c.extra?.["导出工具"],
+    c.jobPoint,
+    c.jobScore,
+    c.kingMeter,
+    coopStageCanonicalName(c.stage),
+    coopRuleName(c.rule),
+    c.rule === "regular" ? "常规打工" : "",
+    c.king || "",
+    c.grade || "",
+    c.notes || "",
+    ...(c.tags ?? []),
+    ...(c.suppliedWeapons ?? []),
+    ...(c.waves ?? []).flatMap((w) => w.specialUses ?? []),
+    ...(c.players ?? []).flatMap((p) => [
+      p.name,
+      p.special,
+      p.uniform,
+      p.title,
+      p.tag,
+      ...(p.weapons ?? []),
+    ]),
+    ...(c.bosses ?? []).map((b) => coopBossCanonicalName(b.name)),
+    ...(c.waves ?? []).map((w) =>
+      w.event ? coopEventCanonicalName(w.event) : "",
+    ),
+  ]
+    .join(" ")
+    .toLowerCase();
+}
+
 const PAGE_SIZE = 30;
 
 function shiftOutcomeLabel(c: CoopShift): string {
@@ -130,6 +166,7 @@ function CoopScore({
   const grade = gradeText(shift);
   const delta = shift.gradePointDelta;
   const payout = [
+    ["头目槽", shift.kingMeter],
     ["打工分数", shift.jobScore],
     ["评价倍率", shift.jobRate?.toFixed(2)],
     ["通关奖励", shift.jobBonus],
@@ -268,7 +305,12 @@ function CoopDetail({
           {shiftStatusText(shift)}
         </span>
         <div className="row wrap matchMeta">
-          <span className={"outcome " + (shift.cleared ? "win" : "lose")}>
+          <span
+            className={
+              "outcome " +
+              (shift.cleared == null ? "" : shift.cleared ? "win" : "lose")
+            }
+          >
             {shiftStatusText(shift)}
           </span>
           {failure && <span className="coopFailReason">{failure}</span>}
@@ -321,7 +363,15 @@ function CoopDetail({
           leave={leave}
         />
         {editor}
-        <DetailSource record={shift} />
+        <DetailSource record={shift}>
+          {shift.version && <p>游戏版本　{shift.version}</p>}
+          {shift.shiftStart != null && shift.shiftEnd != null && (
+            <p>
+              排班　{day(shift.shiftStart)} {clock(shift.shiftStart)} –{" "}
+              {day(shift.shiftEnd)} {clock(shift.shiftEnd)}
+            </p>
+          )}
+        </DetailSource>
 
         <div className="row between wrap detailFooter">
           <button
@@ -402,22 +452,7 @@ export function CoopView({
         return false;
       if (favOnly && !c.favorite) return false;
       if (q) {
-        const parts: string[] = [
-          c.stage,
-          coopStageCanonicalName(c.stage),
-          coopRuleName(c.rule),
-          c.rule === "regular" ? "常规打工" : "",
-          c.king || "",
-          c.grade || "",
-          c.notes || "",
-          ...(c.tags ?? []),
-          ...(c.players ?? []).flatMap((p) => [p.name, ...(p.weapons ?? [])]),
-          ...(c.bosses ?? []).map((b) => coopBossCanonicalName(b.name)),
-          ...(c.waves ?? []).map((w) =>
-            w.event ? coopEventCanonicalName(w.event) : "",
-          ),
-        ];
-        if (!parts.some((s) => s.toLowerCase().includes(q))) return false;
+        if (!shiftSearchText(c).includes(q)) return false;
       }
       return true;
     });
@@ -437,7 +472,13 @@ export function CoopView({
   const stageStats = useMemo(() => {
     const map = new Map<
       string,
-      { total: number; known: number; cleared: number; goldenSum: number; goldenCount: number }
+      {
+        total: number;
+        known: number;
+        cleared: number;
+        goldenSum: number;
+        goldenCount: number;
+      }
     >();
     for (const c of filteredWithoutStage) {
       const name = coopStageCanonicalName(c.stage);
@@ -757,7 +798,7 @@ export function CoopView({
                     <span
                       className={
                         "coopStatus coopRowStatus " +
-                        (c.cleared ? "clear" : "fail")
+                        (c.cleared == null ? "" : c.cleared ? "clear" : "fail")
                       }
                     >
                       <span className="coopOutcomeArt" aria-hidden="true">

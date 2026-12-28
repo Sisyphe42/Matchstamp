@@ -29,7 +29,12 @@ import {
   type BackfillCursor,
   type BackfillResult,
 } from "./communitySync";
-import { readStatInkCoop, type ParsedCoop } from "./coopImport";
+import {
+  coopUploadCoverage,
+  readCoopBackfill,
+  readStatInkCoop,
+  type ParsedCoop,
+} from "./coopImport";
 import type { AutoSyncInterval, AutoSyncPrefs } from "./autoSync";
 import { readSendou, type SendouQuery, type SendouSummary } from "./sendou";
 import { stageName } from "./stageArt";
@@ -48,21 +53,7 @@ export type BackfillMeta = {
 };
 
 type VsRange = number | "auto" | "incremental" | "backfill";
-type CoopRange = number | "auto";
-
-function coopUploadCoverage(ids: Set<string>, coops: CoopShift[]) {
-  const known = new Set<string>();
-  for (const shift of coops) {
-    const id = shift.extra?.["上传编号"];
-    if (typeof id === "string" && ids.has(id.toLowerCase()))
-      known.add(id.toLowerCase());
-  }
-  return {
-    total: ids.size,
-    known: known.size,
-    unmatched: ids.size - known.size,
-  };
-}
+type CoopRange = number | "auto" | "backfill";
 
 function tryScreenName(input: string): string {
   const match = input
@@ -73,7 +64,7 @@ function tryScreenName(input: string): string {
   return match ? match[1] : "";
 }
 
-function mergeCursor(
+export function mergeCursor(
   prev: BackfillCursor | null,
   meta: BackfillMeta,
 ): BackfillCursor {
@@ -92,6 +83,7 @@ function mergeCursor(
 
 export function CommunityPanel({
   site,
+  initialKind,
   profileId,
   batches,
   battles,
@@ -105,6 +97,7 @@ export function CommunityPanel({
   onCheckAutoSync,
 }: {
   site: Site;
+  initialKind?: "vs" | "coop";
   profileId: string;
   batches: Batch[];
   battles: Battle[];
@@ -122,14 +115,15 @@ export function CommunityPanel({
     /^stat\.ink (?:打工 )?@\w+ · 第 /.test(b.name),
   );
   const account = previous?.name.split("@")[1]?.split(" ")[0] ?? "";
-  const [syncKind, setSyncKind] = useState<"vs" | "coop">("vs");
+  const [syncKind, setSyncKind] = useState<"vs" | "coop">(initialKind ?? "vs");
+  const progressId = syncKind === "coop" ? "coop:" + profileId : profileId;
   const [user, setUser] = useState(stat ? account : "");
   const [page, setPage] = useState("1");
   const [pages, setPages] = useState<VsRange>(1);
   const [coopPages, setCoopPages] = useState<CoopRange>("auto");
   const [backfillBatch, setBackfillBatch] = useState<5 | 10>(5);
   const [cursor, setCursor] = useState<BackfillCursor | null>(() =>
-    stat ? loadBackfill(profileId) : null,
+    stat ? loadBackfill(progressId) : null,
   );
   const [loading, setLoading] = useState(stat);
   const [configured, setConfigured] = useState(false);
@@ -140,13 +134,13 @@ export function CommunityPanel({
     canVerifyPublic: boolean;
   }>();
   const [partialBackfill, setPartialBackfill] = useState<{
-    result: BackfillResult;
+    result: BackfillResult | BackfillResult<ParsedCoop>;
     meta: BackfillMeta;
   }>();
   useEffect(() => {
     if (!stat) return;
-    setCursor(loadBackfill(profileId));
-  }, [stat, profileId]);
+    setCursor(loadBackfill(progressId));
+  }, [stat, progressId]);
   useEffect(() => {
     if (!stat) return;
     const controller = new AbortController();
@@ -275,7 +269,7 @@ export function CommunityPanel({
     try {
       if (checkOnly || checkLocalAuto) {
         setStatus("正在检查本机密钥…");
-        if (syncKind === "coop" && !checkLocalAuto) {
+        if (syncKind === "coop") {
           const ids = await recentCoopUploads(get);
           if (signal.aborted) return;
           setVerified(coopUploadCoverage(ids, coops));
@@ -299,7 +293,7 @@ export function CommunityPanel({
         if (signal.aborted) return;
         preview(result.name, result.parsed, result.status);
         setStatus("");
-      } else if (stat && syncKind === "coop") {
+      } else if (stat && syncKind === "coop" && coopPages !== "backfill") {
         const startPage = coopPages === "auto" ? 1 : Number(page);
         const result = await readStatInkCoop(
           effectiveUser,
@@ -313,13 +307,14 @@ export function CommunityPanel({
           },
           {
             incremental: coopPages === "auto",
+            signal,
             maxPages: 10,
           },
         );
         if (signal.aborted) return;
         previewCoop(result.name, result.parsed, result.status);
         setStatus("");
-      } else if (stat && pages === "incremental") {
+      } else if (stat && syncKind === "vs" && pages === "incremental") {
         const result = await readStatInkIncremental(
           effectiveUser,
           battles,
@@ -350,10 +345,12 @@ export function CommunityPanel({
           preview(result.name, result.parsed, result.status);
           setStatus("");
         }
-      } else if (stat && pages === "backfill") {
+      } else if (isBackfill) {
         const startPage = opts?.overridePage ?? Number(page);
-        const uname = screenName(effectiveUser);
-        const result = await readStatInkBackfill(
+        const uname = tryScreenName(effectiveUser);
+        const read =
+          syncKind === "coop" ? readCoopBackfill : readStatInkBackfill;
+        const result = await read(
           effectiveUser,
           startPage,
           backfillBatch,
@@ -376,18 +373,11 @@ export function CommunityPanel({
           ...(result.partialError ? { partialError: result.partialError } : {}),
         };
         if (result.failedPage !== undefined && result.partialError) {
-          const saved = mergeCursor(loadBackfill(profileId), meta);
-          saveBackfill(profileId, saved);
-          setCursor(saved);
-          onBackfillResult?.(meta);
           setPartialBackfill({ result, meta });
           setStatus("");
-        } else if (
-          !result.parsed.rows.length &&
-          !result.parsed.errors.length
-        ) {
-          const saved = mergeCursor(loadBackfill(profileId), meta);
-          saveBackfill(profileId, saved);
+        } else if (!result.parsed.rows.length && !result.parsed.errors.length) {
+          const saved = mergeCursor(loadBackfill(progressId), meta);
+          saveBackfill(progressId, saved);
           setCursor(saved);
           onBackfillResult?.(meta);
           setUpToDate({
@@ -396,8 +386,7 @@ export function CommunityPanel({
           });
           setStatus("");
         } else {
-          onBackfillResult?.(meta);
-          preview(result.name, result.parsed, result.status);
+          previewHistory(result, meta);
           setStatus("");
         }
       } else if (stat) {
@@ -436,7 +425,17 @@ export function CommunityPanel({
     }
   }
   const player = query === "user" || query === "active";
-  const isBackfill = stat && syncKind === "vs" && pages === "backfill";
+  const isBackfill =
+    stat && (syncKind === "vs" ? pages : coopPages) === "backfill";
+  function previewHistory(
+    result: BackfillResult | BackfillResult<ParsedCoop>,
+    meta: BackfillMeta,
+  ) {
+    if (syncKind === "coop")
+      previewCoop(result.name, result.parsed as ParsedCoop, result.status);
+    else preview(result.name, result.parsed as Parsed, result.status);
+    onBackfillResult?.(meta);
+  }
   const matchingCursor =
     cursor &&
     (!user.trim() ||
@@ -456,8 +455,7 @@ export function CommunityPanel({
     hintParts.push(
       "上次导入 " + day(previous.time) + " " + clock(previous.time),
     );
-  if (verified && !user.trim())
-    hintParts.push("填写用户名后即可读取逐局战绩");
+  if (verified && !user.trim()) hintParts.push("填写用户名后即可读取逐局战绩");
   else if (local && syncKind === "vs" && typeof pages === "number")
     hintParts.push("本机密钥仅匹配近期 500 条，补录旧局请切换完整历史补录");
   const hintText = hintParts.join(" · ");
@@ -642,11 +640,21 @@ export function CommunityPanel({
                       setCoopPages("auto");
                       setPage("1");
                     } else {
-                      setCoopPages(Number(val));
+                      if (val === "backfill") {
+                        setCoopPages("backfill");
+                        setPage(
+                          String(
+                            matchingCursor && !matchingCursor.reachedEnd
+                              ? resumePage
+                              : 1,
+                          ),
+                        );
+                      } else setCoopPages(Number(val));
                     }
                   }}
                 >
-                  <option value="auto">增量同步（遇已知记录自动早停）</option>
+                  <option value="auto">增量同步（按页核对）</option>
+                  <option value="backfill">完整历史补录（公开列表）</option>
                   {[1, 3, 5].map((n) => (
                     <option key={n} value={n}>
                       {page === "1"
@@ -724,7 +732,7 @@ export function CommunityPanel({
                       <button
                         type="button"
                         onClick={() => {
-                          clearBackfill(profileId);
+                          clearBackfill(progressId);
                           setCursor(null);
                           setPage("1");
                         }}
@@ -752,7 +760,7 @@ export function CommunityPanel({
                 pages !== "auto" &&
                 pages !== "incremental" &&
                 pages !== "backfill") ||
-                (syncKind === "coop" && coopPages !== "auto")) && (
+                (syncKind === "coop" && typeof coopPages === "number")) && (
                 <label>
                   起始页
                   <input
@@ -826,9 +834,7 @@ export function CommunityPanel({
               />
             </label>
             <div className="dt-wide">{secret}</div>
-            <p className="dt-wide muted">
-              结果仅在此预览，不计入个人战绩。
-            </p>
+            <p className="dt-wide muted">结果仅在此预览，不计入个人战绩。</p>
           </>
         )}
       </fieldset>
@@ -868,20 +874,19 @@ export function CommunityPanel({
                 type="button"
                 className="btn"
                 onClick={() => {
-                  const retryPage = partialBackfill.result.failedPage!;
+                  const retryPage = partialBackfill.result.startPage;
                   setPage(String(retryPage));
                   void run({ overridePage: retryPage });
                 }}
               >
-                重试第 {partialBackfill.result.failedPage} 页
+                重新读取本批
               </button>
               <button
                 type="button"
                 className="btn primary"
                 onClick={() => {
                   const { result, meta } = partialBackfill;
-                  onBackfillResult?.(meta);
-                  preview(result.name, result.parsed, result.status);
+                  previewHistory(result, meta);
                 }}
               >
                 先预览已读记录

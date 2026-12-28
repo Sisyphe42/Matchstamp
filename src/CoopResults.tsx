@@ -85,6 +85,9 @@ function WaveRow({
     <tr className="coopWaveRow">
       <th scope="row" className="coopWaveNum">
         WAVE {w.num}
+        {w.hazardLevel != null && (
+          <small style={{ display: "block" }}>{w.hazardLevel}%</small>
+        )}
       </th>
       <td className="coopTideCell">
         <Tide wave={w} />

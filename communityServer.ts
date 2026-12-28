@@ -12,7 +12,13 @@ export function destination(site: string, path: string, auth: string) {
     /^\/@\w{1,64}\/(?:spl3\/index|salmon3)\.json\?page=[1-9]\d{0,4}$/.test(path)
   )
     return "https://stat.ink" + path;
-  if (site === "splatoon3.ink" && !auth && /^\/data\/(?:schedules|festivals|coop|xrank\/xrank\.(?:tentatek|takoroka))\.json$/.test(path))
+  if (
+    site === "splatoon3.ink" &&
+    !auth &&
+    /^\/data\/(?:schedules|festivals|coop|xrank\/xrank\.(?:tentatek|takoroka))\.json$/.test(
+      path,
+    )
+  )
     return ["https:", "", site].join("/") + path;
   if (!/^Bearer [!-~]{1,2048}$/.test(auth)) return;
   if (site === "stat.ink" && uuidPaths.has(path))
@@ -189,7 +195,8 @@ export function communityServer(
         );
       }
       const body = await readJson(response);
-      if (site === "splatoon3.ink") publicCache.set(url, {until: Date.now()+3600000, body});
+      if (site === "splatoon3.ink")
+        publicCache.set(url, { until: Date.now() + 3600000, body });
       if (local) {
         const ids: unknown = JSON.parse(body.toString());
         if (

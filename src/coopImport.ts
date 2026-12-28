@@ -1,3 +1,9 @@
+import {
+  fetchStatInkPage,
+  readHistory,
+  type BackfillOptions,
+  type StatInkGet,
+} from "./communitySync";
 import { checkAccounts, linked, parseNameplate } from "./importer";
 import { parseSplatNetNameplate } from "./splatnetExport";
 import type {
@@ -40,6 +46,7 @@ export type ReadStatInkCoopOptions = {
   incremental?: boolean;
   consecutiveStop?: number;
   maxPages?: number;
+  signal?: AbortSignal;
 };
 export type ReadStatInkCoopResult = {
   parsed: ParsedCoop;
@@ -176,7 +183,8 @@ export function isStatInkCoop(input: unknown): boolean {
     "golden_eggs" in d ||
     "king_salmonid" in d ||
     "clear_waves" in d ||
-    (Array.isArray(d.waves) && ("id" in d || "user" in d || "stage" in d || "big_stage" in d))
+    (Array.isArray(d.waves) &&
+      ("id" in d || "user" in d || "stage" in d || "big_stage" in d))
   );
 }
 
@@ -198,15 +206,19 @@ function parseStatInkWaves(
     const appearances = int(w.golden_appearances);
     let cleared: boolean | undefined;
     if (waveNum > target) {
-      cleared = typeof kingResult === "boolean" ? kingResult :
-        typeof w.cleared === "boolean" ? w.cleared : undefined;
+      cleared =
+        typeof kingResult === "boolean"
+          ? kingResult
+          : typeof w.cleared === "boolean"
+            ? w.cleared
+            : undefined;
     } else if (typeof w.cleared === "boolean") cleared = w.cleared;
     else if (clearedWaves !== undefined && waveNum >= 1)
       cleared = waveNum <= clearedWaves;
     else if (quota !== undefined && delivered !== undefined)
       cleared = delivered >= quota;
     const entry: CoopWave = { num: waveNum };
-    const uses = Object.values(obj(w.special_uses)).flatMap(value => {
+    const uses = Object.values(obj(w.special_uses)).flatMap((value) => {
       const use = obj(value);
       const name = readable(use.special);
       const count = int(use.count);
@@ -272,12 +284,10 @@ function parseStatInkBosses(raw: unknown): CoopBossStat[] | undefined {
   const entries: Fields[] = Array.isArray(raw)
     ? raw.map((item): Fields => ({ __key: "", ...obj(item) }))
     : raw && typeof raw === "object"
-      ? Object.entries(raw as Fields).map(
-          ([k, v]): Fields => ({
-            __key: k,
-            ...obj(v),
-          }),
-        )
+      ? Object.entries(raw as Fields).map(([k, v]): Fields => ({
+          __key: k,
+          ...obj(v),
+        }))
       : [];
   const bosses: CoopBossStat[] = [];
   for (const b of entries) {
@@ -308,7 +318,9 @@ function parseStatInkCoopRow(raw: unknown): CoopShift {
 
   const start = num(obj(d.start_at).time);
   const time =
-    start !== undefined && start < 8.64e12 ? Math.round(start * 1000) : undefined;
+    start !== undefined && start < 8.64e12
+      ? Math.round(start * 1000)
+      : undefined;
   const stage = coopStageCanonicalName(
     readable(d.stage) || readable(d.big_stage) || "未知场地",
   );
@@ -319,7 +331,8 @@ function parseStatInkCoopRow(raw: unknown): CoopShift {
         ? "big_run"
         : "regular";
   const hazardLevel = num(d.danger_rate) ?? num(d.hazard_level);
-  const grade = readable(d.title_after) || readable(d.title_before) || undefined;
+  const grade =
+    readable(d.title_after) || readable(d.title_before) || undefined;
   const expBefore = int(d.title_exp_before);
   const expAfter = int(d.title_exp_after);
   const gradePoint = expAfter ?? expBefore;
@@ -330,11 +343,23 @@ function parseStatInkCoopRow(raw: unknown): CoopShift {
 
   const clearedWaves = int(d.clear_waves);
   const targetWaves = rule === "eggstra_work" ? 5 : 3;
-  const cleared = clearedWaves != null ? clearedWaves >= targetWaves :
-    d.fail_reason != null ? false : undefined;
-  const waves = parseStatInkWaves(d.waves, clearedWaves, targetWaves, d.clear_extra);
+  const cleared =
+    clearedWaves != null
+      ? clearedWaves >= targetWaves
+      : d.fail_reason != null
+        ? false
+        : undefined;
+  const waves = parseStatInkWaves(
+    d.waves,
+    clearedWaves,
+    targetWaves,
+    d.clear_extra,
+  );
   let goldenEggs = int(d.golden_eggs);
-  if (goldenEggs === undefined && waves?.some((w) => w.delivered !== undefined)) {
+  if (
+    goldenEggs === undefined &&
+    waves?.some((w) => w.delivered !== undefined)
+  ) {
     goldenEggs = waves.reduce((sum, w) => sum + (w.delivered ?? 0), 0);
   }
   const powerEggs = int(d.power_eggs);
@@ -360,6 +385,9 @@ function parseStatInkCoopRow(raw: unknown): CoopShift {
 
   const extra: Record<string, string> = {};
   const rawUuid = text(d.uuid);
+  if (int(d.golden_eggs) == null && goldenEggs != null)
+    extra["金鲑鱼卵"] = "按波次合计";
+  if (gradePointDelta != null) extra["评价变化"] = "按前后评价点数计算";
   if (uuidRe.test(rawUuid)) extra["上传编号"] = rawUuid.toLowerCase();
   const failReason = readable(d.fail_reason) || text(d.fail_reason);
   if (failReason) extra["失败原因"] = coopFailReasonName(failReason);
@@ -445,7 +473,10 @@ function decodeBase64(x: unknown): string {
 }
 
 // Match s3s / s3si.ts SALMON_NAMESPACE so cross-source upload UUIDs match stat.ink.
-async function salmonUploadId(name: string, namespace = "f1911910605e11eda6227085c2057a9d") {
+async function salmonUploadId(
+  name: string,
+  namespace = "f1911910605e11eda6227085c2057a9d",
+) {
   const data = new TextEncoder().encode(name);
   const bytes = new Uint8Array(16 + data.length);
   for (let i = 0; i < 16; i++)
@@ -514,7 +545,8 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   const grade = text(obj(d.afterGrade).name) || undefined;
   const gradePoint = int(d.afterGradePoint);
   const before = int(obj(data.gradeBefore).gradePoint);
-  const gradePointDelta = signedInt(d.gradePointDiff) ??
+  const gradePointDelta =
+    signedInt(d.gradePointDiff) ??
     (gradePoint != null && before != null ? gradePoint - before : undefined);
 
   const bossResult = obj(d.bossResult);
@@ -529,9 +561,7 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   const jobRate = num(d.jobRate);
   const jobBonus = int(d.jobBonus);
   const suppliedWeapons = Array.isArray(d.weapons)
-    ? d.weapons
-        .map((w) => text(obj(w).name) || text(w))
-        .filter(Boolean)
+    ? d.weapons.map((w) => text(obj(w).name) || text(w)).filter(Boolean)
     : undefined;
 
   const rawResultWave = int(d.resultWave);
@@ -551,10 +581,15 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
             .filter(Boolean)
         : undefined;
       let cleared: boolean | undefined;
-      if (quota === undefined && waveNum > targetWaves && kingDefeated !== undefined) {
+      if (
+        quota === undefined &&
+        waveNum > targetWaves &&
+        kingDefeated !== undefined
+      ) {
         cleared = kingDefeated;
       } else if (rawResultWave !== undefined) {
-        if (rawResultWave === 0) cleared = waveNum <= targetWaves ? true : kingDefeated;
+        if (rawResultWave === 0)
+          cleared = waveNum <= targetWaves ? true : kingDefeated;
         else cleared = waveNum < rawResultWave;
       } else if (quota !== undefined && delivered !== undefined) {
         cleared = delivered >= quota;
@@ -575,14 +610,19 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   let clearedWaves: number | undefined;
   if (rawResultWave !== undefined) {
     cleared = rawResultWave === 0;
-    clearedWaves = rawResultWave === 0 ? targetWaves : Math.max(0, rawResultWave - 1);
+    clearedWaves =
+      rawResultWave === 0 ? targetWaves : Math.max(0, rawResultWave - 1);
   } else {
     const regularCleared = waves.filter(
       (w) => w.num <= targetWaves && w.cleared === true,
     ).length;
     clearedWaves = waves.length ? regularCleared : undefined;
-    cleared = regularCleared >= targetWaves ? true :
-      waves.some(w => w.num <= targetWaves && w.cleared === false) ? false : undefined;
+    cleared =
+      regularCleared >= targetWaves
+        ? true
+        : waves.some((w) => w.num <= targetWaves && w.cleared === false)
+          ? false
+          : undefined;
   }
 
   const rawMembers: Array<{ data: Fields; me: boolean }> = [];
@@ -674,10 +714,22 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   if (crypto.subtle) {
     extra["上传编号"] = await salmonUploadId(decodedId);
     extra["兼容编号"] = await salmonUploadId(idMatch[2]);
-    extra["旧版编号"] = await salmonUploadId(idMatch[2], "63941e1ce32e4b569a1df6fbe19ef6e1");
+    extra["旧版编号"] = await salmonUploadId(
+      idMatch[2],
+      "63941e1ce32e4b569a1df6fbe19ef6e1",
+    );
   }
+  if (goldenEggs != null)
+    extra["金鲑鱼卵"] = waves.some((w) => w.delivered != null)
+      ? "按波次合计"
+      : "按成员合计";
+  if (powerEggs != null) extra["鲑鱼卵"] = "按成员合计";
   const rawFail = obj(d.failReason);
-  if (file.origin === "s3s" || file.origin === "nxapi" || file.origin === "Splashcat")
+  if (
+    file.origin === "s3s" ||
+    file.origin === "nxapi" ||
+    file.origin === "Splashcat"
+  )
     extra["导出工具"] = file.origin;
   const failReason = text(rawFail.name) || text(d.failReason);
   if (failReason) extra["失败原因"] = coopFailReasonName(failReason);
@@ -738,12 +790,23 @@ const coopKey = (c: CoopShift) =>
 
 export function coopUploads(c: CoopShift) {
   return ["上传编号", "兼容编号", "旧版编号", "关联编号"]
-    .map(k => c.extra?.[k]?.toLowerCase())
+    .map((k) => c.extra?.[k]?.toLowerCase())
     .filter((v): v is string => !!v);
 }
 
-const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-const protectedFields = new Set(["id", "source", "sourceId", "account", "batch", "notes", "tags", "favorite", "recording"]);
+const equal = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
+const protectedFields = new Set([
+  "id",
+  "source",
+  "sourceId",
+  "account",
+  "batch",
+  "notes",
+  "tags",
+  "favorite",
+  "recording",
+]);
 
 function fillMissing<T extends object>(old: T, fresh: T): T {
   const next = { ...old };
@@ -754,94 +817,167 @@ function fillMissing<T extends object>(old: T, fresh: T): T {
 }
 
 function enrichShift(old: CoopShift, row: CoopShift): CoopPlanItem {
-  const corrected = old.rule === "eggstra_work" && old.clearedWaves === row.clearedWaves &&
-    old.clearedWaves != null && old.clearedWaves < 5 && old.cleared && row.cleared === false;
+  const corrected =
+    old.rule === "eggstra_work" &&
+    old.clearedWaves === row.clearedWaves &&
+    old.clearedWaves != null &&
+    old.clearedWaves < 5 &&
+    old.cleared &&
+    row.cleared === false;
   const conflicts: string[] = [];
   for (const [key, label] of [
-    ["rule","规则"], ["cleared","结果"], ["goldenEggs","金鲑鱼卵"],
-    ["powerEggs","鲑鱼卵"], ["kingDefeated","头目结果"], ["clearedWaves","波数"],
-    ["jobPoint","获得点数"], ["jobScore","分数"], ["hazardLevel","危险度"],
+    ["rule", "规则"],
+    ["cleared", "结果"],
+    ["goldenEggs", "金鲑鱼卵"],
+    ["powerEggs", "鲑鱼卵"],
+    ["kingDefeated", "头目结果"],
+    ["clearedWaves", "波数"],
+    ["jobPoint", "获得点数"],
+    ["jobScore", "分数"],
+    ["hazardLevel", "危险度"],
   ] as const) {
-    if (old[key] != null && row[key] != null && old[key] !== row[key] &&
-      !(key === "cleared" && corrected)) conflicts.push(label);
+    if (
+      old[key] != null &&
+      row[key] != null &&
+      old[key] !== row[key] &&
+      !(key === "cleared" && corrected)
+    )
+      conflicts.push(label);
   }
-  if (old.time && row.time && Math.abs(old.time-row.time)>60000) conflicts.push("时间");
-  if (conflicts.length) return {type:"conflict", row, match:old, reason:conflicts.join("、")+"不一致，保留原记录"};
+  if (old.time && row.time && Math.abs(old.time - row.time) > 60000)
+    conflicts.push("时间");
+  if (conflicts.length)
+    return {
+      type: "conflict",
+      row,
+      match: old,
+      reason: conflicts.join("、") + "不一致，保留原记录",
+    };
   const next = { ...old };
+  // Older stat.ink imports treated an absent result as a failure.
+  if (
+    old.source === "stat.ink" &&
+    row.source === old.source &&
+    old.sourceId === row.sourceId &&
+    old.cleared === false &&
+    old.clearedWaves == null &&
+    !old.extra?.["失败原因"] &&
+    row.cleared == null &&
+    !old.extra?.["补全.cleared"]
+  )
+    delete next.cleared;
   const extra = fillMissing(old.extra ?? {}, row.extra ?? {});
   if (old.source !== row.source) {
-    extra["关联来源"] = JSON.stringify([...new Set([...linked(old), coopKey(row)])]);
+    extra["关联来源"] = JSON.stringify([
+      ...new Set([...linked(old), coopKey(row)]),
+    ]);
     if (row.extra?.["上传编号"]) extra["关联编号"] = row.extra["上传编号"];
   }
-  if (row.source === "SplatNet 3" && row.extra?.["兼容编号"] === old.extra?.["上传编号"] && row.extra?.["上传编号"]) {
+  if (
+    row.source === "SplatNet 3" &&
+    row.extra?.["兼容编号"] === old.extra?.["上传编号"] &&
+    row.extra?.["上传编号"]
+  ) {
     extra["上传编号"] = row.extra["上传编号"];
   }
   for (const key of Object.keys(row) as (keyof CoopShift)[]) {
-    if (protectedFields.has(key) || key === "extra" || row[key] == null) continue;
-    if (old[key] == null || (key === "stage" && old.stage === "未知场地") ||
-      (key === "cleared" && corrected)) Object.assign(next, { [key]: row[key] });
+    if (protectedFields.has(key) || key === "extra" || row[key] == null)
+      continue;
+    if (
+      old[key] == null ||
+      (key === "stage" && old.stage === "未知场地") ||
+      (key === "cleared" && corrected)
+    )
+      Object.assign(next, { [key]: row[key] });
   }
-  if (old.scales && row.scales) next.scales = fillMissing(old.scales, row.scales);
+  if (old.scales && row.scales)
+    next.scales = fillMissing(old.scales, row.scales);
   if (old.waves && row.waves) {
-    next.waves = old.waves.map(w => {
-      const incoming = row.waves?.find(v => v.num === w.num);
+    next.waves = old.waves.map((w) => {
+      const incoming = row.waves?.find((v) => v.num === w.num);
       if (!incoming) return w;
-      const wave = fillMissing(w,incoming);
-      if (w.num > (old.rule === "eggstra_work" ? 5 : 3) && next.kingDefeated != null)
+      const wave = fillMissing(w, incoming);
+      if (
+        w.num > (old.rule === "eggstra_work" ? 5 : 3) &&
+        next.kingDefeated != null
+      )
         wave.cleared = next.kingDefeated;
       return wave;
     });
-    for (const w of row.waves) if (!next.waves.some(v=>v.num===w.num)) next.waves.push(w);
-    next.waves.sort((a,b)=>a.num-b.num);
+    for (const w of row.waves)
+      if (!next.waves.some((v) => v.num === w.num)) next.waves.push(w);
+    next.waves.sort((a, b) => a.num - b.num);
   }
-  if (old.players && row.players) next.players = old.players.map((p,index) => {
-    const candidates = row.players!.filter(q => p.me ? q.me :
-      !q.me && p.tag && p.tag === q.tag && p.name === q.name);
-    const sameSeat = row.players![index];
-    const incoming = candidates.length === 1 ? candidates[0] :
-      old.source === row.source && sameSeat?.name === p.name && sameSeat.me === p.me &&
-      !p.tag && p.name !== "未知打工仔" && row.players!.filter(q=>q.name===p.name).length===1 ? sameSeat : undefined;
-    return incoming ? fillMissing(p,incoming) : p;
-  });
-  if (old.bosses && row.bosses) next.bosses = old.bosses.map(b => {
-    const incoming = row.bosses!.find(v=>v.name===b.name);
-    return incoming ? fillMissing(b,incoming) : b;
-  });
-  for (const key of Object.keys(next) as (keyof CoopShift)[]) {
+  if (old.players && row.players)
+    next.players = old.players.map((p, index) => {
+      const candidates = row.players!.filter((q) =>
+        p.me ? q.me : !q.me && p.tag && p.tag === q.tag && p.name === q.name,
+      );
+      const sameSeat = row.players![index];
+      const incoming =
+        candidates.length === 1
+          ? candidates[0]
+          : old.source === row.source &&
+              sameSeat?.name === p.name &&
+              sameSeat.me === p.me &&
+              !p.tag &&
+              p.name !== "未知打工仔" &&
+              row.players!.filter((q) => q.name === p.name).length === 1
+            ? sameSeat
+            : undefined;
+      return incoming ? fillMissing(p, incoming) : p;
+    });
+  if (old.bosses && row.bosses)
+    next.bosses = old.bosses.map((b) => {
+      const incoming = row.bosses!.find((v) => v.name === b.name);
+      return incoming ? fillMissing(b, incoming) : b;
+    });
+  for (const key of Object.keys({ ...old, ...next }) as (keyof CoopShift)[]) {
     if (!equal(old[key], next[key])) extra["补全." + key] = row.source;
   }
   if (Object.keys(extra).length) next.extra = extra;
-  return equal(old,next) ? {type:"repeat",row,match:old} : {type:"update",row,match:old,next};
+  return equal(old, next)
+    ? { type: "repeat", row, match: old }
+    : { type: "update", row, match: old, next };
 }
 
-export function planCoopImport(existing: CoopShift[], rows: CoopShift[]): CoopPlanItem[] {
+export function planCoopImport(
+  existing: CoopShift[],
+  rows: CoopShift[],
+): CoopPlanItem[] {
   checkAccounts(existing, rows);
   const byKey = new Map<string, CoopShift>();
   const byUpload = new Map<string, CoopShift | null>();
   const index = (c: CoopShift) => {
     if (c.sourceId) byKey.set(coopKey(c), c);
-    for (const key of linked(c)) byKey.set(key,c);
+    for (const key of linked(c)) byKey.set(key, c);
     for (const id of coopUploads(c)) {
-      byUpload.set(id, byUpload.has(id) && byUpload.get(id)?.id !== c.id ? null : c);
+      byUpload.set(
+        id,
+        byUpload.has(id) && byUpload.get(id)?.id !== c.id ? null : c,
+      );
     }
   };
   existing.forEach(index);
   const seen = new Set<string>();
-  return rows.map(row => {
+  return rows.map((row) => {
     const direct = row.sourceId && byKey.get(coopKey(row));
-    const matches = coopUploads(row).map(id=>byUpload.get(id)).filter(v=>v!==undefined);
+    const matches = coopUploads(row)
+      .map((id) => byUpload.get(id))
+      .filter((v) => v !== undefined);
     const match = direct || matches[0];
-    if (!direct && matches.some(v=>!v || v.id!==match?.id))
-      return {type:"conflict",row,reason:"上传编号对应多条记录"};
+    if (!direct && matches.some((v) => !v || v.id !== match?.id))
+      return { type: "conflict", row, reason: "上传编号对应多条记录" };
     if (match) {
-      if (seen.has(match.id)) return {type:"repeat",row,match};
-      const item = enrichShift(match,row);
+      const item = enrichShift(match, row);
+      if (seen.has(match.id) && item.type !== "conflict")
+        return { type: "repeat", row, match };
       if (item.type === "update") seen.add(match.id);
       return item;
     }
     index(row);
     seen.add(row.id);
-    return {type:"new",row};
+    return { type: "new", row };
   });
 }
 
@@ -850,57 +986,88 @@ function snapshot(c: CoopShift): CoopShift {
   return data;
 }
 
-export function commitCoopImport(profile: Profile, plan: CoopPlanItem[], name: string) {
-  const rows = plan.map(i=>i.row);
+export function commitCoopImport(
+  profile: Profile,
+  plan: CoopPlanItem[],
+  name: string,
+) {
+  const rows = plan.map((i) => i.row);
   checkAccounts(profile.battles, rows);
-  const current = planCoopImport(profile.coops ?? [],rows);
-  if (current.some((item,i)=>item.type!==plan[i].type || item.match?.id!==plan[i].match?.id))
+  const current = planCoopImport(profile.coops ?? [], rows);
+  if (
+    current.some(
+      (item, i) =>
+        item.type !== plan[i].type || item.match?.id !== plan[i].match?.id,
+    )
+  )
     throw Error("档案有变化，请重新预览。");
-  const fresh = current.filter(i=>i.type==="new");
-  const updates = current.filter(i=>i.type==="update");
-  if (!fresh.length && !updates.length) return {batch:"",added:0,updated:0};
+  const fresh = current.filter((i) => i.type === "new");
+  const updates = current.filter((i) => i.type === "update");
+  if (!fresh.length && !updates.length)
+    return { batch: "", added: 0, updated: 0 };
   const batch = uid();
-  const coops = profile.coops ??= [];
-  const positions = new Map(coops.map((c,i)=>[c.id,i]));
-  const changes = updates.map(item=>{
+  const coops = (profile.coops ??= []);
+  const positions = new Map(coops.map((c, i) => [c.id, i]));
+  const changes = updates.map((item) => {
     coops[positions.get(item.match!.id)!] = item.next!;
-    return {before:snapshot(item.match!),after:snapshot(item.next!)};
+    return { before: snapshot(item.match!), after: snapshot(item.next!) };
   });
-  for (const item of fresh) coops.push({...item.row,batch});
-  coops.sort((a,b)=>(b.time||0)-(a.time||0)||a.id.localeCompare(b.id));
-  profile.batches.unshift({id:batch,time:Date.now(),name,count:fresh.length+updates.length,kind:"coop",
-    ...(changes.length ? {coopChanges:changes} : {})});
-  return {batch,added:fresh.length,updated:updates.length};
+  for (const item of fresh) coops.push({ ...item.row, batch });
+  coops.sort(
+    (a, b) => (b.time || 0) - (a.time || 0) || a.id.localeCompare(b.id),
+  );
+  profile.batches.unshift({
+    id: batch,
+    time: Date.now(),
+    name,
+    count: fresh.length + updates.length,
+    kind: "coop",
+    ...(changes.length ? { coopChanges: changes } : {}),
+  });
+  return { batch, added: fresh.length, updated: updates.length };
 }
 
 export function keepShift(c: CoopShift) {
-  return !!(c.favorite || c.notes || c.tags?.length || c.recording ||
-    Object.keys(c.extra ?? {}).some(k=>k.startsWith("补全.")) || linked(c).length);
+  return !!(
+    c.favorite ||
+    c.notes ||
+    c.tags?.length ||
+    c.recording ||
+    Object.keys(c.extra ?? {}).some((k) => k.startsWith("补全.")) ||
+    linked(c).length
+  );
 }
 
 export function undoCoopBatch(profile: Profile, batchId: string): number {
   let removed = 0;
-  const batch = profile.batches.find(b=>b.id===batchId);
-  const changes = new Map(batch?.coopChanges?.map(change=>[change.after.id,change]));
-  if (profile.coops) profile.coops = profile.coops.filter(c=>{
-    const change = changes.get(c.id);
-    if (change && change.before.id===c.id) {
-      for (const key of Object.keys(change.after) as (keyof CoopShift)[]) {
-        if (protectedFields.has(key) || !equal(c[key],change.after[key])) continue;
-        if (key === "king" && c.recording?.kingHp) continue;
-        if (change.before[key] == null) delete c[key];
-        else Object.assign(c,{[key]:change.before[key]});
+  const batch = profile.batches.find((b) => b.id === batchId);
+  const changes = new Map(
+    batch?.coopChanges?.map((change) => [change.after.id, change]),
+  );
+  if (profile.coops)
+    profile.coops = profile.coops.filter((c) => {
+      const change = changes.get(c.id);
+      if (change && change.before.id === c.id) {
+        for (const key of Object.keys({
+          ...change.before,
+          ...change.after,
+        }) as (keyof CoopShift)[]) {
+          if (protectedFields.has(key) || !equal(c[key], change.after[key]))
+            continue;
+          if (key === "king" && c.recording?.kingHp) continue;
+          if (change.before[key] == null) delete c[key];
+          else Object.assign(c, { [key]: change.before[key] });
+        }
       }
-    }
-    if (c.batch !== batchId) return true;
-    if (keepShift(c)) {
-      delete c.batch;
-      return true;
-    }
-    removed++;
-    return false;
-  });
-  profile.batches = profile.batches.filter(b=>b.id!==batchId);
+      if (c.batch !== batchId) return true;
+      if (keepShift(c)) {
+        delete c.batch;
+        return true;
+      }
+      removed++;
+      return false;
+    });
+  profile.batches = profile.batches.filter((b) => b.id !== batchId);
   return removed;
 }
 
@@ -979,6 +1146,41 @@ export function coopSummary(coops: CoopShift[]): CoopSummary {
   };
 }
 
+export function readCoopBackfill(
+  input: string,
+  startPage: number,
+  pages: number,
+  get: StatInkGet,
+  progress: (message: string) => void,
+  options?: BackfillOptions,
+) {
+  return readHistory(
+    coopScreenName(input),
+    startPage,
+    pages,
+    get,
+    progress,
+    options,
+    "coop",
+    parseStatInkCoop,
+  );
+}
+
+export function coopUploadCoverage(
+  ids: Set<string> | null,
+  shifts: CoopShift[],
+) {
+  if (!ids) return { total: 0, known: 0, unmatched: 0 };
+  const known = new Set<string>();
+  for (const shift of shifts)
+    for (const id of coopUploads(shift)) if (ids.has(id)) known.add(id);
+  return {
+    total: ids.size,
+    known: known.size,
+    unmatched: ids.size - known.size,
+  };
+}
+
 function coopScreenName(input: string): string {
   const match = input
     .trim()
@@ -1012,7 +1214,10 @@ export async function readStatInkCoop(
   if (matchedOnly) {
     progress("正在核对最近上传的打工记录…");
     const list = await get("/api/v3/salmon/uuid-list", true);
-    if (!Array.isArray(list) || list.some((id) => typeof id !== "string" || !id))
+    if (
+      !Array.isArray(list) ||
+      list.some((id) => typeof id !== "string" || !id)
+    )
       throw Error("无法识别 stat.ink 返回的打工上传记录。");
     ids = new Set(list.map((id) => id.toLowerCase()));
     if (!ids.size)
@@ -1047,7 +1252,10 @@ export async function readStatInkCoop(
           ? " · 已匹配 " + matched.size + " / " + ids.size + " 个编号"
           : "…"),
     );
-    const data = await get("/@" + name + "/salmon3.json?page=" + n, false);
+    const data = await fetchStatInkPage(name, n, get, {
+      kind: "coop",
+      signal: options.signal,
+    });
     if (!Array.isArray(data) || data.length > 100)
       throw Error("stat.ink 未返回可识别的打工列表。");
     pagesRead++;
@@ -1078,10 +1286,6 @@ export async function readStatInkCoop(
       if (incremental) {
         if (isKnown) {
           consecutiveKnown++;
-          if (consecutiveKnown >= consecutiveStop) {
-            stoppedEarly = true;
-            break;
-          }
         } else {
           consecutiveKnown = 0;
         }
@@ -1089,18 +1293,22 @@ export async function readStatInkCoop(
     }
     if (seen.size === previous) break;
     lastPage = n;
-    if (incremental && pageSeen > 0 && pageFresh === 0) stoppedEarly = true;
     if (
-      stoppedEarly ||
-      data.length < 100 ||
-      (ids && matched.size === ids.size)
+      incremental &&
+      pageSeen > 0 &&
+      (pageFresh === 0 || consecutiveKnown >= consecutiveStop) &&
+      (!ids || matched.size === ids.size)
     )
+      stoppedEarly = true;
+    if (stoppedEarly || data.length < 100 || (ids && matched.size === ids.size))
       break;
   }
 
   if (!seen.size) throw Error("这页没有打工记录，请检查用户名与页码。");
   if (!rawRows.length)
-    throw Error("本次打工列表和该密钥的近期上传编号没有交集。请检查账号和页码。");
+    throw Error(
+      "本次打工列表和该密钥的近期上传编号没有交集。请检查账号和页码。",
+    );
 
   return {
     parsed: parseStatInkCoop(rawRows),

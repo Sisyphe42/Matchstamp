@@ -21,7 +21,7 @@ import { day, clock, modeName, lobbyName, duration } from "./labels";
 import { coopRuleName } from "./coopImport";
 import { Home, Modal, Result } from "./Home";
 import { Battles, Detail } from "./Battles";
-import { CoopView } from "./CoopView";
+import { CoopView, shiftSearchText } from "./CoopView";
 import { Analysis } from "./Analysis";
 import { DataTools } from "./DataTools";
 import type { Site } from "./CommunityPanel";
@@ -262,6 +262,7 @@ function App({ initial }: { initial: Vault }) {
   const [tool, open] = useState<{
     mode: "edit" | "history" | "import";
     battle?: Battle;
+    initialKind?: "vs" | "coop";
     initialSite?: "file" | Site;
   }>();
   const [recordKind, setRecordKind] = useState<"vs" | "coop">("vs");
@@ -283,6 +284,8 @@ function App({ initial }: { initial: Vault }) {
     active: !p.demo && !p.game,
     paused: Boolean(tool),
     battles: p.battles,
+    coops: p.coops,
+    profileId: p.id,
     prefs: autoSyncPrefs,
   });
   const [compare, comparing] = useState<Compare>(),
@@ -517,6 +520,10 @@ function App({ initial }: { initial: Vault }) {
           (!p.game && stageLabel(b).toLowerCase().includes(term)),
       )
     : [];
+  const shiftHits =
+    find && term && !p.game
+      ? (p.coops ?? []).filter((c) => shiftSearchText(c).includes(term))
+      : [];
   const mediaHits = find
     ? p.media.filter((m) =>
         [m.name, m.notes, m.code].join(" ").toLowerCase().includes(term),
@@ -598,7 +605,14 @@ function App({ initial }: { initial: Vault }) {
         <div className="logo">
           <svg width="39" height="39" viewBox="0 0 40 40" aria-hidden="true">
             <g transform="skewX(-12) translate(5,0)">
-              <rect x="1" width="32" y="4" height="32" rx="9" fill="var(--solid)" />
+              <rect
+                x="1"
+                width="32"
+                y="4"
+                height="32"
+                rx="9"
+                fill="var(--solid)"
+              />
               <path
                 d="M7 21L24 9h5L12 21h15L10 32H6l15-11Z"
                 fill="var(--on-solid)"
@@ -749,16 +763,30 @@ function App({ initial }: { initial: Vault }) {
         {online &&
           !p.demo &&
           !p.game &&
-          autoSync.unmatched > 0 &&
+          (autoSync.unmatched > 0 || autoSync.coopUnmatched > 0) &&
           !autoSync.dismissed && (
             <div className="syncNotice" role="status">
               <CloudDownload size={15} />
-              <span>stat.ink 检测到 {autoSync.unmatched} 局新记录</span>
+              <span>
+                stat.ink 检测到{" "}
+                {[
+                  autoSync.unmatched ? autoSync.unmatched + " 局新记录" : "",
+                  autoSync.coopUnmatched
+                    ? autoSync.coopUnmatched + " 班新打工"
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
               <button
                 type="button"
                 className="textBtn"
                 onClick={() =>
-                  open({ mode: "import", initialSite: "stat.ink" })
+                  open({
+                    mode: "import",
+                    initialSite: "stat.ink",
+                    initialKind: autoSync.unmatched ? "vs" : "coop",
+                  })
                 }
               >
                 去同步
@@ -791,7 +819,12 @@ function App({ initial }: { initial: Vault }) {
           </div>
         )}
         {isData &&
-          !(!p.game && page === "battles" && !drilled && recordKind === "coop") &&
+          !(
+            !p.game &&
+            page === "battles" &&
+            !drilled &&
+            recordKind === "coop"
+          ) &&
           (drilled ? (
             <div className="row wrap scopeBar drillBar">
               <button
@@ -1229,7 +1262,7 @@ function App({ initial }: { initial: Vault }) {
                           <div className="noteHead">
                             <span
                               className={
-                                "coopStatus " + (c.cleared ? "clear" : "fail")
+                                "coopStatus " + (c.cleared == null ? "" : c.cleared ? "clear" : "fail")
                               }
                             >
                               {c.cleared == null ? "结果未知" : c.cleared
@@ -1944,14 +1977,27 @@ function App({ initial }: { initial: Vault }) {
                   <Result b={b} />
                 </button>
               ))}
-              {!searched.length && !mediaHits.length && !markHits.length && (
-                <p className="findEmpty">
-                  <CircleHelp size={24} />
-                  {term
-                    ? "当前档案中没有匹配项，换个关键词试试。"
-                    : "这个档案还没有记录。"}
-                </p>
-              )}
+              {shiftHits.length > 0 && <h3>打工 · {shiftHits.length}</h3>}
+              {shiftHits.slice(0, 40).map((c) => (
+                <button
+                  key={c.id}
+                  className="item"
+                  onClick={() => openCoopShift(c.id)}
+                >
+                  {day(c.time)}　{clock(c.time)}　{c.stage}　{c.king}
+                </button>
+              ))}
+              {!searched.length &&
+                !shiftHits.length &&
+                !mediaHits.length &&
+                !markHits.length && (
+                  <p className="findEmpty">
+                    <CircleHelp size={24} />
+                    {term
+                      ? "当前档案中没有匹配项，换个关键词试试。"
+                      : "这个档案还没有记录。"}
+                  </p>
+                )}
             </div>
             <small className="findHint">
               <kbd>↑</kbd>

@@ -49,8 +49,8 @@ export type BackfillOptions = {
   retryDelayMs?: number;
 };
 
-export type BackfillResult = {
-  parsed: Parsed;
+export type BackfillResult<T = Parsed> = {
+  parsed: T;
   name: string;
   status: string;
   startPage: number;
@@ -505,7 +505,7 @@ export async function readStatInkIncremental(
       stoppedReason = "all-matched";
       break;
     }
-    if (pageUnknown === 0 || streak >= stopStreak) {
+    if (!ids && (pageUnknown === 0 || streak >= stopStreak)) {
       stoppedReason = "caught-up";
       break;
     }
@@ -556,15 +556,40 @@ export async function readStatInkIncremental(
   };
 }
 
-export async function readStatInkBackfill(
+export function readStatInkBackfill(
+  input: string,
+  startPage: number,
+  batchPages: number,
+  get: StatInkGet,
+  progress: (message: string) => void,
+  options?: BackfillOptions,
+) {
+  return readHistory(
+    input,
+    startPage,
+    batchPages,
+    get,
+    progress,
+    options,
+    "vs",
+    parseStatInk,
+  );
+}
+
+export async function readHistory<
+  T extends { rows: unknown[]; errors: string[] },
+>(
   input: string,
   startPage: number,
   batchPages = 5,
   get: StatInkGet,
   progress: (message: string) => void,
-  options?: BackfillOptions,
-): Promise<BackfillResult> {
+  options: BackfillOptions | undefined,
+  kind: "vs" | "coop",
+  parse: (rows: unknown[]) => T,
+): Promise<BackfillResult<T>> {
   const name = screenName(input);
+  const label = kind === "coop" ? "stat.ink 打工 @" : "stat.ink @";
   if (
     !Number.isInteger(startPage) ||
     startPage < 1 ||
@@ -602,7 +627,7 @@ export async function readStatInkBackfill(
         signal: options?.signal,
         retries: options?.retries,
         retryDelayMs: options?.retryDelayMs,
-        kind: "vs",
+        kind,
         onRetry: (attempt, maxRetries) =>
           progress(
             "第 " +
@@ -622,8 +647,8 @@ export async function readStatInkBackfill(
       const pageSpan =
         lastPage === startPage ? String(startPage) : startPage + "–" + lastPage;
       return {
-        parsed: parseStatInk(rows),
-        name: "stat.ink @" + name + " · 第 " + pageSpan + " 页",
+        parsed: parse(rows),
+        name: label + name + " · 第 " + pageSpan + " 页",
         status:
           "已读取 " +
           seen.size +
@@ -678,12 +703,11 @@ export async function readStatInkBackfill(
   const nextPage = reachedEnd ? lastPage : lastPage + 1;
   const pageSpan =
     lastPage === startPage ? String(startPage) : startPage + "–" + lastPage;
-  const parsed: Parsed = rows.length
-    ? parseStatInk(rows)
-    : { rows: [], errors: [] };
+  const parsed = parse(rows);
+  if (!rows.length) parsed.errors = [];
   return {
     parsed,
-    name: "stat.ink @" + name + " · 第 " + pageSpan + " 页",
+    name: label + name + " · 第 " + pageSpan + " 页",
     status:
       "读取 " +
       seen.size +

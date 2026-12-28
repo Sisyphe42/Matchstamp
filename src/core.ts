@@ -170,6 +170,25 @@ export function searchText(b: Battle, generic = false) {
     b.rankAfter,
     b.powerKind,
     b.replayCode,
+    b.version,
+    b.source,
+    b.extra?.["导出工具"],
+    b.signal != null ? "信号 " + b.signal : "",
+    b.cloutChange != null ? "贡献度 " + b.cloutChange : "",
+    ...(b.players
+      ?.flat()
+      .filter((p) => p.me)
+      .flatMap((p) => [
+        p.weapon,
+        p.sub,
+        p.special,
+        ...(p.gear?.flatMap((g) => [
+          g.name,
+          g.brand,
+          g.main,
+          ...(g.subs ?? []),
+        ]) ?? []),
+      ]) ?? []),
     ...(b.teams?.map((t) => t.name) || []),
     myTitle,
   ]

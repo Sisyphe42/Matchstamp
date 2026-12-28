@@ -538,10 +538,10 @@ test("commitCoopImport, undoCoopBatch, coopSummary, and backup validation round-
 
 test("readStatInkCoop supports incremental early-stop and uuid-list matching", async () => {
   const existing = parseStatInkCoop(
-    Array.from({ length: 6 }, (_, i) =>
+    Array.from({ length: 98 }, (_, i) =>
       statInkCoopSample({
         id: "old-" + i,
-        uuid: `00000000-0000-4000-8000-00000000000${i}`,
+        uuid: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
       }),
     ),
   ).rows;
@@ -675,4 +675,42 @@ test("备份校验拒绝无录像、非本场头目和越界血量", () => {
     Object.assign(shift, { recording });
     assert.throws(() => validateBackup(backup(p)), /备份结构/);
   }
+});
+
+test("incremental scan finishes the current page after a known streak", async () => {
+  const data = Array.from({ length: 6 }, (_, i) =>
+    statInkCoopSample({ id: "row" + i, uuid: null }),
+  );
+  const known = parseStatInkCoop(data.slice(0, 5)).rows;
+  const result = await readStatInkCoop(
+    "salmoner",
+    1,
+    "auto",
+    false,
+    known,
+    async () => data,
+    () => {},
+  );
+  assert.equal(result.parsed.rows[5].sourceId, "row5");
+});
+test("public shift history preserves pages on failure without UUID filtering", async () => {
+  const { readCoopBackfill } = await import("../src/coopImport");
+  const data = Array.from({ length: 100 }, (_, i) =>
+    statInkCoopSample({ id: "row" + i, uuid: null }),
+  );
+  const result = await readCoopBackfill(
+    "salmoner",
+    1,
+    5,
+    async (path, auth) => {
+      assert.equal(auth, false);
+      if (path.endsWith("salmon3.json?page=1")) return data;
+      throw Error("offline");
+    },
+    () => {},
+    { retries: 0 },
+  );
+  assert.equal(result.failedPage, 2);
+  assert.equal(result.parsed.rows.length, 100);
+  assert.equal(result.parsed.rows[0].jobPoint, undefined);
 });

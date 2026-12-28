@@ -381,13 +381,17 @@ async function convert(raw: unknown) {
       ...(bankaraPower !== undefined
         ? { bankara_power_after: bankaraPower }
         : {}),
-      rank_exp_change: finished ? challenge.earnedUdemaePoint ?? earnedUdemaePoint : earnedUdemaePoint,
+      rank_exp_change: finished
+        ? (challenge.earnedUdemaePoint ?? earnedUdemaePoint)
+        : earnedUdemaePoint,
       ...(eventPower !== undefined ? { event_power: eventPower } : {}),
       ...(festPower !== undefined ? { fest_power: festPower } : {}),
       ...(ours.theme ? { our_team_theme: ours.theme } : {}),
       ...(ours.role ? { our_team_role: ours.role } : {}),
       ...(ours.color ? { our_team_color: ours.color } : {}),
-      ...(ours.streak !== undefined ? { our_team_win_streak: ours.streak } : {}),
+      ...(ours.streak !== undefined
+        ? { our_team_win_streak: ours.streak }
+        : {}),
       ...(theirs.theme ? { their_team_theme: theirs.theme } : {}),
       ...(theirs.role ? { their_team_role: theirs.role } : {}),
       ...(theirs.color ? { their_team_color: theirs.color } : {}),
@@ -406,7 +410,11 @@ async function convert(raw: unknown) {
   if (!row) throw Error(parsed.errors[0].replace(/^第 1 条 · /, ""));
   row.source = "SplatNet 3";
   row.extra = { 原始结果: String(d.judgement) };
-  if (file.origin === "s3s" || file.origin === "nxapi" || file.origin === "Splashcat")
+  if (
+    file.origin === "s3s" ||
+    file.origin === "nxapi" ||
+    file.origin === "Splashcat"
+  )
     row.extra["导出工具"] = file.origin;
   if (crypto.subtle) row.extra["上传编号"] = await uploadId(id[2]);
   return row;

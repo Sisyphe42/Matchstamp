@@ -155,3 +155,29 @@ test("legacy roster can gain a head slot and nameplate together", () => {
   next.players![0][0].gear!.unshift({ slot: "head", main: "y" });
   assert.equal(planImport([old], [next])[0].type, "update");
 });
+
+test("re-reading an unknown legacy result removes the false loss reversibly", () => {
+  const p = blank("test");
+  const [row] = parseStatInkCoop({ id: 9, user, clear_waves: null }).rows;
+  p.coops = [{ ...row, cleared: false }];
+  const result = commitCoopImport(p, planCoopImport(p.coops, [row]), "reread");
+  assert.equal(result.updated, 1);
+  assert.equal(coopSummary(p.coops).known, 0);
+  const copy = restore(backup(p));
+  undoCoopBatch(copy, result.batch);
+  assert.equal(copy.coops![0].cleared, false);
+  assert.equal(
+    planCoopImport([], [row, { ...row, goldenEggs: 1 }])[1].type,
+    "repeat",
+  );
+  assert.equal(
+    planCoopImport(
+      [],
+      [
+        { ...row, goldenEggs: 2 },
+        { ...row, goldenEggs: 1 },
+      ],
+    )[1].type,
+    "conflict",
+  );
+});

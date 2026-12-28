@@ -7,6 +7,7 @@ import {
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Actions, Battle, CoopShift, Player } from "./model";
 import { pickRandomInks } from "./inkPool";
+import { fieldNames } from "./battleChanges";
 import { CrownIcon } from "./GameIcons";
 
 export function DetailNav({
@@ -48,7 +49,15 @@ export function DetailNav({
 
 export type PlayerIdentity = Pick<
   Player,
-  "name" | "me" | "tag" | "title" | "crown" | "nameplate" | "disconnected"
+  | "teamRank"
+  | "signal"
+  | "name"
+  | "me"
+  | "tag"
+  | "title"
+  | "crown"
+  | "nameplate"
+  | "disconnected"
 >;
 
 export function playerDisplayName(player: PlayerIdentity) {
@@ -63,7 +72,12 @@ export function RosterPlayerCell({
   openCard: () => void;
 }) {
   const displayName = playerDisplayName(player);
-  const subMeta = [player.tag ? `#${player.tag}` : "", player.title]
+  const subMeta = [
+    player.tag ? `#${player.tag}` : "",
+    player.title,
+    player.teamRank != null ? "队内第 " + player.teamRank : "",
+    player.signal != null ? "信号 " + player.signal : "",
+  ]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -153,6 +167,35 @@ export function useDetailNotes(a: Actions, record: Battle | CoopShift) {
   return { leave, editor };
 }
 
+const sourceLabels: Record<string, string> = {
+  ...fieldNames,
+  waves: "波次",
+  bosses: "巨大鲑鱼",
+  suppliedWeapons: "提供武器",
+  jobScore: "打工分数",
+  jobPoint: "获得点数",
+  jobRate: "评价倍率",
+  jobBonus: "奖励",
+  shiftStart: "排班开始",
+  shiftEnd: "排班结束",
+  kingMeter: "头目槽",
+  cleared: "通关结果",
+  gradePointDelta: "评价变化",
+  scales: "鳞片",
+  king: "头目",
+  kingDefeated: "讨伐结果",
+  goldenEggs: "金鲑鱼卵",
+  powerEggs: "鲑鱼卵",
+  grade: "评价",
+  gradePoint: "评价点数",
+  clearedWaves: "通关波数",
+  hazardLevel: "危险度",
+};
+function sourceLabel(key: string) {
+  if (!key.startsWith("补全.")) return key;
+  const field = key.slice(3);
+  return "补全 · " + (sourceLabels[field] ?? field);
+}
 export function DetailSource({
   record,
   children,
@@ -166,9 +209,26 @@ export function DetailSource({
         数据来源 · {record.source}
         {record.sourceId && `　${record.sourceId}`}
       </summary>
+      {"rule" in record ? (
+        <>
+          <p>
+            结算明细　{record.players?.length ?? 0} 人 ·{" "}
+            {record.waves?.length ?? 0} 波
+          </p>
+          {record.recording?.kingHp && <p>剩余血量　手动记录</p>}
+        </>
+      ) : (
+        record.players && (
+          <p>
+            完整配装　
+            {record.players.flat().filter((p) => p.gear?.length === 3).length} /{" "}
+            {record.players.flat().length} 人
+          </p>
+        )
+      )}
       {Object.entries(record.extra || {}).map(([k, v]) => (
         <p key={k}>
-          {k}　{String(v)}
+          {sourceLabel(k)}　{String(v)}
         </p>
       ))}
       {children}

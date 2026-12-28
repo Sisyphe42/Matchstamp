@@ -20,6 +20,16 @@ export const fieldNames: Record<string, string> = {
   ink: "涂地量",
   ours: "己方分数",
   theirs: "对方分数",
+  third: "第三队占比",
+  signal: "信号",
+  teamRank: "队内排名",
+  levelBefore: "赛前等级",
+  levelAfter: "赛后等级",
+  challengeWins: "挑战胜场",
+  challengeLosses: "挑战负场",
+  cloutBefore: "赛前贡献度",
+  cloutAfter: "赛后贡献度",
+  cloutChange: "获得贡献度",
   scoreUnit: "计分单位",
   players: "队伍成员",
   medals: "徽章",
@@ -69,11 +79,7 @@ function summary(b: Battle, key: keyof Battle) {
       return (
         b.teams
           ?.map((t) =>
-            [
-              t.name,
-              t.role,
-              t.streak != null ? t.streak + "连胜" : "",
-            ]
+            [t.name, t.role, t.streak != null ? t.streak + "连胜" : ""]
               .filter(Boolean)
               .join("/"),
           )
