@@ -75,6 +75,7 @@ import { Generic, GenericEditor } from "./Generic";
 import { GameButton, GamePicker, ThemeSwitch, builtin } from "./GamePicker";
 import { AppSettings, upgradeVault, type RailMode } from "./AppSettings";
 import { useOnboarding, type Destination } from "./Onboarding";
+import { PageHelp } from "./PageHelp";
 import { practiceVault } from "./guidePractice";
 import type { Guide, Lesson } from "./tourSteps";
 import { loadMotionPref, saveMotionPref, type MotionPref } from "./motion";
@@ -836,8 +837,9 @@ function App({ initial }: { initial: Vault }) {
         </div>
       </aside>
       <main className="desk">
-        <header className="row toolbar">
+        <header className="row toolbar" data-page={page}>
           <h1 tabIndex={-1}>{pages[page]}</h1>
+          {!practice && <PageHelp page={page} generic={!!p.game} />}
           {p.demo && (
             <button
               className="demo"

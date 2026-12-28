@@ -315,6 +315,58 @@ async function blockedStorage() {
   await step(p, "mark-title");
   await p.close();
 }
+async function exploreFlow(touch) {
+  const p = await openPage(touch);
+  if (touch) await p.setViewportSize({ width: 390, height: 740 });
+  await p.goto(url);
+  const toggle = btn(p, "随页讲解");
+  const tip = p.locator(".lensTip");
+  const activate = (target) => (touch ? target.tap() : target.click());
+  const peek = async (selector, text) => {
+    const target = p.locator(selector).first();
+    if (touch) await target.tap();
+    else await target.hover();
+    await expect(tip).toContainText(text);
+    await expect(tip).toBeInViewport({ ratio: 0.99 });
+    await expect(p.locator(".lensHighlight")).toBeVisible();
+  };
+  await expect(toggle).toBeVisible();
+  if (touch) await toggle.tap();
+  else await p.keyboard.press("?");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await activate(p.locator("[data-guide=import]"));
+  await expect(tip).toContainText("导入战绩");
+  await p.keyboard.press("Control+k");
+  await expect(p.getByRole("dialog")).toHaveCount(0);
+  if (!touch) {
+    await p.locator(".toolbar .search").focus();
+    await expect(tip).toContainText("搜索当前档案");
+    await p.keyboard.press("Tab");
+    await expect(tip).toContainText("手记一局");
+  }
+  await peek(".hero .timeline button", "第 1 局");
+  await activate(btn(p, "分析"));
+  await peek(".ia-stats .ia-val", "指标口径");
+  await activate(p.locator("[data-guide=matrix]"));
+  await peek(".ia-grid td:first-child .ia-link", "交叉比较");
+  await activate(btn(p, "对局"));
+  await activate(p.locator("[data-guide=coop]"));
+  await peek(".coopRowOpen", "逐波复盘");
+  await activate(btn(p, "媒体"));
+  await peek(".ml-import button", "添加素材");
+  await activate(btn(p, "复盘"));
+  await peek(".noteList button", "笔记与收藏");
+  await activate(btn(p, "资料与设置"));
+  await peek("[data-guide=backup]", "备份当前档案");
+  if (touch) await btn(p, "退出随页讲解").tap();
+  else await p.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+  await activate(btn(p, "软件设置"));
+  await activate(btn(p, "回场入门"));
+  await step(p, "games");
+  await p.close();
+}
 try {
   const p = await openPage();
   await appFlow(p);
@@ -322,9 +374,11 @@ try {
   await restartFlow();
   await launchFlow(p);
   await blockedStorage();
+  await exploreFlow(false);
+  await exploreFlow(true);
   expect(errors).toEqual([]);
   console.log(
-    "PASS: live pages, pointer, keyboard, touch, progress, import rehearsal and archive isolation",
+    "PASS: live pages, pointer, keyboard, touch, progress, import rehearsal, archive isolation and page help",
   );
 } finally {
   await browser.close();

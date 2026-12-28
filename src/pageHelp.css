@@ -1,0 +1,117 @@
+.pageHelpToggle {
+  min-width: 32px;
+  min-height: 34px;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  flex: none;
+}
+.pageHelpToggle[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.pageLens {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  pointer-events: none;
+}
+.lensHighlight {
+  position: absolute;
+  border-radius: 8px;
+  border: 2px solid var(--focus);
+  box-shadow: 0 0 0 2px var(--edge-ink);
+  background: color-mix(in srgb, var(--solid) 8%, transparent);
+}
+.lensTip {
+  position: absolute;
+  right: 16px;
+  bottom: 72px;
+  width: min(282px, 100vw - 28px);
+  height: max-content;
+  padding: 12px 14px;
+  line-height: 1.55;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  box-shadow: 0 7px 28px #0004;
+  animation: mrFadeIn 0.14s ease;
+}
+.lensTip strong {
+  display: block;
+  font-size: 14px;
+  color: var(--accent);
+  margin-bottom: 3px;
+}
+.pageLens button.pageHelpExit {
+  pointer-events: auto;
+  position: absolute;
+  right: 16px;
+  bottom: 18px;
+  min-height: 42px;
+  border-radius: 9px;
+  padding: 8px 12px;
+  color: var(--on-solid);
+  background: var(--solid);
+  font-weight: 650;
+  font-size: 13px;
+  box-shadow: 0 3px 15px #0004;
+}
+.pageLens button.pageHelpExit:hover {
+  background: var(--solid-hover);
+  color: var(--on-solid);
+}
+.pageHelpExit kbd {
+  background: transparent;
+  border-color: currentColor;
+  color: inherit;
+  box-shadow: none;
+}
+@media (max-width: 1220px) {
+  .pageHelpToggle span {
+    display: none;
+  }
+}
+@media (max-width: 460px) {
+  .toolbar .pageHelpToggle {
+    min-width: 28px;
+    padding-inline: 2px;
+  }
+  .pageHelpExit kbd {
+    display: none;
+  }
+  .toolbar:has(.pageHelpToggle) {
+    gap: 4px;
+  }
+  .toolbar .demo {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 414px) {
+  .desk .toolbar[data-page="settings"]:has(.pageHelpToggle) {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1.5fr) 1fr 0.8fr;
+    gap: 8px;
+    & .pageHelpToggle {
+      justify-self: start;
+    }
+    & .demo {
+      justify-self: end;
+    }
+    & .spacer {
+      display: none;
+    }
+    & .search {
+      grid-column: 1;
+      width: 100%;
+    }
+    & .search span {
+      display: inline;
+    }
+    &:not(:has([data-guide="import"])) [data-guide="manual"] {
+      grid-column: 2 / 4;
+    }
+  }
+}
