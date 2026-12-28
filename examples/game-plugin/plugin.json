@@ -1,34 +1,102 @@
 {
   "$schema": "../../docs/game-plugin.schema.json",
-  "apiVersion": 1,
+  "apiVersion": 2,
   "id": "league-kit",
   "name": "联赛手记",
+  "permissions": [
+    "records:read",
+    "state:write"
+  ],
+  "tabs": [
+    {
+      "id": "report",
+      "label": "赛季战报",
+      "icon": "trophy",
+      "hint": "按赛制查看战绩，打开单场记录。",
+      "entry": "report.html",
+      "showOnHome": true
+    },
+    {
+      "id": "training",
+      "label": "训练清单",
+      "icon": "target",
+      "hint": "安排下一场的训练任务，逐项记录进度。",
+      "entry": "training.html"
+    }
+  ],
+  "preferences": [
+    {
+      "key": "team",
+      "scope": "game",
+      "type": "text",
+      "label": "队伍名称",
+      "hint": "用于战报和训练清单的抬头。",
+      "default": "周末联赛"
+    },
+    {
+      "key": "window",
+      "scope": "profile",
+      "type": "select",
+      "label": "战报范围",
+      "hint": "按比赛时间选取战报中的对局。",
+      "options": [
+        "全部对局",
+        "最近 10 局",
+        "最近 30 局"
+      ],
+      "default": "全部对局"
+    },
+    {
+      "key": "difference",
+      "scope": "profile",
+      "type": "toggle",
+      "label": "显示净胜分",
+      "hint": "战报只统计双方分数都已记录的对局。",
+      "default": true
+    }
+  ],
   "settings": [
     {
       "scope": "game",
       "field": "mode",
       "label": "常用赛制",
       "hint": "给本游戏各档案的新对局预填赛制，单局仍可修改。",
-      "options": ["排位赛", "训练赛", "友谊赛"]
+      "options": [
+        "排位赛",
+        "训练赛",
+        "友谊赛"
+      ]
     },
     {
       "scope": "profile",
       "field": "weapon",
       "label": "惯用位置",
       "hint": "只给当前档案的新对局预填角色或配置。",
-      "options": ["前锋", "中场", "后卫", "守门员"]
+      "options": [
+        "前锋",
+        "中场",
+        "后卫",
+        "守门员"
+      ]
     }
   ],
   "guide": {
     "title": "联赛手记入门",
-    "summary": "选择赛制和位置，记录并回看一局",
+    "summary": "设置常用位置、记录比赛和查看战报",
     "steps": [
       {
         "id": "open",
         "chapter": "设置默认值",
         "target": "nav.settings",
         "title": "从自己的位置开始",
-        "text": "打开「资料与设置」。下面的选择只会保存在练习档案里。"
+        "text": "打开「资料与设置」。这次练习只写入临时档案。"
+      },
+      {
+        "id": "options",
+        "chapter": "设置默认值",
+        "target": "settings.plugin",
+        "title": "找到联赛手记",
+        "text": "点「插件设置」。个人选项和本游戏共用的选项会分组显示。"
       },
       {
         "id": "position",
@@ -38,18 +106,11 @@
         "text": "选一个场上位置。换到同一游戏的另一份档案时，可以选别的位置。"
       },
       {
-        "id": "game",
-        "chapter": "设置默认值",
-        "target": "settings.game",
-        "title": "设置全队共用的赛制",
-        "text": "点「游戏设置」，这里的选择会用于这款游戏的所有档案。"
-      },
-      {
         "id": "mode",
         "chapter": "设置默认值",
         "target": "default.mode",
         "title": "选择赛制",
-        "text": "选择一项赛制。下一局会自动填入你的选择。"
+        "text": "为游戏选择常用赛制。同一游戏下的档案共用这个选项。"
       },
       {
         "id": "home",
@@ -75,23 +136,23 @@
       {
         "id": "review",
         "chapter": "回看比赛",
-        "target": "nav.battles",
-        "title": "找回刚才的比赛",
-        "text": "打开「对局」，在列表里找到你写的标题。"
+        "target": "tab.report",
+        "title": "查看赛季战报",
+        "text": "在工作区选择「赛季战报」。练习里展示示例数据，自己的战报需先允许读取摘要。"
       },
       {
-        "id": "compare",
+        "id": "train",
+        "target": "tab.training",
         "chapter": "回看比赛",
-        "target": "nav.analysis",
-        "title": "按位置看表现",
-        "text": "进入「分析」，查看不同模式和配置的分组结果。"
+        "title": "为下一场做准备",
+        "text": "打开「训练清单」，看看怎样为下一场安排训练。清单按档案分别保存。"
       },
       {
         "id": "end",
         "chapter": "回看比赛",
         "target": "finish",
         "title": "开始正式记录",
-        "text": "练习中的选择和记录会在退出时清空。回到游戏设置可以设置实际的常用赛制。"
+        "text": "练习中的设置和记录会在退出时清空。回到插件设置可以选择赛制、管理读取权限。"
       }
     ]
   }

@@ -1,6 +1,8 @@
 import {
   fields,
   idPattern,
+  entryPattern,
+  tabIcons,
   pages,
   pluginApiVersion,
   pluginSchema,
@@ -8,10 +10,11 @@ import {
   type PluginTarget,
 } from "../src/plugins/api";
 
-const targets: PluginTarget[] = [
+export const targets: PluginTarget[] = [
   ...pages.map((page) => `nav.${page}` as const),
   "settings.profile",
   "settings.game",
+  "settings.plugin",
   ...fields.map((field) => `default.${field}` as const),
   "manual",
   "title",
@@ -32,7 +35,11 @@ const step = {
     title: text,
     text,
     target: {
-      enum: targets,
+      type: "string",
+      anyOf: [
+        { enum: targets },
+        { pattern: "^tab\\." + idPattern.source.slice(1) },
+      ],
       description: "由回场定位的真实控件，使用 plugin:check 检查页面顺序。",
     },
   },
@@ -56,31 +63,123 @@ const setting = {
   },
 };
 
+const tab = {
+  type: "object",
+  additionalProperties: false,
+  required: ["id", "label", "icon", "hint", "entry"],
+  properties: {
+    id: {
+      type: "string",
+      pattern: idPattern.source,
+      not: { enum: [...reservedIds, ...pages] },
+    },
+    label: text,
+    hint: text,
+    icon: { enum: tabIcons },
+    entry: { type: "string", pattern: entryPattern.source },
+    showOnHome: { type: "boolean" },
+  },
+};
+const preference = {
+  type: "object",
+  additionalProperties: false,
+  required: ["key", "label", "hint", "type", "scope", "default"],
+  properties: {
+    key: {
+      type: "string",
+      pattern: idPattern.source,
+      not: { enum: reservedIds },
+    },
+    label: text,
+    hint: text,
+    scope: setting.properties.scope,
+    type: { enum: ["toggle", "select", "text"] },
+    options: setting.properties.options,
+    default: { type: ["boolean", "string"] },
+  },
+  oneOf: [
+    {
+      properties: { type: { const: "toggle" }, default: { type: "boolean" } },
+      not: { required: ["options"] },
+    },
+    {
+      properties: {
+        type: { const: "text" },
+        default: { type: "string", pattern: "^[^\\r\\n]*$" },
+      },
+      not: { required: ["options"] },
+    },
+    {
+      properties: { type: { const: "select" }, default: text },
+      required: ["options"],
+    },
+  ],
+};
+
 export const schema = {
   title: "MatchReel 游戏插件",
   type: "object",
   additionalProperties: false,
   required: ["apiVersion", "id", "name"],
   anyOf: [
+    { required: ["tabs"] },
     { required: ["guide"] },
     { required: ["settings"], properties: { settings: { minItems: 1 } } },
+  ],
+  allOf: [
+    {
+      if: { properties: { apiVersion: { const: 1 } } },
+      then: {
+        properties: {
+          tabs: false,
+          permissions: false,
+          preferences: false,
+          guide: {
+            properties: {
+              steps: {
+                items: {
+                  properties: {
+                    target: {
+                      enum: targets.filter((t) => t !== "settings.plugin"),
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    {
+      if: {
+        anyOf: [{ required: ["preferences"] }, { required: ["permissions"] }],
+      },
+      then: { required: ["tabs"] },
+    },
   ],
   definitions: {
     text: {
       type: "string",
       minLength: 1,
-      pattern: "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001f]+$",
+      pattern: "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001f\\u007f\\u2028\\u2029]+$",
     },
   },
   properties: {
     $schema: { const: pluginSchema },
-    apiVersion: { const: pluginApiVersion },
+    apiVersion: { enum: [1, pluginApiVersion] },
     id: {
       type: "string",
       pattern: idPattern.source,
       not: { enum: reservedIds },
     },
     name: text,
+    tabs: { type: "array", minItems: 1, items: tab },
+    permissions: {
+      type: "array",
+      uniqueItems: true,
+      items: { enum: ["records:read", "state:write"] },
+    },
+    preferences: { type: "array", items: preference },
     settings: { type: "array", maxItems: fields.length, items: setting },
     guide: {
       type: "object",

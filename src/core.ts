@@ -1,5 +1,5 @@
 import { validateBackup } from "./validation";
-import type { Battle, Profile, Page } from "./model";
+import type { Battle, Profile } from "./model";
 import { day, lobbyName, modeName } from "./labels";
 import {
   demoCoops,
@@ -20,14 +20,7 @@ export function blank(name: string): Profile {
     prefs: {},
   };
 }
-export const pages: Record<Page, string> = {
-  home: "总览",
-  battles: "对局",
-  analysis: "分析",
-  media: "媒体",
-  notes: "复盘",
-  settings: "资料与设置",
-};
+export { pages } from "./pages";
 export function example(): Profile {
   const p = blank("演示档案");
   p.demo = true;

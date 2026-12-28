@@ -75,11 +75,16 @@ import { GameButton, GamePicker, ThemeSwitch, builtin } from "./GamePicker";
 import { ProfileSettings, type Saved } from "./ProfileSettings";
 import { GameSettings, SettingsNav, type SettingsTab } from "./GameSettings";
 import { installed, PluginSettings } from "./plugins/PluginSettings";
+import { PluginPage, pluginIcons, PluginShortcuts } from "./plugins/PluginPage";
+import { tabRoute, type TabRoute, type PluginTab } from "./plugins/api";
+import type { PluginAction } from "./plugins/bridge";
 import {
   binding,
   defaults,
   removeProfileDefaults,
+  saveState as savePluginState,
   selectPlugin,
+  setRecordAccess,
 } from "./plugins/settings";
 import { AppSettings, upgradeVault, type RailMode } from "./AppSettings";
 import { useOnboarding, type Destination } from "./Onboarding";
@@ -108,6 +113,36 @@ const icons = {
   notes: BookOpen,
   settings: Settings2,
 };
+
+type Workspace = Page | TabRoute;
+function navigationItems(tabs: PluginTab[] = []) {
+  const items: {
+    page: Workspace;
+    guide: string;
+    label: string;
+    Icon: typeof LayoutDashboard;
+    hint?: string;
+  }[] = [];
+  for (const page of Object.keys(pages) as Page[]) {
+    if (page === "settings")
+      for (const tab of tabs) {
+        items.push({
+          page: tabRoute(tab),
+          guide: "nav-tab-" + tab.id,
+          label: tab.label,
+          Icon: pluginIcons[tab.icon],
+          hint: tab.hint,
+        });
+      }
+    items.push({
+      page,
+      guide: "nav-" + page,
+      label: pages[page],
+      Icon: icons[page],
+    });
+  }
+  return items;
+}
 
 type Compare = { a: string[]; b: string[]; token: number };
 
@@ -245,7 +280,17 @@ function App({ initial }: { initial: Vault }) {
       }, afterSave),
     [p.id],
   );
-  const [page, setPage] = useState<Page>((p.prefs.start as Page) || "home");
+  const [workspace, setPage] = useState<Workspace>(
+    (p.prefs.start as Page) || "home",
+  );
+  const activeTab = plugin?.tabs?.find((tab) => tabRoute(tab) === workspace);
+  const page: Page | "plugin" = activeTab
+    ? "plugin"
+    : Object.hasOwn(pages, workspace)
+      ? (workspace as Page)
+      : "home";
+  const showPlugins = !!p.game && (installed.length > 0 || !!binding(db, p));
+  const shortcuts = plugin?.tabs?.filter((tab) => tab.showOnHome);
   const [scope, scopeSet] = useState<Scope>(
     (p.prefs.scope as Scope) ||
       (page === "battles" ? { kind: "archive" } : def),
@@ -339,17 +384,20 @@ function App({ initial }: { initial: Vault }) {
     if (!nav) return;
     const reveal = () => {
       const item = nav.querySelector("button[aria-current]");
-      if (!item || nav.scrollWidth <= nav.clientWidth) return;
+      if (!item) return;
       const box = item.getBoundingClientRect();
       const view = nav.getBoundingClientRect();
       if (box.left < view.left) nav.scrollLeft += box.left - view.left;
       else if (box.right > view.right) nav.scrollLeft += box.right - view.right;
+      if (box.top < view.top) nav.scrollTop += box.top - view.top;
+      else if (box.bottom > view.bottom)
+        nav.scrollTop += box.bottom - view.bottom;
     };
     const observer = new ResizeObserver(reveal);
     observer.observe(nav);
     reveal();
     return () => observer.disconnect();
-  }, [page]);
+  }, [workspace, plugin]);
   function changeRail(mode: RailMode) {
     setRail(mode);
     try {
@@ -453,7 +501,7 @@ function App({ initial }: { initial: Vault }) {
       const trigger = (document.activeElement as HTMLElement | null)?.dataset
         .course;
       returnTo.current = () => {
-        setPage(page);
+        setPage(workspace);
         setSettingsTab(settingsTab);
         setRecordKind(recordKind);
         setStageView(stageView);
@@ -484,17 +532,22 @@ function App({ initial }: { initial: Vault }) {
         ? practice
         : practiceVault(original, guide);
     const sample = next.profiles[0];
-    if (plugin && next !== practice) selectPlugin(next, sample, plugin);
+    if (plugin && next !== practice) {
+      selectPlugin(next, sample, plugin);
+      setRecordAccess(next, sample, plugin, true);
+    }
     setPractice(next);
     setVisit((n) => n + 1);
     const coop = ["coop", "failed", "shift", "crew"].includes(scene);
-    const pg =
-      scene === "analysis" || scene === "matrix"
+    const pg: Workspace = scene.startsWith("tab:")
+      ? (scene as TabRoute)
+      : scene === "analysis" || scene === "matrix"
         ? "analysis"
         : coop || ["battles", "cards", "drill"].includes(scene)
           ? "battles"
           : scene === "settings" ||
               scene === "preferences" ||
+              scene === "plugin-settings" ||
               scene === "game-settings"
             ? "settings"
             : scene === "media" || scene === "bookmark"
@@ -529,6 +582,7 @@ function App({ initial }: { initial: Vault }) {
     }
     if (scene === "preferences") setSettingsTab("app");
     if (scene === "game-settings") setSettingsTab("game");
+    if (scene === "plugin-settings") setSettingsTab("plugin");
     if (scene === "games") setGameOpen(true);
     if (scene === "profiles") swOpen(true);
     if (scene === "search") searchOpen(true);
@@ -553,7 +607,7 @@ function App({ initial }: { initial: Vault }) {
     scopeSet(q);
     drilling(undefined);
   }
-  function go(pg: Page) {
+  function go(pg: Workspace) {
     setStageView(initialStages);
     dismiss();
     targeting(undefined);
@@ -609,7 +663,7 @@ function App({ initial }: { initial: Vault }) {
       list: new Set(list.map((b) => b.id)),
       label,
       scroll: drilled?.scroll ?? window.scrollY,
-      page: drilled?.page ?? page,
+      page: drilled?.page ?? (page === "plugin" ? "home" : page),
     });
     setPage("battles");
     window.scrollTo(0, 0);
@@ -653,17 +707,25 @@ function App({ initial }: { initial: Vault }) {
     goto: go,
     openMedia,
   };
-  const pluginSettings =
-    page === "settings" && settingsTab !== "app" ? (
-      <PluginSettings
-        db={db}
-        profile={p}
-        plugin={plugin}
-        scope={settingsTab}
-        mutate={mutate}
-        practice={!!practice}
-      />
-    ) : null;
+  function runPluginAction(action: PluginAction) {
+    if (!plugin || !activeTab) return;
+    switch (action.type) {
+      case "navigate":
+        go(action.page);
+        if (action.pluginSettings) setSettingsTab("plugin");
+        break;
+      case "create":
+        edit();
+        break;
+      case "open":
+        detail(action.id);
+        break;
+      case "save":
+        mutate((d) => savePluginState(d, p, plugin, action.json));
+        break;
+    }
+  }
+  const openTab = (tab: PluginTab) => go(tabRoute(tab));
   const isData =
     (!p.game || !!drilled) && ["home", "analysis", "battles"].includes(page);
   const f = scope.fields || {};
@@ -786,29 +848,32 @@ function App({ initial }: { initial: Vault }) {
         </div>
         <GameButton p={p} show={() => setGameOpen(true)} />
         <nav ref={navigation} aria-label="工作区">
-          {(Object.keys(pages) as Page[]).map((pg) => {
-            const Icon = icons[pg];
-            return (
-              <button
-                key={pg}
-                data-guide={"nav-" + pg}
-                aria-label={pages[pg]}
-                title={rail === "compact" ? pages[pg] : undefined}
-                onFocus={(e) => {
-                  const b = e.currentTarget;
-                  b.style.setProperty(
-                    "--hint-y",
-                    b.getBoundingClientRect().top + "px",
-                  );
-                }}
-                aria-current={page === pg ? "page" : undefined}
-                onClick={() => go(pg)}
-              >
-                <Icon size={19} />
-                <span>{pages[pg]}</span>
-              </button>
-            );
-          })}
+          {navigationItems(plugin?.tabs).map(
+            ({ page: pg, guide, label, Icon, hint }) => {
+              return (
+                <button
+                  key={pg}
+                  data-guide={guide}
+                  data-plugin-title={hint ? label : undefined}
+                  data-plugin-help={hint}
+                  aria-label={label}
+                  title={rail === "compact" || hint ? label : undefined}
+                  onFocus={(e) => {
+                    const b = e.currentTarget;
+                    b.style.setProperty(
+                      "--hint-y",
+                      b.getBoundingClientRect().top + "px",
+                    );
+                  }}
+                  aria-current={workspace === pg ? "page" : undefined}
+                  onClick={() => go(pg)}
+                >
+                  <Icon size={19} />
+                  <span>{label}</span>
+                </button>
+              );
+            },
+          )}
         </nav>
         <div className="railBottom">
           <div className="local" aria-live="polite" title={saveState}>
@@ -864,8 +929,12 @@ function App({ initial }: { initial: Vault }) {
       </aside>
       <main className="desk">
         <header className="row toolbar" data-page={page}>
-          <h1 tabIndex={-1}>{pages[page]}</h1>
-          {!practice && <PageHelp page={page} generic={!!p.game} />}
+          <h1 tabIndex={-1}>
+            {page === "plugin" ? activeTab?.label : pages[page]}
+          </h1>
+          {!practice && (
+            <PageHelp page={page} generic={!!p.game} tabId={activeTab?.id} />
+          )}
           {p.demo && (
             <button
               className="demo"
@@ -1270,12 +1339,30 @@ function App({ initial }: { initial: Vault }) {
             </div>
           ))}
         <div
-          key={`${p.id}:${page}:${recordKind}:${visit}`}
+          key={`${p.id}:${workspace}:${recordKind}:${visit}`}
           className="pageStage"
         >
-          {p.game && page !== "media" && page !== "settings" && (
-            <Generic key={drilled ? "drill" : "full"} {...a} page={page} />
+          {activeTab && plugin && (
+            <PluginPage
+              db={db}
+              profile={p}
+              plugin={plugin}
+              tab={activeTab}
+              practice={!!practice}
+              light={color.light}
+              motion={motion}
+              onAction={runPluginAction}
+            />
           )}
+          {page === "home" && !!shortcuts?.length && (
+            <PluginShortcuts tabs={shortcuts} open={openTab} />
+          )}
+          {p.game &&
+            page !== "media" &&
+            page !== "settings" &&
+            page !== "plugin" && (
+              <Generic key={drilled ? "drill" : "full"} {...a} page={page} />
+            )}
           {isData && !rows.length && page !== "battles" && (
             <section className="panel empty inkStart">
               <Database size={44} />
@@ -1528,7 +1615,11 @@ function App({ initial }: { initial: Vault }) {
           })()}
           {page === "settings" && (
             <>
-              <SettingsNav tab={settingsTab} change={setSettingsTab} />
+              <SettingsNav
+                tab={settingsTab}
+                change={setSettingsTab}
+                showPlugins={showPlugins}
+              />
               {settingsTab === "app" ? (
                 <AppSettings
                   db={db}
@@ -1544,12 +1635,21 @@ function App({ initial }: { initial: Vault }) {
                   themeSwitch={<ThemeSwitch rich={rich} toggle={toggle} />}
                   artCredits={<ArtCredits />}
                 />
-              ) : settingsTab === "game" ? (
-                <GameSettings
-                  pluginSettings={pluginSettings}
+              ) : settingsTab === "plugin" && showPlugins ? (
+                <PluginSettings
                   db={db}
                   profile={p}
+                  plugin={plugin}
                   guide={onboarding.gameGuide}
+                  practice={!!practice}
+                  mutate={mutate}
+                  open={openTab}
+                />
+              ) : settingsTab === "game" ? (
+                <GameSettings
+                  db={db}
+                  profile={p}
+                  guide={p.game ? null : onboarding.gameGuide}
                   edit={() => setGameOpen("edit")}
                   choose={switchTo}
                   rich={rich}
@@ -1561,7 +1661,6 @@ function App({ initial }: { initial: Vault }) {
                 />
               ) : (
                 <ProfileSettings
-                  pluginSettings={pluginSettings}
                   db={db}
                   p={p}
                   update={update}

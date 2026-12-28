@@ -10,6 +10,11 @@
   "anyOf": [
     {
       "required": [
+        "tabs"
+      ]
+    },
+    {
+      "required": [
         "guide"
       ]
     },
@@ -24,11 +29,78 @@
       }
     }
   ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "apiVersion": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "tabs": false,
+          "permissions": false,
+          "preferences": false,
+          "guide": {
+            "properties": {
+              "steps": {
+                "items": {
+                  "properties": {
+                    "target": {
+                      "enum": [
+                        "nav.home",
+                        "nav.battles",
+                        "nav.analysis",
+                        "nav.media",
+                        "nav.notes",
+                        "nav.settings",
+                        "settings.profile",
+                        "settings.game",
+                        "default.mode",
+                        "default.stage",
+                        "default.weapon",
+                        "manual",
+                        "title",
+                        "finish"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "anyOf": [
+          {
+            "required": [
+              "preferences"
+            ]
+          },
+          {
+            "required": [
+              "permissions"
+            ]
+          }
+        ]
+      },
+      "then": {
+        "required": [
+          "tabs"
+        ]
+      }
+    }
+  ],
   "definitions": {
     "text": {
       "type": "string",
       "minLength": 1,
-      "pattern": "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001f]+$"
+      "pattern": "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001f\\u007f\\u2028\\u2029]+$"
     }
   },
   "properties": {
@@ -36,7 +108,10 @@
       "const": "../../docs/game-plugin.schema.json"
     },
     "apiVersion": {
-      "const": 1
+      "enum": [
+        1,
+        2
+      ]
     },
     "id": {
       "type": "string",
@@ -53,6 +128,192 @@
     },
     "name": {
       "$ref": "#/definitions/text"
+    },
+    "tabs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "icon",
+          "hint",
+          "entry"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "not": {
+              "enum": [
+                "app",
+                "splatoon3",
+                "generic",
+                "prototype",
+                "constructor",
+                "home",
+                "battles",
+                "analysis",
+                "media",
+                "notes",
+                "settings"
+              ]
+            }
+          },
+          "label": {
+            "$ref": "#/definitions/text"
+          },
+          "hint": {
+            "$ref": "#/definitions/text"
+          },
+          "icon": {
+            "enum": [
+              "activity",
+              "calendar",
+              "chart",
+              "clipboard",
+              "flag",
+              "grid",
+              "map",
+              "notebook",
+              "puzzle",
+              "target",
+              "timer",
+              "trophy",
+              "users"
+            ]
+          },
+          "entry": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.html$"
+          },
+          "showOnHome": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "records:read",
+          "state:write"
+        ]
+      }
+    },
+    "preferences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "hint",
+          "type",
+          "scope",
+          "default"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "not": {
+              "enum": [
+                "app",
+                "splatoon3",
+                "generic",
+                "prototype",
+                "constructor"
+              ]
+            }
+          },
+          "label": {
+            "$ref": "#/definitions/text"
+          },
+          "hint": {
+            "$ref": "#/definitions/text"
+          },
+          "scope": {
+            "enum": [
+              "profile",
+              "game"
+            ],
+            "description": "profile 只影响当前档案，game 由本游戏各档案共享。"
+          },
+          "type": {
+            "enum": [
+              "toggle",
+              "select",
+              "text"
+            ]
+          },
+          "options": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/definitions/text"
+            }
+          },
+          "default": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "type": {
+                "const": "toggle"
+              },
+              "default": {
+                "type": "boolean"
+              }
+            },
+            "not": {
+              "required": [
+                "options"
+              ]
+            }
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "text"
+              },
+              "default": {
+                "type": "string",
+                "pattern": "^[^\\r\\n]*$"
+              }
+            },
+            "not": {
+              "required": [
+                "options"
+              ]
+            }
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "select"
+              },
+              "default": {
+                "$ref": "#/definitions/text"
+              }
+            },
+            "required": [
+              "options"
+            ]
+          }
+        ]
+      }
     },
     "settings": {
       "type": "array",
@@ -144,21 +405,30 @@
                 "$ref": "#/definitions/text"
               },
               "target": {
-                "enum": [
-                  "nav.home",
-                  "nav.settings",
-                  "nav.battles",
-                  "nav.analysis",
-                  "nav.media",
-                  "nav.notes",
-                  "settings.profile",
-                  "settings.game",
-                  "default.mode",
-                  "default.stage",
-                  "default.weapon",
-                  "manual",
-                  "title",
-                  "finish"
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "nav.home",
+                      "nav.battles",
+                      "nav.analysis",
+                      "nav.media",
+                      "nav.notes",
+                      "nav.settings",
+                      "settings.profile",
+                      "settings.game",
+                      "settings.plugin",
+                      "default.mode",
+                      "default.stage",
+                      "default.weapon",
+                      "manual",
+                      "title",
+                      "finish"
+                    ]
+                  },
+                  {
+                    "pattern": "^tab\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+                  }
                 ],
                 "description": "由回场定位的真实控件，使用 plugin:check 检查页面顺序。"
               }

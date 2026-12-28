@@ -11,12 +11,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import {
+  advice,
   createPlugin,
   examplePath,
   loadPlugins,
   readPlugin,
+  readBundle,
 } from "../scripts/plugin-catalog";
-import { schema, schemaFile } from "../scripts/plugin-schema";
+import { schema, schemaFile, targets } from "../scripts/plugin-schema";
 import { backup, blank, restore } from "../src/core";
 import { activate, renameGame } from "../src/games";
 import { practiceVault } from "../src/guidePractice";
@@ -32,7 +34,14 @@ import {
   removeProfileDefaults,
   selectPlugin,
   setDefault,
+  preferences,
+  setPreference,
+  recordAccess,
+  setRecordAccess,
+  saveState,
+  readState,
 } from "../src/plugins/settings";
+import { snapshot, resolveAction } from "../src/plugins/bridge";
 import type { Vault } from "../src/storage";
 
 const sample = readPlugin(examplePath);
@@ -54,11 +63,15 @@ test("the schema, example, developer guide and host agree on targets", () => {
   const article = readFileSync("docs/game-plugins.md", "utf8");
   const minimal = JSON.parse(article.split("```json")[1].split("```")[0]);
   assert.equal(parseGamePlugin(minimal).settings?.[0].scope, "profile");
-  const targets =
-    schema.properties.guide.properties.steps.items.properties.target.enum;
   for (const target of targets)
     assert.ok(article.includes("`" + target + "`"), target);
-  assert.ok(guide.steps.every((s) => targets.includes(s.target)));
+  assert.ok(
+    guide.steps.every(
+      (s) =>
+        targets.includes(s.target) ||
+        sample.tabs?.some((t) => s.target === "tab." + t.id),
+    ),
+  );
   assert.ok(
     compileSteps(sample).every((lesson) =>
       lesson.target.startsWith("[data-guide="),
@@ -79,6 +92,10 @@ test("the schema, example, developer guide and host agree on targets", () => {
 test("scaffolding validates names before writing and never overwrites a manifest", (t) => {
   const root = mkdtempSync(join(tmpdir(), "matchreel-plugin-"));
   t.after(() => {
+    for (const { entry } of sample.tabs ?? []) {
+      const path = join(root, "club", entry);
+      if (existsSync(path)) unlinkSync(path);
+    }
     const manifest = join(root, "club", "plugin.json");
     if (existsSync(manifest)) unlinkSync(manifest);
     if (existsSync(join(root, "club"))) rmdirSync(join(root, "club"));
@@ -90,10 +107,20 @@ test("scaffolding validates names before writing and never overwrites a manifest
   const path = createPlugin(root, "club", "周赛助手");
   const source = readFileSync(path, "utf8");
   assert.equal(loadPlugins(root)[0].guide?.title, "周赛助手入门");
+  assert.deepEqual(
+    loadPlugins(root)[0].documents,
+    readBundle(examplePath).documents,
+  );
   assert.throws(() => createPlugin(root, "club", "改名"), /已存在/);
   assert.equal(readFileSync(path, "utf8"), source);
   writeFileSync(path, JSON.stringify(sample));
   assert.throws(() => loadPlugins(root), /目录名/);
+  writeFileSync(path, source);
+  const html = join(root, "club", sample.tabs![0].entry);
+  writeFileSync(html, "  ");
+  assert.throws(() => loadPlugins(root), /页面为空/);
+  unlinkSync(html);
+  assert.throws(() => loadPlugins(root), /tabs\[0\].entry/);
   writeFileSync(path, "{");
   assert.throws(() => loadPlugins(root), /plugin.json/);
 });
@@ -115,7 +142,7 @@ test("only registered game fields and scopes are accepted", () => {
   for (const invalid of [
     core,
     { ...core, settings: [] },
-    { ...sample, apiVersion: 2 },
+    { ...sample, apiVersion: 3 },
     { ...sample, $schema: "unrecognized" },
     { ...sample, script: "unrecognized" },
     {
@@ -157,7 +184,7 @@ test("the guide compiler validates the live settings path and editor state", () 
   const lessons = compileSteps(sample);
   assert.deepEqual(
     lessons.filter((s) => s.action === "select").map((s) => s.scene),
-    ["settings", "game-settings"],
+    ["plugin-settings", "plugin-settings"],
   );
   assert.equal(lessons.find((s) => s.action === "write")?.scene, "editor");
   assert.equal(lessons.at(-1)?.action, "finish");
@@ -245,4 +272,200 @@ test("disabled or changed plugins cannot reuse unsupported options", () => {
   removeProfileDefaults(db, first);
   selectPlugin(db, first, next);
   assert.deepEqual(defaults(db, first, next), {});
+});
+
+test("v2 pages have unique routes, local files, and explicit capabilities", () => {
+  const base = { ...core, apiVersion: 2 };
+  const tab = sample.tabs![0];
+  const pref = sample.preferences![0];
+  const page = { ...base, tabs: [tab] };
+  assert.deepEqual(parseGamePlugin(page), page);
+  for (const invalid of [
+    { ...core, tabs: [tab] },
+    { ...base, tabs: [] },
+    { ...base, tabs: [tab, tab] },
+    { ...base, tabs: [tab, { ...tab, id: "next" }] },
+    ...[
+      { id: "media" },
+      { label: "资 料与设置" },
+      { entry: "../tab.html" },
+      { entry: "test.js" },
+      { icon: "unknown" },
+      { showOnHome: 1 },
+      { hint: "" },
+      { id: "prototype" },
+    ].map((changes) => ({ ...base, tabs: [{ ...tab, ...changes }] })),
+    { ...page, permissions: ["records:write"] },
+    { ...page, permissions: ["records:read", "records:read"] },
+    { ...page, preferences: [pref, pref] },
+    { ...page, preferences: [{ ...pref, scope: "app" }] },
+    { ...page, preferences: [{ ...pref, type: "toggle", default: 1 }] },
+    {
+      ...page,
+      preferences: [{ ...pref, type: "select", default: "A", options: ["B"] }],
+    },
+    { ...page, preferences: [{ ...pref, key: "constructor" }] },
+    route([step("tab.missing", "test"), end]),
+    route([step("settings.plugin", "open"), end]),
+  ])
+    assert.throws(() => parseGamePlugin(invalid));
+  const optional = parseGamePlugin({
+    ...base,
+    tabs: [tab, { ...tab, id: "other", label: "这是一个很长的可用页面名称" }],
+  });
+  assert.ok(advice(optional).length >= 3);
+  assert.deepEqual(advice(sample), []);
+});
+
+test("v1 guides keep progress IDs and lead users to the new plugin tab", () => {
+  const legacy = parseGamePlugin({
+    ...core,
+    settings,
+    guide: {
+      ...guide,
+      steps: [
+        step("nav.settings"),
+        step("default.weapon"),
+        step("settings.game"),
+        step("default.mode"),
+        end,
+      ],
+    },
+  });
+  const lessons = compileSteps(legacy);
+  assert.deepEqual(
+    lessons.map((s) => s.id),
+    [
+      "plugin-nav-settings",
+      "legacy-plugin-default-weapon",
+      "plugin-default-weapon",
+      "plugin-settings-game",
+      "legacy-plugin-default-mode",
+      "plugin-default-mode",
+      "plugin-finish",
+    ],
+  );
+  assert.equal(lessons.at(-1)?.scene, "plugin-settings");
+  assert.throws(() =>
+    parseGamePlugin({
+      ...legacy,
+      guide: {
+        ...guide,
+        steps: [step("nav.settings"), step("default.mode"), end],
+      },
+    }),
+  );
+  assert.equal(compileSteps(sample).at(-1)?.scene, "tab:training");
+});
+
+test("plugin options, permission grants and page data follow the active profile", () => {
+  const { db, first, second, other } = vault();
+  selectPlugin(db, first, sample);
+  const original = backup(first);
+  setPreference(db, first, sample, "team", "联合队");
+  setPreference(db, first, sample, "window", "最近 10 局");
+  setPreference(db, first, sample, "window", "不可用");
+  setPreference(db, first, sample, "difference", false);
+  setPreference(db, first, sample, "difference", "true");
+  setRecordAccess(db, first, sample, true);
+  saveState(db, first, sample, '{"done":1}');
+  saveState(db, first, sample, "invalid");
+  saveState(db, first, sample, JSON.stringify("球".repeat(23000)));
+  assert.deepEqual(readState(db, first, sample), { done: 1 });
+  assert.equal(backup(first), original);
+  assert.deepEqual(preferences(db, first, sample), {
+    team: "联合队",
+    window: "最近 10 局",
+    difference: false,
+  });
+  assert.deepEqual(preferences(db, second, sample), {
+    team: "联合队",
+    window: "全部对局",
+    difference: true,
+  });
+  assert.equal(recordAccess(db, second, sample), false);
+  assert.equal(readState(db, second, sample), null);
+  assert.equal(recordAccess(db, first, { ...sample, permissions: [] }), false);
+  assert.equal(readState(db, first, { ...sample, permissions: [] }), null);
+  const next = { ...sample, id: "alternative" };
+  selectPlugin(db, first, next);
+  assert.equal(readState(db, first, next), null);
+  assert.equal(recordAccess(db, first, next), false);
+  saveState(db, first, sample, "null");
+  selectPlugin(db, first, sample);
+  assert.deepEqual(readState(db, first, sample), { done: 1 });
+  activate(db, other);
+  selectPlugin(db, other, sample);
+  assert.equal(preferences(db, other, sample).team, "周末联赛");
+  assert.equal(readState(db, other, sample), null);
+  removeProfileDefaults(db, first);
+  assert.equal(recordAccess(db, first, sample), false);
+  assert.equal(readState(db, first, sample), null);
+  assert.equal(preferences(db, first, sample).team, "联合队");
+});
+
+test("the page API projects only opted-in summaries and validates every destination", () => {
+  const { db, first, second } = vault();
+  first.battles = [
+    {
+      id: "local",
+      result: "win",
+      mode: "联赛",
+      stage: "主场",
+      weapon: "守门员",
+      lobby: "",
+      version: "",
+      source: "手录",
+      notes: "私密笔记",
+      title: "私密标题",
+    },
+  ];
+  selectPlugin(db, first, sample);
+  const ui = { theme: "dark" as const, reducedMotion: true, practice: false };
+  assert.throws(() => snapshot(db, second, sample, "report", ui));
+  assert.throws(() => snapshot(db, first, sample, "unknown", ui));
+  const denied = snapshot(db, first, sample, "report", ui);
+  assert.equal(denied.records, null);
+  assert.equal(
+    snapshot(db, first, sample, "report", { ...ui, practice: true }).records,
+    null,
+  );
+  assert.equal(
+    resolveAction({ type: "open", value: "local" }, sample, denied),
+    undefined,
+  );
+  setRecordAccess(db, first, sample, true);
+  const context = snapshot(db, first, sample, "report", ui);
+  assert.equal(context.records?.[0].id, "local");
+  assert.doesNotMatch(
+    JSON.stringify(context),
+    /私密|notes|title|media|lobby|version/,
+  );
+  assert.deepEqual(
+    resolveAction({ type: "open", value: "local" }, sample, context),
+    { type: "open", id: "local" },
+  );
+  assert.deepEqual(
+    resolveAction({ type: "navigate", value: "tab.training" }, sample, context),
+    { type: "navigate", page: "tab:training" },
+  );
+  for (const message of [
+    { type: "import" },
+    { type: "navigate", value: "tab.unknown" },
+    { type: "navigate", value: "settings.app" },
+    { type: "open", value: "other" },
+    null,
+  ])
+    assert.equal(resolveAction(message, sample, context), undefined);
+  assert.equal(
+    resolveAction({ type: "create" }, sample, { ...context, practice: true }),
+    undefined,
+  );
+  assert.equal(
+    resolveAction({ type: "save", value: "{}" }, sample, {
+      ...context,
+      canSave: false,
+    }),
+    undefined,
+  );
 });

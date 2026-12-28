@@ -233,11 +233,28 @@ const descriptions: [string, string, string][] = [
   ],
 ];
 type Topic = { target?: HTMLElement; name: string; detail: string };
+type HelpPage = Page | "plugin";
 const navigation =
   ".rail nav button,.recordTabs button,.ia-sections nav button,.settingsNav button";
 const activeControls =
   navigation + ",.pageHelpToggle,.pageHelpExit,.guideEntry";
-function topic(el: Element, page: Page, generic: boolean): Topic {
+function topic(el: Element, page: HelpPage, generic: boolean): Topic {
+  const extension = el.closest<HTMLElement>("[data-plugin-help]");
+  if (extension)
+    return {
+      target: extension,
+      name: extension.dataset.pluginTitle!,
+      detail: extension.dataset.pluginHelp!,
+    };
+  const plugin = el.closest<HTMLElement>(
+    "[data-guide=plugin-settings],.pluginSettings .settingsHero",
+  );
+  if (plugin && !el.closest(".guideEntry"))
+    return {
+      target: plugin,
+      name: "插件设置",
+      detail: "给当前游戏启用插件，管理侧栏页面、个人权限和本游戏共用的选项。",
+    };
   const nav = el.closest<HTMLElement>(".rail nav button");
   if (nav) {
     const to = nav.dataset.guide?.slice(4) as Page;
@@ -259,9 +276,7 @@ function topic(el: Element, page: Page, generic: boolean): Topic {
       target: game,
       name: "游戏设置",
       detail: generic
-        ? document.querySelector(".gameSettings .pluginSettings")
-          ? "在这里为本游戏选择插件、调整共用的默认值，或进入插件提供的练习。"
-          : "切换本游戏的档案，或修改这些档案共用的游戏名称、封面和主题。"
+        ? "切换本游戏的档案，或修改这些档案共用的游戏名称、封面和主题。"
         : "切换本游戏的档案，继续斯普拉遁 3 入门，或管理 stat.ink 战绩检查。",
     };
   const setting = el.closest<HTMLElement>(".settingRow");
@@ -279,6 +294,11 @@ function topic(el: Element, page: Page, generic: boolean): Topic {
       return { target, name, detail: current || detail };
     }
   }
+  if (page === "plugin")
+    return {
+      name: document.querySelector(".toolbar h1")?.textContent ?? "插件页面",
+      detail: "",
+    };
   return {
     name: pages[page],
     detail:
@@ -288,7 +308,15 @@ function topic(el: Element, page: Page, generic: boolean): Topic {
   };
 }
 
-export function PageHelp({ page, generic }: { page: Page; generic: boolean }) {
+export function PageHelp({
+  page,
+  generic,
+  tabId,
+}: {
+  page: HelpPage;
+  generic: boolean;
+  tabId?: string;
+}) {
   const [active, set] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   function stop() {
@@ -335,7 +363,9 @@ export function PageHelp({ page, generic }: { page: Page; generic: boolean }) {
         <CircleHelp size={17} />
         <span>随页讲解</span>
       </button>
-      {active && <Lens key={page} page={page} generic={generic} stop={stop} />}
+      {active && (
+        <Lens key={tabId ?? page} page={page} generic={generic} stop={stop} />
+      )}
     </>
   );
 }
@@ -345,13 +375,16 @@ function Lens({
   generic,
   stop,
 }: {
-  page: Page;
+  page: HelpPage;
   generic: boolean;
   stop: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = ref.current!;
+    const pluginFrames =
+      document.querySelectorAll<HTMLIFrameElement>(".pluginPage iframe");
+    pluginFrames.forEach((frame) => (frame.inert = true));
     const tip = root.querySelector<HTMLElement>(".lensTip")!;
     const marker = root.querySelector<HTMLElement>(".lensHighlight")!;
     const heading = tip.querySelector("strong")!;
@@ -477,6 +510,7 @@ function Lens({
     explain(document.body);
     return () => {
       controller.abort();
+      pluginFrames.forEach((frame) => (frame.inert = false));
       cancelAnimationFrame(frame);
     };
   }, [page, generic]);

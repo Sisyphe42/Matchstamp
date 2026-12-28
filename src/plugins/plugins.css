@@ -1,0 +1,125 @@
+.pluginPage,
+.pluginPage iframe {
+  width: 100%;
+  display: block;
+  border: 0;
+  min-width: 0;
+}
+.pluginPage iframe {
+  min-height: 160px;
+}
+.pluginPage[data-status="loading"] iframe {
+  visibility: hidden;
+}
+.pluginFailure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pluginFailure h2 {
+  margin-right: auto;
+}
+.pluginSettings .settingsGroupTitle span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pluginSettings .settingSelectLabel,
+.pluginSettings .pluginText {
+  flex: 0 0 auto;
+  width: min(15em, 100%);
+  min-width: 0;
+}
+.pluginSettings .pluginText {
+  font-size: 13px;
+}
+.pluginSettings select {
+  min-width: 0;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.pluginSettings .settingRow:has(.settingToggleInput) {
+  flex-direction: row;
+  align-items: center;
+}
+.pluginSettings .settingRow:has(.settingToggleInput) .settingInfo {
+  flex: 1;
+}
+.pluginShortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.pageStage > .pluginShortcuts {
+  margin-bottom: 16px;
+}
+.pluginShortcuts button {
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  min-width: 0;
+  white-space: normal;
+}
+.pluginShortcuts button:hover,
+.pluginShortcuts button:focus-visible {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.pluginShortcuts button svg {
+  color: var(--accent);
+  flex: none;
+}
+.pluginShortcuts span {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.pluginShortcuts small {
+  display: block;
+  color: var(--muted);
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.toolbar[data-page="plugin"] h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  white-space: nowrap;
+}
+@media (min-width: 1061px) {
+  .shell .rail nav:has([data-plugin-help]) {
+    flex: 0 1 auto;
+    min-height: 96px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    margin-block: 20px;
+  }
+  .rail nav:has([data-plugin-help]) button {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 1060px) {
+  .rail nav button[data-plugin-help] span {
+    max-width: 45vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 640px) {
+  .pluginSettings .settingSelectLabel,
+  .pluginSettings .pluginText {
+    width: 100%;
+  }
+  .pluginShortcuts {
+    gap: 8px;
+  }
+}

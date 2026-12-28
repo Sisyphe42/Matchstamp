@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import type { Ref } from "react";
 import {
   Archive,
   HardDrive,
@@ -18,7 +18,6 @@ import type { Vault } from "./storage";
 export type Saved = { name: string; q: Scope };
 
 type Props = {
-  pluginSettings?: ReactNode;
   p: Profile;
   db: Vault;
   update: Actions["update"];
@@ -34,7 +33,6 @@ type Props = {
 };
 
 export function ProfileSettings({
-  pluginSettings,
   p,
   db,
   update,
@@ -111,7 +109,6 @@ export function ProfileSettings({
           </div>
         </div>
       </section>
-      {pluginSettings}
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
           <HardDrive size={16} aria-hidden />

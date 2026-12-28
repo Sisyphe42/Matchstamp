@@ -1,8 +1,15 @@
 import type { Vault } from "../storage";
 import type { Profile } from "../model";
-import type { Defaults, Field, GamePlugin } from "./api";
+import type { Defaults, Field, GamePlugin, PluginPreference } from "./api";
 
-type Values = { game: Defaults; profiles: Record<string, Defaults> };
+type Preferences = Record<string, string | boolean>;
+type Personal = { preferences?: Preferences; read?: boolean; state?: string };
+type Values = {
+  game: Defaults;
+  profiles: Record<string, Defaults>;
+  preferences?: Preferences;
+  personal?: Record<string, Personal>;
+};
 export type PluginSettingsByGame = Record<
   string,
   {
@@ -22,10 +29,26 @@ export function selectPlugin(db: Vault, p: Profile, plugin?: GamePlugin) {
   game.active = plugin?.id;
 }
 
+function savedFor(db: Vault, p: Profile, plugin: GamePlugin) {
+  if (!p.game || binding(db, p) !== plugin.id) return;
+  return db.plugins?.[p.game.id]?.saved[plugin.id];
+}
+
+function editValues(db: Vault, p: Profile, plugin: GamePlugin) {
+  if (!p.game || db.current !== p.id) return;
+  const game = db.plugins?.[p.game.id];
+  if (game?.active !== plugin.id) return;
+  return (game.saved[plugin.id] ??= { game: {}, profiles: {} });
+}
+
+function personal(saved: Values, p: Profile): Personal {
+  return ((saved.personal ??= {})[p.id] ??= {});
+}
+
 export function defaults(db: Vault, p: Profile, plugin?: GamePlugin): Defaults {
   const result: Defaults = {};
-  if (!plugin || !p.game || binding(db, p) !== plugin.id) return result;
-  const saved = db.plugins?.[p.game.id]?.saved[plugin.id];
+  if (!plugin) return result;
+  const saved = savedFor(db, p, plugin);
   if (!saved) return result;
   for (const { field, scope, options } of plugin.settings ?? []) {
     const values = scope === "game" ? saved.game : saved.profiles[p.id];
@@ -50,17 +73,109 @@ export function setDefault(
     (value && !setting.options.includes(value))
   )
     return;
-  const game = db.plugins?.[p.game.id];
-  if (game?.active !== plugin.id) return;
-  const saved = (game.saved[plugin.id] ??= { game: {}, profiles: {} });
+  const saved = editValues(db, p, plugin);
+  if (!saved) return;
   const values =
     setting.scope === "game" ? saved.game : (saved.profiles[p.id] ??= {});
   if (value) values[field] = value;
   else delete values[field];
 }
 
+function accepts(
+  pref: PluginPreference,
+  value: unknown,
+): value is string | boolean {
+  return pref.type === "toggle"
+    ? typeof value === "boolean"
+    : typeof value === "string" &&
+        (pref.type === "select"
+          ? pref.options.includes(value)
+          : !/[\r\n]/.test(value));
+}
+export function preferences(
+  db: Vault,
+  p: Profile,
+  plugin: GamePlugin,
+): Preferences {
+  const saved = savedFor(db, p, plugin);
+  const result: Preferences = {};
+  for (const pref of plugin.preferences ?? []) {
+    const group = pref.scope === "game" ? saved : saved?.personal?.[p.id];
+    const value = group?.preferences?.[pref.key];
+    result[pref.key] = accepts(pref, value) ? value : pref.default;
+  }
+  return result;
+}
+export function setPreference(
+  db: Vault,
+  p: Profile,
+  plugin: GamePlugin,
+  key: string,
+  value: unknown,
+) {
+  const pref = plugin.preferences?.find((x) => x.key === key);
+  if (!pref || !accepts(pref, value)) return;
+  const saved = editValues(db, p, plugin);
+  if (!saved) return;
+  const group = pref.scope === "game" ? saved : personal(saved, p);
+  (group.preferences ??= {})[key] = value;
+}
+export function recordAccess(db: Vault, p: Profile, plugin: GamePlugin) {
+  return (
+    !!plugin.permissions?.includes("records:read") &&
+    savedFor(db, p, plugin)?.personal?.[p.id]?.read === true
+  );
+}
+export function setRecordAccess(
+  db: Vault,
+  p: Profile,
+  plugin: GamePlugin,
+  enabled: boolean,
+) {
+  if (!plugin.permissions?.includes("records:read")) return;
+  const saved = editValues(db, p, plugin);
+  if (saved) personal(saved, p).read = enabled;
+}
+export const maxStateBytes = 65536;
+export function readState(db: Vault, p: Profile, plugin: GamePlugin) {
+  if (!plugin.permissions?.includes("state:write")) return null;
+  const value = savedFor(db, p, plugin)?.personal?.[p.id]?.state;
+  if (!value) return null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+export function saveState(
+  db: Vault,
+  p: Profile,
+  plugin: GamePlugin,
+  value: unknown,
+) {
+  if (
+    !plugin.permissions?.includes("state:write") ||
+    typeof value !== "string" ||
+    value.length > maxStateBytes ||
+    new TextEncoder().encode(value).length > maxStateBytes
+  )
+    return;
+  try {
+    JSON.parse(value);
+  } catch {
+    return;
+  }
+  const saved = editValues(db, p, plugin);
+  if (!saved) return;
+  const group = personal(saved, p);
+  if (value === "null") delete group.state;
+  else group.state = value;
+}
+
 export function removeProfileDefaults(db: Vault, p: Profile) {
   if (!p.game) return;
-  for (const values of Object.values(db.plugins?.[p.game.id]?.saved ?? {}))
+  for (const values of Object.values(db.plugins?.[p.game.id]?.saved ?? {})) {
     delete values.profiles[p.id];
+    if (values.personal) delete values.personal[p.id];
+  }
 }

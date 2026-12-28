@@ -10,6 +10,8 @@ export type Scene =
   | "notes"
   | "settings"
   | "game-settings"
+  | "plugin-settings"
+  | `tab:${string}`
   | "preferences"
   | "battle"
   | "player"

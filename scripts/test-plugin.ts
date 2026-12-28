@@ -2,7 +2,8 @@ import { chromium, expect, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "vite";
-import { examplePath, loadPlugins, readPlugin } from "./plugin-catalog";
+import { examplePath, loadPlugins, readBundle } from "./plugin-catalog";
+import { testExample } from "./plugin-example-test";
 import { appCourse } from "../src/tourSteps";
 import {
   compileSteps,
@@ -14,14 +15,20 @@ import {
 
 const [id, ...rest] = process.argv.slice(2);
 if (rest.length) throw new Error("用法 npm run plugin:test -- <id>");
-const plugin = id
-  ? loadPlugins().find((item) => item.id === id)
-  : readPlugin(examplePath);
-if (!plugin) throw new Error("找不到插件 " + id);
+const all = id === "--all";
+const installed = id ? loadPlugins() : [];
+const plugins = all
+  ? installed
+  : id
+    ? installed.filter((item) => item.id === id)
+    : [];
+if (!plugins.length && id && !all) throw new Error("找不到插件 " + id);
+const useExample = !plugins.length;
+if (useExample) plugins.push(readBundle(examplePath));
 const outDir = resolve("test-results/plugin-preview");
 await build({
   logLevel: "warn",
-  define: { "import.meta.env.GAME_PLUGINS": JSON.stringify([plugin]) },
+  define: { "import.meta.env.GAME_PLUGINS": JSON.stringify(plugins) },
   build: { outDir, emptyOutDir: false },
 });
 const url = pathToFileURL(resolve(outDir, "index.html")).href;
@@ -37,8 +44,10 @@ async function verify(page: Page, plugin: GamePlugin) {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const click = (name: string) => button(name).click();
-  const tab = (scope: Scope) =>
-    click(scope === "profile" ? "档案资料" : "游戏设置");
+  const tab = (scope: Scope | "plugin") =>
+    page.locator('[data-guide="' + scope + '-settings"]').click();
+  const rail = page.locator(".rail nav");
+  const pluginNav = rail.locator("[data-plugin-help]");
   const picker = page.getByLabel("启用插件", { exact: true });
   const setting = (field: string) =>
     page.locator('[data-guide="plugin-' + field + '"]');
@@ -61,7 +70,8 @@ async function verify(page: Page, plugin: GamePlugin) {
     await click("创建并切换");
     await expect(page.locator(".gameButton")).toContainText(name);
     await click("资料与设置");
-    await tab("game");
+    await tab("plugin");
+    await expect(pluginNav).toHaveCount(0);
     await expect(picker).toHaveValue("");
     await expect(entry).toHaveCount(0);
     await expect(page.locator('[data-course="splatoon3"]')).toHaveCount(0);
@@ -76,30 +86,83 @@ async function verify(page: Page, plugin: GamePlugin) {
   await click("资料与设置");
   await tab("game");
   await expect(picker).toHaveCount(0);
+  await expect(button("插件设置")).toHaveCount(0);
   await expect(page.locator('[data-course="splatoon3"]')).toBeVisible();
   await createGame("插件测试一");
   await picker.selectOption(plugin.id);
+  await expect(pluginNav).toHaveCount(plugin.tabs?.length ?? 0);
+  if (plugin.tabs?.length && (await button("收起侧栏").isVisible())) {
+    await click("收起侧栏");
+    await rail.locator('[data-guide="nav-settings"]').focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(pluginNav.last()).toBeFocused();
+    const label = pluginNav.last().locator("span");
+    await expect(label).toBeVisible();
+    await expect(label).toBeInViewport();
+    await click("展开侧栏");
+  }
+  for (const item of plugin.tabs ?? []) {
+    const nav = rail.getByRole("button", { name: item.label, exact: true });
+    await click("随页讲解");
+    await nav.hover();
+    await expect(page.locator(".lensTip")).toContainText(item.hint);
+    await page.keyboard.press("Escape");
+    await nav.click();
+    await expect(nav).toHaveAttribute("aria-current", "page");
+    await expect(page.locator(".toolbar h1")).toHaveText(item.label);
+    await expect(page.locator(".pluginPage")).toHaveAttribute(
+      "data-status",
+      "ready",
+    );
+    await expect(page.locator(".pluginPage iframe")).toHaveAttribute(
+      "sandbox",
+      "allow-scripts",
+    );
+    const body = page.frameLocator(".pluginPage iframe").locator("body");
+    await expect(body).toBeVisible();
+    expect(
+      await body.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      item.label + " 有横向溢出",
+    ).toBe(true);
+    await fits();
+  }
+  await click("资料与设置");
   const values: Defaults = {};
   const shared: Defaults = {};
   for (const scope of ["profile", "game"] as const) {
     await tab(scope);
-    for (const item of plugin.settings ?? []) {
-      const select = setting(item.field);
-      if (scope !== item.scope) {
-        await expect(select).toHaveCount(0);
-        continue;
-      }
-      await expect(select).toHaveAccessibleName(item.label);
-      await click("随页讲解");
-      await select.hover();
-      await expect(page.locator(".lensTip")).toContainText(item.hint);
-      await page.keyboard.press("Escape");
-      await select.selectOption(item.options[0]);
-      values[item.field] = item.options[0];
-      if (scope === "game") shared[item.field] = item.options[0];
-    }
-    await fits();
+    await expect(page.locator(".pluginSettings")).toHaveCount(0);
+    await expect(entry).toHaveCount(0);
   }
+  await tab("plugin");
+  for (const item of plugin.settings ?? []) {
+    const select = setting(item.field);
+    await expect(
+      page
+        .locator('[data-plugin-scope="' + item.scope + '"]')
+        .locator('[data-guide="plugin-' + item.field + '"]'),
+    ).toHaveCount(1);
+    await expect(select).toHaveAccessibleName(item.label);
+    await click("随页讲解");
+    await select.hover();
+    await expect(page.locator(".lensTip")).toContainText(item.hint);
+    await page.keyboard.press("Escape");
+    await select.selectOption(item.options[0]);
+    values[item.field] = item.options[0];
+    if (item.scope === "game") shared[item.field] = item.options[0];
+  }
+  for (const pref of plugin.preferences ?? []) {
+    const input = page.locator(
+      '[data-plugin-scope="' + pref.scope + '"] #plugin-pref-' + pref.key,
+    );
+    await expect(input).toHaveAccessibleName(pref.label);
+    if (pref.type === "toggle")
+      await expect(input).toBeChecked({ checked: pref.default });
+    else await expect(input).toHaveValue(pref.default);
+  }
+  if (plugin.permissions?.includes("records:read"))
+    await expect(page.locator("#plugin-read")).not.toBeChecked();
+  await fits();
   await click("软件设置");
   await expect(page.locator(".pluginSettings")).toHaveCount(0);
   await expect(entry).toHaveCount(0);
@@ -128,7 +191,7 @@ async function verify(page: Page, plugin: GamePlugin) {
     await expect(profile).toHaveText(initial);
     await click("暂停引导");
   }
-  await tab("game");
+  await tab("plugin");
   await expect(entry).toHaveCount(plugin.guide ? 1 : 0);
   if (plugin.guide) {
     await entry.click();
@@ -209,7 +272,7 @@ async function verify(page: Page, plugin: GamePlugin) {
   await prefilled(shared);
   await page.keyboard.press("Escape");
   await click("资料与设置");
-  await tab("game");
+  await tab("plugin");
   if (plugin.guide) await expect(entry).toContainText("已完成");
   await picker.selectOption("");
   await page.locator('[data-guide="manual"]').click();
@@ -227,7 +290,10 @@ async function verify(page: Page, plugin: GamePlugin) {
   await page.keyboard.press("Escape");
   await picker.selectOption("");
   await expect(entry).toHaveCount(0);
-  await expect(page.locator("[data-guide^=plugin-]")).toHaveCount(0);
+  await expect(
+    page.locator(".pluginSettings [data-guide^=plugin-]"),
+  ).toHaveCount(0);
+  await expect(pluginNav).toHaveCount(0);
   expect(errors).toEqual([]);
 }
 
@@ -235,15 +301,26 @@ const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || "msedge",
 });
 try {
-  for (const width of [1280, 390]) {
-    const page = await browser.newPage({
-      offline: true,
-      viewport: { width, height: 820 },
-      reducedMotion: "reduce",
-    });
-    await verify(page, plugin);
-    await page.close();
-    console.log(plugin.id + " · " + width + "px 通过");
+  for (const plugin of plugins) {
+    for (const width of [1280, 390]) {
+      const page = await browser.newPage({
+        offline: true,
+        viewport: { width, height: 820 },
+        reducedMotion: "reduce",
+      });
+      await verify(page, plugin);
+      await page.close();
+      if (useExample) {
+        const demo = await browser.newPage({
+          offline: true,
+          viewport: { width, height: 820 },
+          reducedMotion: "reduce",
+        });
+        await testExample(demo, url);
+        await demo.close();
+      }
+      console.log(plugin.id + " · " + width + "px 通过");
+    }
   }
 } finally {
   await browser.close();

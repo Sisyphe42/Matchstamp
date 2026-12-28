@@ -213,7 +213,7 @@
         visibility 0s linear 160ms;
     }
   }
-  [data-rail="compact"] .rail nav button:focus-visible > span {
+  .shell[data-rail="compact"] .rail nav button[data-guide]:focus-visible > span {
     opacity: 1;
     transform: none;
     visibility: visible;
@@ -223,7 +223,9 @@
     top: var(--hint-y);
     padding: 10px 14px;
     width: max-content;
-    overflow: visible;
+    max-width: calc(100vw - 96px);
+    overflow: hidden;
+    text-overflow: ellipsis;
     background: var(--raised);
     color: var(--ink);
     border: 1px solid var(--border);

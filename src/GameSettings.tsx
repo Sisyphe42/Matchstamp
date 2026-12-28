@@ -1,9 +1,15 @@
-import { useSyncExternalStore, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import {
   Check,
   Cloud,
   Gamepad2,
   Pencil,
+  Puzzle,
   RefreshCw,
   SlidersHorizontal,
   Trash2,
@@ -32,6 +38,7 @@ import type { Vault } from "./storage";
 const sections = [
   { id: "profile", name: "档案资料", icon: UserRound },
   { id: "game", name: "游戏设置", icon: Gamepad2 },
+  { id: "plugin", name: "插件设置", icon: Puzzle },
   { id: "app", name: "软件设置", icon: SlidersHorizontal },
 ] as const;
 export type SettingsTab = (typeof sections)[number]["id"];
@@ -39,24 +46,35 @@ export type SettingsTab = (typeof sections)[number]["id"];
 export function SettingsNav({
   tab,
   change,
+  showPlugins,
 }: {
   tab: SettingsTab;
   change: (tab: SettingsTab) => void;
+  showPlugins: boolean;
 }) {
+  const game = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (tab !== "plugin" || showPlugins) return;
+    change("game");
+    game.current?.focus();
+  }, [tab, showPlugins, change]);
   return (
     <div className="settingsNav" role="group" aria-label="设置分类">
-      {sections.map(({ id, name, icon: Icon }) => (
-        <button
-          type="button"
-          key={id}
-          data-guide={id === "app" ? "preferences" : id + "-settings"}
-          aria-pressed={tab === id}
-          onClick={() => change(id)}
-        >
-          <Icon size={16} aria-hidden="true" />
-          {name}
-        </button>
-      ))}
+      {sections
+        .filter((s) => s.id !== "plugin" || showPlugins)
+        .map(({ id, name, icon: Icon }) => (
+          <button
+            type="button"
+            key={id}
+            ref={id === "game" ? game : undefined}
+            data-guide={id === "app" ? "preferences" : id + "-settings"}
+            aria-pressed={tab === id}
+            onClick={() => change(id)}
+          >
+            <Icon size={16} aria-hidden="true" />
+            {name}
+          </button>
+        ))}
     </div>
   );
 }
@@ -242,7 +260,6 @@ function SplatoonSync({
 }
 
 export function GameSettings({
-  pluginSettings,
   profile,
   db,
   guide,
@@ -251,7 +268,6 @@ export function GameSettings({
   rich,
   ...sync
 }: SyncProps & {
-  pluginSettings?: ReactNode;
   profile: Profile;
   db: Vault;
   guide: ReactNode;
@@ -294,7 +310,6 @@ export function GameSettings({
         )}
         {guide}
       </section>
-      {pluginSettings}
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
           <Users size={16} aria-hidden="true" />

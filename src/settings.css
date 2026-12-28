@@ -137,16 +137,6 @@
   max-width: 100%;
 }
 
-.pluginSettings .settingSelectLabel {
-  min-width: 0;
-  width: min(15em, 100%);
-}
-.pluginSettings select {
-  min-width: 0;
-  width: 100%;
-  text-overflow: ellipsis;
-}
-
 .settingsVersionBadge {
   display: inline-flex;
   align-items: center;
@@ -844,6 +834,18 @@
     padding-inline: 0;
     gap: 5px;
     font-size: 13px;
+  }
+
+  .settingsNav:has([data-guide="plugin-settings"]) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .settingsNav:has([data-guide="plugin-settings"]) button {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    min-width: 0;
   }
 
   .settingsPage,

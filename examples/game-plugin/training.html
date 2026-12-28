@@ -1,0 +1,188 @@
+<style>
+  body {
+    padding: 3px;
+  }
+  section {
+    max-width: 800px;
+    background: var(--mr-surface);
+    border: 1px solid var(--mr-line);
+    border-radius: 16px;
+    padding: clamp(16px, 4vw, 28px);
+  }
+  header,
+  .addTask,
+  li,
+  label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  header {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  h2,
+  p,
+  ul {
+    margin: 0;
+  }
+  h2 {
+    font-size: 22px;
+    overflow-wrap: anywhere;
+  }
+  p {
+    color: var(--mr-muted);
+    margin-top: 4px;
+  }
+  button,
+  input[type="text"] {
+    color: inherit;
+    border: 1px solid var(--mr-line);
+    border-radius: 10px;
+    background: var(--mr-well);
+    padding: 10px 13px;
+    min-height: 42px;
+  }
+  button:hover {
+    border-color: var(--mr-accent);
+    color: var(--mr-accent);
+  }
+  .addTask {
+    margin-top: 20px;
+  }
+  input[type="text"],
+  label {
+    flex: 1;
+    min-width: 0;
+  }
+  .addTask button {
+    color: var(--mr-on-solid);
+    background: var(--mr-solid);
+    border: 0;
+    font-weight: 700;
+  }
+  .addTask button:hover {
+    color: var(--mr-on-solid);
+    filter: brightness(0.94);
+  }
+  progress {
+    height: 8px;
+    width: 100%;
+    accent-color: var(--mr-solid);
+    margin-top: 20px;
+  }
+  ul {
+    padding: 0;
+    list-style: none;
+    margin-top: 16px;
+  }
+  li {
+    border-top: 1px solid var(--mr-line);
+    padding: 8px 0;
+  }
+  li button {
+    color: var(--mr-muted);
+    font-size: 20px;
+    background: none;
+    border-color: transparent;
+    line-height: 1;
+  }
+  label {
+    cursor: pointer;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+  label:has(:checked) {
+    color: var(--mr-muted);
+    text-decoration: line-through;
+  }
+  input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--mr-solid);
+    margin: 0;
+    flex: none;
+  }
+</style>
+<section>
+  <header>
+    <div>
+      <h2 id="team"></h2>
+      <p id="count" aria-live="polite"></p>
+    </div>
+    <button id="report" type="button">查看战报 ↗</button>
+  </header>
+  <progress aria-label="训练进度" value="0" max="1"></progress>
+  <div class="addTask" role="group" aria-label="添加训练任务">
+    <input
+      type="text"
+      aria-label="训练任务"
+      placeholder="下一场想练什么？"
+      required
+      maxlength="100"
+    />
+    <button type="button">添加</button>
+  </div>
+  <ul></ul>
+</section>
+<script>
+  const field = document.querySelector(".addTask input");
+  const list = document.querySelector("ul");
+  const bar = document.querySelector("progress");
+  let tasks = [];
+  const save = () => matchreel.saveState({ tasks });
+  document.getElementById("report").onclick = () =>
+    matchreel.navigate("tab.report");
+  function addTask() {
+    if (!field.value.trim()) return;
+    tasks.push({ text: field.value.trim(), done: false });
+    save();
+    field.value = "";
+    field.focus();
+  }
+  document.querySelector(".addTask button").onclick = addTask;
+  field.onkeydown = (event) => {
+    if (event.key === "Enter" && !event.isComposing) addTask();
+  };
+  matchreel.subscribe(({ state, preferences }) => {
+    document.getElementById("team").textContent =
+      preferences.team || "训练清单";
+    tasks = state?.tasks ?? [];
+    const done = tasks.filter((task) => task.done).length;
+    document.getElementById("count").textContent = tasks.length
+      ? "已完成 " + done + " / " + tasks.length + " 项"
+      : "为下一场定个小目标";
+    bar.max = tasks.length || 1;
+    bar.value = done;
+    const focus = list.contains(document.activeElement)
+      ? document.activeElement.dataset.index
+      : null;
+    list.replaceChildren();
+    tasks.forEach((task, i) => {
+      const item = document.createElement("li");
+      const label = document.createElement("label");
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.dataset.index = i;
+      check.checked = task.done;
+      check.onchange = () => {
+        task.done = check.checked;
+        save();
+      };
+      label.append(check, task.text);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.setAttribute("aria-label", "移除" + task.text);
+      remove.textContent = "×";
+      remove.onclick = () => {
+        tasks.splice(i, 1);
+        save();
+        field.focus();
+      };
+      item.append(label, remove);
+      list.append(item);
+      if (focus === String(i)) check.focus({ preventScroll: true });
+    });
+  });
+</script>
