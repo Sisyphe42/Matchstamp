@@ -591,6 +591,9 @@
   color: var(--ink);
 }
 .dt-origin small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
   font-size: 12px;
   color: var(--muted);
 }

@@ -106,6 +106,7 @@ try {
     their_team_members: makePlayers(false),
   });
 
+  const singleId = "017ad001-15ce-4313-8322-38185566aced";
   const coopStatRows = [
     {
       id: "coop-stat-1",
@@ -203,6 +204,26 @@ try {
     if (req.url() !== origin + "/__matchreel/read") return route.continue();
     const h = await req.allHeaders();
     const path = h["x-matchreel-path"];
+    if (path === "/api/v3/salmon/" + singleId) {
+      expect(h.authorization).toBeUndefined();
+      expect(h["x-matchreel-local-key"]).toBeUndefined();
+      return route.fulfill({
+        json: {
+          ...coopStatRows[0],
+          id: singleId,
+          uuid: undefined,
+          private: true,
+          job_point: 901,
+          note: "海风模拟演练",
+          king_salmonid: null,
+          clear_extra: null,
+          guessed_king_salmonid: { name: { zh_CN: "辰龙" } },
+          title_before: { name: { zh_CN: "达人" } },
+          title_exp_before: 420,
+          title_exp_after: 40,
+        },
+      });
+    }
     if (path === "/api/v3/s3s/uuid-list") {
       return route.fulfill({ json: [uuid1, uuid2] });
     }
@@ -519,6 +540,22 @@ try {
   expect(kept.jobPoint).toBeUndefined();
   expect(kept.players[0].uniform).toBeUndefined();
   expect(backup.profile.battles.length).toBeGreaterThanOrEqual(2);
+
+  await button("导入").click();
+  await button("stat.ink 同步", modal).click();
+  await button("打工", modal).click();
+  await modal.getByLabel("读取范围").selectOption("single");
+  await modal.getByLabel("单局链接或服务端 UUID").fill(singleId);
+  await button("同步预览", modal).click();
+  await expect(modal).toContainText("公开打工详情");
+  await button("确认导入", modal).click();
+  await button("导入").click();
+  await button("stat.ink 同步", modal).click();
+  await button("打工", modal).click();
+  await modal.getByLabel("读取范围").selectOption("audit");
+  await button("同步预览", modal).click();
+  await expect(modal).toContainText("公开列表未见 1 条本地关联记录");
+  await button("关闭", modal).click();
 
   expect(errors).toEqual([]);
   console.log(

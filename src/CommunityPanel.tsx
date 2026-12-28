@@ -1,3 +1,4 @@
+import { auditHistory, readStatDetail } from "./statReview";
 import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
@@ -118,6 +119,8 @@ export function CommunityPanel({
   const [syncKind, setSyncKind] = useState<"vs" | "coop">(initialKind ?? "vs");
   const progressId = syncKind === "coop" ? "coop:" + profileId : profileId;
   const [user, setUser] = useState(stat ? account : "");
+  const [reviewMode, setReviewMode] = useState<"single" | "audit" | "">("");
+  const [detailInput, setDetailInput] = useState("");
   const [page, setPage] = useState("1");
   const [pages, setPages] = useState<VsRange>(1);
   const [coopPages, setCoopPages] = useState<CoopRange>("auto");
@@ -208,7 +211,16 @@ export function CommunityPanel({
     if (busy || loading) return;
     clear();
     const effectiveUser = (opts?.overrideUser ?? user).trim();
-    if (!checkOnly && !checkLocalAuto && stat) {
+    if (stat && !checkOnly && !checkLocalAuto && reviewMode) {
+      if (
+        (effectiveUser || reviewMode === "audit") &&
+        !tryScreenName(effectiveUser)
+      )
+        return invalid(
+          identity.current,
+          "请输入 stat.ink 用户名或个人主页地址。",
+        );
+    } else if (!checkOnly && !checkLocalAuto && stat) {
       if (syncKind === "coop") {
         if (!tryScreenName(effectiveUser)) {
           return invalid(
@@ -279,6 +291,40 @@ export function CommunityPanel({
           setVerified(uploadCoverage(ids, battles));
         }
         setStatus("");
+      } else if (stat && reviewMode === "single") {
+        setStatus("正在读取公开结算…");
+        const result = await readStatDetail(
+          detailInput,
+          syncKind,
+          tryScreenName(effectiveUser),
+          get,
+        );
+        if (signal.aborted) return;
+        if (result.kind === "vs")
+          preview(result.name, result.parsed, "公开对战详情");
+        else previewCoop(result.name, result.parsed, "公开打工详情");
+        setStatus("");
+      } else if (stat && reviewMode === "audit") {
+        const result = await auditHistory(
+          tryScreenName(effectiveUser),
+          syncKind,
+          { battles, coops },
+          get,
+          (s) => {
+            if (!signal.aborted) setStatus(s);
+          },
+          signal,
+        );
+        if (signal.aborted) return;
+        if (!result.totalSeen)
+          setUpToDate({
+            message: "未找到公开历史记录。",
+            canVerifyPublic: false,
+          });
+        else if (result.kind === "vs")
+          preview(result.name, result.parsed, result.status);
+        else previewCoop(result.name, result.parsed, result.status);
+        setStatus("");
       } else if (stat && opts?.forcePublicVerify) {
         const result = await readStatInk(
           effectiveUser,
@@ -323,6 +369,7 @@ export function CommunityPanel({
             if (!signal.aborted) setStatus(s);
           },
           {
+            enrichKnown: true,
             matchedOnly: local || !!key,
             signal,
             maxPages: 10,
@@ -426,7 +473,9 @@ export function CommunityPanel({
   }
   const player = query === "user" || query === "active";
   const isBackfill =
-    stat && (syncKind === "vs" ? pages : coopPages) === "backfill";
+    stat &&
+    !reviewMode &&
+    (syncKind === "vs" ? pages : coopPages) === "backfill";
   function previewHistory(
     result: BackfillResult | BackfillResult<ParsedCoop>,
     meta: BackfillMeta,
@@ -537,6 +586,8 @@ export function CommunityPanel({
                       if (syncKind === kind) return;
                       clear();
                       setVerified(undefined);
+                      setReviewMode("");
+                      setDetailInput("");
                       setSyncKind(kind);
                       setPage("1");
                       if (kind === "vs") setPages(local ? "auto" : 1);
@@ -547,7 +598,7 @@ export function CommunityPanel({
                   </button>
                 ))}
               </div>
-              {configured && (
+              {configured && !reviewMode && (
                 <div className="dt-local-right">
                   <div className="dt-chips" role="group" aria-label="读取方式">
                     {[true, false].map((useLocal) => (
@@ -597,9 +648,16 @@ export function CommunityPanel({
               <label>
                 读取范围
                 <select
-                  value={pages}
+                  value={reviewMode || pages}
                   onChange={(e) => {
                     const val = e.target.value;
+                    if (val === "single" || val === "audit") {
+                      setReviewMode(val);
+                      setHasKey(false);
+                      setVerified(undefined);
+                      return;
+                    }
+                    setReviewMode("");
                     if (val === "auto" || val === "incremental") {
                       setPages(val);
                       setPage("1");
@@ -614,12 +672,12 @@ export function CommunityPanel({
                   }}
                 >
                   {local && <option value="auto">自动匹配近期上传</option>}
-                  <option value="incremental">
-                    增量同步（仅拉新局，自动早停）
-                  </option>
+                  <option value="incremental">增量同步（拉新并补全）</option>
                   <option value="backfill">
                     完整历史补录（公开列表·断点续传）
                   </option>
+                  <option value="single">单局补录（链接或编号）</option>
+                  <option value="audit">核对公开历史</option>
                   {[1, 3, 5].map((n) => (
                     <option key={n} value={n}>
                       {page === "1"
@@ -633,9 +691,16 @@ export function CommunityPanel({
               <label>
                 读取范围
                 <select
-                  value={coopPages}
+                  value={reviewMode || coopPages}
                   onChange={(e) => {
                     const val = e.target.value;
+                    if (val === "single" || val === "audit") {
+                      setReviewMode(val);
+                      setHasKey(false);
+                      setVerified(undefined);
+                      return;
+                    }
+                    setReviewMode("");
                     if (val === "auto") {
                       setCoopPages("auto");
                       setPage("1");
@@ -655,6 +720,8 @@ export function CommunityPanel({
                 >
                   <option value="auto">增量同步（按页核对）</option>
                   <option value="backfill">完整历史补录（公开列表）</option>
+                  <option value="single">单局补录（链接或编号）</option>
+                  <option value="audit">核对公开历史</option>
                   {[1, 3, 5].map((n) => (
                     <option key={n} value={n}>
                       {page === "1"
@@ -664,6 +731,23 @@ export function CommunityPanel({
                   ))}
                 </select>
               </label>
+            )}
+            {reviewMode === "single" && (
+              <label className="dt-wide">
+                单局链接或服务端 UUID
+                <input
+                  value={detailInput}
+                  autoComplete="off"
+                  onChange={(e) => setDetailInput(e.target.value)}
+                  placeholder="粘贴分享链接，或填写记录 id 和上方用户名"
+                />
+              </label>
+            )}
+            {reviewMode === "audit" && (
+              <p className="dt-wide muted">
+                从第一页核对公开历史，最多 100
+                页。可预览缺失与补全项，不删除本地记录，不改补录断点。
+              </p>
             )}
             {isBackfill && (
               <>
@@ -754,8 +838,11 @@ export function CommunityPanel({
                 </span>
               </div>
             )}
-            {hintText && <p className="dt-wide muted dt-hint">{hintText}</p>}
-            {local &&
+            {!reviewMode && hintText && (
+              <p className="dt-wide muted dt-hint">{hintText}</p>
+            )}
+            {!reviewMode &&
+              local &&
               ((syncKind === "vs" &&
                 pages !== "auto" &&
                 pages !== "incremental" &&
@@ -774,7 +861,7 @@ export function CommunityPanel({
                   />
                 </label>
               )}
-            {!local && !isBackfill && (
+            {!reviewMode && !local && !isBackfill && (
               <details className="dt-wide" ref={advanced}>
                 <summary>
                   <ChevronDown size={16} /> 起始页与 API 密钥
@@ -912,13 +999,15 @@ export function CommunityPanel({
             {status ||
               (loading
                 ? "正在检查本机配置…"
-                : isBackfill
-                  ? "公开列表补录，进度仅存本机"
-                  : local
-                    ? "本机密钥读取，预览后再导入"
-                    : stat && !hasKey
-                      ? "公开战绩无需密钥"
-                      : "密钥仅发往 " + site + "，关闭时清空")}
+                : reviewMode
+                  ? "只读公开数据，无需密钥"
+                  : isBackfill
+                    ? "公开列表补录，进度仅存本机"
+                    : local
+                      ? "本机密钥读取，预览后再导入"
+                      : stat && !hasKey
+                        ? "公开战绩无需密钥"
+                        : "密钥仅发往 " + site + "，关闭时清空")}
           </div>
           <button
             type="button"

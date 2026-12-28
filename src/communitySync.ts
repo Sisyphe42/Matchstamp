@@ -1,7 +1,10 @@
-import { parseStatInk, type Parsed } from "./importer";
+import { planImport, parseStatInk, type Parsed } from "./importer";
 import type { Battle } from "./model";
 
-export type StatInkGet = (path: string, authorized: boolean) => Promise<unknown>;
+export type StatInkGet = (
+  path: string,
+  authorized: boolean,
+) => Promise<unknown>;
 
 export type FetchStatInkPageOptions = {
   signal?: AbortSignal;
@@ -17,11 +20,7 @@ export type FetchStatInkPageOptions = {
 };
 
 export type IncrementalStopReason =
-  | "up-to-date"
-  | "caught-up"
-  | "all-matched"
-  | "end"
-  | "limit";
+  "up-to-date" | "caught-up" | "all-matched" | "end" | "limit";
 
 export type IncrementalOptions = {
   matchedOnly?: boolean;
@@ -31,6 +30,7 @@ export type IncrementalOptions = {
   retryDelayMs?: number;
   retries?: number;
   forceRead?: boolean;
+  enrichKnown?: boolean;
 };
 
 export type IncrementalResult = {
@@ -44,6 +44,7 @@ export type IncrementalResult = {
 };
 
 export type BackfillOptions = {
+  audit?: boolean;
   signal?: AbortSignal;
   retries?: number;
   retryDelayMs?: number;
@@ -265,7 +266,12 @@ function addLinkedStatInkId(entry: unknown, ids: Set<string>) {
   if (typeof entry === "string") {
     try {
       const tuple: unknown = JSON.parse(entry);
-      if (Array.isArray(tuple) && tuple[0] === "stat.ink" && typeof tuple[2] === "string" && tuple[2])
+      if (
+        Array.isArray(tuple) &&
+        tuple[0] === "stat.ink" &&
+        typeof tuple[2] === "string" &&
+        tuple[2]
+      )
         ids.add(tuple[2]);
     } catch {
       // Ignore malformed linked-source entry.
@@ -273,10 +279,16 @@ function addLinkedStatInkId(entry: unknown, ids: Set<string>) {
   }
 }
 
-export function knownStatInkIds(battles: Battle[]): Set<string> {
+export function knownStatInkIds(
+  battles: Pick<Battle, "source" | "sourceId" | "extra">[],
+): Set<string> {
   const ids = new Set<string>();
   for (const battle of battles) {
-    if (battle.source === "stat.ink" && typeof battle.sourceId === "string" && battle.sourceId) {
+    if (
+      battle.source === "stat.ink" &&
+      typeof battle.sourceId === "string" &&
+      battle.sourceId
+    ) {
       ids.add(battle.sourceId);
     }
     const rawLinked = battle.extra?.["关联来源"];
@@ -299,7 +311,8 @@ export function isRetryableError(err: unknown): boolean {
     if (obj.name === "AbortError") return false;
     if (typeof obj.status === "number") {
       if ([400, 401, 403, 404, 409].includes(obj.status)) return false;
-      if (obj.status === 429 || (obj.status >= 500 && obj.status < 600)) return true;
+      if (obj.status === 429 || (obj.status >= 500 && obj.status < 600))
+        return true;
     }
   }
   const msg =
@@ -319,7 +332,10 @@ export function isRetryableError(err: unknown): boolean {
     )
   )
     return true;
-  if (typeof err === "object" && (err as { name?: unknown }).name === "TimeoutError")
+  if (
+    typeof err === "object" &&
+    (err as { name?: unknown }).name === "TimeoutError"
+  )
     return true;
   return err instanceof TypeError;
 }
@@ -376,7 +392,7 @@ export async function fetchStatInkPage(
   }
 }
 
-function validateStatInkRecord(
+export function validateStatInkRecord(
   item: unknown,
   expectedScreenName: string,
 ): { id: string; uuid: string; raw: Record<string, unknown> } {
@@ -421,7 +437,7 @@ export async function readStatInkIncremental(
     if (!ids.size)
       throw Error("此密钥下没有近期上传编号。可改为读取公开列表。");
     const cov = uploadCoverage(ids, battles);
-    if (cov.unmatched === 0 && !options.forceRead) {
+    if (cov.unmatched === 0 && !options.forceRead && !options.enrichKnown) {
       return {
         parsed: { rows: [], errors: [] },
         name: "stat.ink @" + name + " · 增量同步",
@@ -437,6 +453,7 @@ export async function readStatInkIncremental(
   const rows: unknown[] = [];
   const seen = new Set<string>();
   const matched = new Set<string>();
+  let fresh = 0;
   let streak = 0;
   let dupPages = 0;
   let pagesRead = 0;
@@ -449,7 +466,7 @@ export async function readStatInkIncremental(
       "正在增量读取第 " +
         page +
         " 页" +
-        (rows.length ? " · 已发现 " + rows.length + " 局新记录" : "…"),
+        (fresh ? " · 已发现 " + fresh + " 局新记录" : "…"),
     );
     const data = await fetchStatInkPage(name, page, get, {
       signal: options?.signal,
@@ -485,8 +502,13 @@ export async function readStatInkIncremental(
       } else {
         streak = 0;
         pageUnknown++;
-        if (!ids || ids.has(uuid)) rows.push(item);
+        if (!ids || ids.has(uuid)) fresh++;
       }
+      if (
+        (options?.enrichKnown || !knownIds.has(id)) &&
+        (!ids || ids.has(uuid))
+      )
+        rows.push(item);
     }
 
     // Tolerate up to 2 consecutive 100%-duplicate pages caused by pagination drift.
@@ -522,10 +544,17 @@ export async function readStatInkIncremental(
   const parsed: Parsed = rows.length
     ? parseStatInk(rows)
     : { rows: [], errors: [] };
+  if (options?.enrichKnown && parsed.rows.length) {
+    const plan = planImport(battles, parsed.rows);
+    parsed.rows = plan.filter((p) => p.type !== "repeat").map((p) => p.row);
+  }
   const reasonLabel: Record<IncrementalStopReason, string> = {
     "up-to-date": "已是最新",
     "caught-up": "已追平本地记录",
-    "all-matched": "近期上传已全部匹配",
+    "all-matched":
+      !parsed.rows.length && !parsed.errors.length
+        ? "近期上传已全部在当前档案中"
+        : "近期上传已全部匹配",
     end: "已到末页",
     limit: "已达单次页数上限",
   };
@@ -541,18 +570,18 @@ export async function readStatInkIncremental(
           seen.size +
           " 条）· 发现 " +
           parsed.rows.length +
-          " 局新记录 · " +
+          " 条待核对 · " +
           reasonLabel[stoppedReason]
         : "已扫描 " +
           pagesRead +
           " 页（" +
           seen.size +
-          " 条），当前档案已是最新 · " +
+          " 条），本次未发现变化 · " +
           reasonLabel[stoppedReason],
     stoppedReason,
     pagesRead,
     totalSeen: seen.size,
-    matchedNew: parsed.rows.length,
+    matchedNew: fresh,
   };
 }
 
@@ -596,7 +625,7 @@ export async function readHistory<
     startPage > 99995 ||
     !Number.isInteger(batchPages) ||
     batchPages < 1 ||
-    batchPages > 20
+    batchPages > (options?.audit ? 100 : 20)
   )
     throw Error("请检查起始页与批处理页数。");
 
@@ -686,6 +715,8 @@ export async function readHistory<
     if (seen.size === previous) {
       dupPages++;
       if (dupPages > 2) {
+        if (options?.audit)
+          throw Error("连续多页重复，无法确认历史完整性，请稍后重试。");
         reachedEnd = true;
         break;
       }
