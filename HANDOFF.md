@@ -1,5 +1,13 @@
 # 回场 · MatchReel 0.5 开发交接
 
+## 回场与斯普拉遁 3 入门（2026-12-28）
+
+演示档案和空档案的总览提供两个自选入口，自建游戏只显示回场入门。已有战绩的用户可从「资料与设置 → 软件设置 → 入门指南」进入。操作说明见[第一次使用](README.md#第一次使用)。
+
+- `src/Onboarding.tsx` 管理入口和软件练习，两套引导共用 `src/GuideDialog.tsx`。浏览器分别保存 `matchreel-onboarding:app` 和 `matchreel-onboarding:splatoon3`，不随档案导出。关闭或收起可续看，跳过只重置当前引导的步骤。浏览器禁用本地偏好存储时，进度只在当前页面有效。
+- `src/SplatoonGuide.tsx` 从内存中的示例档案取对战与打工数据，复用胜负条、选手卡片、波次和成员表。练习不会写入战绩或书签。点导入或手记后进入原有流程，演示档案会切换到个人档案。
+- 运行 `npm run build` 后用 `node e2e/onboarding.mjs` 验证离线版。将 `MATCHREEL_PREVIEW` 设为本机演示服务根地址可用同一脚本验证联网入口。测试只打开同步面板，不读取个人战绩。
+
 ## Splashcat 云端同步与跨源去重（2026-12-28）
 
 从「导入 → Splashcat 同步」用公开用户名读取对战，支持最近、增量和历史续传。使用方式与字段边界见[导入覆盖](docs/import-coverage.md#splashcat-对战同步)，接口和依据见[云端来源筛查](docs/community-apis.md#splashcat)。
