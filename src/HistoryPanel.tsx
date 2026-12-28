@@ -589,7 +589,9 @@ export function HistoryPanel({
         ) : screen.kind === "batches" ? (
           batches.slice(0, limit).map((b) => {
             const undone = b.message?.startsWith("已撤销");
-            const cloud = b.name.startsWith("stat.ink ");
+            const cloud =
+              b.name.startsWith("stat.ink ") ||
+              b.name.startsWith("Splashcat @");
             const coop = isCoopBatch(b);
             return (
               <article key={b.id} className="history-item">

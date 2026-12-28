@@ -54,6 +54,11 @@ import leap from "./art/index-pc-battle-img_2.png";
 import "./data.css";
 import { diff, fieldNames, coopChangeLabels } from "./battleChanges";
 import { HistoryPanel } from "./HistoryPanel";
+import {
+  SplashcatPanel,
+  saveSplashProgress,
+  type SplashProgress,
+} from "./SplashcatPanel";
 import { MatchReview } from "./MatchReview";
 
 type Props = Actions & {
@@ -86,6 +91,7 @@ function ImportPanel(props: Props) {
   const [coopFilter, setCoopFilter] = useState<"all" | CoopPlanItem["type"]>(
     "all",
   );
+  const [splash, setSplash] = useState<SplashProgress>();
   const [backfillMeta, setBackfillMeta] = useState<BackfillMeta | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [blocked, setBlocked] = useState("");
@@ -114,7 +120,7 @@ function ImportPanel(props: Props) {
     Boolean(import.meta.env.LOCAL_SYNC) &&
     location.protocol === "http:" &&
     isLoopback(location.host);
-  const [site, setSite] = useState<"file" | Site>(() =>
+  const [site, setSite] = useState<"file" | "splashcat.ink" | Site>(() =>
     online && props.initialSite ? props.initialSite : "file",
   );
   const reviewingCoop = coopPlan.length > 0;
@@ -143,6 +149,7 @@ function ImportPanel(props: Props) {
     setCoopPlan([]);
     setCoopFilter("all");
     setBackfillMeta(null);
+    setSplash(undefined);
     setErrors([]);
     setBlocked("");
     setName("");
@@ -410,6 +417,7 @@ function ImportPanel(props: Props) {
               ? "已完成公开历史补录"
               : "可在导入中继续第 " + activeBackfill.nextPage + " 页补录";
           }
+          if (splash) note = saveSplashProgress(props.profile.id, splash);
           props.onImported(batch, writes.size, note);
         },
       );
@@ -461,6 +469,7 @@ function ImportPanel(props: Props) {
   const tabs = [
     ["file", "本地文件", FolderOpen],
     ["stat.ink", "stat.ink 同步", CloudDownload],
+    ["splashcat.ink", "Splashcat 同步", CloudDownload],
     ["sendou.ink", "Sendou 查询", Search],
   ] as const;
   return (
@@ -551,6 +560,18 @@ function ImportPanel(props: Props) {
               {backfillMeta.partialError}），已保留前 {backfillMeta.pagesRead}{" "}
               页记录，导入后下次可从第 {backfillMeta.failedPage} 页继续。
             </div>
+          )}
+          {splash && !writes.size && !blocked && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                props.notify(saveSplashProgress(props.profile.id, splash));
+                props.close();
+              }}
+            >
+              {repeatOnly ? "保存本批核对进度" : "跳过本批并保存进度"}
+            </button>
           )}
           {backfillMeta && (repeatOnly || coopRepeatOnly) && (
             <button
@@ -710,22 +731,33 @@ function ImportPanel(props: Props) {
           </>
         ) : (
           <div hidden={reviewing}>
-            <CommunityPanel
-              site={site}
-              initialKind={props.initialKind}
-              key={site}
-              profileId={props.profile.id}
-              batches={props.profile.batches}
-              battles={props.profile.battles}
-              coops={props.profile.coops ?? []}
-              reset={reset}
-              preview={preview}
-              previewCoop={previewCoop}
-              onBackfillResult={(meta) => setBackfillMeta(meta)}
-              autoSyncPrefs={props.autoSyncPrefs}
-              onAutoSyncPrefsChange={props.onAutoSyncPrefsChange}
-              onCheckAutoSync={props.onCheckAutoSync}
-            />
+            {site === "splashcat.ink" ? (
+              <SplashcatPanel
+                profile={props.profile}
+                reset={reset}
+                preview={({ name, parsed, status }, progress) => {
+                  setSplash(progress);
+                  preview(name, parsed, status);
+                }}
+              />
+            ) : (
+              <CommunityPanel
+                site={site}
+                initialKind={props.initialKind}
+                key={site}
+                profileId={props.profile.id}
+                batches={props.profile.batches}
+                battles={props.profile.battles}
+                coops={props.profile.coops ?? []}
+                reset={reset}
+                preview={preview}
+                previewCoop={previewCoop}
+                onBackfillResult={(meta) => setBackfillMeta(meta)}
+                autoSyncPrefs={props.autoSyncPrefs}
+                onAutoSyncPrefsChange={props.onAutoSyncPrefsChange}
+                onCheckAutoSync={props.onCheckAutoSync}
+              />
+            )}
           </div>
         )}
         {blocked && (
