@@ -17,7 +17,7 @@ import {
   updateBattle,
 } from "./importer";
 import type { UndoBatchItem } from "./importer";
-import { coopRuleName, undoCoopBatch } from "./coopImport";
+import { coopRuleName, keepShift, undoCoopBatch } from "./coopImport";
 import { clock, day, modeName } from "./labels";
 import type { Actions, Batch, Battle, CoopShift, Revision } from "./model";
 import { RuleIcon } from "./RuleIcon";
@@ -197,12 +197,13 @@ export function HistoryPanel({
         : [],
     [screen, profile, coopBatchIds],
   );
+  const updatedIds = useMemo(() => new Set(batch?.coopChanges?.map(change => change.after.id)), [batch]);
   const batchCoops = useMemo(
     () =>
       batch && isCoopBatch(batch)
-        ? (profile.coops ?? []).filter((c) => c.batch === batch.id)
+        ? (profile.coops ?? []).filter((c) => c.batch === batch.id || updatedIds.has(c.id))
         : [],
-    [batch, profile.coops, coopBatchIds],
+    [batch, profile.coops, coopBatchIds, updatedIds],
   );
   const revisions = useMemo(
     () =>
@@ -426,7 +427,7 @@ export function HistoryPanel({
             <p>
               {batchCoops.length ? (
                 <>
-                  将移除 <b>{batchCoops.length}</b> 场打工记录。撤销仅影响本机档案。
+                  将移除 <b>{batchCoops.filter(c=>!updatedIds.has(c.id) && !keepShift(c)).length}</b> 场打工记录。保留笔记、收藏和录像关联，回退本批补全的未改动字段。
                 </>
               ) : (
                 "本批打工记录已不在档案中，确认后将清理批次记录。"
@@ -541,7 +542,7 @@ export function HistoryPanel({
             batchCoops
               .slice(0, limit)
               .map((shift) => (
-                <CoopShiftRow key={shift.id} shift={shift} effect="移除" />
+                <CoopShiftRow key={shift.id} shift={shift} effect={updatedIds.has(shift.id) ? "回退补全" : keepShift(shift) ? "保留" : "移除"} />
               ))
           ) : (
             byEffect

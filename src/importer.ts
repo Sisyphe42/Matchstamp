@@ -581,6 +581,12 @@ function fillPlayers(
       title: _title,
       crown: _crown,
       gear: _gear,
+      nameplate: _nameplate,
+      species: _species,
+      teamRank: _rank,
+      signal: _signal,
+      sub: _sub,
+      special: _special,
       ...rest
     } = p;
     return rest;
@@ -608,7 +614,22 @@ function fillPlayers(
           ? (old.disconnected ?? fresh.disconnected)
           : old.disconnected,
       };
-      for (const ext of ["tag", "title", "crown", "gear"] as const) {
+      if (fresh.gear) {
+        const gear = [...(old.gear ?? [])];
+        for (const piece of fresh.gear) {
+          const index = gear.findIndex(p => p.slot === piece.slot);
+          if (index < 0) gear.push(piece);
+          else {
+            const existing = gear[index];
+            for (const key of Object.keys(piece) as (keyof GearPiece)[]) {
+              if (existing[key] != null && piece[key] != null && !same(existing[key], piece[key])) return;
+            }
+            gear[index] = { ...piece, ...existing };
+          }
+        }
+        merged.gear = gear.sort((a,b) => ["head","clothing","shoes"].indexOf(a.slot) - ["head","clothing","shoes"].indexOf(b.slot));
+      }
+      for (const ext of ["tag", "title", "crown", "nameplate", "species", "teamRank", "signal", "sub", "special"] as const) {
         const ov = old[ext],
           fv = fresh[ext];
         if (ov != null && fv != null && !same(ov, fv)) return;
@@ -652,7 +673,7 @@ function combine(old: Battle, row: Battle, merge: boolean) {
       new Set([...(old.aliases ?? []), ...(row.aliases ?? [])]),
     );
 
-    next.extra["关联来源"] = JSON.stringify([...linked(old), keyOf(row)]);
+    next.extra["关联来源"] = JSON.stringify([...new Set([...linked(old), keyOf(row)])]);
   }
   if (
     next.kills != null &&
@@ -665,6 +686,10 @@ function combine(old: Battle, row: Battle, merge: boolean) {
     if (merge)
       for (const k of ["kills", "totalKills", "assists"] as const)
         next[k] = old[k];
+  }
+  if (fields.length && row.source !== old.source) {
+    next.extra = { ...next.extra };
+    for (const field of fields) next.extra["补全." + field] = row.source;
   }
   const confirmed =
     old.source === "手录模板" &&
@@ -683,7 +708,7 @@ function combine(old: Battle, row: Battle, merge: boolean) {
   }
   return { next, fields, conflicts };
 }
-function linked(b: Battle): string[] {
+export function linked(b: Pick<Battle, "extra">): string[] {
   try {
     const v = JSON.parse(b.extra?.["关联来源"] || "[]");
     return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
@@ -694,7 +719,8 @@ function linked(b: Battle): string[] {
 // Battles from either provider may have been merged into manual records.
 // Their linked identities must constrain subsequent imports in exactly the
 // same way as primary source IDs.
-function checkAccounts(existing: Battle[], rows: Battle[]) {
+type Identity = Pick<Battle, "source" | "account" | "extra">;
+export function checkAccounts(existing: Identity[], rows: Identity[]) {
   for (const source of ["stat.ink", "SplatNet 3"]) {
     const incoming = new Set(
       rows.filter((b) => b.source === source).map((b) => b.account),
@@ -763,8 +789,10 @@ export function planImport(existing: Battle[], rows: Battle[]): PlanItem[] {
     }
     seen.set(k, row);
     if (target) {
-      if (linked(target).includes(k))
-        return { type: "repeat", target, row, line };
+      if (linked(target).includes(k)) {
+        const { fields } = combine(target, row, true);
+        return { type: fields.length ? "update" : "repeat", fields, target, row, line };
+      }
       const { fields, conflicts } = combine(target, row, false);
       if (conflicts.length)
         return { type: "conflict", target, row, line, fields: conflicts };
@@ -844,7 +872,7 @@ export function planWrites(
     ) {
       const before = latest.get(target.id) ?? current(target);
       if (!before) continue;
-      const { next } = combine(before, row, type === "candidate");
+      const { next } = combine(before, row, type === "candidate" || linked(before).includes(keyOf(row)));
       latest.set(target.id, next);
       writes.set(item, { before, after: next });
     }
@@ -860,7 +888,7 @@ export function commitImport(
   message: string,
 ) {
   checkAccounts(
-    p.battles,
+    [...p.battles, ...(p.coops ?? [])],
     plan.map((i) => i.row),
   );
   const batch = uid();

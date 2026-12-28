@@ -275,6 +275,7 @@ const batch = shape({
   count: integer,
   message: maybe(string),
   kind: maybe(oneOf("vs", "coop")),
+  coopChanges: maybe(list(shape({ before: coopShift, after: coopShift }))),
 });
 const revision = shape({
   id,

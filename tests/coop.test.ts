@@ -396,7 +396,8 @@ test("parseSplatNetCoop parses COOP detail and deduplicates cross-source with st
     statInkCoopSample({ id: "stat-same", uuid: uploadUuid }),
   ]).rows;
   const crossPlan = planCoopImport([clearShift], [statRow]);
-  assert.equal(crossPlan[0].type, "repeat");
+  assert.equal(crossPlan[0].type, "conflict");
+  assert.match(crossPlan[0].reason!, /金鲑鱼卵/);
   assert.equal(crossPlan[0].match?.id, clearShift.id);
 });
 

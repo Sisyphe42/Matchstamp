@@ -214,6 +214,7 @@ export type Batch = {
   count: number;
   message?: string;
   kind?: "vs" | "coop";
+  coopChanges?: { before: CoopShift; after: CoopShift }[];
 };
 export type GameCover = { data: string; x: number; y: number };
 export type Game = {

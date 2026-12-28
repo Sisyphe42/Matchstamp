@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  checkAccounts,
   commitImport,
   parseInput,
   planImport,
@@ -74,7 +75,7 @@ function ImportPanel(props: Props) {
   const [name, setName] = useState("");
   const [plan, setPlan] = useState<PlanItem[]>([]);
   const [coopPlan, setCoopPlan] = useState<CoopPlanItem[]>([]);
-  const [coopFilter, setCoopFilter] = useState<"all" | "new" | "repeat">("all");
+  const [coopFilter, setCoopFilter] = useState<"all" | CoopPlanItem["type"]>("all");
   const [backfillMeta, setBackfillMeta] = useState<BackfillMeta | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [blocked, setBlocked] = useState("");
@@ -145,6 +146,7 @@ function ImportPanel(props: Props) {
     setName(name);
     setErrors(errors);
     try {
+      checkAccounts(props.profile.coops ?? [], rows);
       const result = planImport(props.profile.battles, rows);
       setPlan(result);
       if (
@@ -171,11 +173,20 @@ function ImportPanel(props: Props) {
     setReadStatus(status);
     setName(nextName);
     setErrors(nextErrors);
-    const result = planCoopImport(props.profile.coops ?? [], rows);
+    let result: CoopPlanItem[];
+    try {
+      checkAccounts(props.profile.battles, rows);
+      result = planCoopImport(props.profile.coops ?? [], rows);
+    } catch (error) {
+      setCoopPlan([]);
+      sessionStorage.removeItem(marker);
+      setBlocked(error instanceof Error ? error.message : "无法校验账号。");
+      return;
+    }
     setCoopPlan(result);
     if (
       result.some((i) => i.type === "repeat") &&
-      result.some((i) => i.type === "new")
+      result.some((i) => i.type === "new") && result.every(i=>i.type === "repeat" || i.type === "new")
     )
       setCoopFilter("new");
     else setCoopFilter("all");
@@ -349,8 +360,11 @@ function ImportPanel(props: Props) {
     !errors.length;
   const coopNewCount = coopPlan.filter((i) => i.type === "new").length;
   const coopRepeatCount = coopPlan.filter((i) => i.type === "repeat").length;
+  const coopUpdateCount = coopPlan.filter(i=>i.type==="update").length;
+  const coopConflictCount = coopPlan.filter(i=>i.type==="conflict").length;
+  const coopWrites = coopNewCount + coopUpdateCount;
   const coopRepeatOnly =
-    reviewingCoop && coopNewCount === 0 && !errors.length;
+    reviewingCoop && !coopWrites && !coopConflictCount && !errors.length;
   const coopFiltered =
     coopFilter === "all"
       ? coopPlan
@@ -402,8 +416,8 @@ function ImportPanel(props: Props) {
     props.close();
   }
   function saveCoop() {
-    if (!coopNewCount || blocked || busy) return;
-    let result = { batch: "", added: 0 };
+    if (!coopWrites || blocked || busy) return;
+    let result = { batch: "", added: 0, updated: 0 };
     try {
       props.update(
         (p) => {
@@ -411,11 +425,12 @@ function ImportPanel(props: Props) {
         },
         () => {
           sessionStorage.removeItem(marker);
-          if (result.added > 0) {
+          const written = result.added + result.updated;
+          if (written > 0) {
             if (props.onCoopImported) {
-              props.onCoopImported(result.batch, result.added);
+              props.onCoopImported(result.batch, written);
             } else {
-              props.notify("已导入 " + result.added + " 条打工记录");
+              props.notify("已导入 " + written + " 条打工记录");
             }
           }
         },
@@ -432,7 +447,7 @@ function ImportPanel(props: Props) {
     setLimit(40);
     if (body.current) body.current.scrollTop = 0;
   }
-  function chooseCoopFilter(key: "all" | "new" | "repeat") {
+  function chooseCoopFilter(key: "all" | CoopPlanItem["type"]) {
     setCoopFilter(key);
     setLimit(40);
     if (body.current) body.current.scrollTop = 0;
@@ -549,6 +564,8 @@ function ImportPanel(props: Props) {
                 [
                   { key: "all", label: "全部", n: coopPlan.length },
                   { key: "new", label: "新增", n: coopNewCount },
+                  { key: "update", label: "补全", n: coopUpdateCount },
+                  { key: "conflict", label: "冲突", n: coopConflictCount },
                   { key: "repeat", label: "重复", n: coopRepeatCount },
                 ] as const
               )
@@ -749,11 +766,12 @@ function ImportPanel(props: Props) {
                   className={"dt-record dt-coop-record " + item.type}
                 >
                   <span className="dt-kind">
-                    {item.type === "new" ? "新增" : "重复"}
+                    {{new:"新增",repeat:"重复",update:"补全",conflict:"冲突"}[item.type]}
                   </span>
                   <div className="dt-game">
                     <div>
                       <strong>{shift.stage}</strong>
+                      {item.reason && <span>{item.reason}</span>}
                       <span>
                         {coopRuleName(shift.rule)}
                         {shift.hazardLevel !== undefined
@@ -900,8 +918,8 @@ function ImportPanel(props: Props) {
               {blocked
                 ? "无法导入"
                 : reviewingCoop
-                  ? coopNewCount
-                    ? "将写入 " + coopNewCount + " 条打工记录"
+                  ? coopWrites
+                    ? "将写入 " + coopWrites + " 条打工记录"
                     : "没有待写入的打工记录"
                   : writes.size
                     ? "将写入 " + writes.size + " 条"
@@ -921,7 +939,7 @@ function ImportPanel(props: Props) {
             onClick={reviewingCoop ? saveCoop : save}
             disabled={
               busy ||
-              (reviewingCoop ? !coopNewCount : !writes.size) ||
+              (reviewingCoop ? !coopWrites : !writes.size) ||
               !!blocked
             }
           >

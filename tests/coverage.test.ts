@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { backup, blank, restore } from "../src/core";
-import { parseStatInk } from "../src/importer";
-import { coopSummary, parseStatInkCoop } from "../src/coopImport";
+import { parseStatInk, planImport } from "../src/importer";
+import { coopSummary, parseStatInkCoop, parseSplatNetCoop, planCoopImport, commitCoopImport, undoCoopBatch } from "../src/coopImport";
 
 const user = { id: 1 };
 const raw = { id: 1, user, clear_waves: 3 };
@@ -39,4 +39,48 @@ test("extra wave outcome, player metadata, rewards and unknown shifts survive ba
   assert.equal(second.cleared, false);
   assert.equal(last.cleared, undefined);
   assert.equal(coopSummary(profile.coops).clearRate, 0.5);
+});
+
+test("mixed accounts are rejected at preview and commit", () => {
+  const rows = parseStatInkCoop([raw,{...raw,id:2,user:{id:2}}]).rows;
+  assert.throws(()=>planCoopImport([],rows),/多个/);
+  const p = blank("test");
+  p.coops=[rows[0]];
+  assert.throws(()=>commitCoopImport(p,planCoopImport([],rows.slice(1)),"stale"),/账号/);
+});
+
+test("both upload IDs enrich a shift, undo keeps later changes and notes",async()=>{
+  const [local] = (await parseSplatNetCoop({type:"COOP",data:{type:"CoopInfo",detail:{
+    id:btoa("CoopHistoryDetail-abc:20260302T143000_33333333-3333-3333-3333-333333333333"),
+    playedTime:"2026-03-02T14:30:00Z",resultWave:0,jobScore:10,jobPoint:120,
+  }}})).rows;
+  assert.notEqual(local.extra!["上传编号"],local.extra!["兼容编号"]);
+  for(const key of ["上传编号","兼容编号","旧版编号"]){
+    const p=blank("test");
+    const [first]=parseStatInkCoop({...raw,uuid:local.extra![key]}).rows;
+    const initial = commitCoopImport(p,planCoopImport([],[first]),"stat");
+    p.coops![0].notes="mine";
+    const batch=commitCoopImport(p,planCoopImport(p.coops!,[local]),"file");
+    assert.equal(batch.updated,1);
+    assert.equal(p.coops!.length,1);
+    assert.equal(p.coops![0].jobPoint,120);
+    const restored=restore(backup(p));
+    assert.equal(planCoopImport(restored.coops!,[local])[0].type,"repeat");
+    restored.coops![0].jobScore=30;
+    undoCoopBatch(restored,batch.batch);
+    assert.equal(restored.coops![0].jobPoint,undefined);
+    assert.equal(restored.coops![0].jobScore,30);
+    undoCoopBatch(restored,initial.batch);
+    assert.equal(restored.coops![0].notes,"mine");
+    assert.doesNotThrow(()=>restore(backup(restored)));
+  }
+});
+
+test("legacy roster can gain a head slot and nameplate together",()=>{
+ const [old]=parseStatInk([{user,id:4,result:"win",rule:{key:"area"},lobby:{key:"xmatch"},
+   our_team_members:[{name:"A",gears:{clothing:{primary_ability:"x"}}}],their_team_members:[]}]).rows;
+ const next=structuredClone(old);
+ next.players![0][0].nameplate={background:"11"};
+ next.players![0][0].gear!.unshift({slot:"head",main:"y"});
+ assert.equal(planImport([old],[next])[0].type,"update");
 });

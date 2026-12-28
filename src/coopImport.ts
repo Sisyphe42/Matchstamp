@@ -1,4 +1,4 @@
-import { parseNameplate } from "./importer";
+import { checkAccounts, linked, parseNameplate } from "./importer";
 import { parseSplatNetNameplate } from "./splatnetExport";
 import type {
   CoopBossStat,
@@ -11,7 +11,9 @@ import type {
 
 export type ParsedCoop = { rows: CoopShift[]; errors: string[] };
 export type CoopPlanItem = {
-  type: "new" | "repeat";
+  type: "new" | "repeat" | "update" | "conflict";
+  next?: CoopShift;
+  reason?: string;
   row: CoopShift;
   match?: CoopShift;
 };
@@ -443,8 +445,7 @@ function decodeBase64(x: unknown): string {
 }
 
 // Match s3s / s3si.ts SALMON_NAMESPACE so cross-source upload UUIDs match stat.ink.
-async function salmonUploadId(name: string): Promise<string> {
-  const namespace = "f1911910605e11eda6227085c2057a9d";
+async function salmonUploadId(name: string, namespace = "f1911910605e11eda6227085c2057a9d") {
   const data = new TextEncoder().encode(name);
   const bytes = new Uint8Array(16 + data.length);
   for (let i = 0; i < 16; i++)
@@ -670,7 +671,11 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   }
 
   const extra: Record<string, string> = {};
-  if (crypto.subtle) extra["上传编号"] = await salmonUploadId(idMatch[2]);
+  if (crypto.subtle) {
+    extra["上传编号"] = await salmonUploadId(decodedId);
+    extra["兼容编号"] = await salmonUploadId(idMatch[2]);
+    extra["旧版编号"] = await salmonUploadId(idMatch[2], "63941e1ce32e4b569a1df6fbe19ef6e1");
+  }
   const rawFail = obj(d.failReason);
   const failReason = text(rawFail.name) || text(d.failReason);
   if (failReason) extra["失败原因"] = coopFailReasonName(failReason);
@@ -729,65 +734,171 @@ export async function parseSplatNetCoop(input: unknown): Promise<ParsedCoop> {
 const coopKey = (c: CoopShift) =>
   JSON.stringify([c.source, c.account, c.sourceId]);
 
-export function planCoopImport(
-  existing: CoopShift[],
-  rows: CoopShift[],
-): CoopPlanItem[] {
-  const byKey = new Map<string, CoopShift>();
-  const byUpload = new Map<string, CoopShift>();
-  for (const c of existing) {
-    if (c.sourceId) byKey.set(coopKey(c), c);
-    const upload = c.extra?.["上传编号"]?.toLowerCase();
-    if (upload) byUpload.set(upload, c);
+export function coopUploads(c: CoopShift) {
+  return ["上传编号", "兼容编号", "旧版编号", "关联编号"]
+    .map(k => c.extra?.[k]?.toLowerCase())
+    .filter((v): v is string => !!v);
+}
+
+const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const protectedFields = new Set(["id", "source", "sourceId", "account", "batch", "notes", "tags", "favorite", "recording"]);
+
+function fillMissing<T extends object>(old: T, fresh: T): T {
+  const next = { ...old };
+  for (const key of Object.keys(fresh) as (keyof T)[]) {
+    if (old[key] == null && fresh[key] != null) next[key] = fresh[key];
   }
-  const seenKey = new Map<string, CoopShift>();
-  const seenUpload = new Map<string, CoopShift>();
-  return rows.map((row) => {
-    const k = row.sourceId ? coopKey(row) : "";
-    const upload = row.extra?.["上传编号"]?.toLowerCase() || "";
-    const match =
-      (k ? byKey.get(k) ?? seenKey.get(k) : undefined) ??
-      (upload ? byUpload.get(upload) ?? seenUpload.get(upload) : undefined);
-    if (match) return { type: "repeat", row, match };
-    if (k) seenKey.set(k, row);
-    if (upload) seenUpload.set(upload, row);
-    return { type: "new", row };
+  return next;
+}
+
+function enrichShift(old: CoopShift, row: CoopShift): CoopPlanItem {
+  const corrected = old.rule === "eggstra_work" && old.clearedWaves === row.clearedWaves &&
+    old.clearedWaves != null && old.clearedWaves < 5 && old.cleared && row.cleared === false;
+  const conflicts: string[] = [];
+  for (const [key, label] of [
+    ["rule","规则"], ["cleared","结果"], ["goldenEggs","金鲑鱼卵"],
+    ["powerEggs","鲑鱼卵"], ["kingDefeated","头目结果"], ["clearedWaves","波数"],
+    ["jobPoint","获得点数"], ["jobScore","分数"], ["hazardLevel","危险度"],
+  ] as const) {
+    if (old[key] != null && row[key] != null && old[key] !== row[key] &&
+      !(key === "cleared" && corrected)) conflicts.push(label);
+  }
+  if (old.time && row.time && Math.abs(old.time-row.time)>60000) conflicts.push("时间");
+  if (conflicts.length) return {type:"conflict", row, match:old, reason:conflicts.join("、")+"不一致，保留原记录"};
+  const next = { ...old };
+  const extra = fillMissing(old.extra ?? {}, row.extra ?? {});
+  if (old.source !== row.source) {
+    extra["关联来源"] = JSON.stringify([...new Set([...linked(old), coopKey(row)])]);
+    if (row.extra?.["上传编号"]) extra["关联编号"] = row.extra["上传编号"];
+  }
+  if (row.source === "SplatNet 3" && row.extra?.["兼容编号"] === old.extra?.["上传编号"] && row.extra?.["上传编号"]) {
+    extra["上传编号"] = row.extra["上传编号"];
+  }
+  for (const key of Object.keys(row) as (keyof CoopShift)[]) {
+    if (protectedFields.has(key) || key === "extra" || row[key] == null) continue;
+    if (old[key] == null || (key === "stage" && old.stage === "未知场地") ||
+      (key === "cleared" && corrected)) Object.assign(next, { [key]: row[key] });
+  }
+  if (old.scales && row.scales) next.scales = fillMissing(old.scales, row.scales);
+  if (old.waves && row.waves) {
+    next.waves = old.waves.map(w => {
+      const incoming = row.waves?.find(v => v.num === w.num);
+      if (!incoming) return w;
+      const wave = fillMissing(w,incoming);
+      if (w.num > (old.rule === "eggstra_work" ? 5 : 3) && next.kingDefeated != null)
+        wave.cleared = next.kingDefeated;
+      return wave;
+    });
+    for (const w of row.waves) if (!next.waves.some(v=>v.num===w.num)) next.waves.push(w);
+    next.waves.sort((a,b)=>a.num-b.num);
+  }
+  if (old.players && row.players) next.players = old.players.map((p,index) => {
+    const candidates = row.players!.filter(q => p.me ? q.me :
+      !q.me && p.tag && p.tag === q.tag && p.name === q.name);
+    const sameSeat = row.players![index];
+    const incoming = candidates.length === 1 ? candidates[0] :
+      old.source === row.source && sameSeat?.name === p.name && sameSeat.me === p.me &&
+      !p.tag && p.name !== "未知打工仔" && row.players!.filter(q=>q.name===p.name).length===1 ? sameSeat : undefined;
+    return incoming ? fillMissing(p,incoming) : p;
+  });
+  if (old.bosses && row.bosses) next.bosses = old.bosses.map(b => {
+    const incoming = row.bosses!.find(v=>v.name===b.name);
+    return incoming ? fillMissing(b,incoming) : b;
+  });
+  for (const key of Object.keys(next) as (keyof CoopShift)[]) {
+    if (!equal(old[key], next[key])) extra["补全." + key] = row.source;
+  }
+  if (Object.keys(extra).length) next.extra = extra;
+  return equal(old,next) ? {type:"repeat",row,match:old} : {type:"update",row,match:old,next};
+}
+
+export function planCoopImport(existing: CoopShift[], rows: CoopShift[]): CoopPlanItem[] {
+  checkAccounts(existing, rows);
+  const byKey = new Map<string, CoopShift>();
+  const byUpload = new Map<string, CoopShift | null>();
+  const index = (c: CoopShift) => {
+    if (c.sourceId) byKey.set(coopKey(c), c);
+    for (const key of linked(c)) byKey.set(key,c);
+    for (const id of coopUploads(c)) {
+      byUpload.set(id, byUpload.has(id) && byUpload.get(id)?.id !== c.id ? null : c);
+    }
+  };
+  existing.forEach(index);
+  const seen = new Set<string>();
+  return rows.map(row => {
+    const direct = row.sourceId && byKey.get(coopKey(row));
+    const matches = coopUploads(row).map(id=>byUpload.get(id)).filter(v=>v!==undefined);
+    const match = direct || matches[0];
+    if (!direct && matches.some(v=>!v || v.id!==match?.id))
+      return {type:"conflict",row,reason:"上传编号对应多条记录"};
+    if (match) {
+      if (seen.has(match.id)) return {type:"repeat",row,match};
+      const item = enrichShift(match,row);
+      if (item.type === "update") seen.add(match.id);
+      return item;
+    }
+    index(row);
+    seen.add(row.id);
+    return {type:"new",row};
   });
 }
 
-export function commitCoopImport(
-  profile: Profile,
-  plan: CoopPlanItem[],
-  name: string,
-): { batch: string; added: number } {
-  const fresh = plan.filter((item) => item.type === "new");
-  if (!fresh.length) return { batch: "", added: 0 };
+function snapshot(c: CoopShift): CoopShift {
+  const { notes, tags, favorite, recording, batch, ...data } = c;
+  return data;
+}
+
+export function commitCoopImport(profile: Profile, plan: CoopPlanItem[], name: string) {
+  const rows = plan.map(i=>i.row);
+  checkAccounts(profile.battles, rows);
+  const current = planCoopImport(profile.coops ?? [],rows);
+  if (current.some((item,i)=>item.type!==plan[i].type || item.match?.id!==plan[i].match?.id))
+    throw Error("档案有变化，请重新预览。");
+  const fresh = current.filter(i=>i.type==="new");
+  const updates = current.filter(i=>i.type==="update");
+  if (!fresh.length && !updates.length) return {batch:"",added:0,updated:0};
   const batch = uid();
-  if (!profile.coops) profile.coops = [];
-  for (const item of fresh) {
-    profile.coops.push({ ...item.row, batch });
-  }
-  profile.coops.sort(
-    (a, b) => (b.time || 0) - (a.time || 0) || a.id.localeCompare(b.id),
-  );
-  profile.batches.unshift({
-    id: batch,
-    time: Date.now(),
-    name,
-    count: fresh.length,
-    kind: "coop",
+  const coops = profile.coops ??= [];
+  const positions = new Map(coops.map((c,i)=>[c.id,i]));
+  const changes = updates.map(item=>{
+    coops[positions.get(item.match!.id)!] = item.next!;
+    return {before:snapshot(item.match!),after:snapshot(item.next!)};
   });
-  return { batch, added: fresh.length };
+  for (const item of fresh) coops.push({...item.row,batch});
+  coops.sort((a,b)=>(b.time||0)-(a.time||0)||a.id.localeCompare(b.id));
+  profile.batches.unshift({id:batch,time:Date.now(),name,count:fresh.length+updates.length,kind:"coop",
+    ...(changes.length ? {coopChanges:changes} : {})});
+  return {batch,added:fresh.length,updated:updates.length};
+}
+
+export function keepShift(c: CoopShift) {
+  return !!(c.favorite || c.notes || c.tags?.length || c.recording ||
+    Object.keys(c.extra ?? {}).some(k=>k.startsWith("补全.")) || linked(c).length);
 }
 
 export function undoCoopBatch(profile: Profile, batchId: string): number {
   let removed = 0;
-  if (profile.coops) {
-    const before = profile.coops.length;
-    profile.coops = profile.coops.filter((c) => c.batch !== batchId);
-    removed = before - profile.coops.length;
-  }
-  profile.batches = profile.batches.filter((b) => b.id !== batchId);
+  const batch = profile.batches.find(b=>b.id===batchId);
+  const changes = new Map(batch?.coopChanges?.map(change=>[change.after.id,change]));
+  if (profile.coops) profile.coops = profile.coops.filter(c=>{
+    const change = changes.get(c.id);
+    if (change && change.before.id===c.id) {
+      for (const key of Object.keys(change.after) as (keyof CoopShift)[]) {
+        if (protectedFields.has(key) || !equal(c[key],change.after[key])) continue;
+        if (key === "king" && c.recording?.kingHp) continue;
+        if (change.before[key] == null) delete c[key];
+        else Object.assign(c,{[key]:change.before[key]});
+      }
+    }
+    if (c.batch !== batchId) return true;
+    if (keepShift(c)) {
+      delete c.batch;
+      return true;
+    }
+    removed++;
+    return false;
+  });
+  profile.batches = profile.batches.filter(b=>b.id!==batchId);
   return removed;
 }
 
@@ -910,8 +1021,7 @@ export async function readStatInkCoop(
   const knownUploads = new Set<string>();
   for (const c of existingCoops) {
     if (c.source === "stat.ink" && c.sourceId) knownIds.add(c.sourceId);
-    const up = c.extra?.["上传编号"]?.toLowerCase();
-    if (up) knownUploads.add(up);
+    for (const up of coopUploads(c)) knownUploads.add(up);
   }
   const incremental =
     options.incremental ?? (existingCoops.length > 0 && page === 1);
