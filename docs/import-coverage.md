@@ -10,7 +10,7 @@
 | s3si.ts | `VS` | `COOP` | 逐局文件或同类数组。保留可用的外层进度信息。不接收 SUMMARY、SIDEORDER 或登录配置 |
 | s3s 原始响应 | `data.vsHistoryDetail` | `data.coopHistoryDetail` | 只解析含详情的文件，列表摘要缺少结算 |
 | nxapi 导出 | `result` 中的对战详情 | `result` 中的打工详情 | 按详情结构识别。来源标签仅说明识别到的封装形式 |
-| Splashcat 单场文件 | 有条件 | 未接入 | `data_type=splatnet3`、有 `battle_id` 且 `raw_data` 保留可解析的对战原文。近期 SplatNet ID 与详情接口所需的数字 ID 不同，未接入全自动历史同步 |
+| Splashcat 单场文件 | 有条件 | 未接入 | `data_type=splatnet3`、有 `battle_id` 且 `raw_data` 保留可解析的对战原文。[公开历史分页](community-apis.md#p4-云端来源筛查)已验证，云端入口及原生格式尚未接入 |
 | Sendou | 只查询 | 未接入 | 选手、当前比赛、SendouQ 和赛事单场。站内对阵单独展示，不按昵称或开局时间猜测个人对局 |
 | Splatoon3.ink | 只查询 | 只查询 | 轮换、近期祭典、两区 X 排名节选、打工排班和本月奖励。匿名读取，本机服务缓存一小时。排班只能说明当时可玩的内容 |
 | SplatLab、录像分析、其他游戏 | 无通用战绩接口 | 无通用战绩接口 | 本次范围为《斯普拉遁 3》。其他游戏继续使用原有手录和媒体功能 |
@@ -62,7 +62,7 @@
 | 头目 | 23 次成功击倒，23 个对应的加时波均显示成功。321 场仅有预计头目，未写入实际头目 |
 | 评价与武器 | 1 场跨级未计算差值，22 个空武器位均保留。样本无私人班次，私人隔离使用模拟数据验证 |
 | 模拟旧档案 | 移除头饰等字段后重读，188 场可补全。移除打工点数和波次特殊武器后，424 班可补全。备份恢复后再次解析均判为重复，撤销可回退新增点数 |
-| 其他来源 | Splatoon3.ink 五类请求做公开读取检查。采集器封装、Splashcat、Sendou 和密钥交互使用结构样本或模拟响应，未以个人凭据实测端到端采集 |
+| 其他来源 | Splatoon3.ink 五类请求做公开读取检查。Splashcat 公开对战做分页及单局读取检查。采集器封装、Splashcat 文件、Sendou 和密钥交互使用结构样本或模拟响应，未以个人凭据实测端到端采集 |
 
 运行 `npm test`、`npm run build`、`npm run build:demo`。演示服务启动后运行 `node e2e/nextStageSync.mjs` 和 `node e2e/communitySync.mjs` 验证导入界面、同步、搜索与撤销。
 

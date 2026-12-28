@@ -1,5 +1,9 @@
 # 回场 · MatchReel 0.5 开发交接
 
+## P4 云端来源调查（2026-12-28）
+
+[实测与接入建议](docs/community-apis.md#p4-云端来源筛查)已修正此前对 Splashcat 编号转换的判断。对战优先评估固定 GraphQL 只读查询，原生格式需要独立映射。接入前用双站同局核实编号换算和人工确认流程。打工继续以 stat.ink 为主，Salmonia3+ 尚缺可验证的第三方个人历史读取方式。本轮只调查，未新增同步入口。
+
 ## 外部战绩导入覆盖（2026-12-28）
 
 本地分支 `feat/import-coverage`，未推送。入口见 [README](README.md#个人战绩导入与同步)，字段范围、公开样本与命令见[覆盖与复验](docs/import-coverage.md)。素材信息见[素材清单](ASSETS.md)。

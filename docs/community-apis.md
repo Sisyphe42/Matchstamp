@@ -1,13 +1,46 @@
 # 斯普拉遁 3 社区 API 与数据来源
 
-核对日期为 2026-12-22。回场已支持[手动同步 stat.ink、查询 Sendou 和导入本地战绩](../README.md#个人战绩导入与同步)。站点数据与 Nintendo Switch Online 的关系见[个人战绩来源](personal-sync.md)。stat.ink 的个人上传编号查询已用本机密钥只读实测，Sendou 鉴权使用模拟响应验证。下表也列出尚未接入的接口。
+初次核对于 2026-12-22，云端候选复核于 2026-12-28。回场已支持[手动同步 stat.ink、查询 Sendou 和导入本地战绩](../README.md#个人战绩导入与同步)。站点数据与 Nintendo Switch Online 的关系见[个人战绩来源](personal-sync.md)。stat.ink 的个人上传编号查询已用本机密钥只读实测，Sendou 鉴权使用模拟响应验证。下表也列出尚未接入的接口。
 
 | 想解决的问题 | 优先查看 | 访问条件与限制 |
 | --- | --- | --- |
 | 导入个人战绩，核对击杀、助攻和双方阵容 | [stat.ink 个人 JSON](#statink) | 可用用户名同步或导入文件。汇总数字不含击杀时刻 |
+| 评估其他个人历史来源 | [P4 云端来源筛查](#p4-云端来源筛查) | Splashcat 对战已验证匿名分页，尚未接入 |
 | 找到长录像中的某一局，研究事件和局势如何对应 | [SplatLab 单局详情](#splatlab) | 匿名页面可读，未找到对外 API 约定。仅作结构参考 |
 | 对照赛事轮次、队伍、选图与直播 | [Sendou.ink 赛事 API](#sendouink) | 除 ID 换算外需要令牌，复盘用途需先与维护者确认 |
 | 核对轮换、名称、祭典和 X 排行 | [Splatoon3.ink](#共同上游与数据流向) | 公开 JSON，遵守署名、缓存与免费提供服务的要求 |
+
+## P4 云端来源筛查
+
+2026-12-28 复核。**下一项优先做 Splashcat 对战只读导入。打工继续以 stat.ink 为主。** 本节记录调查和建议，当前版本的实际能力见[导入覆盖](import-coverage.md)。选型先看是否保存个人逐局数据、能否按账号连续读取、是否有可验证的关联编号，再看维护、采集工具支持和额外字段。仅能手动搬运文件的工具保留作格式参考。
+
+### Splashcat
+
+[上传工具清单](https://splashcat.ink/uploaders-information/)列出 s3si.ts 和 DataZipcaster，说明有现成采集路径。[主分支提交](https://github.com/splashcat-ink/splashcat/commit/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a)显示 2026-12-20 仍在维护。[线上 GraphQL 接口](https://splashcat.ink/graphql)匿名查询当时返回全站对战总数 30,067。能确认存在真实上传和持续维护，无法由此推断活跃用户数、社区占有率或与 stat.ink 的重合率。接入价值在于取回只上传到该站的对战，以及给重复局补字段。未找到打工个人历史接口。
+
+**公开读取实测**
+
+- 按[用户查询定义](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/users/schema.py)与[用户对战分页类型](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/users/types.py)，向 `/graphql` 发送只读 POST，使用 `userByUsername(username: …).battles`。在[公开样本账号](https://splashcat.ink/@Sploosh/)上，`totalCount` 返回 372。用 `first: 2` 和首批的 `endCursor` 作为下一批的 `after`，两批共 4 个不同站内记录。另取 `last: 10` 检查字段，未全量下载该账号。
+- 这 10 局均为 `dataType=splashcat`，有 10 个不同的 `splatnetId`，均符合时间串加 UUID 的格式。每局能定位一名本人，场地都有中文名。80 个成员位置都有武器中文名和头、衣、鞋主技能。其中 1 人掉线，击倒、助攻、死亡和特殊武器次数为空。缺失应保留为空，沿用掉线归档规则。
+- [单局 JSON 33254](https://splashcat.ink/battles/api/33254/json/) 返回 HTTP 200，时间、模式与胜负和 GraphQL 对应记录一致。用该局的用户名和 SplatNet 编号请求站内转换路径，返回指向该局的 302，未跟随跳转。样本只证明该路径可用，批量读取无需逐条跳转。
+
+**实现建议**
+
+1. 按[对战类型](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/types.py)固定白名单查询，只取账号及对战 ID、时间、规则、场地、比分、队伍、本人标记、成员数据与装备等。使用游标分页、按 ID 去重，按实际开局时间排序。把 GraphQL ID 视为不透明值。响应有 `errors` 时即使 HTTP 200 也要提示部分失败，不据此判定已核对完整历史。
+2. [根查询定义](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/splashcat/schema.py)包含写操作及查询复杂度限制。给本机服务增加专用的只读请求模板，浏览器只提供用户名、页大小和游标，禁止转发任意查询、Cookie 或密钥。未查到对第三方批量读取的明确配额或兼容承诺。先按[站点条款入口](https://splashcat.ink/legal/)复核用途，首版建议用户触发、限量串行、可取消，暂缓后台轮询。
+3. [REST 路由](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/urls.py)和[读取逻辑](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/views.py)还提供另一条路径。带密钥的 `recent` 最多取 1000 个 SplatNet 编号，`exists` 可映射到站内数字编号，再读单局 JSON。此链路按源码核对，未使用私人密钥实测。GraphQL 可直接取多局，减少往返及凭据处理，优先用于历史同步。REST 数字编号保留给分享链接和可选单局补充。
+4. 现有文件解析器仅接受 `splatnet3` 原文，这批原生格式均需新映射。[原生格式定义](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/formats/splashcat_battle.py)说明 `kills` 包含助攻，[SplatNet 转换器](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/parsers/splatnet3.py)也直接读取合计击倒。只有两项都已知且合计不小于助攻时才计算纯击倒。以站点、上传者 ID 与站内记录 ID 定位原记录。格式通过校验的 `splatnetId` 可尝试复用已有上传编号换算，跨站仅列为待确认候选。本次未验证同一玩家双站同局，不能承诺自动去重。
+
+### 其他来源
+
+| 来源 | 处理建议 | 依据 |
+| --- | --- | --- |
+| Sendou.ink | 保留站内对阵查询，赛事复盘有需要时再扩展 | [公开端点](https://docs.sendou.ink/api/endpoints/)可按赛事取对阵、队伍、地图和结果，未见按个人取完整 NSO 历史的接口。[API 说明](https://docs.sendou.ink/api/)用于核对令牌与使用条件。 |
+| Salmonia3+ / Salmon Stats | 打工候选，等待明确的第三方读取授权与当前接口 | [开发者说明](https://blog.tkgstrator.work/blog/2023/10/stats)记录了接收 SplatNet 3 原文与本人访问限制，[乱获社区 Wiki](https://overfishing.wiki/Salmonia)说明玩家端用途。[相关 Web 前端](https://github.com/tkgstrator/salmonia3-web)和[旧版 API 项目](https://github.com/yukidaruma/salmon-stats-api)已归档，不能由此断定现行服务已经关闭。未核实第三方可用的本人分页读取方式。 |
+| SplatLab | 不做自动抓取 | [使用条款](https://splat-lab.net/en/terms)说明数据由公开视频分析得出，可能误识别，并限制造成过重负载的重复自动访问。 |
+| splat.top | 排除 | [站方关闭公告](https://splat.top/)确认已停止服务。 |
+| Splatoon 3 replay lookup | 不纳入历史同步 | [公开接口说明](https://github.com/samuelthomas2774/splatoon3-replay-lookup)限定预期用途，其他用途需先联系维护者。只按回放码查找也无法列出个人历史。 |
+| Conch Bay、サーモンランNW 数据库 | 分别参考转换字段和排班信息 | [Conch Bay 导出说明](https://github.com/zhxie/conch-bay)以本地结果包转换和上传 stat.ink 为主。[打工数据库作者说明](https://note.com/yura_/n/ne2759ee564ab)显示排班来自 Splatoon3.ink，未提供新的个人逐局来源。 |
 
 ## SplatLab
 

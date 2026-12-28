@@ -25,7 +25,7 @@
 ## 不经 stat.ink 的数据路径
 
 - **本地逐局文件**　[s3si.ts 文件导出器](https://github.com/spacemeowx2/s3si.ts/blob/6ee07a91cab6e5951b2fa22bdef393289f166484/src/exporters/file.ts)能只写本机而不上传。文件由 `type`、`data`、版本和导出时间组成。`VS` 表示对战，`COOP` 表示打工，另有 `SIDEORDER` 和 `SUMMARY`。回场支持单个或多个 `VS` 对战文件、`VS` 数组，以及单个或多个 `COOP` 打工文件（自动识别并分开核对，不支持 `VS` 与 `COOP` 混选）。只有战绩文件适合导入，采集器的登录配置应留在原工具里。
-- **Splashcat**　[s3si.ts 也支持的这个站点](https://splashcat.ink/about/)同样接收采集器上传。按[路由](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/urls.py)和[读取逻辑](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/views.py#L91-L118)，带本人 API 密钥的 `GET /battles/api/recent/` 最多返回 1000 条 SplatNet ID。单局 `GET /battles/api/{battle_id}/json/` 需要站内数字 ID。两者不能直接串成个人历史导入。可单独选择保留 SplatNet 对战原文的站内单场 JSON。
+- **Splashcat**　接收采集器上传的对战。已验证公开 GraphQL 可以按用户名分页读取阵容与结算，REST 也有编号映射路径。详见[云端来源筛查](community-apis.md#p4-云端来源筛查)。当前回场仅支持含 SplatNet 原文的单场文件。
 - **Sendou 站内和实时采集**　[SendouQ 赛季统计](https://docs.sendou.ink/features/sendouq-match/repositories/)会用到 SendouQ 与排名赛事结果。[Scanner 指南](https://docs.sendou.ink/guides/scanner/)另说明，浏览器可分析采集卡、OBS 虚拟摄像头、录像或截图。只有实时采集的私房和 X 比赛支持登录后上传识别结果，原视频留在本地。私房可在报分后关联站内比赛。指南称 X 比赛暂只保存。录像文件扫描可以预填录像条目，缺少可靠的真实开赛时间，不能自动关联并上报历史战绩。
 - **SplatLab 录像**　[Google 登录](https://splat-lab.net/zh/privacy)用于账号、收藏和提交公开视频解析请求。解析由运营者决定，未发现授权第三方同步个人 NSO 战绩的接口。录像中可核对局内事件，阵容和比分仍可能识别错误。
 
