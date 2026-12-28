@@ -9,7 +9,9 @@ import { readSplashcat, type SplashOptions } from "../src/splashcat";
 import {
   planImport,
   commitImport,
+  linked,
   undoBatch,
+  updateBattle,
   parseStatInk,
   planWrites,
 } from "../src/importer";
@@ -313,11 +315,32 @@ test("cross-site matches require approval in both directions and survive restora
       () => planImport(p.battles, [{ ...splash, account: "different" }]),
       /账号/,
     );
-    p.battles[0].notes = "保留我的笔记";
+    updateBattle(p, {
+      ...p.battles[0],
+      notes: "保留我的笔记",
+      extra: { ...p.battles[0].extra, 手改字段: "notes" },
+    });
     undoBatch(p, batch);
     assert.equal(p.battles[0].notes, "保留我的笔记");
+    assert.equal(p.battles[0].extra?.["手改字段"], "notes");
     assert.equal(planImport(p.battles, [second])[0].type, "candidate");
   }
+});
+test("undoing a merge out of order keeps only later source links", async () => {
+  const [splash] = (await read(async () => page([node]))).parsed.rows;
+  const p = blank("test");
+  p.battles = [{ ...splash, source: "SplatNet 3", sourceId: "local" }];
+  const stat = { ...splash, source: "stat.ink" as const, sourceId: "stat" };
+  const merge = (row: typeof splash) =>
+    commitImport(p, planImport(p.battles, [row]), "cloud", { 1: "merge" }, "");
+  const first = merge(splash);
+  const second = merge(stat);
+  assert.equal(linked(p.battles[0]).length, 2);
+  undoBatch(p, first);
+  assert.equal(planImport(p.battles, [splash])[0].type, "candidate");
+  assert.equal(planImport(p.battles, [stat])[0].type, "repeat");
+  undoBatch(p, second);
+  assert.deepEqual(linked(p.battles[0]), []);
 });
 test("SplatNet detail and native rows share a match key and support explicit separation", async () => {
   const [b] = (await read(async () => page([node]))).parsed.rows;

@@ -1067,6 +1067,26 @@ export function updateBattle(p: Profile, b: Battle, label = "手动修订") {
     p.battles[i] = b;
   }
 }
+function revertExtra(current: Battle, before: Battle, after: Battle) {
+  const extra = { ...current.extra };
+  for (const key of Object.keys({ ...before.extra, ...after.extra })) {
+    const previous = before.extra?.[key];
+    const imported = after.extra?.[key];
+    if (previous === imported) continue;
+    if (key === "关联来源" && extra[key] !== imported) {
+      // Later batches can add links or withdraw earlier ones independently.
+      const added = new Set(linked(after));
+      for (const link of linked(before)) added.delete(link);
+      const remaining = linked(current).filter((link) => !added.has(link));
+      if (remaining.length) extra[key] = JSON.stringify(remaining);
+      else delete extra[key];
+    } else if (extra[key] === imported) {
+      if (previous === undefined) delete extra[key];
+      else extra[key] = previous;
+    }
+  }
+  return Object.keys(extra).length ? extra : undefined;
+}
 function revert(current: Battle, rev: Revision): Battle {
   const next = { ...current };
   if (!rev.after || !rev.before) return next;
@@ -1074,8 +1094,11 @@ function revert(current: Battle, rev: Revision): Battle {
     ...rev.after,
     ...rev.before,
   }) as (keyof Battle)[]) {
-    if (!same(rev.before[k], rev.after[k]) && same(current[k], rev.after[k]))
+    if (same(rev.before[k], rev.after[k])) continue;
+    if (same(current[k], rev.after[k]))
       Object.assign(next, { [k]: rev.before[k] });
+    else if (k === "extra")
+      next.extra = revertExtra(current, rev.before, rev.after);
   }
   return next;
 }
