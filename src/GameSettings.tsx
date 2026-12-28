@@ -242,6 +242,7 @@ function SplatoonSync({
 }
 
 export function GameSettings({
+  pluginSettings,
   profile,
   db,
   guide,
@@ -250,6 +251,7 @@ export function GameSettings({
   rich,
   ...sync
 }: SyncProps & {
+  pluginSettings?: ReactNode;
   profile: Profile;
   db: Vault;
   guide: ReactNode;
@@ -284,15 +286,15 @@ export function GameSettings({
             </small>
           </div>
         </div>
-        {game ? (
+        {game && (
           <button type="button" className="btn settingBtn" onClick={edit}>
             <Pencil size={14} />
             编辑游戏
           </button>
-        ) : (
-          guide
         )}
+        {guide}
       </section>
+      {pluginSettings}
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
           <Users size={16} aria-hidden="true" />

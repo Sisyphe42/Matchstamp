@@ -15,12 +15,13 @@ import {
   Clapperboard,
   Gamepad2,
 } from "lucide-react";
-import { titles, type Guide, type Lesson } from "./tourSteps";
+import type { Guide, Lesson } from "./tourSteps";
 import { findTarget, reopen, surface, visible } from "./tourTargets";
 import { useTourLayout, reveal } from "./tourLayout";
 import { useTourInput } from "./useTourInput";
 
 type Props = {
+  title: string;
   guide: Guide;
   steps: Lesson[];
   index: number;
@@ -127,12 +128,17 @@ function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {
     menu,
     { next, pause, collapse: () => toggle(false) },
   );
-  const title = titles[guide];
+  const title = props.title;
   const Icon = guide === "app" ? Clapperboard : Gamepad2;
   const label = index + 1 + " / " + steps.length;
-  const theme = ["对局与打工", "逐波复盘"].includes(step.chapter)
-    ? "coop"
-    : guide;
+  const theme =
+    guide === "splatoon3"
+      ? ["对局与打工", "逐波复盘"].includes(step.chapter)
+        ? "coop"
+        : guide
+      : guide === "app"
+        ? guide
+        : "plugin";
   return (
     <div
       ref={root}

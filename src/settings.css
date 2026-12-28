@@ -137,6 +137,16 @@
   max-width: 100%;
 }
 
+.pluginSettings .settingSelectLabel {
+  min-width: 0;
+  width: min(15em, 100%);
+}
+.pluginSettings select {
+  min-width: 0;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
 .settingsVersionBadge {
   display: inline-flex;
   align-items: center;

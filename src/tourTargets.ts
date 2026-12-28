@@ -88,6 +88,12 @@ export function describe(step: Lesson, el: HTMLElement): string {
   const read = (selector: string) =>
     el.querySelector(selector)?.textContent?.trim() ?? "";
   switch (step.action) {
+    case "select":
+      return (
+        el.getAttribute("aria-label") +
+        " · " +
+        (el as HTMLSelectElement).selectedOptions[0]?.textContent
+      );
     case "wave": {
       const diff = Number(el.dataset.delivered) - Number(el.dataset.quota);
       return (

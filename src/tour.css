@@ -39,6 +39,18 @@
 .tourLayer[data-theme="app"] {
   --beam: #91e7ff;
 }
+.tourLayer[data-theme="plugin"] {
+  --beam: var(--accent);
+  overflow-wrap: anywhere;
+}
+.tourLayer[data-theme="plugin"] .tourMenu span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tourLayer[data-theme="plugin"] .tourMenu b {
+  flex: none;
+}
 .tourLayer[data-theme="coop"] {
   --beam: #ff995c;
   --signal: #ff995c;

@@ -1,0 +1,98 @@
+{
+  "$schema": "../../docs/game-plugin.schema.json",
+  "apiVersion": 1,
+  "id": "league-kit",
+  "name": "联赛手记",
+  "settings": [
+    {
+      "scope": "game",
+      "field": "mode",
+      "label": "常用赛制",
+      "hint": "给本游戏各档案的新对局预填赛制，单局仍可修改。",
+      "options": ["排位赛", "训练赛", "友谊赛"]
+    },
+    {
+      "scope": "profile",
+      "field": "weapon",
+      "label": "惯用位置",
+      "hint": "只给当前档案的新对局预填角色或配置。",
+      "options": ["前锋", "中场", "后卫", "守门员"]
+    }
+  ],
+  "guide": {
+    "title": "联赛手记入门",
+    "summary": "选择赛制和位置，记录并回看一局",
+    "steps": [
+      {
+        "id": "open",
+        "chapter": "设置默认值",
+        "target": "nav.settings",
+        "title": "从自己的位置开始",
+        "text": "打开「资料与设置」。下面的选择只会保存在练习档案里。"
+      },
+      {
+        "id": "position",
+        "chapter": "设置默认值",
+        "target": "default.weapon",
+        "title": "选择惯用位置",
+        "text": "选一个场上位置。换到同一游戏的另一份档案时，可以选别的位置。"
+      },
+      {
+        "id": "game",
+        "chapter": "设置默认值",
+        "target": "settings.game",
+        "title": "设置全队共用的赛制",
+        "text": "点「游戏设置」，这里的选择会用于这款游戏的所有档案。"
+      },
+      {
+        "id": "mode",
+        "chapter": "设置默认值",
+        "target": "default.mode",
+        "title": "选择赛制",
+        "text": "选择一项赛制。下一局会自动填入你的选择。"
+      },
+      {
+        "id": "home",
+        "chapter": "记录比赛",
+        "target": "nav.home",
+        "title": "回到总览",
+        "text": "点「总览」，准备为训练赛写一条记录。"
+      },
+      {
+        "id": "edit",
+        "chapter": "记录比赛",
+        "target": "manual",
+        "title": "手记一局",
+        "text": "打开手记，看看模式和角色是否已经填好。"
+      },
+      {
+        "id": "title",
+        "chapter": "记录比赛",
+        "target": "title",
+        "title": "记下关键时刻",
+        "text": "给这局起个名字，比如「补时反击」，然后按回车保存。"
+      },
+      {
+        "id": "review",
+        "chapter": "回看比赛",
+        "target": "nav.battles",
+        "title": "找回刚才的比赛",
+        "text": "打开「对局」，在列表里找到你写的标题。"
+      },
+      {
+        "id": "compare",
+        "chapter": "回看比赛",
+        "target": "nav.analysis",
+        "title": "按位置看表现",
+        "text": "进入「分析」，查看不同模式和配置的分组结果。"
+      },
+      {
+        "id": "end",
+        "chapter": "回看比赛",
+        "target": "finish",
+        "title": "开始正式记录",
+        "text": "练习中的选择和记录会在退出时清空。回到游戏设置可以设置实际的常用赛制。"
+      }
+    ]
+  }
+}

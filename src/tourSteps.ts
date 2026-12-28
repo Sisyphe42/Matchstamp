@@ -1,4 +1,4 @@
-export type Guide = "app" | "splatoon3";
+export type Guide = "app" | "splatoon3" | `plugin:${string}:${string}`;
 export type Scene =
   | "home"
   | "games"
@@ -9,6 +9,7 @@ export type Scene =
   | "bookmark"
   | "notes"
   | "settings"
+  | "game-settings"
   | "preferences"
   | "battle"
   | "player"
@@ -36,6 +37,7 @@ export type Lesson = {
     | "scrub"
     | "read"
     | "period"
+    | "select"
     | "loss"
     | "players"
     | "gear"

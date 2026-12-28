@@ -173,7 +173,7 @@ export function useTourInput(
           hint("这波已经达标了。找交付量低于配额的一行。");
         } else if (
           !text &&
-          !["scrub", "gear", "period"].includes(step.action ?? "")
+          !["scrub", "gear", "period", "select"].includes(step.action ?? "")
         ) {
           advance();
         }
@@ -203,6 +203,10 @@ export function useTourInput(
       if (step.action === "period" && e.type === "change") {
         if ((e.target as HTMLSelectElement).value === "all") advance();
         else hint("要比较不同日期，请选「全部日期」");
+      }
+      if (step.action === "select" && e.type === "change") {
+        if ((e.target as HTMLSelectElement).value) advance();
+        else hint("选一个默认值继续练习");
       }
       if (text && e.type === "input") {
         if (search) setReady(false);
@@ -309,7 +313,8 @@ export function useTourInput(
     document.addEventListener("drop", block, opts);
     document.addEventListener("dragover", block, opts);
     document.addEventListener("input", changed, opts);
-    document.addEventListener("change", changed, opts);
+    // Let controlled selects commit the user's choice before advancing.
+    document.addEventListener("change", changed, { signal: abort.signal });
     document.addEventListener("submit", submit, opts);
     if (text) input();
     const initial =

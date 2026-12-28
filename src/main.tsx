@@ -74,6 +74,13 @@ import { Generic, GenericEditor } from "./Generic";
 import { GameButton, GamePicker, ThemeSwitch, builtin } from "./GamePicker";
 import { ProfileSettings, type Saved } from "./ProfileSettings";
 import { GameSettings, SettingsNav, type SettingsTab } from "./GameSettings";
+import { installed, PluginSettings } from "./plugins/PluginSettings";
+import {
+  binding,
+  defaults,
+  removeProfileDefaults,
+  selectPlugin,
+} from "./plugins/settings";
 import { AppSettings, upgradeVault, type RailMode } from "./AppSettings";
 import { useOnboarding, type Destination } from "./Onboarding";
 import { PageHelp } from "./PageHelp";
@@ -163,6 +170,7 @@ function App({ initial }: { initial: Vault }) {
   const db = practice ?? vault;
   const original = vault.profiles.find((x) => x.id === vault.current)!;
   const p = db.profiles.find((x) => x.id === db.current)!;
+  const plugin = installed.find((item) => item.id === binding(vault, original));
   const [saveState, saving] = useState("本地存储"),
     [error, fail] = useState("");
   const [toast, show] = useState(
@@ -386,6 +394,7 @@ function App({ initial }: { initial: Vault }) {
   const destination = useRef<Destination | undefined>(undefined);
   const onboarding = useOnboarding({
     profile: original,
+    plugin,
     online,
     enter: enterPractice,
     exit: exitPractice,
@@ -438,7 +447,7 @@ function App({ initial }: { initial: Vault }) {
     setGameOpen(false);
     filters(false);
   }
-  function enterPractice(guide: Guide, step: Lesson) {
+  function enterPractice(guide: Guide, step: Lesson, sameCourse: boolean) {
     if (!practice) {
       const y = window.scrollY;
       const trigger = (document.activeElement as HTMLElement | null)?.dataset
@@ -471,8 +480,11 @@ function App({ initial }: { initial: Vault }) {
     }
     const { scene } = step;
     const next =
-      practice && guide === "app" ? practice : practiceVault(original, guide);
+      practice && sameCourse && guide !== "splatoon3"
+        ? practice
+        : practiceVault(original, guide);
     const sample = next.profiles[0];
+    if (plugin && next !== practice) selectPlugin(next, sample, plugin);
     setPractice(next);
     setVisit((n) => n + 1);
     const coop = ["coop", "failed", "shift", "crew"].includes(scene);
@@ -481,7 +493,9 @@ function App({ initial }: { initial: Vault }) {
         ? "analysis"
         : coop || ["battles", "cards", "drill"].includes(scene)
           ? "battles"
-          : scene === "settings" || scene === "preferences"
+          : scene === "settings" ||
+              scene === "preferences" ||
+              scene === "game-settings"
             ? "settings"
             : scene === "media" || scene === "bookmark"
               ? "media"
@@ -514,6 +528,7 @@ function App({ initial }: { initial: Vault }) {
       });
     }
     if (scene === "preferences") setSettingsTab("app");
+    if (scene === "game-settings") setSettingsTab("game");
     if (scene === "games") setGameOpen(true);
     if (scene === "profiles") swOpen(true);
     if (scene === "search") searchOpen(true);
@@ -638,6 +653,17 @@ function App({ initial }: { initial: Vault }) {
     goto: go,
     openMedia,
   };
+  const pluginSettings =
+    page === "settings" && settingsTab !== "app" ? (
+      <PluginSettings
+        db={db}
+        profile={p}
+        plugin={plugin}
+        scope={settingsTab}
+        mutate={mutate}
+        practice={!!practice}
+      />
+    ) : null;
   const isData =
     (!p.game || !!drilled) && ["home", "analysis", "battles"].includes(page);
   const f = scope.fields || {};
@@ -1520,6 +1546,7 @@ function App({ initial }: { initial: Vault }) {
                 />
               ) : settingsTab === "game" ? (
                 <GameSettings
+                  pluginSettings={pluginSettings}
                   db={db}
                   profile={p}
                   guide={onboarding.gameGuide}
@@ -1534,6 +1561,7 @@ function App({ initial }: { initial: Vault }) {
                 />
               ) : (
                 <ProfileSettings
+                  pluginSettings={pluginSettings}
                   db={db}
                   p={p}
                   update={update}
@@ -1611,6 +1639,7 @@ function App({ initial }: { initial: Vault }) {
               (d) => {
                 d.profiles = d.profiles.filter((x) => gameId(x) !== g.id);
                 if (d.lastProfiles) delete d.lastProfiles[g.id];
+                if (d.plugins) delete d.plugins[g.id];
               },
               () => {
                 list.forEach((x) =>
@@ -1629,6 +1658,7 @@ function App({ initial }: { initial: Vault }) {
       )}
       {p.game && (focused || tool?.mode === "edit") && (
         <GenericEditor
+          defaults={defaults(db, p, plugin)}
           key={focused?.id || tool?.battle?.id || "new"}
           {...a}
           battle={focused || tool?.battle}
@@ -1844,6 +1874,7 @@ function App({ initial }: { initial: Vault }) {
                       mutate(
                         (d) => {
                           d.profiles = d.profiles.filter((i) => i.id !== x.id);
+                          removeProfileDefaults(d, x);
                         },
                         () =>
                           x.media.forEach(

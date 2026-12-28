@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowUpRight,
   Check,
@@ -19,37 +19,65 @@ import {
 import { gameBadge } from "./Stickers";
 import type { ImportSite } from "./DataTools";
 import type { Profile } from "./model";
+import { compileSteps, type GamePlugin } from "./plugins/api";
 import "./tour.css";
 
-const courses = { app: appCourse, splatoon3: gameCourse };
+type Course = { id: Guide; title: string; summary: string; steps: Lesson[] };
+const app: Course = {
+  id: "app",
+  title: titles.app,
+  summary: "档案、手记、媒体与复盘",
+  steps: appCourse,
+};
+const splatoon: Course = {
+  id: "splatoon3",
+  title: titles.splatoon3,
+  summary: "对战、分析、打工与导入",
+  steps: gameCourse,
+};
+function gameCourseFor(id?: string, plugin?: GamePlugin): Course | undefined {
+  if (!id) return splatoon;
+  if (!plugin?.guide) return;
+  return {
+    id: `plugin:${plugin.id}:${id}`,
+    title: plugin.guide.title,
+    summary: plugin.guide.summary,
+    steps: compileSteps(plugin),
+  };
+}
+
 export type Destination = ImportSite | "manual" | "backup";
 type Options = {
   profile: Profile;
+  plugin?: GamePlugin;
   online: boolean;
-  enter: (course: Guide, step: Lesson) => void;
+  enter: (course: Guide, step: Lesson, sameCourse: boolean) => void;
   exit: (destination?: Destination) => void;
   closeSearch: () => void;
 };
 type Progress = { status: "pending" | "hidden" | "done"; step: string };
 const key = (id: Guide) => "matchreel-onboarding:" + id;
-const start = (id: Guide) => courses[id][0].id;
-function read(id: Guide): Progress {
+const start = (course: Course) => course.steps[0].id;
+function read(course: Course): Progress {
+  const { id, steps } = course;
   try {
     const value = JSON.parse(localStorage.getItem(key(id)) ?? "null");
     if (["pending", "hidden", "done"].includes(value?.status)) {
       const legacy =
         id === "app"
           ? ["games", "media", "backup"]
-          : ["period", "coop", "import"];
+          : id === "splatoon3"
+            ? ["period", "coop", "import"]
+            : [];
       const step =
         typeof value.step === "number" ? legacy[value.step] : value.step;
-      if (courses[id].some((s) => s.id === step))
+      if (steps.some((s) => s.id === step))
         return { step, status: value.status };
     }
   } catch {
     // Browser preferences can be unavailable even when the archive is readable.
   }
-  return { status: "pending", step: start(id) };
+  return { status: "pending", step: start(course) };
 }
 
 function Filmstrip() {
@@ -72,23 +100,34 @@ function Filmstrip() {
 
 export function useOnboarding({
   profile,
+  plugin,
   online,
   enter,
   exit,
   closeSearch,
 }: Options) {
-  const [progress, setProgress] = useState(() => ({
-    app: read("app"),
-    splatoon3: read("splatoon3"),
-  }));
+  const game = useMemo(
+    () => gameCourseFor(profile.game?.id, plugin),
+    [profile.game?.id, plugin],
+  );
+  const [progress, setProgress] = useState<Partial<Record<Guide, Progress>>>(
+    {},
+  );
+  const initial = useMemo(
+    () => new Map((game ? [app, game] : [app]).map((c) => [c.id, read(c)])),
+    [game],
+  );
+  function current(course: Course): Progress {
+    return progress[course.id] ?? initial.get(course.id) ?? read(course);
+  }
   const [active, setActive] = useState<{
-    guide: Guide;
+    course: Course;
     index: number;
     restore: boolean;
     visit: number;
   }>();
-  const available: Guide[] = profile.game ? ["app"] : ["app", "splatoon3"];
-  const pending = available.filter((id) => progress[id].status === "pending");
+  const available = game ? [app, game] : [app];
+  const pending = available.filter((c) => current(c).status === "pending");
   function save(id: Guide, value: Progress) {
     setProgress((old) => ({ ...old, [id]: value }));
     try {
@@ -97,50 +136,46 @@ export function useOnboarding({
       // Keep in-memory progress when preference storage is unavailable.
     }
   }
-  function launch(guide: Guide, index: number, restore: boolean) {
-    const step = courses[guide][index];
-    save(guide, { status: progress[guide].status, step: step.id });
-    if (restore) enter(guide, step);
-    setActive({ guide, index, restore, visit: (active?.visit ?? 0) + 1 });
+  function launch(course: Course, index: number, restore: boolean) {
+    const step = course.steps[index];
+    save(course.id, { status: current(course).status, step: step.id });
+    if (restore) enter(course.id, step, active?.course.id === course.id);
+    setActive({ course, index, restore, visit: (active?.visit ?? 0) + 1 });
   }
-  function entry(id: Guide) {
-    const { status, step } = progress[id];
-    const index = courses[id].findIndex((s) => s.id === step);
+  function entry(course: Course) {
+    const { id, steps, title, summary } = course;
+    const { status, step } = current(course);
+    const index = steps.findIndex((s) => s.id === step);
     const done = status === "done" && !index;
     return (
       <button
         key={id}
         type="button"
         className="guideEntry"
-        aria-label={(index ? "继续" : "") + titles[id]}
+        aria-label={(index ? "继续" : "") + title}
         data-course={id}
-        onClick={() => launch(id, index, true)}
+        onClick={() => launch(course, index, true)}
       >
         {done ? (
           <Check size={20} />
         ) : id === "app" ? (
           <Clapperboard size={21} />
-        ) : (
+        ) : id === "splatoon3" ? (
           <img src={gameBadge} width={25} height={25} alt="" />
+        ) : (
+          <Gamepad2 size={21} />
         )}
         <span>
           <b>
             {index > 0 && "继续"}
-            {titles[id]}
+            {title}
           </b>
           <small>
             {index
-              ? index +
-                1 +
-                " / " +
-                courses[id].length +
-                " · " +
-                courses[id][index].chapter
+              ? index + 1 + " / " + steps.length + " · " + steps[index].chapter
               : done
                 ? "已完成 · 重新练习"
-                : id === "app"
-                  ? "档案、手记、媒体与复盘"
-                  : "对战、分析、打工与导入"}
+                : summary}
           </small>
         </span>
         <ArrowUpRight size={16} />
@@ -152,7 +187,7 @@ export function useOnboarding({
       <Filmstrip />
       <div className="guideGreeting">
         <h2>
-          {pending.some((id) => progress[id].step !== start(id))
+          {pending.some((c) => current(c).step !== start(c))
             ? "继续上次的练习"
             : "跟着回场走一遍"}
         </h2>
@@ -165,8 +200,8 @@ export function useOnboarding({
         aria-label="收起入门指南"
         title="收起后可在「资料与设置」中继续"
         onClick={() => {
-          pending.forEach((id) =>
-            save(id, { ...progress[id], status: "hidden" }),
+          pending.forEach((c) =>
+            save(c.id, { ...current(c), status: "hidden" }),
           );
           document
             .querySelector<HTMLElement>(".toolbar h1")
@@ -179,10 +214,10 @@ export function useOnboarding({
   );
   function coach() {
     if (!active) return null;
-    const { guide, index, restore, visit } = active;
-    const steps = courses[guide];
+    const { course, index, restore, visit } = active;
+    const { id: guide, steps } = course;
     function leave(status?: "hidden" | "done", destination?: Destination) {
-      if (status) save(guide, { status, step: start(guide) });
+      if (status) save(guide, { status, step: start(course) });
       setActive(undefined);
       exit(destination);
     }
@@ -196,14 +231,15 @@ export function useOnboarding({
       <GuideCoach
         key={visit}
         guide={guide}
+        title={course.title}
         index={index}
         steps={steps}
         restore={restore}
         next={() => {
           if (steps[index].action === "search") closeSearch();
-          if (index < steps.length - 1) launch(guide, index + 1, false);
+          if (index < steps.length - 1) launch(course, index + 1, false);
         }}
-        jump={(i) => launch(guide, i, true)}
+        jump={(i) => launch(course, i, true)}
         pause={() => leave()}
         skip={() => leave("hidden")}
         finish={() => leave("done")}
@@ -211,25 +247,25 @@ export function useOnboarding({
           guide === "app" ? (
             <>
               {action("backup", "查看备份与恢复")}
-              {!profile.game && (
+              {game && (
                 <button
                   type="button"
                   onClick={() => {
-                    save("app", { status: "done", step: start("app") });
+                    save("app", { status: "done", step: start(app) });
                     launch(
-                      "splatoon3",
-                      courses.splatoon3.findIndex(
-                        (s) => s.id === progress.splatoon3.step,
-                      ),
+                      game,
+                      game.steps.findIndex((s) => s.id === current(game).step),
                       true,
                     );
                   }}
                 >
                   <Gamepad2 size={16} />
-                  斯普拉遁 3 入门
+                  {game.title}
                 </button>
               )}
             </>
+          ) : guide !== "splatoon3" ? (
+            action("manual", "手记一局")
           ) : (
             <>
               {action("file", "本地文件")}
@@ -248,8 +284,8 @@ export function useOnboarding({
   }
   return {
     welcome,
-    appGuide: entry("app"),
-    gameGuide: profile.game ? null : entry("splatoon3"),
+    appGuide: entry(app),
+    gameGuide: game ? entry(game) : null,
     coach: coach(),
   };
 }

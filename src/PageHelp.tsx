@@ -259,7 +259,9 @@ function topic(el: Element, page: Page, generic: boolean): Topic {
       target: game,
       name: "游戏设置",
       detail: generic
-        ? "切换本游戏的档案，或修改这些档案共用的游戏名称、封面和主题。"
+        ? document.querySelector(".gameSettings .pluginSettings")
+          ? "在这里为本游戏选择插件、调整共用的默认值，或进入插件提供的练习。"
+          : "切换本游戏的档案，或修改这些档案共用的游戏名称、封面和主题。"
         : "切换本游戏的档案，继续斯普拉遁 3 入门，或管理 stat.ink 战绩检查。",
     };
   const setting = el.closest<HTMLElement>(".settingRow");

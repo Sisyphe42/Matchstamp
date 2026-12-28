@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import type { Actions, Battle, GameCover } from "./model";
+import type { Defaults } from "./plugins/api";
 import "./covers.css";
 import { Modal } from "./Home";
 import { clock, day, duration } from "./labels";
@@ -554,7 +555,11 @@ export function Generic(a: GenericProps) {
   return <Collection key={a.profile.id + "-" + a.page} {...a} />;
 }
 
-type EditorProps = Actions & { battle?: Battle; close: () => void };
+type EditorProps = Actions & {
+  battle?: Battle;
+  defaults?: Defaults;
+  close: () => void;
+};
 function localTime(t: number) {
   return new Date(t - new Date(t).getTimezoneOffset() * 60000)
     .toISOString()
@@ -705,15 +710,21 @@ export function GenericEditor(a: EditorProps) {
           </label>
           <label>
             模式
-            <input name="mode" defaultValue={b?.mode} />
+            <input name="mode" defaultValue={b ? b.mode : a.defaults?.mode} />
           </label>
           <label>
             地图 / 场地
-            <input name="stage" defaultValue={b?.stage} />
+            <input
+              name="stage"
+              defaultValue={b ? b.stage : a.defaults?.stage}
+            />
           </label>
           <label>
             角色 / 配置
-            <input name="weapon" defaultValue={b?.weapon} />
+            <input
+              name="weapon"
+              defaultValue={b ? b.weapon : a.defaults?.weapon}
+            />
           </label>
           <label>
             结果

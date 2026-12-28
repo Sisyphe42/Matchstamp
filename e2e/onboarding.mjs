@@ -181,8 +181,9 @@ async function gameFlow(p) {
   await step(p, "period");
   await p.locator("[data-guide=period]").selectOption("n20");
   await expect(p.locator(".tourFeedback")).toContainText("全部日期");
-  await p.locator("[data-guide=period]").selectOption("all");
+  await p.locator("[data-guide=period]").press("End");
   await step(p, "loss");
+  await expect(p.locator("[data-guide=period]")).toHaveValue("all");
   const results = p.locator(".hero .timeline button");
   await results.first().focus();
   await p.keyboard.press("ArrowRight");

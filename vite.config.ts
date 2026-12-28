@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { communityServer, statSettings } from "./communityServer";
+import { loadPlugins } from "./scripts/plugin-catalog";
 import http from "node:http";
 
 // Read only for loopback requests. Never pass server credentials to Vite define.
@@ -65,6 +66,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
       : "";
   return {
     define: {
+      "import.meta.env.GAME_PLUGINS": JSON.stringify(loadPlugins()),
       "import.meta.env.LOCAL_SYNC": JSON.stringify(demo || command === "serve"),
       "import.meta.env.DEMO_FILMS": JSON.stringify(films),
       "import.meta.env.DEMO_SAMPLES": JSON.stringify(samples),
