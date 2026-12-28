@@ -17,18 +17,8 @@ function localStatSettings() {
   }
 }
 
-function notices() {
-  return [
-    "react",
-    "react-dom",
-    "scheduler",
-    "lucide-react",
-    "immer",
-    "pako",
-    "idb-keyval",
-    "@fontsource/archivo-black",
-    "@hacceuee/s3-pixel-icons",
-  ]
+function notices(id: string, packages: string[]) {
+  const text = packages
     .map((name) => {
       const dir = "node_modules/" + name + "/";
       const version = JSON.parse(
@@ -40,7 +30,10 @@ function notices() {
       );
       return name + " " + version + "\n" + license;
     })
-    .join("\n\n");
+    .join("\n\n")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;");
+  return '<template id="' + id + '">' + text + "</template>";
 }
 
 export default defineConfig(({ mode, command, isPreview }) => {
@@ -110,9 +103,18 @@ export default defineConfig(({ mode, command, isPreview }) => {
               .replace(
                 "</body>",
                 () =>
-                  '<template id="third-party-licenses">' +
-                  notices().replaceAll("&", "&amp;").replaceAll("<", "&lt;") +
-                  "</template></body>",
+                  notices("third-party-licenses", [
+                    "react",
+                    "react-dom",
+                    "scheduler",
+                    "lucide-react",
+                    "immer",
+                    "pako",
+                    "idb-keyval",
+                    "@fontsource/archivo-black",
+                  ]) +
+                  notices("splatoon-licenses", ["@hacceuee/s3-pixel-icons"]) +
+                  "</body>",
               );
           },
         },

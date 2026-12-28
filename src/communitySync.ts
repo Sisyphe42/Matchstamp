@@ -755,6 +755,21 @@ export async function readHistory<
   };
 }
 
+const backfillEvents = new EventTarget();
+
+export function subscribeBackfill(changed: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key.startsWith(BACKFILL_KEY_PREFIX))
+      changed();
+  };
+  window.addEventListener("storage", onStorage);
+  backfillEvents.addEventListener("change", changed);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    backfillEvents.removeEventListener("change", changed);
+  };
+}
+
 export function loadBackfill(profileId: string): BackfillCursor | null {
   try {
     const raw = globalThis.localStorage?.getItem(
@@ -812,6 +827,7 @@ export function saveBackfill(profileId: string, cursor: BackfillCursor): void {
       BACKFILL_KEY_PREFIX + profileId,
       JSON.stringify(safe),
     );
+    backfillEvents.dispatchEvent(new Event("change"));
   } catch {
     // Ignore storage unavailable or quota errors.
   }
@@ -820,6 +836,7 @@ export function saveBackfill(profileId: string, cursor: BackfillCursor): void {
 export function clearBackfill(profileId: string): void {
   try {
     globalThis.localStorage?.removeItem(BACKFILL_KEY_PREFIX + profileId);
+    backfillEvents.dispatchEvent(new Event("change"));
   } catch {
     // Ignore storage unavailable errors.
   }

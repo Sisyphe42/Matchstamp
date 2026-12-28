@@ -66,7 +66,7 @@ try {
   }
   async function expectUnlinked() {
     await expect(page.locator(".ml-list")).toContainText("0 局 · 0 标记");
-    await expect(page.locator(".profile")).toContainText("60 条记录");
+    await expect(page.locator(".profile")).toContainText("72 条记录");
     await expect(button("解除关联")).toHaveCount(0);
   }
   await button("媒体").first().click();

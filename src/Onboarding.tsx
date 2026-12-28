@@ -163,7 +163,7 @@ export function useOnboarding({
         className="guideDismiss"
         type="button"
         aria-label="收起入门指南"
-        title="收起后可在软件设置中继续"
+        title="收起后可在「资料与设置」中继续"
         onClick={() => {
           pending.forEach((id) =>
             save(id, { ...progress[id], status: "hidden" }),
@@ -176,17 +176,6 @@ export function useOnboarding({
         <X size={17} />
       </button>
     </section>
-  );
-  const settings = (
-    <div className="settingRow" data-guide="courses">
-      <div className="settingInfo">
-        <b>入门指南</b>
-        <small>跟随页面提示实操，可随时暂停或重选步骤。</small>
-      </div>
-      <div className="settingControl">
-        <div className="settingActions">{available.map(entry)}</div>
-      </div>
-    </div>
   );
   function coach() {
     if (!active) return null;
@@ -259,7 +248,8 @@ export function useOnboarding({
   }
   return {
     welcome,
-    settings,
+    appGuide: entry("app"),
+    gameGuide: profile.game ? null : entry("splatoon3"),
     coach: coach(),
   };
 }

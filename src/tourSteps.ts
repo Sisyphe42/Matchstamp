@@ -203,7 +203,7 @@ export const appCourse: Lesson[] = [
     scene: "settings",
     target: '[data-guide="preferences"]',
     title: "打开软件设置",
-    text: "点击「软件设置」。在这里切换外观、侧栏和动效，也能随时重看两套引导。",
+    text: "点击「软件设置」。这里的外观、侧栏和动效偏好适用于所有游戏，还能重看回场入门。",
   },
   {
     id: "app-end",

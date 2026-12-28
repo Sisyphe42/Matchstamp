@@ -12,7 +12,8 @@ const intro: Record<Page, string> = {
   analysis: "先确定样本范围，再按日期、地图或武器比较。点局数可以回看原局。",
   media: "把本机素材和对局放在一起，用时间轴和书签标出关键片段。",
   notes: "集中回看收藏、笔记和书签。点一条记录可以回到对应对局或素材。",
-  settings: "档案资料只影响当前档案，软件设置管理外观、导航和本机偏好。",
+  settings:
+    "档案资料管理个人记录，游戏设置只管当前游戏，软件设置在所有游戏中生效。",
 };
 const descriptions: [string, string, string][] = [
   [
@@ -211,9 +212,19 @@ const descriptions: [string, string, string][] = [
     "档案备份包含私人笔记。录像和截图原件需要另存，恢复时会建立新档案。",
   ],
   [
+    "[data-guide=profile-settings],.settingsIdentity",
+    "档案资料",
+    "管理当前档案的名称、启动页和备份。切换档案后，这些信息会随之更新。",
+  ],
+  [
+    "[data-guide=preferences],.appSettings .settingsHero",
+    "软件设置",
+    "在这里继续回场入门，或调整所有游戏共用的界面与导航偏好。",
+  ],
+  [
     ".settingsMetricStrip",
     "本地数据",
-    "这里汇总本机的档案、战绩和素材数量。清理之前先备份重要记录。",
+    "这里汇总本机所有游戏的档案、记录和素材，包含演示档案。",
   ],
   [
     ".ga-banner",
@@ -223,7 +234,7 @@ const descriptions: [string, string, string][] = [
 ];
 type Topic = { target?: HTMLElement; name: string; detail: string };
 const navigation =
-  ".rail nav button,.recordTabs button,.ia-sections nav button";
+  ".rail nav button,.recordTabs button,.ia-sections nav button,.settingsNav button";
 const activeControls =
   navigation + ",.pageHelpToggle,.pageHelpExit,.guideEntry";
 function topic(el: Element, page: Page, generic: boolean): Topic {
@@ -240,6 +251,17 @@ function topic(el: Element, page: Page, generic: boolean): Topic {
             : intro[to],
       };
   }
+  const game = el.closest<HTMLElement>(
+    "[data-guide=game-settings],.gameSettings .settingsHero",
+  );
+  if (game && !el.closest(".guideEntry"))
+    return {
+      target: game,
+      name: "游戏设置",
+      detail: generic
+        ? "切换本游戏的档案，或修改这些档案共用的游戏名称、封面和主题。"
+        : "切换本游戏的档案，继续斯普拉遁 3 入门，或管理 stat.ink 战绩检查。",
+    };
   const setting = el.closest<HTMLElement>(".settingRow");
   if (setting && !el.closest("[data-guide=backup],.guideEntry")) {
     const name = setting.querySelector(".settingInfo b")?.textContent;

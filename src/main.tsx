@@ -10,7 +10,6 @@ import {
   pages,
   blank,
   backup,
-  restore,
   download,
   eligible,
   value,
@@ -73,6 +72,8 @@ import {
 } from "lucide-react";
 import { Generic, GenericEditor } from "./Generic";
 import { GameButton, GamePicker, ThemeSwitch, builtin } from "./GamePicker";
+import { ProfileSettings, type Saved } from "./ProfileSettings";
+import { GameSettings, SettingsNav, type SettingsTab } from "./GameSettings";
 import { AppSettings, upgradeVault, type RailMode } from "./AppSettings";
 import { useOnboarding, type Destination } from "./Onboarding";
 import { PageHelp } from "./PageHelp";
@@ -80,7 +81,7 @@ import { practiceVault } from "./guidePractice";
 import type { Guide, Lesson } from "./tourSteps";
 import { loadMotionPref, saveMotionPref, type MotionPref } from "./motion";
 import { useColorMode } from "./colorMode";
-import { activate, gameId, profilesFor, renameGame, gamesIn } from "./games";
+import { activate, gameId, profilesFor, recordCount, renameGame } from "./games";
 import "./app.css";
 import "./themes.css";
 import "./workspace.css";
@@ -141,7 +142,6 @@ const fields: Record<string, string> = {
   status: "状态",
   session: "场次",
 };
-type Saved = { name: string; q: Scope };
 const def: Scope = { period: "latest", kind: "standard" };
 const display = (k: string, v: string) =>
   k === "mode"
@@ -279,7 +279,7 @@ function App({ initial }: { initial: Vault }) {
   }>();
   const [recordKind, setRecordKind] = useState<"vs" | "coop">("vs");
   const [coopTarget, setCoopTarget] = useState<string>();
-  const [settingsTab, setSettingsTab] = useState<"profile" | "app">("profile");
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("profile");
   const online =
     Boolean(import.meta.env.LOCAL_SYNC) &&
     location.protocol === "http:" &&
@@ -320,7 +320,7 @@ function App({ initial }: { initial: Vault }) {
     window.addEventListener("hashchange", enter);
     return () => window.removeEventListener("hashchange", enter);
   }, [p.id, db.profiles]);
-  const [gameOpen, setGameOpen] = useState(false);
+  const [gameOpen, setGameOpen] = useState<boolean | "edit">(false);
   const [rail, setRail] = useState<RailMode>(() => {
     const pref = preference("matchreel-rail");
     return pref === "compact" || pref === "floating" ? pref : "pinned";
@@ -712,7 +712,7 @@ function App({ initial }: { initial: Vault }) {
               }
             >
               备份 {profile.name} · {profile.game?.name || builtin} ·{" "}
-              {profile.battles.length} 局
+              {recordCount(profile)} 条记录
             </button>
           ))}
           <button
@@ -798,7 +798,7 @@ function App({ initial }: { initial: Vault }) {
             <i>{p.name[0]}</i>
             <span>
               {p.name}
-              <small>{sorted.length} 条记录</small>
+              <small>{recordCount(p)} 条记录</small>
             </span>
             <ChevronDown size={16} />
           </button>
@@ -898,13 +898,14 @@ function App({ initial }: { initial: Vault }) {
           (p.demo ||
             (!p.battles.length && !p.coops?.length && !p.media.length)) &&
           onboarding.welcome}
-        {p.demo && page !== "home" && page !== "media" && (
+        {p.demo && page !== "home" && page !== "media" && page !== "settings" && (
           <div className="demoNote">
             <FlaskConical size={15} />
             演示档案中的记录仅供体验。保存个人记录前，请先退出演示。
           </div>
         )}
         {online &&
+          page !== "settings" &&
           !practice &&
           !p.demo &&
           !p.game &&
@@ -1243,7 +1244,7 @@ function App({ initial }: { initial: Vault }) {
             </div>
           ))}
         <div
-          key={`${p.id}:${page}:${recordKind}:${settingsTab}:${visit}`}
+          key={`${p.id}:${page}:${recordKind}:${visit}`}
           className="pageStage"
         >
           {p.game && page !== "media" && page !== "settings" && (
@@ -1501,27 +1502,11 @@ function App({ initial }: { initial: Vault }) {
           })()}
           {page === "settings" && (
             <>
-              <div className="recordTabs" role="group" aria-label="设置分类">
-                <button
-                  type="button"
-                  aria-pressed={settingsTab === "profile"}
-                  onClick={() => setSettingsTab("profile")}
-                >
-                  档案资料
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={settingsTab === "app"}
-                  data-guide="preferences"
-                  onClick={() => setSettingsTab("app")}
-                >
-                  软件设置
-                </button>
-              </div>
+              <SettingsNav tab={settingsTab} change={setSettingsTab} />
               {settingsTab === "app" ? (
                 <AppSettings
                   db={db}
-                  guides={onboarding.settings}
+                  guides={onboarding.appGuide}
                   colorMode={color.mode}
                   onChangeColorMode={color.change}
                   rail={rail}
@@ -1530,398 +1515,63 @@ function App({ initial }: { initial: Vault }) {
                   onChangeMotion={changeMotion}
                   onResetUiPrefs={resetUiPrefs}
                   online={online}
-                  autoSyncActive={!p.demo && !p.game}
-                  autoSyncPrefs={autoSyncPrefs}
-                  onAutoSyncPrefsChange={updateAutoSyncPrefs}
-                  autoSync={autoSync}
-                  onCheckAutoSync={autoSync.checkNow}
-                  notify={notify}
                   themeSwitch={<ThemeSwitch rich={rich} toggle={toggle} />}
                   artCredits={<ArtCredits />}
                 />
+              ) : settingsTab === "game" ? (
+                <GameSettings
+                  db={db}
+                  profile={p}
+                  guide={onboarding.gameGuide}
+                  edit={() => setGameOpen("edit")}
+                  choose={switchTo}
+                  rich={rich}
+                  online={online}
+                  sync={autoSync}
+                  prefs={autoSyncPrefs}
+                  change={updateAutoSyncPrefs}
+                  notify={notify}
+                />
               ) : (
-                <div className="settingsPage">
-                  <section className="settingsGroup">
-                    <h2 className="settingsGroupTitle">
-                      {p.game?.name || builtin} · {p.name}
-                    </h2>
-                    <div className="settingsCard">
-                      <div className="settingRow">
-                        <div className="settingInfo">
-                          <b>当前档案</b>
-                          <small>
-                            切换档案、修改名称，或检查导入批次与待核对对局
-                          </small>
-                        </div>
-                        <div className="settingControl">
-                          <div className="settingActions">
-                            <button
-                              className="btn settingBtn"
-                              onClick={() => swOpen(true)}
-                            >
-                              管理档案
-                            </button>
-                            <button
-                              className="btn settingBtn"
-                              onClick={() => {
-                                const name = prompt(
-                                  "修改档案名称",
-                                  p.name,
-                                )?.trim();
-                                if (name)
-                                  update((d) => {
-                                    d.name = name;
-                                  });
-                              }}
-                            >
-                              重命名
-                            </button>
-                            {!p.game && (
-                              <>
-                                <button
-                                  className="btn settingBtn"
-                                  onClick={() => open({ mode: "history" })}
-                                >
-                                  批次与修订
-                                </button>
-                                <button
-                                  className="btn settingBtn"
-                                  onClick={() =>
-                                    drill(
-                                      sorted.filter((b) => !eligible(b)),
-                                      "未纳入常规统计",
-                                    )
-                                  }
-                                >
-                                  待核对{" "}
-                                  {sorted.filter((b) => !eligible(b)).length} 局
-                                </button>
-                                {p.demo && (
-                                  <button
-                                    className="btn settingBtn"
-                                    onClick={() => {
-                                      if (
-                                        !confirm(
-                                          "恢复最新的完整演示数据？当前演示档案中的手动修改将被清空。",
-                                        )
-                                      )
-                                        return;
-                                      mutate((d) => {
-                                        const i = d.profiles.findIndex(
-                                          (x) => x.id === p.id,
-                                        );
-                                        if (i >= 0)
-                                          d.profiles[i] = buildFreshDemo(p, [
-                                            "demoFilms",
-                                          ]);
-                                      });
-                                      setStageView(initialStages);
-                                      drilling(undefined);
-                                      scopeSet(def);
-                                      setUndo(undefined);
-                                      comparing(undefined);
-                                      notify("演示数据已更新");
-                                    }}
-                                  >
-                                    <RotateCcw size={14} />
-                                    重置演示数据
-                                  </button>
-                                )}
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </section>
-
-                  <section className="settingsGroup">
-                    <h2 className="settingsGroupTitle">备份与本机媒体</h2>
-                    <div className="settingsCard">
-                      <div className="settingRow">
-                        <div className="settingInfo">
-                          <b>项目备份与恢复</b>
-                          <small>
-                            仅保存在当前浏览器的本地存储中。备份含私密笔记、回放码、成员信息和自建游戏封面缩略图，不包含原始媒体；恢复后会创建独立档案，需重新连接本地文件。对外分享请选择对局页的脱敏明细。
-                          </small>
-                        </div>
-                        <div className="settingControl">
-                          <div className="settingActions">
-                            <button
-                              ref={backupButton}
-                              data-guide="backup"
-                              className="btn primary settingBtn"
-                              onClick={() =>
-                                download(
-                                  "MatchReel-" + day(Date.now()) + ".json",
-                                  backup(p),
-                                )
-                              }
-                            >
-                              备份当前档案
-                            </button>
-                            <label
-                              className="btn settingBtn"
-                              tabIndex={0}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" || e.key === " ") {
-                                  e.preventDefault();
-                                  e.currentTarget
-                                    .querySelector("input")
-                                    ?.click();
-                                }
-                              }}
-                            >
-                              从备份恢复
-                              <input
-                                hidden
-                                type="file"
-                                accept=".json"
-                                onChange={async (e) => {
-                                  const file = e.target.files?.[0];
-                                  e.target.value = "";
-                                  if (!file) return;
-                                  try {
-                                    const next = restore(await file.text());
-                                    const target =
-                                      gamesIn(db).find(
-                                        (g) => g.id === next.game?.id,
-                                      )?.name ||
-                                      next.game?.name ||
-                                      builtin;
-                                    if (
-                                      confirm(
-                                        "确认恢复至「" +
-                                          target +
-                                          "」的新档案？共 " +
-                                          next.battles.length +
-                                          " 条对局、" +
-                                          next.media.length +
-                                          " 项素材",
-                                      )
-                                    )
-                                      switchTo(next, true);
-                                  } catch {
-                                    notify("备份文件无效，未写入数据");
-                                  }
-                                }}
-                              />
-                            </label>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="settingRow">
-                        <div className="settingInfo">
-                          <b>本机媒体引用</b>
-                          <small>
-                            清除当前档案中缓存的本机文件引用和访问句柄。录像、图片、关联和书签仍然保留，下次使用时需要重新选择文件。
-                          </small>
-                        </div>
-                        <div className="settingControl">
-                          <button
-                            className="btn settingBtn"
-                            disabled={!p.media.some((m) => m.kind !== "code")}
-                            onClick={async () => {
-                              const assets = p.media.filter(
-                                (m) => m.kind !== "code",
-                              );
-                              if (
-                                !confirm(
-                                  "清除 " +
-                                    assets.length +
-                                    " 个本机媒体引用缓存？将需要手动重连。",
-                                )
-                              )
-                                return;
-                              const results = await Promise.allSettled(
-                                assets.map((m) => forgetMedia(p.id, m.id)),
-                              );
-                              notify(
-                                results.some((x) => x.status === "rejected")
-                                  ? "部分引用未清除，请重试"
-                                  : "已清除媒体引用缓存",
-                              );
-                            }}
-                          >
-                            清除媒体引用缓存
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </section>
-
-                  <section className="settingsGroup">
-                    <h2 className="settingsGroupTitle">显示偏好</h2>
-                    <div className="settingsCard">
-                      <div className="settingRow">
-                        <div className="settingInfo">
-                          <b>外观风格</b>
-                          <small>在专属插画配色与简洁界面间切换</small>
-                        </div>
-                        <div className="settingControl">
-                          <div className="settingThemeSlot">
-                            <ThemeSwitch rich={rich} toggle={toggle} />
-                          </div>
-                        </div>
-                      </div>
-                      <div className="settingRow">
-                        <div className="settingInfo">
-                          <b>启动页</b>
-                          <small>打开本档案时默认进入的工作区</small>
-                        </div>
-                        <div className="settingControl">
-                          <label className="settingSelectLabel">
-                            <select
-                              aria-label="启动页"
-                              value={String(p.prefs.start || "home")}
-                              onChange={(e) =>
-                                update((d) => {
-                                  d.prefs.start = e.target.value;
-                                  if (
-                                    e.target.value !== "battles" &&
-                                    (d.prefs.scope as Scope)?.kind === "archive"
-                                  )
-                                    delete d.prefs.scope;
-                                })
-                              }
-                            >
-                              {Object.entries(pages).map(([k, v]) => (
-                                <option key={k} value={k}>
-                                  {v}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        </div>
-                      </div>
-                      {!p.game && (
-                        <div className="settingRow">
-                          <div className="settingInfo">
-                            <b>自动分组间隔</b>
-                            <small>两局间隔超过该时长时自动划分为新场次</small>
-                          </div>
-                          <div className="settingControl">
-                            <label className="settingSelectLabel">
-                              <select
-                                aria-label="自动分组间隔"
-                                value={Number(p.prefs.gap || 30)}
-                                onChange={(e) =>
-                                  update((d) => {
-                                    d.prefs.gap = Number(e.target.value);
-                                  })
-                                }
-                              >
-                                {[10, 20, 30, 45, 60, 90].map((n) => (
-                                  <option key={n} value={n}>
-                                    {n} 分钟
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                          </div>
-                        </div>
-                      )}
-                      {!p.game && (
-                        <div className="settingRow stackRow">
-                          <div className="settingInfo">
-                            <b>总览显示</b>
-                            <small>选择在总览页展示的数据模块</small>
-                          </div>
-                          <div className="settingChecks">
-                            {Object.entries({
-                              weapons: "常用武器",
-                              chart: "逐局表现",
-                              coverage: "录像覆盖",
-                              maps: "对战地图",
-                            }).map(([k, v]) => {
-                              const hidden = (p.prefs.hidden as string[]) || [];
-                              return (
-                                <label key={k}>
-                                  <input
-                                    type="checkbox"
-                                    checked={!hidden.includes(k)}
-                                    onChange={() =>
-                                      update((d) => {
-                                        d.prefs.hidden = hidden.includes(k)
-                                          ? hidden.filter((x) => x !== k)
-                                          : [...hidden, k];
-                                      })
-                                    }
-                                  />
-                                  {v}
-                                </label>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                      {!p.game && (
-                        <div className="settingRow stackRow">
-                          <div className="settingInfo">
-                            <b>我的视图</b>
-                            <small>
-                              {views.length
-                                ? "可将常用动态筛选设为默认视图"
-                                : "在范围栏点保存图标，新建动态筛选视图。"}
-                            </small>
-                          </div>
-                          {views.length > 0 && (
-                            <div className="settingList">
-                              {views.map((v, i) => (
-                                <div key={i} className="settingListItem">
-                                  <b>{v.name}</b>
-                                  <div className="settingActions">
-                                    <button
-                                      className="btn settingBtn"
-                                      onClick={() =>
-                                        update((d) => {
-                                          d.prefs.views = [
-                                            v,
-                                            ...views.filter((x) => x !== v),
-                                          ];
-                                          d.prefs.scope = v.q;
-                                          d.prefs.start =
-                                            v.q.kind === "archive"
-                                              ? "battles"
-                                              : "home";
-                                        })
-                                      }
-                                    >
-                                      设为默认
-                                    </button>
-                                    <button
-                                      className="btn settingBtn"
-                                      onClick={() =>
-                                        update((d) => {
-                                          d.prefs.views = views.filter(
-                                            (x) => x !== v,
-                                          );
-                                          if (
-                                            JSON.stringify(v.q) ===
-                                            JSON.stringify(d.prefs.scope)
-                                          )
-                                            delete d.prefs.scope;
-                                        })
-                                      }
-                                    >
-                                      删除
-                                    </button>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </section>
-
-                  <section className="settingsGroup">
-                    <div className="settingsCard settingsAboutCard">
-                      <ArtCredits />
-                    </div>
-                  </section>
-                </div>
+                <ProfileSettings
+                  db={db}
+                  p={p}
+                  update={update}
+                  notify={notify}
+                  views={views}
+                  backupButton={backupButton}
+                  manage={() => swOpen(true)}
+                  restoreProfile={(profile) => switchTo(profile, true)}
+                  history={() => open({ mode: "history" })}
+                  pending={
+                    p.game ? 0 : sorted.filter((b) => !eligible(b)).length
+                  }
+                  review={() =>
+                    drill(
+                      sorted.filter((b) => !eligible(b)),
+                      "未纳入常规统计",
+                    )
+                  }
+                  resetDemo={() => {
+                    if (
+                      !confirm(
+                        "恢复最新的完整演示数据？当前演示档案中的手动修改将被清空。",
+                      )
+                    )
+                      return;
+                    mutate((d) => {
+                      const i = d.profiles.findIndex((x) => x.id === p.id);
+                      if (i >= 0)
+                        d.profiles[i] = buildFreshDemo(p, ["demoFilms"]);
+                    });
+                    setStageView(initialStages);
+                    drilling(undefined);
+                    scopeSet(def);
+                    setUndo(undefined);
+                    comparing(undefined);
+                    notify("演示数据已更新");
+                  }}
+                />
               )}
             </>
           )}
@@ -1930,6 +1580,7 @@ function App({ initial }: { initial: Vault }) {
       {onboarding.coach}
       {gameOpen && (
         <GamePicker
+          editCurrent={gameOpen === "edit"}
           p={p}
           db={db}
           close={dismiss}
@@ -2173,7 +1824,7 @@ function App({ initial }: { initial: Vault }) {
                   practice && p.id === x.id ? swOpen(false) : switchTo(x)
                 }
               >
-                {x.name} · {x.battles.length} 场 {x.id === p.id ? "✓" : ""}
+                {x.name} · {recordCount(x)} 条记录 {x.id === p.id ? "✓" : ""}
               </button>
               {x.id !== p.id && !x.demo && (
                 <button
@@ -2184,8 +1835,8 @@ function App({ initial }: { initial: Vault }) {
                         "永久删除档案 " +
                           x.name +
                           " 的 " +
-                          x.battles.length +
-                          " 局、" +
+                          recordCount(x) +
+                          " 条记录、" +
                           x.media.length +
                           " 条素材关联及全部修订？原片不会删除。",
                       )

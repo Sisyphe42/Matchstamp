@@ -9,6 +9,10 @@ export function gameId(p: Profile): string {
   return p.game?.id ?? defaultGameId;
 }
 
+export function recordCount(profile: Profile): number {
+  return profile.battles.length + (profile.coops?.length ?? 0);
+}
+
 export function profilesFor(db: Vault, id: string): Profile[] {
   return db.profiles.filter((p) => gameId(p) === id);
 }

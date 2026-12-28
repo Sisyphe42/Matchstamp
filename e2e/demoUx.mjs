@@ -145,22 +145,25 @@ try {
   await expect(page.locator("dialog.sheet[open]")).toBeVisible();
   await page.keyboard.press("Escape");
 
-  // 5. Settings page: reset demo data button exists + simple theme toggle works cleanly
+  // 5. Profile controls and game-specific tools live in separate sections.
   await button("资料与设置", page.locator(".rail")).click();
   await expect(button("重置演示数据")).toBeVisible();
-  await page.getByLabel("游戏主题", { exact: true }).uncheck();
-  await expect(page.locator(".shell")).toHaveClass(/simple/);
-  await page.getByLabel("游戏主题", { exact: true }).check();
+  await expect(page.getByLabel("游戏主题", { exact: true })).toHaveCount(0);
+  await button("游戏设置").click();
+  const sync = page.getByRole("heading", { name: "stat.ink 战绩检查" });
+  await expect(sync).toBeVisible();
+  await expect(button("斯普拉遁 3 入门")).toBeVisible();
 
   // 6. Global App Settings page via settings tab (no sidebar shortcut)
   await expect(
     page.locator(".rail").getByRole("button", { name: "软件设置", exact: true }),
   ).toHaveCount(0);
   await button("软件设置", page.locator(".desk")).click();
+  await expect(sync).toHaveCount(0);
+  await page.getByLabel("游戏主题", { exact: true }).uncheck();
+  await expect(page.locator(".shell")).toHaveClass(/simple/);
+  await page.getByLabel("游戏主题", { exact: true }).check();
   await expect(page.getByRole("heading", { name: "外观与导航" })).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "自动同步与本机服务" }),
-  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "全局存储与维护" }),
   ).toBeVisible();

@@ -90,9 +90,9 @@ async function jump(p, title, id) {
   await p.locator(".tourContents button").filter({ hasText: title }).click();
   await step(p, id);
 }
-async function settings(p) {
+async function settings(p, section = "软件设置") {
   await btn(p, "资料与设置").click();
-  await btn(p, "软件设置").click();
+  await btn(p, section).click();
 }
 async function observeWrites(p) {
   await p.addInitScript(() => {
@@ -168,7 +168,7 @@ async function appFlow(p) {
   await act(p, "prefs", "[data-guide=preferences]");
   await act(p, "app-end", ".tourNext");
   await expect(layer(p)).toHaveCount(0);
-  await expect(p.locator(".profile")).toContainText("60 条记录");
+  await expect(p.locator(".profile")).toContainText("72 条记录");
   expect(await p.evaluate(() => window.practiceWrites)).toEqual([]);
   await expect(btn(p, "回场入门")).toHaveCount(0);
   await expect(btn(p, "斯普拉遁 3 入门")).toBeFocused();
@@ -240,13 +240,13 @@ async function gameFlow(p) {
   await expect(p.locator(".dt-save")).toContainText("将写入 1 条");
   await act(p, "confirm", ".dt-save .primary");
   await step(p, "game-end");
-  await expect(p.locator(".profile")).toContainText("61 条记录");
+  await expect(p.locator(".profile")).toContainText("73 条记录");
   await expect(p.locator(".tourActions button")).toHaveCount(preview ? 4 : 2);
   await click(p, ".tourNext");
   await expect(p.locator(".guideWelcome")).toHaveCount(0);
   expect(await p.evaluate(() => window.practiceWrites)).toEqual([]);
   await p.reload();
-  await expect(p.locator(".profile")).toContainText("60 条记录");
+  await expect(p.locator(".profile")).toContainText("72 条记录");
   await expect(p.locator(".guideWelcome")).toHaveCount(0);
   await click(p, ".hero .timeline button");
   const detail = p.locator("dialog.sheet[open]");
@@ -291,6 +291,7 @@ async function restartFlow() {
   await btn(p, "查看全部步骤").tap();
   await btn(p, "跳过引导").tap();
   await expect(btn(p, "回场入门")).toBeFocused();
+  await btn(p, "游戏设置").tap();
   await btn(p, "继续斯普拉遁 3 入门").tap();
   await step(p, "wave");
   await p.setViewportSize({ width: 667, height: 320 });
@@ -310,7 +311,7 @@ async function launchFlow(p) {
     ...(preview ? ["stat.ink 同步", "Splashcat 同步"] : []),
     "手记一局",
   ]) {
-    await settings(p);
+    await settings(p, "游戏设置");
     await btn(p, "斯普拉遁 3 入门").click();
     await jump(p, "记录自己的对局", "game-end");
     await btn(p, source).filter({ visible: true }).last().click();
@@ -328,7 +329,9 @@ async function launchFlow(p) {
   await btn(p, "添加游戏").click();
   await p.getByLabel("游戏名称").fill("引导测试");
   await btn(p, "创建并切换").click();
-  await settings(p);
+  await settings(p, "游戏设置");
+  await expect(btn(p, "斯普拉遁 3 入门")).toHaveCount(0);
+  await btn(p, "软件设置").click();
   await expect(btn(p, "斯普拉遁 3 入门")).toHaveCount(0);
   await btn(p, "回场入门").click();
   await step(p, "games");
@@ -397,6 +400,11 @@ async function exploreFlow(touch) {
   await peek(".noteList button", "笔记与收藏");
   await activate(btn(p, "资料与设置"));
   await peek("[data-guide=backup]", "备份当前档案");
+  await activate(btn(p, "游戏设置"));
+  await expect(tip).toContainText("stat.ink 战绩检查");
+  await peek(".gameSettings .settingRow", "我的档案");
+  await activate(btn(p, "档案资料"));
+  await expect(tip).toContainText("当前档案的名称");
   if (touch) await btn(p, "退出随页讲解").tap();
   else await p.keyboard.press("Escape");
   await expect(tip).toHaveCount(0);

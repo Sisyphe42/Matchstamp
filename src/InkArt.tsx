@@ -14,7 +14,7 @@ export function InkArt({ className }: { className?: string }) {
     </div>
   );
 }
-export function ArtCredits() {
+export function SplatoonCredits() {
   return (
     <details className="panel credits">
       <summary>素材与署名</summary>
@@ -41,6 +41,13 @@ export function ArtCredits() {
         </a>{" "}
         署名。
       </p>
+    </details>
+  );
+}
+export function ArtCredits() {
+  return (
+    <details className="panel credits">
+      <summary>界面素材与署名</summary>
       <p>
         Game-icons.net 主题图形按{" "}
         <a

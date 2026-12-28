@@ -18,6 +18,7 @@ import {
   gamesIn,
   pickProfile,
   profilesFor,
+  recordCount,
   defaultGameId,
   gameId,
   newGame,
@@ -26,7 +27,7 @@ import { blank } from "./core";
 import type { Game, GameCover, Profile } from "./model";
 import type { Vault } from "./storage";
 
-const styles = {
+export const gameStyles = {
   arcade: "街机",
   racing: "竞速",
   arena: "竞技",
@@ -165,6 +166,7 @@ export function ThemeSwitch({
 type Props = {
   p: Profile;
   db: Vault;
+  editCurrent?: boolean;
   close: () => void;
   choose: (profile: Profile, add?: boolean) => void;
   change: (game: Game) => void;
@@ -175,6 +177,7 @@ type Props = {
 export function GamePicker({
   p,
   db,
+  editCurrent,
   close,
   choose,
   change,
@@ -182,7 +185,9 @@ export function GamePicker({
   rich,
   toggle,
 }: Props) {
-  const [editing, set] = useState<Game>(),
+  const [editing, set] = useState<Game | undefined>(
+      editCurrent ? p.game : undefined,
+    ),
     [error, fail] = useState("");
   const picker = useRef<HTMLInputElement>(null);
   const returnTo = useRef<HTMLButtonElement>(null);
@@ -276,7 +281,7 @@ export function GamePicker({
               next.click();
             }}
           >
-            {(Object.keys(styles) as Game["style"][]).map((style) => (
+            {(Object.keys(gameStyles) as Game["style"][]).map((style) => (
               <button
                 type="button"
                 key={style}
@@ -291,7 +296,7 @@ export function GamePicker({
                   {editing.style === style && (
                     <Check size={14} strokeWidth={3} aria-hidden="true" />
                   )}
-                  {styles[style]}
+                  {gameStyles[style]}
                 </span>
               </button>
             ))}
@@ -385,9 +390,9 @@ export function GamePicker({
               type="button"
               className="btn"
               disabled={reading}
-              onClick={() => open()}
+              onClick={editCurrent ? close : () => open()}
             >
-              返回
+              {editCurrent ? "取消" : "返回"}
             </button>
             <button className="btn primary" disabled={reading}>
               {editing.id ? "保存修改" : "创建并切换"}
@@ -404,6 +409,7 @@ export function GamePicker({
               const id = game?.id || defaultGameId,
                 name = game?.name || builtin;
               const last = id === active ? p : pickProfile(db, id);
+              const records = (last ? recordCount(last) : 0) + " 条记录";
               return (
                 <div
                   key={id}
@@ -419,12 +425,7 @@ export function GamePicker({
                     }
                     title={name + " · " + (last?.name || "新档案")}
                     aria-label={"切换到" + name}
-                    aria-description={
-                      (last?.name || "新档案") +
-                      "，" +
-                      (last?.battles.length || 0) +
-                      " 局"
-                    }
+                    aria-description={(last?.name || "新档案") + "，" + records}
                     aria-pressed={active === id}
                     onClick={() =>
                       active === id
@@ -445,7 +446,7 @@ export function GamePicker({
                       <b>{name}</b>
                       <small>
                         <span>{last?.name || "新档案"}</span>
-                        <span>{last?.battles.length || 0} 局</span>
+                        <span>{records}</span>
                       </small>
                     </span>
                     {active === id && (

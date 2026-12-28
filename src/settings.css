@@ -1,5 +1,35 @@
-/* Shared mature desktop settings center visual system
-   Used by AppSettings ("软件设置") and profile settings ("档案资料"). */
+.settingsNav {
+  display: flex;
+  width: 100%;
+  max-width: 860px;
+  gap: 24px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settingsNav button {
+  position: relative;
+  min-height: 42px;
+  padding: 6px 5px 11px;
+  gap: 8px;
+  border-radius: 6px 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.settingsNav button[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.settingsNav button[aria-pressed="true"]::after {
+  position: absolute;
+  content: "";
+  inset: auto 0 -1px;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+}
 
 .settingsPage,
 .settingsShell {
@@ -28,17 +58,83 @@
 .settingsHeroMain {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  gap: 15px;
+  flex: 1 1 250px;
   min-width: 0;
 }
 
-.settingsHeroTitle {
-  font-size: 16px;
+.settingsHeroMain > svg,
+.settingsAvatar {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 10px;
+  flex: none;
+  border-radius: 12px;
+  color: var(--accent);
+  background: var(--tint);
+  font-size: 20px;
   font-weight: 700;
+}
+
+.settingRow.settingsIdentity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px 15px;
+  padding-block: 20px;
+}
+
+.settingsCover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: var(--well);
+  color: var(--muted);
+  overflow: hidden;
+}
+
+.settingsCover .ga-art {
+  width: 100%;
+}
+
+.ink-mode .settingsCover {
+  background: var(--well) url("./art/fes-pc-hero-bg.png") center 20% / cover;
+}
+
+.settingsCurrent {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settingsHeroMain h2,
+.settingsIdentity h2 {
+  font-size: 19px;
   letter-spacing: -0.015em;
   color: var(--ink);
   line-height: 1.3;
+}
+
+.settingInfo h2,
+.settingInfo b,
+.settingListItem b {
+  overflow-wrap: anywhere;
+}
+
+.settingsHero .guideEntry {
+  min-height: 56px;
+  padding: 9px 13px;
+  width: 228px;
+  flex: none;
+  max-width: 100%;
 }
 
 .settingsVersionBadge {
@@ -108,6 +204,10 @@
   flex-direction: column;
   align-items: stretch;
   gap: 12px;
+}
+
+.stackRow > .settingInfo {
+  flex: none;
 }
 
 .settingInfo {
@@ -441,10 +541,9 @@
   border: 1px solid var(--line);
 }
 
-/* Integrated 5-cell storage metric strip */
 .settingsMetricStrip {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
   background: var(--line);
 }
@@ -551,7 +650,9 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--ink);
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
 }
 
 .settingsDisclosure summary::-webkit-details-marker,
@@ -640,7 +741,10 @@
 [data-motion="off"] .segControl button,
 [data-motion="off"] .settingThemeSlot .themeSwitch,
 [data-motion="off"] .settingThemeSlot .themeSwitch input[type="checkbox"],
-[data-motion="off"] .settingThemeSlot .themeSwitch input[type="checkbox"]::after,
+[data-motion="off"]
+  .settingThemeSlot
+  .themeSwitch
+  input[type="checkbox"]::after,
 [data-motion="off"] .settingToggleInput,
 [data-motion="off"] .settingToggleInput::after,
 [data-motion="off"] .settingsDisclosure summary,
@@ -657,7 +761,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="on"]) .shell:not([data-motion="on"]) .segControl button,
+  :root:not([data-motion="on"])
+    .shell:not([data-motion="on"])
+    .segControl
+    button,
   :root:not([data-motion="on"])
     .shell:not([data-motion="on"])
     .settingThemeSlot
@@ -715,13 +822,20 @@
 }
 
 /* Responsive layout for tablets and 360px phones */
-@media (max-width: 680px) {
-  .settingsMetricStrip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 640px) {
+  .settingsNav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 14px;
+  }
+
+  .settingsNav button {
+    padding-inline: 0;
+    gap: 5px;
+    font-size: 13px;
+  }
+
   .settingsPage,
   .settingsShell {
     gap: 18px;
@@ -729,6 +843,36 @@
 
   .settingsHero {
     padding: 13px 16px;
+  }
+
+  .settingsHeroMain {
+    flex: 1 1 100%;
+  }
+
+  .settingsHeroMain .settingInfo {
+    flex: 1 1 auto;
+  }
+
+  .settingsCover {
+    width: 82px;
+  }
+
+  .settingsHero [data-guide="courses"],
+  .settingsHero .guideEntry {
+    width: 100%;
+  }
+
+  .settingRow.settingsIdentity {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-block: 15px;
+  }
+
+  .settingsIdentity .settingActions {
+    grid-column: 1 / -1;
+  }
+
+  .settingsIdentity button {
+    flex: 1;
   }
 
   .settingRow {
@@ -778,7 +922,7 @@
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 520px) {
   .settingsMetricStrip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

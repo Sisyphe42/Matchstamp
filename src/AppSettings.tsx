@@ -1,20 +1,18 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
+  Clapperboard,
   Database,
   Info,
   Monitor,
   Moon,
   Palette,
-  RefreshCw,
   RotateCcw,
   ShieldCheck,
   Sun,
-  Trash2,
-  Wifi,
-  WifiOff,
 } from "lucide-react";
 import type { Battle, Player, Profile } from "./model";
 import type { Vault } from "./storage";
+import { gameId, recordCount } from "./games";
 import { example } from "./core";
 import { demoCoops, demoViews } from "./demoData";
 import {
@@ -23,14 +21,8 @@ import {
   coopFailReasonName,
   coopStageCanonicalName,
 } from "./coopImport";
-import { statConfig } from "./communitySync";
-import { day, clock } from "./labels";
-import type {
-  AutoSyncInterval,
-  AutoSyncPrefs,
-  UseAutoSyncReturn,
-} from "./autoSync";
 import { prefersReducedMotion, type MotionPref } from "./motion";
+import { LicenseNotice } from "./LicenseNotice";
 import type { ColorMode } from "./colorMode";
 
 if (typeof document !== "undefined") {
@@ -39,7 +31,6 @@ if (typeof document !== "undefined") {
 
 export type RailMode = "pinned" | "compact" | "floating";
 
-const BACKFILL_KEY_PREFIX = "matchreel-backfill:";
 const APP_VERSION = "0.5.0";
 
 function isSampleBattleId(id: string): boolean {
@@ -410,35 +401,6 @@ export function upgradeVault(v: Vault): Vault {
   return changed ? { ...v, profiles } : v;
 }
 
-function clearAllBackfillCursors(): number {
-  try {
-    const storage = globalThis.localStorage;
-    if (!storage) return 0;
-    const keys: string[] = [];
-    for (let i = 0; i < storage.length; i++) {
-      const k = storage.key(i);
-      if (k && k.startsWith(BACKFILL_KEY_PREFIX)) keys.push(k);
-    }
-    for (const k of keys) storage.removeItem(k);
-    return keys.length;
-  } catch {
-    return 0;
-  }
-}
-
-function readThirdPartyLicenses(): string {
-  if (typeof document === "undefined") return "";
-  const el = document.getElementById("third-party-licenses");
-  if (!el) return "";
-  if (
-    typeof HTMLTemplateElement !== "undefined" &&
-    el instanceof HTMLTemplateElement
-  ) {
-    return el.content.textContent?.trim() ?? "";
-  }
-  return el.textContent?.trim() ?? "";
-}
-
 export type AppSettingsProps = {
   db: Vault;
   guides: ReactNode;
@@ -450,12 +412,6 @@ export type AppSettingsProps = {
   onChangeMotion: (next: MotionPref) => void;
   onResetUiPrefs: () => void;
   online: boolean;
-  autoSyncActive: boolean;
-  autoSyncPrefs: AutoSyncPrefs;
-  onAutoSyncPrefsChange: (next: AutoSyncPrefs) => void;
-  autoSync: UseAutoSyncReturn;
-  onCheckAutoSync: () => void;
-  notify: (msg: string) => void;
   themeSwitch: ReactNode;
   artCredits: ReactNode;
 };
@@ -489,21 +445,9 @@ export function AppSettings({
   onChangeMotion,
   onResetUiPrefs,
   online,
-  autoSyncActive,
-  autoSyncPrefs,
-  onAutoSyncPrefsChange,
-  autoSync,
-  onCheckAutoSync,
-  notify,
   themeSwitch,
   artCredits,
 }: AppSettingsProps) {
-  const [probed, setProbed] = useState<{
-    done: boolean;
-    configured: boolean;
-    username: string;
-  }>({ done: false, configured: false, username: "" });
-
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
     prefersReducedMotion(),
   );
@@ -517,69 +461,16 @@ export function AppSettings({
     return () => mq.removeEventListener?.("change", sync);
   }, []);
 
-  useEffect(() => {
-    if (!online || autoSyncActive) return;
-    const controller = new AbortController();
-    statConfig(AbortSignal.any([controller.signal, AbortSignal.timeout(4000)]))
-      .then((res) => {
-        if (!controller.signal.aborted) {
-          setProbed({
-            done: true,
-            configured: res.configured,
-            username: res.username,
-          });
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setProbed({ done: true, configured: false, username: "" });
-        }
-      });
-    return () => controller.abort();
-  }, [online, autoSyncActive]);
-
   const stats = useMemo(() => {
-    const games = new Set(
-      db.profiles.map((x) => x.game?.id ?? "splatoon3"),
-    ).size;
-    let battles = 0;
-    let coops = 0;
+    const games = new Set(db.profiles.map(gameId)).size;
+    let records = 0;
     let media = 0;
     for (const profile of db.profiles) {
-      battles += profile.battles.length;
-      coops += profile.coops?.length ?? 0;
+      records += recordCount(profile);
       media += profile.media.length;
     }
-    return {
-      games,
-      profiles: db.profiles.length,
-      battles,
-      coops,
-      media,
-    };
+    return { games, profiles: db.profiles.length, records, media };
   }, [db.profiles]);
-
-  const licenses = useMemo(() => readThirdPartyLicenses(), []);
-
-  const configured = autoSyncActive ? autoSync.configured : probed.configured;
-  const username = autoSyncActive ? autoSync.username : probed.username;
-  const keyReady = autoSyncActive
-    ? autoSync.checkedAt !== null || !autoSync.checking
-    : probed.done;
-
-  const keyLabel = !online
-    ? "离线不可用"
-    : !keyReady
-      ? "检查 .env 密钥中…"
-      : configured
-        ? username
-          ? `已配置 .env 密钥 · @${username}`
-          : "已配置 .env 密钥"
-        : "未配置 .env 密钥";
-
-  const checkedText = autoSync.checkedAt
-    ? `${day(autoSync.checkedAt)} ${clock(autoSync.checkedAt)}`
-    : "尚未检查";
 
   const motionHint =
     motion === "on"
@@ -592,16 +483,16 @@ export function AppSettings({
 
   return (
     <div className="settingsShell appSettings">
-      <div className="settingsHero">
+      <section className="settingsHero">
         <div className="settingsHeroMain">
-          <span className="settingsHeroTitle">软件设置</span>
-          <span className="settingsVersionBadge">v{APP_VERSION}</span>
+          <Clapperboard size={23} aria-hidden="true" />
+          <div className="settingInfo">
+            <h2>回场 · MatchReel</h2>
+            <small>应用于本机的所有游戏和档案</small>
+          </div>
         </div>
-        <span className={"statusPill " + (online ? "ok" : "off")}>
-          <i className="statusDot" aria-hidden="true" />
-          {online ? "本机服务模式" : "离线单文件模式"}
-        </span>
-      </div>
+        <div data-guide="courses">{guides}</div>
+      </section>
 
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
@@ -609,14 +500,17 @@ export function AppSettings({
           外观与导航
         </h2>
         <div className="settingsCard">
-          {guides}
           <div className="settingRow">
             <div className="settingInfo">
               <b>颜色模式</b>
-              <small>适用于本机所有游戏和档案</small>
+              <small>也可以随系统自动切换深浅色</small>
             </div>
             <div className="settingControl">
-              <div className="segControl colorModes" role="group" aria-label="颜色模式">
+              <div
+                className="segControl colorModes"
+                role="group"
+                aria-label="颜色模式"
+              >
                 {COLOR_OPTIONS.map(({ mode, label, icon: Icon }) => (
                   <button
                     key={mode}
@@ -633,8 +527,8 @@ export function AppSettings({
           </div>
           <div className="settingRow">
             <div className="settingInfo">
-              <b>游戏主题</b>
-              <small>在专属插画配色与简洁界面间切换</small>
+              <b>主题外观</b>
+              <small>开启后显示各款游戏的插画和配色</small>
             </div>
             <div className="settingControl">
               <div className="settingThemeSlot">{themeSwitch}</div>
@@ -687,129 +581,6 @@ export function AppSettings({
 
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
-          {online ? (
-            <Wifi size={15} aria-hidden="true" />
-          ) : (
-            <WifiOff size={15} aria-hidden="true" />
-          )}
-          自动同步与本机服务
-        </h2>
-        <div className="settingsCard">
-          <div className="settingRow">
-            <div className="settingInfo">
-              <b>连接与凭据</b>
-              <small>
-                {online
-                  ? "由本机代理读取 .env 凭据，密钥不进入浏览器存储"
-                  : "单文件离线运行，自动检查仅在本机服务模式下可用"}
-              </small>
-            </div>
-            <div className="settingControl">
-              <div className="settingBadges">
-                <span className={"statusPill " + (online ? "ok" : "off")}>
-                  <i className="statusDot" aria-hidden="true" />
-                  {online ? "本机服务模式" : "离线单文件模式"}
-                </span>
-                <span
-                  className={
-                    "statusPill " +
-                    (!online ? "off" : configured ? "ok" : "warn")
-                  }
-                >
-                  <i className="statusDot" aria-hidden="true" />
-                  {keyLabel}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {online && (
-            <>
-              <div className="settingRow">
-                <div className="settingInfo">
-                  <b>自动检查新局</b>
-                  <small>定期比对 stat.ink 列表并在发现新上传时提醒</small>
-                </div>
-                <div className="settingControl">
-                  <div className="settingInlineControls">
-                    <label className="settingToggleLabel">
-                      <input
-                        type="checkbox"
-                        className="settingToggleInput"
-                        aria-label="自动检查新局"
-                        checked={autoSyncPrefs.enabled}
-                        onChange={(e) =>
-                          onAutoSyncPrefsChange({
-                            ...autoSyncPrefs,
-                            enabled: e.target.checked,
-                          })
-                        }
-                      />
-                      <span>{autoSyncPrefs.enabled ? "已开启" : "已关闭"}</span>
-                    </label>
-                    <label className="settingSelectLabel">
-                      <span>检查间隔</span>
-                      <select
-                        value={autoSyncPrefs.intervalMin}
-                        disabled={!autoSyncPrefs.enabled}
-                        onChange={(e) =>
-                          onAutoSyncPrefsChange({
-                            ...autoSyncPrefs,
-                            intervalMin: Number(
-                              e.target.value,
-                            ) as AutoSyncInterval,
-                          })
-                        }
-                      >
-                        <option value={5}>5 分钟</option>
-                        <option value={10}>10 分钟</option>
-                        <option value={30}>30 分钟</option>
-                      </select>
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              <div className="settingRow">
-                <div className="settingInfo">
-                  <b>检查状态</b>
-                  <small>
-                    上次检查：{checkedText}
-                    {autoSync.unmatched > 0
-                      ? ` · 发现 ${autoSync.unmatched} 局新上传`
-                      : ""}
-                  </small>
-                  {autoSync.error && (
-                    <small className="settingError">{autoSync.error}</small>
-                  )}
-                </div>
-                <div className="settingControl">
-                  <button
-                    type="button"
-                    className="btn settingBtn"
-                    disabled={autoSync.checking || !autoSyncActive}
-                    title={
-                      autoSyncActive
-                        ? "立即检查 stat.ink 新上传的对局"
-                        : "切至斯普拉遁 3 个人档案后可立即检查"
-                    }
-                    onClick={onCheckAutoSync}
-                  >
-                    <RefreshCw
-                      size={14}
-                      className={autoSync.checking ? "spinIcon" : undefined}
-                    />
-                    {autoSync.checking ? "检查中…" : "立即检查"}
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      </section>
-
-      <section className="settingsGroup">
-        <h2 className="settingsGroupTitle">
           <Database size={15} aria-hidden="true" />
           全局存储与维护
         </h2>
@@ -824,40 +595,12 @@ export function AppSettings({
               <strong>{stats.profiles}</strong>
             </div>
             <div className="settingsMetricCell">
-              <span>对战总局数</span>
-              <strong>{stats.battles}</strong>
-            </div>
-            <div className="settingsMetricCell">
-              <span>打工次数</span>
-              <strong>{stats.coops}</strong>
+              <span>记录总数</span>
+              <strong>{stats.records}</strong>
             </div>
             <div className="settingsMetricCell">
               <span>媒体素材数</span>
               <strong>{stats.media}</strong>
-            </div>
-          </div>
-
-          <div className="settingRow">
-            <div className="settingInfo">
-              <b>历史补录断点</b>
-              <small>清除历史导入游标，下次同步时重新扫描最新记录</small>
-            </div>
-            <div className="settingControl">
-              <button
-                type="button"
-                className="btn settingBtn"
-                onClick={() => {
-                  const removed = clearAllBackfillCursors();
-                  notify(
-                    removed > 0
-                      ? `已清空 ${removed} 个补录断点`
-                      : "当前没有补录断点",
-                  );
-                }}
-              >
-                <Trash2 size={14} />
-                清空补录断点
-              </button>
             </div>
           </div>
 
@@ -890,25 +633,24 @@ export function AppSettings({
             <div className="settingInfo">
               <b className="settingsPrivacyLine">
                 <ShieldCheck size={15} aria-hidden="true" />
-                纯本地隐私边界
+                本地存储
               </b>
-              <small>
-                战绩、笔记与素材关联仅存放在当前浏览器本地存储。
-              </small>
+              <small>记录、笔记与素材关联保存在当前浏览器。</small>
             </div>
             <div className="settingControl">
+              <span className={"statusPill " + (online ? "ok" : "off")}>
+                <i className="statusDot" aria-hidden="true" />
+                {online ? "本机服务模式" : "离线单文件模式"}
+              </span>
               <span className="settingsVersionBadge">v{APP_VERSION}</span>
             </div>
           </div>
 
-          <details className="settingsDisclosure">
-            <summary>第三方开源许可</summary>
-            <pre className="settingsCodeBox">
-              {licenses ||
-                "开源许可清单将随构建产物嵌入单文件页面（React、Lucide、Immer、idb-keyval、Archivo Black、s3-pixel-icons）。"}
-            </pre>
-          </details>
-
+          <LicenseNotice
+            id="third-party-licenses"
+            title="第三方开源许可"
+            fallback="软件许可清单随构建产物嵌入单文件页面。"
+          />
           {artCredits}
         </div>
       </section>

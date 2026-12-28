@@ -172,7 +172,9 @@ try {
   await expect(profile).toContainText(driver);
   await expect(p.locator(".ga-match")).toContainText(token);
   await profile.click();
-  await dialog.getByRole("button", { name: /·\s*0 场/ }).click();
+  const firstProfile = dialog.getByRole("button", { name: /^我的档案/ });
+  await expect(firstProfile).toContainText("0 条记录");
+  await firstProfile.click();
   await expect(title).toHaveText(renamed);
   await search(0);
   await profile.click();
