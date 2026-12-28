@@ -1,0 +1,175 @@
+import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
+import { destination } from "../communityServer";
+import { readStatInkBackfill, type StatInkGet } from "../src/communitySync";
+import {
+  readCoopBackfill,
+  commitCoopImport,
+  planCoopImport,
+  parseStatInkCoop,
+  undoCoopBatch,
+} from "../src/coopImport";
+import { planImport, commitImport, parseStatInk } from "../src/importer";
+import { backup, restore, blank, eligible, standard } from "../src/core";
+
+const user = process.argv[2];
+if (!user || !/^\w{1,64}$/.test(user))
+  throw Error("请提供公开的 stat.ink 用户名。");
+const p = blank("verification");
+type Member = {
+  gears?: { headgear?: { primary_ability?: unknown } };
+  special?: unknown;
+  uniform?: unknown;
+};
+type Raw = {
+  id: string;
+  our_team_members?: Member[];
+  their_team_members?: Member[];
+  third_team_members?: Member[];
+  players?: Member[];
+  job_point?: number;
+  clear_extra?: boolean;
+  waves?: { special_uses?: Record<string, { count: number }> }[];
+};
+const raw = new Map<string, Raw>();
+let next = 0;
+const get: StatInkGet = async (path, auth) => {
+  assert.equal(auth, false);
+  const url = destination("stat.ink", path, "");
+  assert.ok(url);
+  await sleep(Math.max(0, next - Date.now()));
+  try {
+    const response = await fetch(url, {
+      redirect: "error",
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) throw Error("HTTP " + response.status);
+    const page = (await response.json()) as Raw[];
+    assert.ok(Array.isArray(page) && page.length <= 100);
+    for (const r of page) raw.set(r.id, r);
+    return page;
+  } finally {
+    next = Date.now() + 2100;
+  }
+};
+const progress = () => {};
+const opts = { retries: 0 };
+const vs = await readStatInkBackfill(user, 1, 10, get, progress, opts);
+assert.ok(!vs.partialError);
+assert.equal(vs.parsed.errors.length, 0);
+const battles = vs.parsed.rows;
+assert.equal(battles.length, raw.size);
+if (battles.length) commitImport(p, planImport([], battles), "VS", {}, "");
+assert.equal(p.battles.length, battles.length);
+const roster = [...raw.values()].flatMap((r) => [
+  ...(r.our_team_members ?? []),
+  ...(r.their_team_members ?? []),
+  ...(r.third_team_members ?? []),
+]);
+const head = roster.filter(
+  (m) => m.gears?.headgear?.primary_ability != null,
+).length;
+assert.equal(
+  battles
+    .flatMap((b) => b.players?.flat() ?? [])
+    .filter((m) => m.gear?.some((g) => g.slot === "head")).length,
+  head,
+);
+const older = structuredClone(p.battles);
+for (const m of older.flatMap((b) => b.players?.flat() ?? [])) {
+  if (m.gear) m.gear = m.gear.filter((g) => g.slot !== "head");
+  delete m.teamRank;
+  delete m.signal;
+  delete m.species;
+}
+const updated = planImport(older, battles).filter(
+  (i) => i.type === "update",
+).length;
+console.log({
+  vs: raw.size,
+  end: vs.reachedEnd,
+  archived: battles.filter((b) => b.issue).length,
+  standard: battles.filter((b) => eligible(b) && standard.includes(b.lobby))
+    .length,
+  slots: roster.length,
+  head,
+  updated,
+});
+const vsRows = [...raw.values()];
+raw.clear();
+const coop = await readCoopBackfill(user, 1, 10, get, progress, opts);
+assert.ok(!coop.partialError);
+assert.equal(coop.parsed.errors.length, 0);
+const shifts = coop.parsed.rows;
+assert.equal(shifts.length, raw.size);
+const records = [...raw.values()];
+const members = records.flatMap((r) => r.players ?? []);
+const parsed = shifts.flatMap((r) => r.players ?? []);
+assert.equal(parsed.length, members.length);
+for (const key of ["special", "uniform"] as const)
+  assert.equal(
+    parsed.filter((m) => m[key] != null).length,
+    members.filter((m) => m[key] != null).length,
+  );
+const points = records.filter((r) => r.job_point != null).length;
+assert.equal(shifts.filter((r) => r.jobPoint != null).length, points);
+const uses = records
+  .flatMap((r) => r.waves ?? [])
+  .filter((w) =>
+    Object.values(w.special_uses ?? {}).some((s) => s.count > 0),
+  ).length;
+assert.equal(
+  shifts.flatMap((r) => r.waves ?? []).filter((w) => w.specialUses?.length)
+    .length,
+  uses,
+);
+const kings = records.filter((r) => r.clear_extra === true).length;
+assert.equal(shifts.filter((r) => r.kingDefeated).length, kings);
+assert.ok(
+  shifts.every(
+    (r) =>
+      !r.kingDefeated || r.waves?.find((w) => w.num === 4)?.cleared !== false,
+  ),
+);
+const old = structuredClone(shifts);
+for (const s of old) {
+  delete s.jobPoint;
+  for (const w of s.waves ?? []) delete w.specialUses;
+}
+commitCoopImport(p, planCoopImport([], old), "COOP");
+const patch = commitCoopImport(
+  p,
+  planCoopImport(p.coops ?? [], shifts),
+  "COOP+",
+);
+const restored = restore(backup(p));
+assert.equal(restored.coops?.length ?? 0, shifts.length);
+assert.equal(restored.battles.length, battles.length);
+assert.ok(
+  planImport(restored.battles, parseStatInk(vsRows).rows).every(
+    (i) => i.type === "repeat",
+  ),
+);
+assert.ok(
+  planCoopImport(restored.coops ?? [], parseStatInkCoop(records).rows).every(
+    (i) => i.type === "repeat",
+  ),
+);
+if (patch.batch) undoCoopBatch(restored, patch.batch);
+assert.ok(restored.coops?.every((s) => s.jobPoint == null) ?? true);
+console.log({
+  coop: raw.size,
+  end: coop.reachedEnd,
+  points,
+  uses,
+  kings,
+  extraCleared: shifts.filter(
+    (r) =>
+      r.kingDefeated && r.waves?.some((w) => w.num === 4 && w.cleared === true),
+  ).length,
+  members: members.length,
+  uniform: parsed.filter((m) => m.uniform).length,
+  special: parsed.filter((m) => m.special).length,
+  updated: patch.updated,
+});
+console.log("通过备份恢复、重复导入和打工补全撤销检查。");
