@@ -45,6 +45,33 @@ async function step(p, id) {
   await expect(layer(p)).toHaveAttribute("data-lost", "false");
   await expect(p.locator(".tourCoach")).toBeInViewport({ ratio: 0.99 });
   expect(
+    await layer(p).evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return (
+        rect.top === 0 &&
+        rect.left === 0 &&
+        rect.bottom >= innerHeight &&
+        rect.right >= document.documentElement.clientWidth &&
+        getComputedStyle(el).borderRadius === "0px"
+      );
+    }),
+    id + " should cover the whole viewport",
+  ).toBe(true);
+  expect(
+    await p
+      .locator("dialog[open]")
+      .evaluateAll((dialogs) =>
+        dialogs
+          .filter(
+            (d) =>
+              getComputedStyle(d, "::backdrop").backgroundColor !==
+              "rgba(0, 0, 0, 0)",
+          )
+          .map((d) => d.className),
+      ),
+    id + " should have a single scrim",
+  ).toEqual([]);
+  expect(
     await p
       .locator("html,.tourSurface,.tourFoot,.tourHead,.guideWelcome")
       .evaluateAll((nodes) =>
@@ -147,6 +174,9 @@ async function appFlow(p) {
   await expect(btn(p, "斯普拉遁 3 入门")).toBeFocused();
 }
 async function gameFlow(p) {
+  const light = btn(p, "切换到浅色模式");
+  if (await light.count()) await light.click();
+  await expect(p.locator(':root[data-color="light"] .ink-mode')).toBeVisible();
   await btn(p, "斯普拉遁 3 入门").click();
   await step(p, "period");
   await p.locator("[data-guide=period]").selectOption("n20");
@@ -218,6 +248,15 @@ async function gameFlow(p) {
   await p.reload();
   await expect(p.locator(".profile")).toContainText("60 条记录");
   await expect(p.locator(".guideWelcome")).toHaveCount(0);
+  await click(p, ".hero .timeline button");
+  const detail = p.locator("dialog.sheet[open]");
+  await expect(detail).toBeVisible();
+  expect(
+    await detail.evaluate(
+      (d) => getComputedStyle(d, "::backdrop").backgroundColor,
+    ),
+  ).not.toBe("rgba(0, 0, 0, 0)");
+  await p.keyboard.press("Escape");
 }
 async function restartFlow() {
   const p = await openPage(true);

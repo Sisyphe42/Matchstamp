@@ -102,12 +102,12 @@ export function GuideCoach(props: Props) {
       window.removeEventListener("resize", check);
     };
   }, [location, step]);
-  return location
-    ? createPortal(
-        <CoachPanel {...props} anchor={location.anchor} />,
-        location.host,
-      )
-    : null;
+  if (!location)
+    return <div className="tourLayer" data-pending="" aria-hidden="true" />;
+  return createPortal(
+    <CoachPanel {...props} anchor={location.anchor} />,
+    location.host,
+  );
 }
 
 function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {

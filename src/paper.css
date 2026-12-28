@@ -127,7 +127,7 @@
     overflow: visible;
     scroll-padding: 0;
   }
-  & dialog.sheet:has(.battleDetailBody, .coopDetailBody) > div {
+  & dialog.sheet:has(.battleDetailBody, .coopDetailBody) > .sheetContent {
     display: flex;
     flex-direction: column;
     max-height: calc(90dvh - 4px);

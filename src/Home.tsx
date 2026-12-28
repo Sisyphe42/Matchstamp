@@ -79,7 +79,7 @@ export function Modal({
         if (e.target === e.currentTarget) close();
       }}
     >
-      <div>
+      <div className="sheetContent">
         <div className="row between sheetTitle">
           <h2>{title}</h2>
           <button aria-label="关闭" onClick={close}>
