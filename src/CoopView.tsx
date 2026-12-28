@@ -22,6 +22,7 @@ import { Modal } from "./Home";
 import { DetailNav, DetailSource, useDetailNotes } from "./DetailParts";
 import { BossCard, CoopCrew, WaveResults } from "./CoopResults";
 import { ScalesInline, ScaleSummary } from "./CoopRewards";
+import { CoopRecordingRow } from "./CoopRecordingRow";
 import { StagePhoto } from "./StageGallery";
 import { stageImage } from "./stageArt";
 import {
@@ -268,19 +269,21 @@ function CoopDetail({
           {failure && <span className="coopFailReason">{failure}</span>}
           {shift.time && (
             <b className="metaChip metaTime">
-              {day(shift.time)} {clock(shift.time)}
+              <span>{day(shift.time)}</span> <span>{clock(shift.time)}</span>
             </b>
           )}
-          <span className="metaChip metaLobby">
-            <CoopRuleIcon rule={shift.rule} size={15} />
-            {coopRuleName(shift.rule)}
-          </span>
-          {shift.hazardLevel != null && (
+          <div className="coopConditions">
             <span className="metaChip metaLobby">
-              {shift.hazardLevel >= 200 && <HazardMaxIcon size={17} />}
-              危险度 {formatNum(shift.hazardLevel)}%
+              <CoopRuleIcon rule={shift.rule} size={15} />
+              {coopRuleName(shift.rule)}
             </span>
-          )}
+            {shift.hazardLevel != null && (
+              <span className="metaChip metaLobby">
+                {shift.hazardLevel >= 200 && <HazardMaxIcon size={17} />}
+                危险度 {formatNum(shift.hazardLevel)}%
+              </span>
+            )}
+          </div>
           <CoopFav a={a} shift={shift} />
           <div className="spacer" />
           <DetailNav
@@ -301,9 +304,7 @@ function CoopDetail({
           }}
         />
         <WaveResults shift={shift} />
-        {!!shift.players?.length && (
-          <CoopCrew key={shift.id} players={shift.players} />
-        )}
+        {!!shift.players?.length && <CoopCrew key={shift.id} shift={shift} />}
         {!!shift.bosses?.length && (
           <section className="coopSection">
             <h3 className="detailHeading">巨大鲑鱼</h3>
@@ -314,6 +315,12 @@ function CoopDetail({
             </div>
           </section>
         )}
+        <CoopRecordingRow
+          key={shift.id + "-video"}
+          a={a}
+          shift={shift}
+          leave={leave}
+        />
         {editor}
         <DetailSource record={shift} />
 

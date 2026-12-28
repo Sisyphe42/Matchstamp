@@ -17,6 +17,7 @@ export function collectCues(
   media: Media,
   scan: Scan | undefined,
   battleLabel: (id: string) => string,
+  reviews: { time: number; label: string }[] = [],
 ): Cue[] {
   const points: Cue[] = [...(scan?.events ?? [])];
   for (const time of scan?.graphs ?? []) {
@@ -34,6 +35,14 @@ export function collectCues(
       end: link.end ?? media.duration,
       title: "关联对局",
       evidence: battleLabel(link.battleId),
+    });
+  }
+  for (const review of reviews) {
+    points.push({
+      kind: "mark",
+      time: review.time,
+      title: "打工复盘",
+      evidence: review.label,
     });
   }
   for (const mark of media.marks) {

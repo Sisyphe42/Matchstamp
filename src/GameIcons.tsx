@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { kingNames } from "./coopRecording";
 import { lobbyName } from "./labels";
 import {
   resolveCoopEnemyImage,
@@ -664,7 +665,8 @@ export function CoopBossIcon({
   size?: number;
 }) {
   if (!name) return null;
-  if (norm(name).includes("头目联合") || norm(name).includes("triumvirate")) {
+  const kings = kingNames(name);
+  if (kings.length > 1) {
     return (
       <span
         className="coopTrioIcons"
@@ -673,7 +675,7 @@ export function CoopBossIcon({
         aria-label={name}
         style={{ display: "inline-flex", alignItems: "center", gap: 2, flexShrink: 0 }}
       >
-        {(["横纲", "辰龙", "巨颚"] as const).map((k) => {
+        {kings.map((k) => {
           const url = resolveCoopEnemyImage(k);
           return url ? (
             <img

@@ -17,7 +17,7 @@ import {
   Pencil,
   X,
 } from "lucide-react";
-import type { Actions, Media, Link, Mark, Battle } from "./model";
+import type { Actions, CoopShift, Media, Link, Mark, Battle } from "./model";
 import {
   clock,
   parseClock,
@@ -38,14 +38,27 @@ import {
   mediaStatus,
   type LocalHandle,
 } from "./mediaCore";
-import { modeName } from "./labels";
+import { detachRecording, shiftsByVideo } from "./coopRecording";
+import { coopRuleName, coopStageCanonicalName } from "./coopImport";
+import { day, clock as localTime, modeName } from "./labels";
 import { hasDemoFilms, loadDemoFilms } from "./localFilm";
 import { ReplayPlayer } from "./ReplayPlayer";
 import { collectCues } from "./reelTimeline";
 import { VideoScan, type Scan } from "./VideoScan";
 import "./media.css";
 
+function shiftLabel(shift: CoopShift) {
+  return [
+    coopStageCanonicalName(shift.stage),
+    coopRuleName(shift.rule),
+    shift.time ? `${day(shift.time)} ${localTime(shift.time)}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 type Props = Actions & {
+  openCoopShift: (id: string) => void;
   target?: { id: string; time?: number; token: number };
 };
 type Selection = { file: File; handle?: LocalHandle };
@@ -337,11 +350,13 @@ function Library(props: Props) {
     () => new Map(p.battles.map((b) => [b.id, b])),
     [p.battles],
   );
+  const recordings = useMemo(() => shiftsByVideo(p.coops), [p.coops]);
+  const shifts = media ? recordings.get(media.id) ?? [] : [];
   const visible = p.media.filter((m) => {
     if (
       kind !== "all" &&
       (kind === "loose"
-        ? m.links.length
+        ? m.links.length || recordings.has(m.id)
         : kind === "offline"
           ? m.kind === "code" || localFiles.has(mediaKey(p.id, m.id))
           : m.kind !== kind)
@@ -353,6 +368,7 @@ function Library(props: Props) {
       m.code,
       m.notes,
       ...m.marks.flatMap((a) => [a.title, a.notes, ...(a.tags ?? [])]),
+      ...(recordings.get(m.id) ?? []).map(shiftLabel),
       ...m.links.map((l) => {
         const b = byId.get(l.battleId);
         return b
@@ -522,7 +538,8 @@ function Library(props: Props) {
                                 ? clock(Math.floor(m.duration))
                                 : "已连接"
                               : "未连接"}{" "}
-                        · {new Set(m.links.map((l) => l.battleId)).size} 局 ·{" "}
+                        · {new Set(m.links.map((l) => l.battleId)).size +
+                          (recordings.get(m.id)?.length ?? 0)} 局 ·{" "}
                         {m.marks.length} 标记
                       </small>
                     </span>
@@ -551,6 +568,7 @@ function Library(props: Props) {
             file={localFiles.get(key)}
             scans={scans}
             byId={byId}
+            shifts={shifts}
             choose={() => choose(media)}
             authorize={
               handle
@@ -574,13 +592,18 @@ function Library(props: Props) {
                   "从本档案移除该素材、" +
                     media.marks.length +
                     " 条标记及 " +
-                    media.links.length +
-                    " 处关联？保留外部原片和对局。",
+                    (media.links.length + shifts.length) +
+                    " 处关联？" +
+                    (shifts.some((c) => c.recording?.kingHp)
+                      ? "同时清除随录像记录的头目鲑鱼血量。"
+                      : "") +
+                    "保留外部原片和对局。",
                 )
               )
                 return;
               update(
                 (d) => {
+                  detachRecording(d, media.id);
                   d.media = d.media.filter((x) => x.id !== media.id);
                 },
                 () =>
@@ -600,6 +623,7 @@ function Library(props: Props) {
 }
 
 type EditorProps = Props & {
+  shifts: CoopShift[];
   media: Media;
   source?: string;
   file?: File;
@@ -614,6 +638,8 @@ function Editor({
   update,
   notify,
   media: m,
+  shifts,
+  openCoopShift,
   source,
   target,
   file,
@@ -638,11 +664,19 @@ function Editor({
   const scan = url ? opened?.scan : undefined;
   const cues = useMemo(
     () =>
-      collectCues(m, scan, (id) => {
-        const battle = byId.get(id);
-        return battle ? label(battle, !!p.game) : "关联记录已移除";
-      }),
-    [m.duration, m.links, m.marks, scan, byId, p.game],
+      collectCues(
+        m,
+        scan,
+        (id) => {
+          const battle = byId.get(id);
+          return battle ? label(battle, !!p.game) : "关联记录已移除";
+        },
+        shifts.flatMap((shift) => {
+          const time = shift.recording?.time;
+          return time == null ? [] : [{ time, label: shiftLabel(shift) }];
+        }),
+      ),
+    [m.duration, m.links, m.marks, scan, byId, p.game, shifts],
   );
   const [mark, setMark] = useState<typeof blankMark>();
   const [link, setLink] = useState<typeof blankLink>();
@@ -1467,7 +1501,27 @@ function Editor({
             </div>
           </form>
         )}
-        {!m.links.length && !link && (
+        {shifts.map((shift) => {
+          const time = shift.recording?.time;
+          return (
+            <div className="ml-entry" key={shift.id}>
+              <div className="ml-actions">
+                <button
+                  className="ml-name"
+                  onClick={() => openCoopShift(shift.id)}
+                >
+                  {shiftLabel(shift)}
+                </button>
+                {ready && time != null && (
+                  <button className="btn" onClick={() => jumpTo(time)}>
+                    {clock(time)}
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        {!m.links.length && !shifts.length && !link && (
           <p className="muted">
             可关联已有对局，或创建一条不计入胜率的待确认记录。
           </p>

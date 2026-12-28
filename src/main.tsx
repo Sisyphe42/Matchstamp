@@ -1131,7 +1131,9 @@ function App({ initial }: { initial: Vault }) {
           {!p.game && page === "analysis" && !!rows.length && (
             <Analysis {...a} compare={compare} />
           )}
-          {page === "media" && <MediaLibrary {...a} target={target} />}
+          {page === "media" && (
+            <MediaLibrary {...a} target={target} openCoopShift={openCoopShift} />
+          )}
           {!p.game && page === "notes" && (() => {
             const battleNotes = sorted.filter(
               (b) => b.favorite || b.notes || b.tags?.length,

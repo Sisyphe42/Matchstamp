@@ -1,4 +1,5 @@
 import type { Profile } from "./model";
+import { kingNames } from "./coopRecording";
 import { isCustomGame } from "./games";
 
 // Only versioned project backups are accepted here. External records have
@@ -233,6 +234,13 @@ const coopShift = shape({
   king: maybe(string),
   kingDefeated: maybe(flag),
   scales: maybe(coopScales),
+  recording: maybe(
+    shape({
+      mediaId: id,
+      time: maybe(number),
+      kingHp: maybe(mapping((v) => number(v) && v <= 100)),
+    }),
+  ),
   waves: maybe(list(coopWave)),
   players: maybe(list(coopPlayer)),
   bosses: maybe(list(coopBossStat)),
@@ -307,8 +315,21 @@ function validProfile(value: unknown): value is Profile {
   const p = value as Profile;
   if (!p.name.trim()) return false;
   for (const b of p.battles) if (b.batch && !batches.has(b.batch)) return false;
-  for (const c of p.coops ?? [])
+  const videos = new Set(
+    p.media.filter((m) => m.kind === "video").map((m) => m.id),
+  );
+  for (const c of p.coops ?? []) {
     if (c.batch && !batches.has(c.batch)) return false;
+    if (!c.recording) continue;
+    if (!videos.has(c.recording.mediaId)) return false;
+    const kings = kingNames(c.king);
+    if (
+      Object.keys(c.recording.kingHp ?? {}).some(
+        (name) => !kings.includes(name),
+      )
+    )
+      return false;
+  }
   for (const r of p.history) {
     const key = r.after?.id ?? r.before?.id;
     if (!key || !battles.has(key) || (r.before && r.before.id !== key))

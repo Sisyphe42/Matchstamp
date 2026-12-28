@@ -283,6 +283,16 @@ async function checkDetailStructure(detail, theme) {
 
   const bars = detail.locator(".coopWaveBar");
   await expect(bars.first()).toBeVisible();
+  const tracks = await bars.evaluateAll((elements) =>
+    elements.map((bar) => ({
+      max: Number(bar.getAttribute("aria-valuemax")),
+      width: bar.querySelector("i").style.width,
+      target: bar.querySelector(".coopQuotaMark").style.left,
+    })),
+  );
+  expect(new Set(tracks.map((t) => t.max)).size).toBe(1);
+  expect(new Set(tracks.map((t) => t.width)).size).toBeGreaterThan(1);
+  expect(new Set(tracks.map((t) => t.target)).size).toBeGreaterThan(1);
   for (const bar of await bars.all()) {
     await expect(bar).toHaveAttribute("role", "progressbar");
     const values = await bar.evaluate((el) => ({
@@ -421,6 +431,36 @@ async function verify(color, theme) {
   await expect(trioDetail.locator(".coopScaleItem")).toHaveCount(2);
   await expect(trioDetail.locator(".coopKingName")).toHaveCount(1);
   await expect(trioDetail.locator('[title="金鳞片"]')).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const contest = shifts.filter({ hasText: "团队打工竞赛" }).first();
+  await contest.click();
+  const contestDetail = page.locator("dialog.sheet[open] .coopDetailBody");
+  await expect(contestDetail.locator(".coopWaveRow")).toHaveCount(5);
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: desktop.height });
+    const layout = await contestDetail.evaluate((el) => {
+      const kits = [...el.querySelectorAll(".coopCrewKit")];
+      return kits.map((kit) => {
+        const centers = [...kit.children].map((item) => {
+          const r = item.getBoundingClientRect();
+          return r.top + r.height / 2;
+        });
+        return [
+          centers.length,
+          Math.max(...centers) - Math.min(...centers) < 1.2,
+          kit.scrollWidth <= kit.clientWidth + 1,
+        ];
+      });
+    });
+    expect(layout, `${width}px 五波武器和特殊武器对齐`).toEqual(
+      Array(4).fill([6, true, true]),
+    );
+  }
+  await contestDetail.locator(".rosterPlayerBtn").first().click();
+  const weapons = page.locator("dialog.playerCardDialog[open] .coopWeapons");
+  await expect(weapons.locator(".pcGearPieceName")).toHaveCount(5);
+  await expect(weapons).toContainText("WAVE 5");
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   const failureIndex = (await shifts.allTextContents()).findIndex(
     (text) => text.includes("Failure") || text.includes("失败"),

@@ -15,6 +15,11 @@ import {
   readStatInkCoop,
   undoCoopBatch,
 } from "../src/coopImport";
+import {
+  detachRecording,
+  recordedHealth,
+  shiftsByVideo,
+} from "../src/coopRecording";
 import { validateBackup } from "../src/validation";
 
 const coopDetailSuffix =
@@ -566,4 +571,69 @@ test("readStatInkCoop supports incremental early-stop and uuid-list matching", a
   ]);
   assert.equal(matched.parsed.rows.length, 1);
   assert.equal(matched.parsed.rows[0].sourceId, "new-2");
+});
+
+test("录像与头目鲑鱼血量独立于对战区间，未记录、零和部分记录可区分", () => {
+  const profile = blank("打工复盘");
+  const { rows } = parseStatInkCoop([statInkCoopSample()]);
+  const single = rows[0];
+  const trio = { ...single, id: "trio", sourceId: "trio", king: "头目联合" };
+  profile.coops = [single, trio];
+  profile.media.push({
+    id: "video",
+    kind: "video",
+    name: "录像",
+    duration: 300,
+    links: [],
+    marks: [],
+  });
+  assert.deepEqual(recordedHealth(single), []);
+  single.recording = { mediaId: "video" };
+  assert.deepEqual(recordedHealth(single), []);
+  single.recording.kingHp = { 横纲: 100 };
+  trio.recording = {
+    mediaId: "video",
+    time: 0,
+    kingHp: { 横纲: 0, 巨颚: 27.5 },
+  };
+  const copy = restore(backup(profile));
+  const linked = shiftsByVideo(copy.coops).get("video")!;
+  assert.equal(linked.length, 2);
+  assert.equal(linked[1].recording?.time, 0);
+  assert.deepEqual(recordedHealth(linked[0]), [{ name: "横纲", percent: 100 }]);
+  assert.deepEqual(recordedHealth(linked[1]), [
+    { name: "横纲", percent: 0 },
+    { name: "巨颚", percent: 27.5 },
+  ]);
+  assert.deepEqual(copy.media[0].links, []);
+  const repeated = planCoopImport(copy.coops!, rows);
+  assert.equal(repeated[0].type, "repeat");
+  assert.equal(commitCoopImport(copy, repeated, "重复导入").added, 0);
+  assert.deepEqual(copy.coops![0].recording, single.recording);
+  detachRecording(copy, "video");
+  copy.media = [];
+  assert.equal(shiftsByVideo(copy.coops).size, 0);
+  assert.deepEqual(recordedHealth(copy.coops![1]), []);
+  assert.doesNotThrow(() => validateBackup(backup(copy)));
+});
+
+test("备份校验拒绝无录像、非本场头目和越界血量", () => {
+  const p = blank("打工");
+  const shift = parseStatInkCoop([statInkCoopSample()]).rows[0];
+  p.coops = [shift];
+  p.media = [
+    { id: "clip", kind: "video", name: "录像", marks: [], links: [] },
+    { id: "picture", kind: "image", name: "截图", marks: [], links: [] },
+  ];
+  for (const recording of [
+    { mediaId: "removed" },
+    { mediaId: "picture" },
+    { mediaId: "clip", time: -1 },
+    { mediaId: "clip", kingHp: { 横纲: 101 } },
+    { mediaId: "clip", kingHp: { 横纲: -0.1 } },
+    { mediaId: "clip", kingHp: { 辰龙: 50 } },
+  ]) {
+    Object.assign(shift, { recording });
+    assert.throws(() => validateBackup(backup(p)), /备份结构/);
+  }
 });

@@ -294,10 +294,118 @@ try {
   await expect(page.getByText("无法读取这份素材")).toBeVisible();
   await expect(page.getByRole("button", { name: "重连原文件" })).toBeVisible();
   expect(errors).toEqual([]);
+  await verifyCoopRecording(browser, page.url(), video);
   console.log(
     "PASS: video, two battles, calibration, clipped mark, private export, reload, reattach, keyboard, code, screenshot, tags, changed-file cancel/confirm, decode failure",
   );
 } finally {
   await browser?.close();
   rmSync(work, { force: true, recursive: true });
+}
+
+async function verifyCoopRecording(browser, url, video) {
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.setDefaultTimeout(6000);
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "showOpenFilePicker", { value: undefined }),
+  );
+  await page.goto(url);
+  const button = (name, root = page) =>
+    root.getByRole("button", { name, exact: true });
+  const open = async () => {
+    await button("对局", page.locator(".rail")).click();
+    await page.locator(".recordTabs button").last().click();
+    await page
+      .locator(".coopRowOpen")
+      .filter({ hasText: "头目联合" })
+      .first()
+      .click();
+  };
+  const detail = page.getByRole("dialog", { name: "打工详情" });
+  const picker = page.getByRole("dialog", { name: "关联录像" });
+  const hp = detail.locator(".coopKingHealth");
+  await open();
+  await expect(hp).toHaveCount(0);
+  await expect(button("关联录像")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await button("媒体", page.locator(".rail")).click();
+  const [file] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    button("打开录像或截图").click(),
+  ]);
+  await file.setFiles(video);
+  await expect(page.locator(".ml-screen video")).toBeVisible();
+  await open();
+  await button("关联录像").click();
+  await expect(picker.getByRole("spinbutton")).toHaveCount(0);
+  await picker.getByRole("combobox").selectOption({ label: "sample.mp4" });
+  await button("保存关联", picker).click();
+  await expect(hp).toHaveCount(0);
+  await button("编辑录像关联").click();
+  const preview = picker.locator("video");
+  await expect.poll(() => preview.evaluate((el) => el.duration)).toBe(30);
+  await preview.evaluate((el) => {
+    el.currentTime = 2.5;
+  });
+  await button("标记当前时间", picker).click();
+  const first = picker.getByLabel("横纲剩余血量（%）");
+  await first.fill("101");
+  await button("保存关联", picker).click();
+  await expect(picker).toBeVisible();
+  await first.fill("0");
+  await picker.getByLabel("巨颚剩余血量（%）").fill("37.5");
+  await button("保存关联", picker).click();
+  await expect(hp.locator("meter")).toHaveCount(2);
+  await expect(hp).toContainText("0%");
+  await expect(hp).toContainText("37.5%");
+  await expect(hp).not.toContainText("辰龙");
+  await button("编辑录像关联").click();
+  await first.fill("80");
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(hp).toBeVisible();
+  await expect(hp).not.toContainText("80%");
+  await detail.locator(".coopRecording .btn").click();
+  const movie = page.locator(".ml-screen video");
+  await expect
+    .poll(() => movie.evaluate((el) => el.currentTime))
+    .toBeGreaterThanOrEqual(2.5);
+  const entry = page
+    .locator(".ml-entry")
+    .filter({ hasText: "生筋子系统交流道遗址" });
+  await expect(entry).toContainText("00:02.5");
+  await expect(
+    page.getByRole("button", { name: /00:02\.5 打工复盘 生筋子系统交流道遗址/ }),
+  ).toBeVisible();
+  await entry.locator(".ml-name").click();
+  await expect(hp).toContainText("37.5%");
+  await page.reload();
+  await open();
+  await expect(hp).toContainText("37.5%");
+  await button("编辑录像关联").click();
+  await first.fill("");
+  await picker.getByLabel("巨颚剩余血量（%）").fill("");
+  await button("保存关联", picker).click();
+  await expect(hp).toHaveCount(0);
+  await button("编辑录像关联").click();
+  await first.fill("60");
+  await button("保存关联", picker).click();
+  await detail.locator(".coopRecording .btn").click();
+  page.once("dialog", (prompt) => prompt.accept());
+  await button("移除素材").click();
+  await expect(entry).toHaveCount(0);
+  await open();
+  await expect(hp).toHaveCount(0);
+  await expect(detail.locator(".coopRecording .btn")).toHaveCount(0);
+  if (await button("关联录像").count()) {
+    await button("关联录像").click();
+    await expect(
+      picker.locator("option").filter({ hasText: "sample.mp4" }),
+    ).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
+  await page.close();
+  console.log("PASS: 打工录像、时间标记、头目联合血量、清空与解除关联");
 }

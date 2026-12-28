@@ -103,3 +103,20 @@ test("前后跳转跳过同一时刻的图标，离开事件后可回看最近�
   assert.equal(adjacentTime(cues, 9, 1), undefined);
   assert.equal(adjacentTime([], 0, 1), undefined);
 });
+
+test("打工录像时间点与普通书签共用时间轴，保留对战区间", () => {
+  const cues = collectCues(media, undefined, () => "对局", [
+    { time: 0, label: "鲑坝" },
+    { time: 5, label: "新卷堡" },
+    { time: 12, label: "超出录像" },
+  ]);
+  assert.deepEqual(
+    cues.map((cue) => [cue.time, cue.title, cue.evidence]),
+    [
+      [0, "打工复盘", "鲑坝"],
+      [5, "关联对局", "对局"],
+      [5, "打工复盘", "新卷堡"],
+      [5, "书签", "#防守"],
+    ],
+  );
+});

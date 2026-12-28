@@ -116,6 +116,11 @@ export type CoopScales = {
   silver?: number;
   gold?: number;
 };
+export type CoopRecording = {
+  mediaId: string;
+  time?: number;
+  kingHp?: Record<string, number>;
+};
 export type CoopShift = {
   id: string;
   source: string;
@@ -141,6 +146,7 @@ export type CoopShift = {
   king?: string;
   kingDefeated?: boolean;
   scales?: CoopScales;
+  recording?: CoopRecording;
   waves?: CoopWave[];
   players?: CoopPlayer[];
   bosses?: CoopBossStat[];

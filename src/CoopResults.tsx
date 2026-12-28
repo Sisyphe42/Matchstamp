@@ -5,6 +5,7 @@ import {
   coopEventCanonicalName,
   coopTideName,
 } from "./coopImport";
+import { recordedHealth } from "./coopRecording";
 import { hasScales, ScalesInline } from "./CoopRewards";
 import { RosterPlayerCell, RosterTeam } from "./DetailParts";
 import { PlayerCardModal } from "./PlayerCardModal";
@@ -68,9 +69,11 @@ function Specials({ names }: { names?: string[] }) {
 
 function WaveRow({
   wave: w,
+  maxEggs,
   showSpecials,
 }: {
   wave: CoopWave;
+  maxEggs: number;
   showSpecials: boolean;
 }) {
   const { quota, delivered } = w;
@@ -96,16 +99,20 @@ function WaveRow({
             <span
               className="coopWaveBar"
               role="progressbar"
-              aria-label={`WAVE ${w.num} 金鲑鱼卵完成度`}
-              aria-valuenow={Math.min(delivered, quota)}
+              aria-label={`WAVE ${w.num} 金鲑鱼卵交付数量`}
+              aria-valuenow={delivered}
               aria-valuemin={0}
-              aria-valuemax={quota}
+              aria-valuemax={maxEggs}
               aria-valuetext={`交付 ${delivered}，目标配额 ${quota}`}
               title={`${pct}%`}
             >
               <i
                 className={delivered >= quota ? "met" : "miss"}
-                style={{ width: `${Math.min(100, pct)}%` }}
+                style={{ width: `${(delivered / maxEggs) * 100}%` }}
+              />
+              <span
+                className="coopQuotaMark"
+                style={{ left: `${(quota / maxEggs) * 100}%` }}
               />
             </span>
           )}
@@ -135,16 +142,25 @@ function WaveRow({
   );
 }
 
-export function WaveResults({ shift }: { shift: CoopShift }) {
-  const rewards = hasScales(shift.scales);
+function extraWave(shift: CoopShift) {
   const targetWaves = shift.rule === "eggstra_work" ? 5 : 3;
-  const waves = shift.waves ?? [];
-  const extra = waves.find(
+  return shift.waves?.find(
     (w, index) =>
       w.num > targetWaves ||
       (index >= targetWaves && w.quota == null && shift.king),
   );
+}
+
+export function WaveResults({ shift }: { shift: CoopShift }) {
+  const rewards = hasScales(shift.scales);
+  const health = recordedHealth(shift);
+  const waves = shift.waves ?? [];
+  const extra = extraWave(shift);
   const regular = waves.filter((w) => w !== extra);
+  const maxEggs = regular.reduce(
+    (max, w) => Math.max(max, w.quota ?? 0, w.delivered ?? 0),
+    1,
+  );
   const showSpecials = waves.some((w) => w.specialUses?.length);
   const defeated = shift.kingDefeated ?? extra?.cleared;
   const finale = (
@@ -160,6 +176,22 @@ export function WaveResults({ shift }: { shift: CoopShift }) {
         <span>{coopEventCanonicalName(extra.event)}</span>
       )}
       <ScalesInline scales={shift.scales} />
+      {health.length > 0 && (
+        <div className="coopKingHealth">
+          {health.map(({ name, percent }) => (
+            <span key={name}>
+              {name !== shift.king && name + " "}剩余血量
+              <meter
+                min={0}
+                max={100}
+                value={percent}
+                aria-label={`${name}剩余血量`}
+              />
+              <b>{percent}%</b>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
   const result = defeated != null && (
@@ -203,7 +235,12 @@ export function WaveResults({ shift }: { shift: CoopShift }) {
             </thead>
             <tbody>
               {regular.map((wave, i) => (
-                <WaveRow key={i} wave={wave} showSpecials={showSpecials} />
+                <WaveRow
+                  key={i}
+                  wave={wave}
+                  maxEggs={maxEggs}
+                  showSpecials={showSpecials}
+                />
               ))}
               {extra && (
                 <tr className="coopWaveRow coopExtra">
@@ -281,7 +318,18 @@ function CrewValue({
   );
 }
 
-function CoopPlayerKit({ player }: { player: CoopPlayer }) {
+function CoopPlayerKit({
+  player,
+  shift,
+}: {
+  player: CoopPlayer;
+  shift: CoopShift;
+}) {
+  const extra = extraWave(shift);
+  const waves = shift.waves ?? [];
+  const waveLabels =
+    player.weapons?.length === waves.length ||
+    (extra && player.weapons?.length === waves.length - 1);
   useSplatAssetsReady();
   const suit = player.uniform && resolveCoopSkinImage(player.uniform);
   const recorded = crewStats.filter(
@@ -298,7 +346,11 @@ function CoopPlayerKit({ player }: { player: CoopPlayer }) {
               const src = resolveOfficialWeaponImage(name);
               return (
                 <div className="pcGearVisual" key={i}>
-                  <span className="pcGearSlotTag">WAVE {i + 1}</span>
+                  {waveLabels && waves[i] && (
+                    <span className="pcGearSlotTag">
+                      {waves[i] === extra ? "EX-WAVE" : `WAVE ${waves[i].num}`}
+                    </span>
+                  )}
                   {src ? (
                     <img
                       className="pcHiIcon"
@@ -367,7 +419,8 @@ function CoopPlayerKit({ player }: { player: CoopPlayer }) {
 
 const teamInk = "#f36b23";
 
-export function CoopCrew({ players }: { players: CoopPlayer[] }) {
+export function CoopCrew({ shift }: { shift: CoopShift }) {
+  const players = shift.players ?? [];
   const [active, setActive] = useState<CoopPlayer | null>(null);
   const inks = useMemo(() => pickRandomInks(4), []);
   return (
@@ -446,7 +499,7 @@ export function CoopCrew({ players }: { players: CoopPlayer[] }) {
           teamLabel="熊先生商会"
           close={() => setActive(null)}
         >
-          <CoopPlayerKit player={active} />
+          <CoopPlayerKit player={active} shift={shift} />
         </PlayerCardModal>
       )}
     </div>
