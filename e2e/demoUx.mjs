@@ -119,10 +119,10 @@ try {
   const coopModal = page.locator("dialog.sheet[open]");
   await expect(coopModal.locator(".coopWaveBar").first()).toBeVisible();
   const firstTitle = await coopModal.locator("h2").innerText();
-  await coopModal.getByTitle("下一班").click();
+  await coopModal.getByTitle("下一个打工").click();
   const secondTitle = await coopModal.locator("h2").innerText();
   expect(secondTitle).not.toBe("");
-  await coopModal.getByTitle("上一班").click();
+  await coopModal.getByTitle("上一个打工").click();
   await expect(coopModal.locator("h2")).toHaveText(firstTitle);
 
   await page.setViewportSize({ width: 360, height: 840 });

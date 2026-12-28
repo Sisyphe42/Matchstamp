@@ -3094,6 +3094,66 @@ dialog.playerCardDialog::backdrop {
   border: 1px solid var(--line);
   box-shadow: none;
 }
+.pcCoopSuitSection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.pcCoopSuitStage {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 2px solid var(--edge-ink);
+  box-shadow: 3px 3px 0 var(--edge-ink);
+}
+.pcCoopSuitImg {
+  width: 128px;
+  height: 128px;
+  object-fit: contain;
+}
+.pcCoopSuitName {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.pcCoopLoadout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pcCoopOrb {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: #181412;
+  border: 2px solid var(--edge-ink);
+}
+.pcCoopOrb.special {
+  border-radius: 10px;
+}
+.pcCoopOrb img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+.simple .pcCoopSuitStage {
+  background: var(--well);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.simple .pcCoopOrb {
+  border: 1px solid var(--line);
+}
 .simple .pcKitSlot {
   background: #1e293b;
   border: 1px solid #334155;

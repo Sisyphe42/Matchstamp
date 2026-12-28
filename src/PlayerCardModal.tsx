@@ -5,6 +5,7 @@ import { AbilityIcon, CrownIcon, SpecialIcon, SubIcon } from "./GameIcons";
 import {
   resolveBadgeImage,
   resolveBrandImage,
+  resolveCoopSkinImage,
   resolveGearImage,
   resolveNameplateBackground,
   resolveOfficialSkillImage,
@@ -61,11 +62,13 @@ export function PlayerCardModal({
   player,
   teamInk,
   teamLabel,
+  coopSuit,
   close,
 }: {
   player: Player;
   teamInk: string;
   teamLabel: string;
+  coopSuit?: { name: string; weapons?: string[]; special?: string };
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -101,6 +104,10 @@ export function PlayerCardModal({
       (a, b) => SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot],
     );
   }, [player.gear]);
+  const suitImg = coopSuit ? resolveCoopSkinImage(coopSuit.name) : undefined;
+  const coopSpecialImg = coopSuit?.special
+    ? resolveOfficialSpecialImage(coopSuit.special)
+    : undefined;
   const tally = useMemo(() => tallyAbilities(sortedGear), [sortedGear]);
   const totalAp = useMemo(
     () => tally.reduce((sum, item) => sum + item.ap, 0),
@@ -188,6 +195,62 @@ export function PlayerCardModal({
         </div>
 
         <div className="pcBody">
+          {coopSuit ? (
+            <section className="pcSection pcCoopSuitSection">
+              <div className="pcCoopSuitStage">
+                {suitImg && (
+                  <img
+                    className="pcHiIcon pcCoopSuitImg"
+                    src={suitImg}
+                    alt={coopSuit.name}
+                    width={176}
+                    height={176}
+                  />
+                )}
+                <b className="pcCoopSuitName">{coopSuit.name}</b>
+              </div>
+              {(coopSuit.weapons?.length || coopSuit.special) && (
+                <div className="pcCoopLoadout" aria-label="使用武器与特殊武器">
+                  {(coopSuit.weapons || []).map((w, wi) => {
+                    const img = resolveOfficialWeaponImage(w);
+                    return (
+                      <span key={wi} className="pcCoopOrb" title={w}>
+                        {img ? (
+                          <img
+                            className="pcHiIcon"
+                            src={img}
+                            alt={w}
+                            width={30}
+                            height={30}
+                          />
+                        ) : (
+                          <WeaponSticker name={w} inline />
+                        )}
+                      </span>
+                    );
+                  })}
+                  {coopSuit.special && (
+                    <span
+                      className="pcCoopOrb special"
+                      title={`特殊武器 · ${coopSuit.special}`}
+                    >
+                      {coopSpecialImg ? (
+                        <img
+                          className="pcHiIcon"
+                          src={coopSpecialImg}
+                          alt={coopSuit.special}
+                          width={30}
+                          height={30}
+                        />
+                      ) : (
+                        <SpecialIcon name={coopSuit.special} size={28} />
+                      )}
+                    </span>
+                  )}
+                </div>
+              )}
+            </section>
+          ) : (
           <section className="pcSection">
             <h3 className="pcSectionTitle">使用的武器</h3>
             <div className="pcWeaponShowcase">
@@ -252,8 +315,9 @@ export function PlayerCardModal({
               )}
             </div>
           </section>
+          )}
 
-          {sortedGear.length > 0 && (
+          {!coopSuit && sortedGear.length > 0 && (
             <section className="pcSection">
               <h3 className="pcSectionTitle">使用的装备</h3>
               <div className="pcGearGrid">
