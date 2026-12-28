@@ -108,13 +108,6 @@
   & .pcGearCol {
     box-shadow: 2px 2px var(--edge-ink);
   }
-  & dialog.sheet:has(.coopDetailBody) {
-    & :is(.sheetBody, .coopDetailBody)::before,
-    & :is(.sheetBody, .coopDetailBody)::after,
-    & .sheetTitle::before {
-      display: none;
-    }
-  }
 
   & dialog.sheet:has(.battleDetailBody, .coopDetailBody)::backdrop,
   & dialog.playerCardDialog::backdrop {
@@ -252,8 +245,7 @@
 /* 熊先生商会 · 牛皮纸工单 */
 :root[data-color="light"] .ink-mode {
   & .homeGrid .full.coopCard,
-  & .coopView .coopBoard,
-  & dialog.sheet:has(.coopDetailBody) .coopDetailBody {
+  & .coopView .coopBoard {
     --ink: #241e17;
     --muted: #5b4b39;
     --salmon: #913409;
@@ -295,109 +287,6 @@
     background: #ffc268;
   }
 
-  & dialog.sheet:has(.coopDetailBody) {
-    & .coopDetailBody .coopSectionTitle {
-      color: var(--salmon);
-    }
-    & .coopDetailBody .detailSource {
-      color: var(--muted);
-    }
-    & .coopSumCard {
-      position: relative;
-      overflow: visible;
-      background: var(--grain), #ebe2cc;
-      border: 2px solid var(--edge-ink);
-      color: var(--ink);
-    }
-    & .coopSumGradeCard::before,
-    & .coopSumPointCard::after {
-      content: "";
-      position: absolute;
-      inset: -3px auto auto -8px;
-      width: min(16%, 46px);
-      height: 13px;
-      border-radius: 0;
-      z-index: 1;
-      background: var(--grain), #d5954b99;
-      box-shadow: inset 0 -1px #70411d42;
-      clip-path: var(--tear);
-      transform: rotate(-31deg);
-      pointer-events: none;
-    }
-    & .coopSumPointCard::after {
-      inset: -3px -8px auto auto;
-      transform: rotate(29deg);
-    }
-    & .coopSumGradeCard .coopGradeText {
-      color: #255b14;
-    }
-    & .coopSumCard :is(.coopPointTop strong, .coopPointFormula b, .coopSumEggRow, .coopScaleItem) {
-      color: var(--ink);
-    }
-    & .coopSumCard :is(.coopPointTop span, .coopPointFormula small, .coopOp) {
-      color: var(--muted);
-    }
-    & .coopSumCard .coopPointFormula {
-      border-top-color: var(--border);
-    }
-    & .coopWaveCard {
-      background: var(--grain), #e5ee72;
-      color: #1c1912;
-    }
-    & .coopWaveCard.isExtra {
-      background: var(--grain), #ecf284;
-    }
-    & .coopWaveWater {
-      background: #cfdd47;
-    }
-    & .coopCrewRow:not(.mine) {
-      background: var(--grain), #f6dcc4;
-      color: #241911;
-    }
-    & .coopCrewRow:not(.mine):hover {
-      background: var(--grain), #f2cfa9;
-    }
-    & .coopCrewRow.mine {
-      background: var(--grain), #ffc453;
-      color: #141412;
-    }
-    & .coopCrewRow.mine:hover {
-      background: var(--grain), #f9c74d;
-    }
-    & .coopCrewWeaponOrb,
-    & .coopCrewSpecialBox {
-      background: #181412;
-      border-color: #120f0d;
-    }
-    & :is(.coopBossBoard, .coopExKingPanel) {
-      background: var(--grain), #ebe2cc;
-      color: var(--ink);
-    }
-    & .coopBossRow {
-      background: var(--grain), var(--raised);
-    }
-    & :is(.coopBossName, .coopBossCount strong, .coopExKingTitle) {
-      color: var(--ink);
-    }
-    & :is(.coopBossCount strong small, .coopBossCount, .coopBossNote) {
-      color: var(--muted);
-    }
-    & .coopBossRow.allCleared {
-      background: var(--grain), #eaf47a;
-    }
-    & .coopBossRow.allCleared :is(.coopBossName, .coopBossCount strong, .coopBossCount) {
-      color: #203808;
-    }
-    & .coopKingResult.fail {
-      background: #e2d8c5;
-      color: #3a2e22;
-    }
-    & .coopTopMeta .coopFailReason,
-    & .coopCrewRow .coopDcTag {
-      background: #ffdfce;
-      color: #84250f;
-    }
-  }
 }
 
 :root[data-color="light"] .ink-mode .battleDetailBody {
@@ -617,6 +506,14 @@
   & .richStrip::after {
     inset: 0 -15px auto auto;
     transform: rotate(28deg);
+  }
+  & .coopPay.richStrip::before {
+    left: -2px;
+    top: -5px;
+  }
+  & .coopPay.richStrip::after {
+    right: -2px;
+    top: -5px;
   }
   & .richRow + .richMedals::after {
     inset: auto auto -10px -30px;

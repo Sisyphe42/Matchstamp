@@ -92,7 +92,9 @@ async function contrast(scope, selectors) {
 }
 
 async function fits(page, detail = false) {
-  const targets = detail ? "html, dialog[open], .sheetBody" : "html";
+  const targets = detail
+    ? "html, dialog[open], .sheetBody, .coopDetailBody, .coopWaveTable, .coopCrewTable, .pcBody, .coopWeapons, .coopGear"
+    : "html";
   for (const width of widths) {
     await page.setViewportSize({ width, height: desktop.height });
     const overflow = await page
@@ -142,14 +144,16 @@ async function checkListAlignment(board) {
     const spanOf = (values) =>
       values.length ? Math.max(...values) - Math.min(...values) : 0;
 
-    const stageBars = [...root.querySelectorAll(".coopStageCard .coopStageBar")].map(
-      (el) => Math.round(el.getBoundingClientRect().top * 10) / 10,
-    );
+    const stageBars = [
+      ...root.querySelectorAll(".coopStageCard .coopStageBar"),
+    ].map((el) => Math.round(el.getBoundingClientRect().top * 10) / 10);
     if (stageBars.length === 6 && spanOf(stageBars) > 1.2) {
       out.push(`stageBar tops drift: ${spanOf(stageBars).toFixed(2)}px`);
     }
 
-    const rows = [...root.querySelectorAll(".coopList > .coopRow .coopRowOpen")];
+    const rows = [
+      ...root.querySelectorAll(".coopList > .coopRow .coopRowOpen"),
+    ];
     const cols = [
       ".coopRowStatus",
       ".coopRowStageCol",
@@ -178,73 +182,32 @@ async function checkListAlignment(board) {
 
 async function checkDetailAlignment(detail) {
   const issues = await detail.evaluate((root) => {
-    const out = [];
-    const spanOf = (values) =>
-      values.length ? Math.max(...values) - Math.min(...values) : 0;
-
-    const bands = [...root.querySelectorAll(".coopWaveCard .coopWaveQuotaBand")].map(
-      (el) => el.getBoundingClientRect(),
-    );
-    if (bands.length >= 2) {
-      const topDrift = spanOf(bands.map((r) => r.top));
-      const hDrift = spanOf(bands.map((r) => r.height));
-      if (topDrift > 1.2 || hDrift > 1.2) {
-        out.push(
-          `waveQuotaBand drift top=${topDrift.toFixed(2)}px h=${hDrift.toFixed(2)}px`,
-        );
-      }
-    }
-    const pops = [...root.querySelectorAll(".coopWaveCard .coopWavePop")].map(
-      (el) => el.getBoundingClientRect().top,
-    );
-    if (pops.length >= 2 && spanOf(pops) > 1.2) {
-      out.push(`wavePop top drift=${spanOf(pops).toFixed(2)}px`);
-    }
-
-    for (const sel of [".coopCrewLoadout", ".coopCrewTelemetry"]) {
-      const rects = [...root.querySelectorAll(`.coopCrewRow ${sel}`)].map((el) =>
-        el.getBoundingClientRect(),
+    const problems = [];
+    function aligned(selector, side = "left", min = 2) {
+      const values = [...root.querySelectorAll(selector)].map(
+        (element) => element.getBoundingClientRect()[side],
       );
-      const leftDrift = spanOf(rects.map((r) => r.left));
-      const widthDrift = spanOf(rects.map((r) => r.width));
-      if (leftDrift > 1.2 || widthDrift > 1.2) {
-        out.push(
-          `${sel} drift left=${leftDrift.toFixed(2)}px width=${widthDrift.toFixed(2)}px`,
-        );
-      }
+      if (
+        values.length < min ||
+        Math.max(...values) - Math.min(...values) > 1.2
+      )
+        problems.push({ selector, side, values });
     }
-
-    const bossRows = [...root.querySelectorAll(".coopBossRow")];
-    if (bossRows.length >= 2) {
-      const twoCol =
-        Math.abs(
-          bossRows[0].getBoundingClientRect().top -
-            bossRows[1].getBoundingClientRect().top,
-        ) < 4;
-      const groups = twoCol
-        ? [
-            ["left", bossRows.filter((_, i) => i % 2 === 0)],
-            ["right", bossRows.filter((_, i) => i % 2 === 1)],
-          ]
-        : [["all", bossRows]];
-      for (const [col, list] of groups) {
-        if (list.length < 2) continue;
-        const infoRights = list
-          .map((r) => r.querySelector(".coopBossInfo")?.getBoundingClientRect().right)
-          .filter((v) => v != null);
-        const countWidths = list
-          .map((r) => r.querySelector(".coopBossCount")?.getBoundingClientRect().width)
-          .filter((v) => v != null);
-        const rightDrift = spanOf(infoRights);
-        const widthDrift = spanOf(countWidths);
-        if (rightDrift > 1.2 || widthDrift > 1.2) {
-          out.push(
-            `boss(${col}) drift right=${rightDrift.toFixed(2)}px countW=${widthDrift.toFixed(2)}px`,
-          );
-        }
-      }
+    aligned(".coopWaveNum", "left", 4);
+    aligned(".coopWaveRow .coopTideCell", "left", 4);
+    aligned(".coopWaveRow .coopSpecialCell", "left", 4);
+    aligned(".coopWaveRow .coopWaveResult", "right", 4);
+    aligned(".coopWaveQuota", "right", 3);
+    aligned(".coopWaveBar", "left", 3);
+    aligned(".coopCrewTable .rosterWeaponCell", "left", 4);
+    for (let i = 0; i < 5; i++)
+      aligned(`.coopCrewTable .rosterNum-${i}`, "right", 4);
+    for (const side of ["odd", "even"]) {
+      aligned(`.coopBossCard:nth-child(${side}) .coopBossBar`, "left");
+      aligned(`.coopBossCard:nth-child(${side}) .coopBossCount`, "right");
+      aligned(`.coopBossCard:nth-child(${side}) .coopPersonal`, "right");
     }
-    return out;
+    return problems;
   });
   expect(issues, "详情对齐").toEqual([]);
 }
@@ -282,6 +245,8 @@ async function checkRows(board) {
     .locator(".coopSeg")
     .getByRole("button", { name: "失败", exact: true });
   await failed.click();
+  await expect(board.locator(".coopSummary .coopScales")).toHaveCount(0);
+  await expect(board.locator(".coopSummary")).not.toContainText("鳞片");
   await expect(failed).toHaveAttribute("aria-pressed", "true");
   await expect(rows).toHaveCount(3);
   await expect(count).not.toHaveText(initial);
@@ -292,29 +257,28 @@ async function checkRows(board) {
 }
 
 async function checkDetailStructure(detail, theme) {
-  const mine = detail.locator(".coopCrewRow.mine");
-  await expect(mine.locator(".coopMeTag")).toBeVisible();
-  await expect(mine.locator(".coopMeTag")).toHaveText("我");
-
+  const mine = detail.locator(".coopCrewTable tr.mine");
+  await expect(mine.locator(".rosterMeTag")).toHaveText("我");
+  await expect(
+    mine.locator(".coopCrewKit .inlineWeapon").first(),
+  ).toBeVisible();
+  await expect(detail.locator(".coopScore .scoreLinks button")).toBeVisible();
+  await expect(detail.locator(".coopExtra .coopWaveBar")).toHaveCount(0);
+  await expect(detail.locator(".coopExtra .coopScaleItem")).toHaveCount(3);
   if (theme === "simple") {
-    const detailDecoration = await detail.evaluate((root) => {
-      const sum = root.querySelector(".coopSumCard");
-      const status = root.querySelector(".coopHeroStatus");
-      const waveWater = root.querySelector(".coopWaveWater");
-      const banner = root.querySelector(".coopHeroBanner");
-      return {
-        sumBgImage: getComputedStyle(sum).backgroundImage,
-        sumBoxShadow: getComputedStyle(sum).boxShadow,
-        statusTransform: getComputedStyle(status).transform,
-        waterDisplay: waveWater ? getComputedStyle(waveWater).display : "none",
-        bannerTextShadow: banner ? getComputedStyle(banner).textShadow : "none",
-      };
-    });
-    expect(detailDecoration.sumBgImage).toBe("none");
-    expect(detailDecoration.sumBoxShadow).toBe("none");
-    expect(detailDecoration.statusTransform).toBe("none");
-    expect(detailDecoration.waterDisplay).toBe("none");
-    expect(detailDecoration.bannerTextShadow).toBe("none");
+    await expect(detail.locator(".coopPay")).toHaveCSS(
+      "background-image",
+      "none",
+    );
+    await expect(detail.locator(".coopPay")).toHaveCSS("box-shadow", "none");
+    await expect(detail.locator(".matchMeta .outcome")).toHaveCSS(
+      "transform",
+      "none",
+    );
+    await expect(detail.locator(".coopTeamEggs")).toHaveCSS(
+      "text-shadow",
+      "none",
+    );
   }
 
   const bars = detail.locator(".coopWaveBar");
@@ -449,8 +413,17 @@ async function verify(color, theme) {
   await fits(page);
 
   const shifts = board.locator(".coopRowOpen");
-  const failureIndex = (await shifts.allTextContents()).findIndex((text) =>
-    text.includes("Failure") || text.includes("失败"),
+  const trio = shifts.filter({ hasText: "头目联合" }).first();
+  await expect(trio.locator(".coopScaleItem")).toHaveCount(2);
+  await expect(trio.locator('[title="金鳞片"]')).toHaveCount(0);
+  await trio.click();
+  const trioDetail = page.locator("dialog.sheet[open] .coopDetailBody");
+  await expect(trioDetail.locator(".coopScaleItem")).toHaveCount(2);
+  await expect(trioDetail.locator(".coopKingName")).toHaveCount(1);
+  await expect(trioDetail.locator('[title="金鳞片"]')).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const failureIndex = (await shifts.allTextContents()).findIndex(
+    (text) => text.includes("Failure") || text.includes("失败"),
   );
   expect(failureIndex).toBeGreaterThan(0);
   const trigger = shifts.first();
@@ -458,38 +431,58 @@ async function verify(color, theme) {
   await page.keyboard.press("Enter");
   const dialog = page.locator("dialog.sheet[open]");
   const detail = dialog.locator(".coopDetailBody");
-  await expect(detail.locator(".coopExKingPanel")).toBeVisible();
+  await expect(detail.locator(".coopKingName")).toBeVisible();
   await checkNoForbiddenTerms(detail, `${color}/${theme} 详情`);
   await checkDetailStructure(detail, theme);
   await checkDetailAlignment(detail);
 
   // Clicking a crew member opens PlayerCardModal with Slopsuit, Escape restores focus cleanly
-  const firstCrewBtn = detail.locator(".coopCrewIdentity").first();
-  await firstCrewBtn.click();
+  const firstCrewBtn = detail.locator(".rosterPlayerBtn").first();
+  await firstCrewBtn.press("Enter");
   const cardDlg = page.locator("dialog.playerCardDialog[open]");
   await expect(cardDlg).toBeVisible();
   await expect(cardDlg).toContainText("打工连身工作服");
+  await expect(cardDlg.locator(".pcBanner")).toBeVisible();
+  await expect(cardDlg.locator(".coopWeapons .pcGearPieceName")).toHaveCount(3);
+  await expect(cardDlg.locator(".coopGear")).toContainText("特殊武器");
+  await expect(cardDlg.locator(".coopPlayerStats")).toContainText("巨大鲑鱼");
+  await contrast(cardDlg, [
+    ".pcSectionTitle",
+    ".coopWeapons",
+    ".coopGear",
+    ".coopPlayerStats",
+  ]);
+  await fits(page, true);
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const name of await cardDlg
+    .locator(".coopWeapons .pcGearPieceName")
+    .all()) {
+    const box = await name.boundingBox();
+    expect(box.width).toBeGreaterThan(40);
+    expect(box.height).toBeLessThan(56);
+  }
+  await page.setViewportSize(desktop);
   await page.keyboard.press("Escape");
   await expect(cardDlg).toHaveCount(0);
   await expect(dialog).toBeVisible();
   await expect(firstCrewBtn).toBeFocused();
 
   const detailGroups = [
-    ".coopTopMeta",
-    ".coopHeroDock",
-    ".coopSumCard",
-    ".coopWaveCard",
-    ".coopCrewRow:not(.mine)",
-    ".coopCrewRow.mine",
-    ".coopMeTag",
-    ".coopBossRow",
-    ".coopBossNote",
-    ".coopExKingPanel",
+    ".matchMeta",
+    ".coopTeamEggs",
+    ".coopPay",
+    ".coopWaveTable",
+    ".coopCrewTable tbody tr:not(.mine)",
+    ".coopCrewTable tr.mine",
+    ".rosterMeTag",
+    ".coopBossCard",
+    ".coopExtra",
   ];
   await contrast(detail, detailGroups);
   await fits(page, true);
 
-  const title = dialog.locator("h2");
+  await expect(dialog).toHaveAccessibleName("打工详情");
+  const title = detail.locator(".scoreLinks button b");
   const first = await title.innerText();
   const next = detail.getByRole("button", { name: "下一个打工" });
   const prev = detail.getByRole("button", { name: "上一个打工" });
@@ -497,6 +490,14 @@ async function verify(color, theme) {
   await expect(title).not.toHaveText(first);
   await prev.press("Enter");
   await expect(title).toHaveText(first);
+  const note = detail.getByLabel("复盘笔记内容");
+  const original = await note.inputValue();
+  await note.fill("未保存的试写");
+  page.once("dialog", (prompt) => prompt.dismiss());
+  await page.keyboard.press("Escape");
+  await expect(note).toBeVisible();
+  await expect(note).toHaveValue("未保存的试写");
+  await note.fill(original);
   for (let i = 0; i < failureIndex; i++) {
     const before = await title.innerText();
     await next.press("Enter");
@@ -506,8 +507,9 @@ async function verify(color, theme) {
   await expect(detail.locator(".coopFailReason")).toContainText(
     /全军覆没|时间到/,
   );
-  await expect(detail.locator(".coopExKingPanel")).toHaveCount(0);
-  await contrast(detail, [".coopTopMeta", ".coopFailReason"]);
+  await expect(detail.locator(".coopKingName")).toHaveCount(0);
+  await expect(detail.locator(".coopScales")).toHaveCount(0);
+  await contrast(detail, [".matchMeta", ".coopFailReason"]);
   await fits(page, true);
 
   await page.emulateMedia({ forcedColors: "active" });

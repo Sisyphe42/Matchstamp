@@ -32,6 +32,7 @@ import {
   wilson,
 } from "./metrics";
 import { mediaStatus } from "./mediaCore";
+import { ScaleSummary } from "./CoopRewards";
 import { coopRuleName, coopSummary } from "./coopImport";
 import {
   CoopBossIcon,
@@ -40,7 +41,6 @@ import {
   EggIcon,
   HazardMaxIcon,
   SalmometerIcon,
-  ScaleIcon,
   TideIcon,
 } from "./GameIcons";
 import "./coop.css";
@@ -70,7 +70,10 @@ export function Modal({
       className={"sheet " + (wide ? "wide" : "")}
       aria-label={title}
       ref={ref}
-      onCancel={close}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) close();
       }}
@@ -629,8 +632,6 @@ export function Home({
         const latest = [...coops].sort(
           (x, y) => (y.time || 0) - (x.time || 0),
         )[0];
-        const totalScales =
-          cs.scales.gold + cs.scales.silver + cs.scales.bronze;
         return (
           <section className="panel full coopCard">
             <div className="row between wrap">
@@ -681,29 +682,7 @@ export function Home({
                   {cs.kingSeen ? `遇敌 ${cs.kingSeen} 次` : "暂无遇敌"}
                 </small>
               </div>
-              <div className="coopCardItem">
-                <span className="coopCardLabel">
-                  <ScaleIcon kind="gold" size={14} />
-                  鳞片
-                </span>
-                <strong>
-                  <span className="coopScales">
-                    <span className="coopScaleItem" title="铜鳞片">
-                      <ScaleIcon kind="bronze" size={15} />
-                      {cs.scales.bronze}
-                    </span>
-                    <span className="coopScaleItem" title="银鳞片">
-                      <ScaleIcon kind="silver" size={15} />
-                      {cs.scales.silver}
-                    </span>
-                    <span className="coopScaleItem" title="金鳞片">
-                      <ScaleIcon kind="gold" size={15} />
-                      {cs.scales.gold}
-                    </span>
-                  </span>
-                </strong>
-                <small>共 {totalScales} 枚</small>
-              </div>
+              <ScaleSummary scales={cs.scales} home />
             </div>
             <button
               type="button"

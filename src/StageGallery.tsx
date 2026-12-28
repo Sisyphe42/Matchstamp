@@ -12,7 +12,13 @@ export type StageView = { rule: string; limit: number };
 export const initialStages: StageView = { rule: "", limit: 3 };
 export const stageLabel = (b: Battle) =>
   stageName(b.stage, b.extra?.["地图键"]) || "场地待补";
-export function StagePhoto({ b, className }: { b: Battle; className: string }) {
+export function StagePhoto({
+  b,
+  className,
+}: {
+  b: Pick<Battle, "stage" | "extra">;
+  className: string;
+}) {
   const src = stageImage(b.stage, b.extra?.["地图键"]);
   return src ? (
     <img className={className} src={src} alt="" loading="lazy" />

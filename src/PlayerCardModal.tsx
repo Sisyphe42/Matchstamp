@@ -1,11 +1,17 @@
-import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import type { GearPiece, Player } from "./model";
+import { playerDisplayName, type PlayerIdentity } from "./DetailParts";
 import { WeaponSticker } from "./Stickers";
 import { AbilityIcon, CrownIcon, SpecialIcon, SubIcon } from "./GameIcons";
 import {
   resolveBadgeImage,
   resolveBrandImage,
-  resolveCoopSkinImage,
   resolveGearImage,
   resolveNameplateBackground,
   resolveOfficialSkillImage,
@@ -34,13 +40,7 @@ function crownLabel(crown: string): string {
   return crown;
 }
 
-function OfficialSkillOrb({
-  name,
-  size,
-}: {
-  name?: string;
-  size: number;
-}) {
+function OfficialSkillOrb({ name, size }: { name?: string; size: number }) {
   const official = resolveOfficialSkillImage(name);
   if (official) {
     return (
@@ -62,13 +62,13 @@ export function PlayerCardModal({
   player,
   teamInk,
   teamLabel,
-  coopSuit,
+  children,
   close,
 }: {
-  player: Player;
+  player: PlayerIdentity;
+  children: ReactNode;
   teamInk: string;
   teamLabel: string;
-  coopSuit?: { name: string; weapons?: string[]; special?: string };
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -83,14 +83,7 @@ export function PlayerCardModal({
   }, []);
 
   useSplatAssetsReady();
-  const displayName = player.me ? player.name || "我" : player.name || "匿名";
-  const kit = useMemo(
-    () => weaponKit(player.weapon, player.sub, player.special),
-    [player.weapon, player.sub, player.special],
-  );
-  const weaponImg = resolveOfficialWeaponImage(player.weapon);
-  const subImg = resolveOfficialSubImage(kit?.sub);
-  const specialImg = resolveOfficialSpecialImage(kit?.special);
+  const displayName = playerDisplayName(player);
   const cardInk = useMemo(() => pickRandomInks(1)[0], [player]);
   const nplBg = resolveNameplateBackground(player.nameplate?.background);
   const nplTextColor = player.nameplate?.textColor || nplBg?.textColor;
@@ -98,21 +91,6 @@ export function PlayerCardModal({
     .slice(0, 3)
     .map((id) => ({ id, src: resolveBadgeImage(id) }))
     .filter((b): b is { id: string; src: string } => Boolean(b.id && b.src));
-  const sortedGear = useMemo(() => {
-    if (!player.gear?.length) return [];
-    return [...player.gear].sort(
-      (a, b) => SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot],
-    );
-  }, [player.gear]);
-  const suitImg = coopSuit ? resolveCoopSkinImage(coopSuit.name) : undefined;
-  const coopSpecialImg = coopSuit?.special
-    ? resolveOfficialSpecialImage(coopSuit.special)
-    : undefined;
-  const tally = useMemo(() => tallyAbilities(sortedGear), [sortedGear]);
-  const totalAp = useMemo(
-    () => tally.reduce((sum, item) => sum + item.ap, 0),
-    [tally],
-  );
 
   return (
     <dialog
@@ -194,232 +172,191 @@ export function PlayerCardModal({
           </div>
         </div>
 
-        <div className="pcBody">
-          {coopSuit ? (
-            <section className="pcSection pcCoopSuitSection">
-              <div className="pcCoopSuitStage">
-                {suitImg && (
-                  <img
-                    className="pcHiIcon pcCoopSuitImg"
-                    src={suitImg}
-                    alt={coopSuit.name}
-                    width={176}
-                    height={176}
-                  />
-                )}
-                <b className="pcCoopSuitName">{coopSuit.name}</b>
-              </div>
-              {(coopSuit.weapons?.length || coopSuit.special) && (
-                <div className="pcCoopLoadout" aria-label="使用武器与特殊武器">
-                  {(coopSuit.weapons || []).map((w, wi) => {
-                    const img = resolveOfficialWeaponImage(w);
-                    return (
-                      <span key={wi} className="pcCoopOrb" title={w}>
-                        {img ? (
-                          <img
-                            className="pcHiIcon"
-                            src={img}
-                            alt={w}
-                            width={30}
-                            height={30}
-                          />
-                        ) : (
-                          <WeaponSticker name={w} inline />
-                        )}
-                      </span>
-                    );
-                  })}
-                  {coopSuit.special && (
-                    <span
-                      className="pcCoopOrb special"
-                      title={`特殊武器 · ${coopSuit.special}`}
-                    >
-                      {coopSpecialImg ? (
-                        <img
-                          className="pcHiIcon"
-                          src={coopSpecialImg}
-                          alt={coopSuit.special}
-                          width={30}
-                          height={30}
-                        />
-                      ) : (
-                        <SpecialIcon name={coopSuit.special} size={28} />
-                      )}
-                    </span>
-                  )}
-                </div>
-              )}
-            </section>
-          ) : (
-          <section className="pcSection">
-            <h3 className="pcSectionTitle">使用的武器</h3>
-            <div className="pcWeaponShowcase">
-              <div className="pcWeaponArt">
-                {weaponImg ? (
-                  <img
-                    className="pcHiIcon pcWeaponFlatImg"
-                    src={weaponImg}
-                    alt={player.weapon || "武器"}
-                    width={84}
-                    height={84}
-                  />
-                ) : (
-                  <WeaponSticker name={player.weapon} inline />
-                )}
-              </div>
-              {kit && (kit.sub || kit.special) && (
-                <div className="pcKitStack">
-                  {kit.sub && (
-                    <span className="pcKitSlot" title={`副武器 · ${kit.sub}`}>
-                      {subImg ? (
-                        <img
-                          className="pcHiIcon pcKitImg"
-                          src={subImg}
-                          alt={kit.sub}
-                          width={32}
-                          height={32}
-                        />
-                      ) : (
-                        <SubIcon name={kit.sub} size={28} />
-                      )}
-                    </span>
-                  )}
-                  {kit.special && (
-                    <span
-                      className="pcKitSlot"
-                      title={`特殊武器 · ${kit.special}`}
-                    >
-                      {specialImg ? (
-                        <img
-                          className="pcHiIcon pcKitImg"
-                          src={specialImg}
-                          alt={kit.special}
-                          width={32}
-                          height={32}
-                        />
-                      ) : (
-                        <SpecialIcon name={kit.special} size={28} />
-                      )}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-            <div className="pcWeaponMeta">
-              <b className="pcWeaponName">{player.weapon || "未知武器"}</b>
-              {kit && (kit.sub || kit.special) && (
-                <span className="pcWeaponKitText">
-                  {kit.sub && <span>副：{kit.sub}</span>}
-                  {kit.special && <span>特：{kit.special}</span>}
-                </span>
-              )}
-            </div>
-          </section>
-          )}
-
-          {!coopSuit && sortedGear.length > 0 && (
-            <section className="pcSection">
-              <h3 className="pcSectionTitle">使用的装备</h3>
-              <div className="pcGearGrid">
-                {sortedGear.map((g, gi) => {
-                  const gearImg = resolveGearImage(g.name);
-                  const brandImg = resolveBrandImage(g.brand);
-                  return (
-                    <div key={g.slot + "-" + gi} className="pcGearCol">
-                      <div className="pcGearVisual">
-                        <div className="pcGearTopRow">
-                          <span className="pcGearSlotTag">
-                            {slotLabel(g.slot)}
-                          </span>
-                          {brandImg && (
-                            <img
-                              className="pcHiIcon pcBrandImg"
-                              src={brandImg}
-                              alt={g.brand || ""}
-                              title={g.brand}
-                              width={18}
-                              height={18}
-                            />
-                          )}
-                        </div>
-                        {gearImg && (
-                          <img
-                            className="pcGearImg"
-                            src={gearImg}
-                            alt={g.name || slotLabel(g.slot)}
-                            width={68}
-                            height={68}
-                            loading="lazy"
-                          />
-                        )}
-                        {g.name && (
-                          <span className="pcGearPieceName" title={g.name}>
-                            {g.name}
-                          </span>
-                        )}
-                      </div>
-                      <div className="pcGearOrbs">
-                        <span
-                          className="pcMainOrb"
-                          title={`主技能 · ${g.main}`}
-                        >
-                          <OfficialSkillOrb name={g.main} size={26} />
-                        </span>
-                        <span className="pcSubOrbs">
-                          {(g.subs || []).slice(0, 3).map((sub, si) => (
-                            <span
-                              key={si}
-                              className="pcSubOrb"
-                              title={`副技能 · ${sub}`}
-                            >
-                              <OfficialSkillOrb name={sub} size={17} />
-                            </span>
-                          ))}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {tally.length > 0 && (
-            <section className="pcSection pcTallySection">
-              <div className="pcTallyHead">
-                <h3 className="pcSectionTitle">词条统计</h3>
-                <span className="pcTallyTotal">{totalAp} AP</span>
-              </div>
-              <div className="pcTallyGrid">
-                {tally.map((item) => (
-                  <div
-                    key={item.name}
-                    className={
-                      "pcTallyItem" + (item.mainOnly ? " isMainOnly" : "")
-                    }
-                    title={`${item.name} · 主 ${item.mains} 副 ${item.subs} (${item.ap} AP)`}
-                  >
-                    <span className="pcTallyIcon">
-                      <OfficialSkillOrb name={item.name} size={22} />
-                    </span>
-                    <span className="pcTallyInfo">
-                      <span className="pcTallyName">{item.name}</span>
-                      <span className="pcTallyVal">
-                        {item.mainOnly ? "主技能" : item.notation}
-                        <small>{item.ap} AP</small>
-                      </span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
+        <div className="pcBody">{children}</div>
 
         <button type="button" className="pcCloseBtn" onClick={close}>
           关闭
         </button>
       </div>
     </dialog>
+  );
+}
+
+export function BattlePlayerKit({ player }: { player: Player }) {
+  useSplatAssetsReady();
+  const kit = useMemo(
+    () => weaponKit(player.weapon, player.sub, player.special),
+    [player.weapon, player.sub, player.special],
+  );
+  const weaponImg = resolveOfficialWeaponImage(player.weapon);
+  const subImg = resolveOfficialSubImage(kit?.sub);
+  const specialImg = resolveOfficialSpecialImage(kit?.special);
+  const sortedGear = useMemo(() => {
+    if (!player.gear?.length) return [];
+    return [...player.gear].sort(
+      (a, b) => SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot],
+    );
+  }, [player.gear]);
+  const tally = useMemo(() => tallyAbilities(sortedGear), [sortedGear]);
+  const totalAp = useMemo(
+    () => tally.reduce((sum, item) => sum + item.ap, 0),
+    [tally],
+  );
+
+  return (
+    <>
+      <section className="pcSection">
+        <h3 className="pcSectionTitle">使用的武器</h3>
+        <div className="pcWeaponShowcase">
+          <div className="pcWeaponArt">
+            {weaponImg ? (
+              <img
+                className="pcHiIcon pcWeaponFlatImg"
+                src={weaponImg}
+                alt={player.weapon || "武器"}
+                width={84}
+                height={84}
+              />
+            ) : (
+              <WeaponSticker name={player.weapon} inline />
+            )}
+          </div>
+          {kit && (kit.sub || kit.special) && (
+            <div className="pcKitStack">
+              {kit.sub && (
+                <span className="pcKitSlot" title={`副武器 · ${kit.sub}`}>
+                  {subImg ? (
+                    <img
+                      className="pcHiIcon pcKitImg"
+                      src={subImg}
+                      alt={kit.sub}
+                      width={32}
+                      height={32}
+                    />
+                  ) : (
+                    <SubIcon name={kit.sub} size={28} />
+                  )}
+                </span>
+              )}
+              {kit.special && (
+                <span className="pcKitSlot" title={`特殊武器 · ${kit.special}`}>
+                  {specialImg ? (
+                    <img
+                      className="pcHiIcon pcKitImg"
+                      src={specialImg}
+                      alt={kit.special}
+                      width={32}
+                      height={32}
+                    />
+                  ) : (
+                    <SpecialIcon name={kit.special} size={28} />
+                  )}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="pcWeaponMeta">
+          <b className="pcWeaponName">{player.weapon || "未知武器"}</b>
+          {kit && (kit.sub || kit.special) && (
+            <span className="pcWeaponKitText">
+              {kit.sub && <span>副：{kit.sub}</span>}
+              {kit.special && <span>特：{kit.special}</span>}
+            </span>
+          )}
+        </div>
+      </section>
+
+      {sortedGear.length > 0 && (
+        <section className="pcSection">
+          <h3 className="pcSectionTitle">使用的装备</h3>
+          <div className="pcGearGrid">
+            {sortedGear.map((g, gi) => {
+              const gearImg = resolveGearImage(g.name);
+              const brandImg = resolveBrandImage(g.brand);
+              return (
+                <div key={g.slot + "-" + gi} className="pcGearCol">
+                  <div className="pcGearVisual">
+                    <div className="pcGearTopRow">
+                      <span className="pcGearSlotTag">{slotLabel(g.slot)}</span>
+                      {brandImg && (
+                        <img
+                          className="pcHiIcon pcBrandImg"
+                          src={brandImg}
+                          alt={g.brand || ""}
+                          title={g.brand}
+                          width={18}
+                          height={18}
+                        />
+                      )}
+                    </div>
+                    {gearImg && (
+                      <img
+                        className="pcGearImg"
+                        src={gearImg}
+                        alt={g.name || slotLabel(g.slot)}
+                        width={68}
+                        height={68}
+                        loading="lazy"
+                      />
+                    )}
+                    {g.name && (
+                      <span className="pcGearPieceName" title={g.name}>
+                        {g.name}
+                      </span>
+                    )}
+                  </div>
+                  <div className="pcGearOrbs">
+                    <span className="pcMainOrb" title={`主技能 · ${g.main}`}>
+                      <OfficialSkillOrb name={g.main} size={26} />
+                    </span>
+                    <span className="pcSubOrbs">
+                      {(g.subs || []).slice(0, 3).map((sub, si) => (
+                        <span
+                          key={si}
+                          className="pcSubOrb"
+                          title={`副技能 · ${sub}`}
+                        >
+                          <OfficialSkillOrb name={sub} size={17} />
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {tally.length > 0 && (
+        <section className="pcSection pcTallySection">
+          <div className="pcTallyHead">
+            <h3 className="pcSectionTitle">词条统计</h3>
+            <span className="pcTallyTotal">{totalAp} AP</span>
+          </div>
+          <div className="pcTallyGrid">
+            {tally.map((item) => (
+              <div
+                key={item.name}
+                className={"pcTallyItem" + (item.mainOnly ? " isMainOnly" : "")}
+                title={`${item.name} · 主 ${item.mains} 副 ${item.subs} (${item.ap} AP)`}
+              >
+                <span className="pcTallyIcon">
+                  <OfficialSkillOrb name={item.name} size={22} />
+                </span>
+                <span className="pcTallyInfo">
+                  <span className="pcTallyName">{item.name}</span>
+                  <span className="pcTallyVal">
+                    {item.mainOnly ? "主技能" : item.notation}
+                    <small>{item.ap} AP</small>
+                  </span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
   );
 }

@@ -118,12 +118,12 @@ try {
   await coopView.locator(".coopRowOpen").first().click();
   const coopModal = page.locator("dialog.sheet[open]");
   await expect(coopModal.locator(".coopWaveBar").first()).toBeVisible();
-  const firstTitle = await coopModal.locator("h2").innerText();
+  const firstTitle = await coopModal.locator(".scoreLinks button b").innerText();
   await coopModal.getByTitle("下一个打工").click();
-  const secondTitle = await coopModal.locator("h2").innerText();
+  const secondTitle = await coopModal.locator(".scoreLinks button b").innerText();
   expect(secondTitle).not.toBe("");
   await coopModal.getByTitle("上一个打工").click();
-  await expect(coopModal.locator("h2")).toHaveText(firstTitle);
+  await expect(coopModal.locator(".scoreLinks button b")).toHaveText(firstTitle);
 
   await page.setViewportSize({ width: 360, height: 840 });
   await fitDialog();

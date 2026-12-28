@@ -3,26 +3,36 @@ import { MatchScore } from "./StageGallery";
 import { StatSticker, WeaponSticker } from "./Stickers";
 import { RuleIcon } from "./RuleIcon";
 import {
-  CrownIcon,
   LobbyIcon,
   MedalIcon,
   RankTierIcon,
   RoleIcon,
   SpecialIcon,
 } from "./GameIcons";
-import { PlayerCardModal } from "./PlayerCardModal";
+import {
+  DetailNav,
+  DetailSource,
+  RosterPlayerCell,
+  RosterTeam,
+  useDetailNotes,
+} from "./DetailParts";
+import { BattlePlayerKit, PlayerCardModal } from "./PlayerCardModal";
 import { pickRandomInks } from "./inkPool";
 import { weaponKit } from "./weaponKits";
 import { stageImage, stageName } from "./stageArt";
 import { applyChanges, changes, type BulkChange } from "./bulk";
-import { useEffect, useState, useMemo, useRef, type CSSProperties } from "react";
+import {
+  useEffect,
+  useState,
+  useMemo,
+  useRef,
+  type CSSProperties,
+} from "react";
 import {
   Check,
   Copy,
   LayoutGrid,
   List,
-  ChevronLeft,
-  ChevronRight,
   NotebookPen,
   Trash2,
   Pencil,
@@ -154,11 +164,11 @@ function extractRichMeta(b: Battle) {
   const replayCode = b.replayCode?.trim() || undefined;
   const hasRich = Boolean(
     rankText ||
-      rankExpChange != null ||
-      rankUp ||
-      powerText ||
-      replayCode ||
-      medals?.length,
+    rankExpChange != null ||
+    rankUp ||
+    powerText ||
+    replayCode ||
+    medals?.length,
   );
   return {
     rankText,
@@ -186,9 +196,8 @@ export function Detail({
   step: (n: number) => void;
   facet: (k: string, v: string) => void;
 }) {
-  const [note, setNote] = useState(b.notes || ""),
-    [tags, setTags] = useState(b.tags?.join(" ") || ""),
-    [copied, setCopied] = useState(false),
+  const { leave, editor } = useDetailNotes(a, b);
+  const [copied, setCopied] = useState(false),
     [activePlayer, setActivePlayer] = useState<{
       player: Player;
       teamInk: string;
@@ -215,28 +224,18 @@ export function Detail({
   const media = a.profile.media.filter((m) =>
     m.links.some((l) => l.battleId === b.id),
   );
-  const dirty = note !== (b.notes || "") || tags !== (b.tags?.join(" ") || "");
-  const leave = () => !dirty || confirm("要放弃未保存的笔记修改吗？");
   const rich = extractRichMeta(b);
   const showTeams = Boolean(
     b.teams &&
-      (b.teams.length > 2 || !b.players?.length) &&
-      b.teams.some(
-        (t) => t.name || t.role || (t.streak != null && t.streak > 0),
-      ),
+    (b.teams.length > 2 || !b.players?.length) &&
+    b.teams.some((t) => t.name || t.role || (t.streak != null && t.streak > 0)),
   );
   const myPlayer = b.players?.flat().find((x) => x.me);
   const myKit = weaponKit(b.weapon, myPlayer?.sub, myPlayer?.special);
-  const teamInks = useMemo(() => {
-    const count = Math.max(b.players?.length ?? 2, 2);
-    const picks = pickRandomInks(count * 4);
-    return Array.from({ length: count }, (_, idx) => ({
-      bite: picks[idx * 4],
-      under: picks[idx * 4 + 1],
-      headA: picks[idx * 4 + 2],
-      headB: picks[idx * 4 + 3],
-    }));
-  }, [b.id]);
+  const teamInks = useMemo(
+    () => pickRandomInks(Math.max(b.players?.length ?? 2, 2) * 4),
+    [b.id, b.players?.length],
+  );
   async function copyReplay() {
     if (!rich.replayCode) return;
     try {
@@ -282,14 +281,7 @@ export function Detail({
           </span>
           <Fav a={a} b={b} />
           <div className="spacer" />
-          <div className="metaNav">
-            <button title="上一局" onClick={() => leave() && step(-1)}>
-              <ChevronLeft />
-            </button>
-            <button title="下一局" onClick={() => leave() && step(1)}>
-              <ChevronRight />
-            </button>
-          </div>
+          <DetailNav step={(n) => leave() && step(n)} />
         </div>
         {b.issue && <div className="notice">未纳入常规统计 · {b.issue}</div>}
         <MatchScore b={b} select={(k) => leave() && facet(k, b[k])} />
@@ -475,47 +467,14 @@ export function Detail({
                       ? "lose"
                       : "win"
                     : undefined;
-              const inkSlot = teamInks[i] || teamInks[0];
-              const teamStyle = {
-                "--team-ink": teamInk,
-                ...(inkSlot?.bite
-                  ? {
-                      "--ink-bite": inkSlot.bite.cssUrl,
-                      "--ink-bite-rot": inkSlot.bite.rot,
-                    }
-                  : {}),
-                ...(inkSlot?.under
-                  ? {
-                      "--ink-under": inkSlot.under.cssUrl,
-                      "--ink-under-rot": inkSlot.under.rot,
-                    }
-                  : {}),
-                ...(inkSlot?.headA
-                  ? {
-                      "--ink-head-a": inkSlot.headA.cssUrl,
-                      "--ink-head-a-rot": inkSlot.headA.rot,
-                    }
-                  : {}),
-                ...(inkSlot?.headB
-                  ? {
-                      "--ink-head-b": inkSlot.headB.cssUrl,
-                      "--ink-head-b-rot": inkSlot.headB.rot,
-                    }
-                  : {}),
-              } as CSSProperties;
               return (
-                <section
+                <RosterTeam
                   key={i}
-                  className="rosterTeamBlock"
-                  data-team={i}
-                  style={teamStyle}
-                >
-                  <header className="rosterTeamHead">
-                    <span className="rosterTeamHeadInk" aria-hidden="true" />
-                    <span className="rosterTeamTitleWrap">
-                      <span className="rosterTeamRibbonInkUnder" aria-hidden="true" />
-                      <span className="rosterTeamRibbonShadow" aria-hidden="true" />
-                      <i className="rosterTeamSlash" aria-hidden="true" />
+                  index={i}
+                  teamInk={teamInk}
+                  inks={teamInks.slice(i * 4, i * 4 + 4)}
+                  title={
+                    <>
                       {teamOutcome && (
                         <span className={"rosterTeamOutcome " + teamOutcome}>
                           {teamOutcome === "win" ? "WIN!" : "LOSE..."}
@@ -533,11 +492,16 @@ export function Detail({
                           {teamMeta.streak} 连胜
                         </span>
                       )}
-                    </span>
-                    {(totalKills != null || totalInk != null) && (
+                    </>
+                  }
+                  totals={
+                    (totalKills != null || totalInk != null) && (
                       <span className="rosterTeamTotals">
                         {totalKills != null && (
-                          <span className="rosterTeamSum" title="全队纯击倒小计">
+                          <span
+                            className="rosterTeamSum"
+                            title="全队纯击倒小计"
+                          >
                             <StatSticker index={0} />
                             <strong>{totalKills}</strong>
                           </span>
@@ -549,154 +513,114 @@ export function Detail({
                           </span>
                         )}
                       </span>
-                    )}
-                  </header>
-                  <div className="scroll rosterTableScroll">
-                    <table className="roster" aria-label={teamTitle + "成员战绩"}>
-                      <thead>
-                        <tr>
-                          <th>
-                            <span className="sr-only">玩家</span>
-                          </th>
-                          <th>
-                            <span className="sr-only">武器</span>
-                          </th>
-                          {rosterStats.map((label, idx) => (
-                            <th
-                              key={label}
-                              className="rosterNumTh"
+                    )
+                  }
+                >
+                  <table className="roster" aria-label={teamTitle + "成员战绩"}>
+                    <thead>
+                      <tr>
+                        <th>
+                          <span className="sr-only">玩家</span>
+                        </th>
+                        <th>
+                          <span className="sr-only">武器</span>
+                        </th>
+                        {rosterStats.map((label, idx) => (
+                          <th
+                            key={label}
+                            className="rosterNumTh"
+                            title={label}
+                            aria-label={label}
+                          >
+                            <span
+                              className="rosterStatTh"
                               title={label}
                               aria-label={label}
+                              data-tip={label}
+                              tabIndex={0}
                             >
-                              <span
-                                className="rosterStatTh"
-                                title={label}
-                                aria-label={label}
-                                data-tip={label}
-                                tabIndex={0}
-                              >
-                                <StatSticker index={idx} />
-                                <span className="sr-only">{label}</span>
+                              <StatSticker index={idx} />
+                              <span className="sr-only">{label}</span>
+                            </span>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {team.map((x, j) => {
+                        const pKit = weaponKit(x.weapon, x.sub, x.special);
+                        const openCard = () =>
+                          setActivePlayer({
+                            player: x,
+                            teamInk,
+                            teamLabel: teamTitle,
+                          });
+                        return (
+                          <tr
+                            key={i + "-" + j}
+                            data-team={i}
+                            className={
+                              "rosterRowClickable " +
+                              (x.me ? "mine " : "") +
+                              (x.disconnected ? "disconnected" : "")
+                            }
+                            onClick={openCard}
+                          >
+                            <RosterPlayerCell player={x} openCard={openCard} />
+                            <td className="rosterWeaponCell">
+                              <span className="rosterWeapon">
+                                <WeaponSticker name={x.weapon} inline />
+                                <span>{x.weapon}</span>
                               </span>
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {team.map((x, j) => {
-                          const subMeta = [
-                            x.tag ? `#${x.tag}` : "",
-                            x.title || "",
-                          ]
-                            .filter(Boolean)
-                            .join(" · ");
-                          const pKit = weaponKit(x.weapon, x.sub, x.special);
-                          const displayName = x.me
-                            ? x.name || "我"
-                            : x.name || "匿名";
-                          const openCard = () =>
-                            setActivePlayer({
-                              player: x,
-                              teamInk,
-                              teamLabel: teamTitle,
-                            });
-                          return (
-                            <tr
-                              key={i + "-" + j}
-                              data-team={i}
-                              className={
-                                "rosterRowClickable " +
-                                (x.me ? "mine " : "") +
-                                (x.disconnected ? "disconnected" : "")
-                              }
-                              onClick={openCard}
-                            >
-                              <td className="rosterPlayerCell">
-                                <button
-                                  type="button"
-                                  className="rosterPlayerBtn"
-                                  aria-label={`查看 ${displayName} 的名牌与配装`}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openCard();
-                                  }}
+                            </td>
+                            {(
+                              [
+                                x.kills,
+                                x.assists,
+                                x.deaths,
+                                x.specials,
+                                x.ink,
+                              ] as const
+                            ).map((v, k) => (
+                              <td
+                                key={k}
+                                className={"rosterNum rosterNum-" + k}
+                              >
+                                <span
+                                  className="rosterSmallLabel"
+                                  aria-hidden="true"
                                 >
-                                  <span className="rosterPlayer">
-                                    <span className="rosterPlayerName">
-                                      {displayName}
-                                    </span>
-                                    {x.me && x.name && (
-                                      <span className="rosterMeTag">我</span>
-                                    )}
-                                    {x.crown && (
-                                      <CrownIcon crown={x.crown} size={20} />
-                                    )}
-                                    {x.disconnected && (
-                                      <span className="rosterDcTag">掉线</span>
-                                    )}
-                                  </span>
-                                  {subMeta && (
-                                    <span
-                                      className="rosterPlayerSub"
-                                      title={subMeta}
-                                    >
-                                      {subMeta}
-                                    </span>
-                                  )}
-                                </button>
-                              </td>
-                              <td className="rosterWeaponCell">
-                                <span className="rosterWeapon">
-                                  <WeaponSticker name={x.weapon} inline />
-                                  <span>{x.weapon}</span>
+                                  {rosterStats[k]}
                                 </span>
-                              </td>
-                              {(
-                                [
-                                  x.kills,
-                                  x.assists,
-                                  x.deaths,
-                                  x.specials,
-                                  x.ink,
-                                ] as const
-                              ).map((v, k) => (
-                                <td
-                                  key={k}
-                                  className={"rosterNum rosterNum-" + k}
-                                >
-                                  <span className="rosterSmallLabel" aria-hidden="true">
-                                    {rosterStats[k]}
-                                  </span>
-                                  {k === 3 ? (
-                                    <span className="rosterSpecialCell">
-                                      {pKit?.special ? (
-                                        <SpecialIcon
-                                          name={pKit.special}
-                                          size={18}
-                                        />
-                                      ) : (
-                                        <StatSticker index={3} />
-                                      )}
-                                      <span>{v ?? "—"}</span>
-                                    </span>
-                                  ) : k === 4 ? (
-                                    v != null ? (
-                                      `${v}p`
+                                {k === 3 ? (
+                                  <span className="rosterSpecialCell">
+                                    {pKit?.special ? (
+                                      <SpecialIcon
+                                        name={pKit.special}
+                                        size={18}
+                                      />
                                     ) : (
-                                      "—"
-                                    )
+                                      <StatSticker index={3} />
+                                    )}
+                                    <span>{v ?? "—"}</span>
+                                  </span>
+                                ) : k === 4 ? (
+                                  v != null ? (
+                                    `${v}p`
                                   ) : (
-                                    (v ?? "—")
-                                  )}
-                                </td>
-                              ))}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </section>
+                                    "—"
+                                  )
+                                ) : (
+                                  (v ?? "—")
+                                )}
+                              </td>
+                            ))}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </RosterTeam>
               );
             })}
           </div>
@@ -709,7 +633,9 @@ export function Detail({
             teamInk={activePlayer.teamInk}
             teamLabel={activePlayer.teamLabel}
             close={() => setActivePlayer(null)}
-          />
+          >
+            <BattlePlayerKit player={activePlayer.player} />
+          </PlayerCardModal>
         )}
         <div className="row wrap detailMediaRow">
           <b>关联素材</b>
@@ -738,50 +664,8 @@ export function Detail({
             </button>
           )}
         </div>
-        <h3 className="detailHeading">复盘笔记</h3>
-        <textarea
-          rows={3}
-          placeholder="这局有哪些值得回看的地方？"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-        <div className="row detailNoteRow">
-          <input
-            className="grow"
-            value={tags}
-            placeholder="标签，用空格分隔"
-            onChange={(e) => setTags(e.target.value)}
-          />
-          <button
-            className="btn primary"
-            disabled={!dirty}
-            onClick={() => {
-              a.update((p) => {
-                const row = p.battles.find((x) => x.id === b.id)!;
-                row.notes = note;
-                row.tags = tags.split(/[，,\s]+/).filter(Boolean);
-              });
-              setTags(
-                tags
-                  .split(/[，,\s]+/)
-                  .filter(Boolean)
-                  .join(" "),
-              );
-              a.notify("笔记已更新");
-            }}
-          >
-            保存笔记
-          </button>
-        </div>
-        <details className="detailSource">
-          <summary>
-            数据来源 · {b.source}　{b.sourceId}
-          </summary>
-          {Object.entries(b.extra || {}).map(([k, v]) => (
-            <p key={k}>
-              {k}　{String(v)}
-            </p>
-          ))}
+        {editor}
+        <DetailSource record={b}>
           {a.profile.history
             .filter((r) => r.after?.id === b.id)
             .map((h) => (
@@ -789,7 +673,7 @@ export function Detail({
                 {day(h.time)} {h.label}
               </p>
             ))}
-        </details>
+        </DetailSource>
         <div className="row between wrap detailFooter">
           <button
             className="btn danger"
@@ -1175,11 +1059,7 @@ export function Battles({
                         ) : (
                           fields[k]
                         )}
-                        {activeSort?.[1] === -1
-                          ? " ↓"
-                          : activeSort
-                            ? " ↑"
-                            : ""}
+                        {activeSort?.[1] === -1 ? " ↓" : activeSort ? " ↑" : ""}
                       </button>
                     </th>
                   );
