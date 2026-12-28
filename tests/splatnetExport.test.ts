@@ -167,3 +167,22 @@ test("different languages with the same upload ID require confirmation", async (
   assert.equal(planImport(rows, stat.rows)[0].type, "candidate");
   assert.equal(planImport(stat.rows, rows)[0].type, "candidate");
 });
+
+test("raw detail exports preserve identity across collectors", async () => {
+  const {readImportFile} = await import("../src/importFile");
+  const detail = sample().data.detail;
+  for(const [origin, data] of [
+    ["s3s", [{data:{vsHistoryDetail:detail}}]],
+    ["nxapi", {result:detail}],
+    ["Splashcat", {battle_id:1,data_type:"splatnet3",raw_data:detail}],
+  ] as const) {
+    const input=readImportFile(Buffer.from(JSON.stringify(data))).input;
+    const [row]=(await parseSplatNet(input)).rows;
+    assert.equal(row.sourceId,"splatnet:"+match);
+    assert.equal(row.extra?.["导出工具"],origin);
+  }
+  const [row]=(await parseSplatNet({...sample(),data:{...sample().data,
+    listNode:{udemae:"S+2"},bankaraMatchChallenge:{isPromo:true,udemaeAfter:"S+3"},
+    challengeProgress:{index:0,winCount:3,loseCount:0}}})).rows;
+  assert.deepEqual([row.rankBefore,row.rankAfter,row.rankUp,row.challengeLosses],["S+2","S+3",true,0]);
+});

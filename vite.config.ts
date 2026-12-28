@@ -24,6 +24,7 @@ function notices() {
     "scheduler",
     "lucide-react",
     "immer",
+    "pako",
     "idb-keyval",
     "@fontsource/archivo-black",
     "@hacceuee/s3-pixel-icons",

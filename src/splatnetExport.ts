@@ -406,6 +406,8 @@ async function convert(raw: unknown) {
   if (!row) throw Error(parsed.errors[0].replace(/^第 1 条 · /, ""));
   row.source = "SplatNet 3";
   row.extra = { 原始结果: String(d.judgement) };
+  if (file.origin === "s3s" || file.origin === "nxapi" || file.origin === "Splashcat")
+    row.extra["导出工具"] = file.origin;
   if (crypto.subtle) row.extra["上传编号"] = await uploadId(id[2]);
   return row;
 }

@@ -12,6 +12,8 @@ export function destination(site: string, path: string, auth: string) {
     /^\/@\w{1,64}\/(?:spl3\/index|salmon3)\.json\?page=[1-9]\d{0,4}$/.test(path)
   )
     return "https://stat.ink" + path;
+  if (site === "splatoon3.ink" && !auth && /^\/data\/(?:schedules|festivals|coop|xrank\/xrank\.(?:tentatek|takoroka))\.json$/.test(path))
+    return ["https:", "", site].join("/") + path;
   if (!/^Bearer [!-~]{1,2048}$/.test(auth)) return;
   if (site === "stat.ink" && uuidPaths.has(path))
     return "https://stat.ink" + path;
@@ -70,6 +72,7 @@ export function communityServer(
   fetcher = fetch,
   settings = () => statSettings(""),
 ): Connect.NextHandleFunction {
+  const publicCache = new Map<string, { until: number; body: Buffer }>();
   let readingStat = false;
   let nextStat = 0;
   return async (req, res, next) => {
@@ -151,6 +154,8 @@ export function communityServer(
     }
     const url = destination(site, path, auth);
     if (!url) return fail(400);
+    const cached = publicCache.get(url);
+    if (cached && cached.until > Date.now()) return res.end(cached.body);
     const stat = site === "stat.ink";
     if (stat && readingStat) return fail(429);
     if (stat) readingStat = true;
@@ -184,6 +189,7 @@ export function communityServer(
         );
       }
       const body = await readJson(response);
+      if (site === "splatoon3.ink") publicCache.set(url, {until: Date.now()+3600000, body});
       if (local) {
         const ids: unknown = JSON.parse(body.toString());
         if (

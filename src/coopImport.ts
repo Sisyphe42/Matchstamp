@@ -677,6 +677,8 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
     extra["旧版编号"] = await salmonUploadId(idMatch[2], "63941e1ce32e4b569a1df6fbe19ef6e1");
   }
   const rawFail = obj(d.failReason);
+  if (file.origin === "s3s" || file.origin === "nxapi" || file.origin === "Splashcat")
+    extra["导出工具"] = file.origin;
   const failReason = text(rawFail.name) || text(d.failReason);
   if (failReason) extra["失败原因"] = coopFailReasonName(failReason);
 

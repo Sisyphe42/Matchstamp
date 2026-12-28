@@ -1104,3 +1104,11 @@
     margin-left: 0;
   }
 }
+
+.publicLookup {
+  margin-block: 12px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.publicLookup summary { cursor: pointer; padding: 8px 0; }
+.publicLookup .dt-fields { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }

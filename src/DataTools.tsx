@@ -23,6 +23,8 @@ import {
   validity,
 } from "./importer";
 import { CommunityPanel, type BackfillMeta, type Site } from "./CommunityPanel";
+import { PublicData } from "./PublicData";
+import { importLimit, readImportFile } from "./importFile";
 import { isLoopback } from "./communityHost";
 import { loadBackfill, saveBackfill } from "./communitySync";
 import {
@@ -204,9 +206,10 @@ function ImportPanel(props: Props) {
     const fileErrors: string[] = [];
     let detectedKind: "vs" | "coop" | null = null;
     let mixed = false;
+    let remaining = importLimit;
     sessionStorage.setItem(marker, "1");
     try {
-      if (files.reduce((n, f) => n + f.size, 0) > 128 * 1024 * 1024) {
+      if (files.reduce((n, f) => n + f.size, 0) > importLimit) {
         setBlocked("文件合计超过 128 MB，请分批导入。");
         sessionStorage.removeItem(marker);
         return;
@@ -218,18 +221,20 @@ function ImportPanel(props: Props) {
             : "正在检查文件…",
         );
         try {
-          if (!/[.]json$/i.test(file.name))
+          if (!/[.](?:json|jsonl|ndjson|gz|gzip)$/i.test(file.name))
             throw Error("请选择 JSON 战绩文件。");
-          const raw = await file.text();
+          const raw = new Uint8Array(await file.arrayBuffer());
           if (request !== generation.current) return;
-          const input: unknown = JSON.parse(raw.replace(/^\uFEFF/, ""));
+          const { input, size, errors } = readImportFile(raw,remaining);
+          remaining -= size;
+          for (const error of errors) fileErrors.push(file.name + " · " + error);
           const splatCoop = isSplatNetCoop(input);
           const statCoop = !splatCoop && isStatInkCoop(input);
           const splatVs = !splatCoop && !statCoop && isSplatNet(input);
           if (files.length > 1) {
             if (!splatCoop && !splatVs)
               throw Error(
-                "多选仅支持 s3si.ts 对战或打工文件，其他格式请单独导入。",
+                "多选支持 s3si.ts、s3s 和 nxapi 的同类逐局文件，其他格式请单独导入。",
               );
             const fileKind = splatCoop ? "coop" : "vs";
             if (detectedKind && detectedKind !== fileKind) {
@@ -289,7 +294,7 @@ function ImportPanel(props: Props) {
         previewCoop(
           files.length === 1
             ? files[0].name
-            : "s3si.ts 打工 · " + files.length + " 个文件",
+            :  "SplatNet 3 打工 · " + files.length + " 个文件",
           {
             rows: coopParsed.rows,
             errors: [...coopParsed.errors, ...fileErrors],
@@ -299,7 +304,7 @@ function ImportPanel(props: Props) {
         preview(
           files.length === 1
             ? files[0].name
-            : "s3si.ts · " + files.length + " 个文件",
+            : "SplatNet 3 · " + files.length + " 个文件",
           {
             rows: parsed.rows,
             errors: [...parsed.errors, ...fileErrors],
@@ -622,7 +627,7 @@ function ImportPanel(props: Props) {
               type="file"
               multiple
               ref={fileInput}
-              accept=".json,application/json"
+              accept=".json,.jsonl,.ndjson,.gz,.gzip,application/json"
               hidden
               onChange={(e) => {
                 void load(e.currentTarget.files);
@@ -656,8 +661,8 @@ function ImportPanel(props: Props) {
                         : "选择或拖入战绩文件"}
                   </strong>
                   <span>
-                    stat.ink 个人列表、打工记录、手录模板
-                    <br />或 s3si.ts 对战 / 打工 JSON（可多选）
+                    stat.ink JSON / JSONL / Gzip、手录模板
+                    <br />s3si.ts、s3s、nxapi 对战或打工详情（可多选）
                   </span>
                   <b>
                     {busy ? (
@@ -668,6 +673,7 @@ function ImportPanel(props: Props) {
                     {busy ? "检查中" : "选择文件"}
                   </b>
                 </button>
+                {online && <PublicData />}
                 <div className="dt-between dt-file-tools">
                   <button onClick={downloadTemplate}>
                     <Download size={16} />

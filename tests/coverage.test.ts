@@ -2,17 +2,37 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { backup, blank, restore } from "../src/core";
 import { parseStatInk, planImport } from "../src/importer";
-import { coopSummary, parseStatInkCoop, parseSplatNetCoop, planCoopImport, commitCoopImport, undoCoopBatch } from "../src/coopImport";
+import {
+  coopSummary,
+  parseStatInkCoop,
+  parseSplatNetCoop,
+  planCoopImport,
+  commitCoopImport,
+  undoCoopBatch,
+} from "../src/coopImport";
 
 const user = { id: 1 };
 const raw = { id: 1, user, clear_waves: 3 };
 test("real export keys preserve headgear, tricolor and zero values", () => {
-  const [row] = parseStatInk([{ id: 1, user, result: "win",
-    lobby: { key: "regular" }, rule: { key: "tricolor" },
-    our_team_members: [{ rank_in_team: 1, signal: 0,
-      gears: { headgear: { primary_ability: { key: "comeback" } } } }],
-    their_team_members: [], third_team_percent: 25.2, challenge_lose: 0,
-  }]).rows;
+  const [row] = parseStatInk([
+    {
+      id: 1,
+      user,
+      result: "win",
+      lobby: { key: "regular" },
+      rule: { key: "tricolor" },
+      our_team_members: [
+        {
+          rank_in_team: 1,
+          signal: 0,
+          gears: { headgear: { primary_ability: { key: "comeback" } } },
+        },
+      ],
+      their_team_members: [],
+      third_team_percent: 25.2,
+      challenge_lose: 0,
+    },
+  ]).rows;
   assert.equal(row.players?.[0][0].gear?.[0].main, "comeback");
   assert.equal(row.players?.[0][0].signal, 0);
   assert.equal(row.third, 25.2);
@@ -22,10 +42,30 @@ test("real export keys preserve headgear, tricolor and zero values", () => {
 test("extra wave outcome, player metadata, rewards and unknown shifts survive backup", () => {
   const profile = blank("test");
   profile.coops = parseStatInkCoop([
-    { ...raw, clear_extra: true, job_point: 215, job_bonus: 0, job_rate: 2.15,
-      king_smell: 0, shift: { from: "2026-01-01T00:00:00Z" },
-      waves: [{wave: 4, danger_rate: 150, special_uses: {a:{special:{key:"crab"}, count:2}}}],
-      players: [{number:"007", uniform:{key:"orange"}, special:{key:"crab"},splashtag_title:"title"}] },
+    {
+      ...raw,
+      clear_extra: true,
+      job_point: 215,
+      job_bonus: 0,
+      job_rate: 2.15,
+      king_smell: 0,
+      shift: { from: "2026-01-01T00:00:00Z" },
+      waves: [
+        {
+          wave: 4,
+          danger_rate: 150,
+          special_uses: { a: { special: { key: "crab" }, count: 2 } },
+        },
+      ],
+      players: [
+        {
+          number: "007",
+          uniform: { key: "orange" },
+          special: { key: "crab" },
+          splashtag_title: "title",
+        },
+      ],
+    },
     { ...raw, id: 2, eggstra_work: true },
     { ...raw, id: 3, clear_waves: null },
   ]).rows;
@@ -42,45 +82,76 @@ test("extra wave outcome, player metadata, rewards and unknown shifts survive ba
 });
 
 test("mixed accounts are rejected at preview and commit", () => {
-  const rows = parseStatInkCoop([raw,{...raw,id:2,user:{id:2}}]).rows;
-  assert.throws(()=>planCoopImport([],rows),/多个/);
+  const rows = parseStatInkCoop([raw, { ...raw, id: 2, user: { id: 2 } }]).rows;
+  assert.throws(() => planCoopImport([], rows), /多个/);
   const p = blank("test");
-  p.coops=[rows[0]];
-  assert.throws(()=>commitCoopImport(p,planCoopImport([],rows.slice(1)),"stale"),/账号/);
+  p.coops = [rows[0]];
+  assert.throws(
+    () => commitCoopImport(p, planCoopImport([], rows.slice(1)), "stale"),
+    /账号/,
+  );
 });
 
-test("both upload IDs enrich a shift, undo keeps later changes and notes",async()=>{
-  const [local] = (await parseSplatNetCoop({type:"COOP",data:{type:"CoopInfo",detail:{
-    id:btoa("CoopHistoryDetail-abc:20260302T143000_33333333-3333-3333-3333-333333333333"),
-    playedTime:"2026-03-02T14:30:00Z",resultWave:0,jobScore:10,jobPoint:120,
-  }}})).rows;
-  assert.notEqual(local.extra!["上传编号"],local.extra!["兼容编号"]);
-  for(const key of ["上传编号","兼容编号","旧版编号"]){
-    const p=blank("test");
-    const [first]=parseStatInkCoop({...raw,uuid:local.extra![key]}).rows;
-    const initial = commitCoopImport(p,planCoopImport([],[first]),"stat");
-    p.coops![0].notes="mine";
-    const batch=commitCoopImport(p,planCoopImport(p.coops!,[local]),"file");
-    assert.equal(batch.updated,1);
-    assert.equal(p.coops!.length,1);
-    assert.equal(p.coops![0].jobPoint,120);
-    const restored=restore(backup(p));
-    assert.equal(planCoopImport(restored.coops!,[local])[0].type,"repeat");
-    restored.coops![0].jobScore=30;
-    undoCoopBatch(restored,batch.batch);
-    assert.equal(restored.coops![0].jobPoint,undefined);
-    assert.equal(restored.coops![0].jobScore,30);
-    undoCoopBatch(restored,initial.batch);
-    assert.equal(restored.coops![0].notes,"mine");
-    assert.doesNotThrow(()=>restore(backup(restored)));
+test("both upload IDs enrich a shift, undo keeps later changes and notes", async () => {
+  const [local] = (
+    await parseSplatNetCoop({
+      type: "COOP",
+      data: {
+        type: "CoopInfo",
+        detail: {
+          id: btoa(
+            "CoopHistoryDetail-abc:20260302T143000_33333333-3333-3333-3333-333333333333",
+          ),
+          playedTime: "2026-03-02T14:30:00Z",
+          resultWave: 0,
+          jobScore: 10,
+          jobPoint: 120,
+        },
+      },
+    })
+  ).rows;
+  assert.notEqual(local.extra!["上传编号"], local.extra!["兼容编号"]);
+  for (const key of ["上传编号", "兼容编号", "旧版编号"]) {
+    const p = blank("test");
+    const [first] = parseStatInkCoop({ ...raw, uuid: local.extra![key] }).rows;
+    const initial = commitCoopImport(p, planCoopImport([], [first]), "stat");
+    p.coops![0].notes = "mine";
+    const batch = commitCoopImport(
+      p,
+      planCoopImport(p.coops!, [local]),
+      "file",
+    );
+    assert.equal(batch.updated, 1);
+    assert.equal(p.coops!.length, 1);
+    assert.equal(p.coops![0].jobPoint, 120);
+    const restored = restore(backup(p));
+    assert.equal(planCoopImport(restored.coops!, [local])[0].type, "repeat");
+    restored.coops![0].jobScore = 30;
+    undoCoopBatch(restored, batch.batch);
+    assert.equal(restored.coops![0].jobPoint, undefined);
+    assert.equal(restored.coops![0].jobScore, 30);
+    undoCoopBatch(restored, initial.batch);
+    assert.equal(restored.coops![0].notes, "mine");
+    assert.doesNotThrow(() => restore(backup(restored)));
   }
 });
 
-test("legacy roster can gain a head slot and nameplate together",()=>{
- const [old]=parseStatInk([{user,id:4,result:"win",rule:{key:"area"},lobby:{key:"xmatch"},
-   our_team_members:[{name:"A",gears:{clothing:{primary_ability:"x"}}}],their_team_members:[]}]).rows;
- const next=structuredClone(old);
- next.players![0][0].nameplate={background:"11"};
- next.players![0][0].gear!.unshift({slot:"head",main:"y"});
- assert.equal(planImport([old],[next])[0].type,"update");
+test("legacy roster can gain a head slot and nameplate together", () => {
+  const [old] = parseStatInk([
+    {
+      user,
+      id: 4,
+      result: "win",
+      rule: { key: "area" },
+      lobby: { key: "xmatch" },
+      our_team_members: [
+        { name: "A", gears: { clothing: { primary_ability: "x" } } },
+      ],
+      their_team_members: [],
+    },
+  ]).rows;
+  const next = structuredClone(old);
+  next.players![0][0].nameplate = { background: "11" };
+  next.players![0][0].gear!.unshift({ slot: "head", main: "y" });
+  assert.equal(planImport([old], [next])[0].type, "update");
 });

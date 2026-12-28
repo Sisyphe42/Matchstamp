@@ -92,7 +92,7 @@ export async function statConfig(signal: AbortSignal) {
 }
 
 export async function localRead(
-  site: "stat.ink" | "sendou.ink",
+  site: "stat.ink" | "sendou.ink" | "splatoon3.ink",
   path: string,
   token: string | { local: true },
   signal: AbortSignal,
