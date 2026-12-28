@@ -1,10 +1,10 @@
 .guideWelcome {
   position: relative;
   display: grid;
-  grid-template-columns: 166px minmax(0, 1fr) auto;
+  grid-template-columns: clamp(102px, 11vw, 168px) minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px 20px;
-  min-height: 108px;
+  min-height: 126px;
   margin-bottom: 18px;
   padding-right: 46px;
   border-radius: 14px;
@@ -77,37 +77,87 @@
 .guideGreeting {
   padding-block: 16px;
 }
-.guideGreeting h2,
-.guideCopy h3 {
+.guideGreeting h2 {
   font-size: 21px;
   letter-spacing: -0.03em;
   line-height: 1.35;
-  text-wrap: balance;
 }
-.guideGreeting p,
-.guideCopy p {
-  margin-top: 6px;
+.guideGreeting p {
   color: var(--muted);
+  margin: 6px 0 0;
+  max-width: 19em;
   text-wrap: pretty;
 }
 .guideChoices {
   display: flex;
-  gap: 9px;
+  gap: 10px;
 }
 .guideEntry {
-  min-height: 40px;
-  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 11px;
+  padding: 13px;
+  min-height: 66px;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  background: var(--raised);
+  border-radius: 10px;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s;
+}
+.guideEntry > svg:first-child {
+  color: var(--accent);
+}
+.guideEntry > :is(svg, img):first-child {
+  flex: none;
+}
+.guideEntry > span {
+  flex: 1;
+  min-width: 0;
+}
+.guideEntry > span b,
+.guideEntry > span small {
+  display: block;
+}
+.guideEntry > span b {
+  font-size: 15px;
+}
+.guideEntry > span small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 3px;
 }
 .guideEntry img {
   image-rendering: pixelated;
 }
+.guideEntry > svg:last-child {
+  align-self: flex-start;
+}
+.guideEntry:not(:disabled):hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+.guideWelcome .guideEntry:first-child {
+  background: var(--solid);
+  border-color: var(--solid);
+  color: var(--on-solid);
+}
+.guideWelcome .guideEntry:first-child :is(small, svg) {
+  color: inherit;
+}
+.guideWelcome .guideEntry:first-child:hover {
+  background: var(--solid-hover);
+}
 .guideDismiss {
   position: absolute;
-  top: 5px;
   right: 5px;
+  top: 5px;
+  height: 36px;
+  width: 36px;
   color: var(--muted);
-  width: 34px;
-  height: 34px;
 }
 .simple .guideFilm {
   display: none;
@@ -116,271 +166,25 @@
   grid-template-columns: minmax(0, 1fr) auto;
   padding-left: 22px;
 }
-
-/* Keep the controls in the same place as each lesson changes. */
-.shell dialog.sheet:has(.guide) {
-  width: min(600px, 94vw);
-}
-.guide {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-}
-.guideSteps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.guideSteps button {
-  color: var(--muted);
-  border-radius: 0;
-  min-height: 38px;
-  padding: 0 0 8px;
-  border-bottom: 3px solid var(--line);
-  font-size: 13px;
-}
-.guideSteps span {
-  font-weight: 700;
-}
-.guideSteps [aria-current="step"] {
-  color: var(--accent);
-  font-weight: 700;
-  border-color: currentColor;
-}
-.guideCopy h3:focus {
-  outline: none;
-}
-.guideCopy p {
-  line-height: 1.8;
-  min-height: 3.6em;
-}
-.guidePreview {
-  display: grid;
-  min-height: 174px;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr);
+.ml .ml-screen.guidePlayback {
+  padding: 18px 22px 24px;
+  gap: 18px;
   background: var(--well);
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  padding: 18px;
-  animation: mrFadeIn 160ms ease-out;
 }
-.guideLibrary,
-.guideSources {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-.guideLibrary {
-  margin-bottom: 12px;
-}
-.guideLibrary button,
-.guideSources button,
-.guideShifts button,
-.guideBackup {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-align: left;
-}
-.guideLibrary button,
-.guideSources button {
-  padding: 18px 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  box-shadow: var(--edge);
-}
-.guideLibrary button:hover,
-.guideSources button:hover {
-  border-color: var(--accent);
-}
-.guideLibrary button > span,
-.guideSources button > span,
-.guideShifts button > span:first-of-type,
-.guideBackup div {
-  flex: 1;
-  min-width: 0;
-}
-.guideLibrary button > svg:first-child,
-.guideSources button > svg:first-child,
-.guideBackup > svg {
+.guidePlayback .row span {
   color: var(--accent);
-  flex: none;
-}
-.guideLibrary b,
-.guideBackup b,
-.guideBackup small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.guideLibrary b,
-.guideBackup b {
   font-size: 16px;
+  font-weight: 700;
 }
-.guidePractice {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-}
-.guideTrack {
-  position: relative;
-  height: 60px;
-  display: flex;
-  align-items: flex-end;
-  padding-bottom: 5px;
-}
-.guideTrack button {
-  position: absolute;
-  transform: translateX(-50%);
-  top: 0;
-  width: 30px;
-  height: 30px;
-  color: var(--accent);
-}
-.guideTrack input {
-  margin: 0 -7px;
-  width: calc(100% + 14px);
-  height: 24px;
+[data-practice] .coopWaveRow[data-quota] {
   cursor: pointer;
 }
-.guidePractice b {
-  color: var(--accent);
-  font-size: 17px;
+[data-practice] .coopWaveRow[data-quota]:focus-visible {
+  outline-offset: -3px;
 }
-.guideFooter {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.guideFooter button {
-  min-height: 40px;
-}
-.guideSkip {
-  color: var(--muted);
-}
-.guideFooter .primary {
-  min-width: 94px;
-}
-
-.guideBattle .stageMoment {
-  display: flex;
-  position: relative;
-  flex-direction: column;
-  align-items: flex-start;
-  border-radius: 7px;
-  overflow: hidden;
-  padding: 10px 14px;
-  margin-bottom: 12px;
-}
-.guideBattle .momentHeading,
-.guideBattle .momentGear {
-  gap: 6px;
-}
-.guideBattle .momentHeading .ruleIcon {
-  width: 22px;
-  height: 22px;
-}
-.guideBattle .stageMoment strong {
-  font-size: 20px;
-  margin: 1px 0;
-}
-.guideBattle .stageMoment::after {
-  background: linear-gradient(
-    90deg,
-    #11120f 0%,
-    #11120fec 29%,
-    transparent 90%
-  );
-}
-.guideBattle .momentGear .inlineWeapon {
-  margin: 0;
-}
-.guideBattle .timeline {
-  padding-inline: 7px;
-  margin-inline: -7px;
-}
-.guideBattle .timeline button {
-  max-width: none;
-  min-width: 0;
-}
-.ink-mode .guideBattle .timeline button {
-  border: 2px solid var(--edge-ink);
-  box-shadow: 2px 2px var(--edge-ink);
-  border-radius: 4px;
-  transform: skewX(-9deg);
-}
-.ink-mode .guideBattle .timeline .win {
-  background: var(--stamp);
-  color: var(--stamp-ink);
-}
-.ink-mode .guideBattle .timeline .lose {
-  background: var(--rival);
-  color: var(--rival-ink);
-}
-.guideBattle .timeline .isPreview {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-.simple .guideBattle .stageMoment :is(.momentHeading, strong, .momentGear) {
-  color: var(--ink);
-  text-shadow: none;
-}
-.simple .guideBattle .stageMoment::after,
-.simple .guideBattle .momentPhoto {
-  display: none;
-}
-.guideShifts button {
-  width: 100%;
-  padding: 12px 6px;
-}
-.guideShifts button + button {
-  border-top: 1px dashed var(--border);
-}
-.guideShifts button:hover {
-  color: var(--salmon);
-  background-color: var(--salmon-bg);
-}
-.guideShifts small,
-.guideSources small {
-  display: block;
-}
-.guideEggs {
-  display: flex;
-  min-width: 68px;
-  align-items: center;
-  gap: 5px;
-  font-weight: 700;
-}
-.ink-mode .guidePreview:has(.guideShifts) {
-  border-top: 5px solid transparent;
-  background:
-    linear-gradient(var(--well) 0 0) padding-box,
-    repeating-linear-gradient(-55deg, #ff762d 0 12px, #161410 12px 24px)
-      border-box;
-}
-.ink-mode .guideEggs {
-  font:
-    18px "Splatoon",
-    sans-serif;
-}
-.guideSources {
-  gap: 8px;
-}
-.guideSources button {
-  padding: 10px;
-  gap: 8px;
-}
-@media (min-width: 591px) {
-  .guidePreview {
-    min-height: 190px;
-  }
-}
-@media (max-width: 950px) {
+@media (max-width: 1120px) {
   .guideWelcome {
-    grid-template-columns: 148px minmax(0, 1fr);
+    grid-template-columns: 125px minmax(0, 1fr);
     column-gap: 16px;
   }
   .guideFilm {
@@ -389,14 +193,18 @@
   .guideGreeting {
     padding-bottom: 0;
   }
+  .guideGreeting p {
+    max-width: none;
+  }
   .guideChoices {
     padding-bottom: 16px;
+    flex-wrap: wrap;
   }
   .simple .guideWelcome {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 590px) {
+@media (max-width: 740px) {
   .guideWelcome,
   .simple .guideWelcome {
     grid-template-columns: minmax(0, 1fr);
@@ -406,91 +214,31 @@
     display: none;
   }
   .guideGreeting {
-    padding: 0 22px 0 0;
+    padding: 0 20px 0 0;
   }
-  .guideGreeting h2,
-  .guideCopy h3 {
+  .guideGreeting h2 {
     font-size: 18px;
   }
   .guideGreeting p {
     font-size: 13px;
   }
   .guideChoices {
-    flex-wrap: wrap;
+    padding-bottom: 0;
     gap: 7px;
-    padding: 0;
   }
   .guideEntry {
-    font-size: 13px;
-    padding: 8px 10px;
-    gap: 5px;
+    flex: 1 1 194px;
+    gap: 9px;
+    padding: 9px 11px;
+    min-height: 58px;
   }
-  .guide {
-    gap: 14px;
-  }
-  .guidePreview {
-    padding: 14px;
-  }
-  .guideSteps button {
-    font-size: 12px;
-    gap: 3px;
-  }
-  .guideLibrary {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-  .guideLibrary button {
-    padding: 9px 12px;
-  }
-  .guideBattle .stageMoment {
-    padding: 8px;
-  }
-  .guideBattle .stageMoment::after {
-    background: linear-gradient(90deg, #11120f, #11120fc9 56%, #11120f30);
-  }
-  .guideShifts button {
-    gap: 7px;
-    padding: 10px 0;
-  }
-  .guideEggs {
-    min-width: 59px;
-  }
-  .guideShifts button > img:not(.coopStageBadge),
-  .guideShifts button > svg {
-    display: none;
-  }
-  .guideSources {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .guideSources small {
-    font-size: 12px;
-  }
-  .guideBackup {
-    flex-wrap: wrap;
-  }
-  .guideBackup .btn {
-    width: 100%;
-  }
-  .guideFooter {
-    gap: 4px;
-    font-size: 13px;
-  }
-  .guideFooter .primary {
-    min-width: 76px;
-    padding: 7px;
-  }
-}
-@media (max-width: 370px) {
-  .guidePreview:has(.guideShifts) {
-    padding-inline: 8px;
-  }
-  .guideShifts button {
-    gap: 4px;
-    font-size: 13px;
-  }
-  .guideShifts .guideEggs {
-    min-width: 53px;
+  .guideEntry > span b {
     font-size: 14px;
-    gap: 3px;
+  }
+  .guideEntry > span small {
+    margin-top: 1px;
+  }
+  .ml .ml-screen.guidePlayback {
+    padding-inline: 14px;
   }
 }

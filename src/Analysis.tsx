@@ -82,6 +82,7 @@ type State = {
 };
 // Keep view-only choices on back navigation without storing a copy of battle data.
 const views = new Map<string, State>();
+const practiceViews = new WeakMap<Actions["profile"], State>();
 function loadState(id: string, compare?: Comparison): State {
   const saved: State = views.get(id) ?? {
     tab: "表现趋势",
@@ -124,13 +125,18 @@ export function Analysis(props: Props) {
   );
 }
 function Workspace(props: Props) {
-  const [s, set] = useState(() => loadState(props.profile.id, props.compare));
+  const [s, set] = useState(
+    () =>
+      (props.practice && practiceViews.get(props.profile)) ||
+      loadState(props.profile.id, props.compare),
+  );
   const [selected, inspect] = useState<Metric>();
   const change = (patch: Partial<State>) =>
     set((old) => ({ ...old, ...patch }));
   useEffect(() => {
-    views.set(props.profile.id, s);
-  }, [props.profile.id, s]);
+    if (props.practice) practiceViews.set(props.profile, s);
+    else views.set(props.profile.id, s);
+  }, [props.profile, props.practice, s]);
   const filtered = useMemo(() => props.rows.filter(isValid), [props.rows]);
   const input = { ...props, rows: filtered };
   const special = useMemo(() => settlementCounts(filtered), [filtered]);
@@ -149,6 +155,7 @@ function Workspace(props: Props) {
             {tabs.map((tab) => (
               <button
                 key={tab}
+                data-guide={tab === "地图矩阵" ? "matrix" : undefined}
                 aria-pressed={s.tab === tab}
                 onClick={() => change({ tab })}
               >
@@ -417,6 +424,7 @@ function Trends() {
                 <button
                   key={label}
                   aria-pressed={s.daily === !!i}
+                  data-guide={i === 1 ? "daily" : undefined}
                   onClick={() => change({ daily: !!i, chartPage: 0 })}
                 >
                   {label}

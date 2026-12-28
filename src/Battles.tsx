@@ -183,7 +183,7 @@ function extractRichMeta(b: Battle) {
   };
 }
 
-export function BattleRoster({ b }: { b: Battle }) {
+function BattleRoster({ b }: { b: Battle }) {
   const [activePlayer, setActivePlayer] = useState<{
     player: Player;
     teamInk: string;
@@ -319,6 +319,7 @@ export function BattleRoster({ b }: { b: Battle }) {
                         <tr
                           key={i + "-" + j}
                           data-team={i}
+                          data-summary={`击倒 ${x.kills ?? "—"} · 助攻 ${x.assists ?? "—"} · 倒下 ${x.deaths ?? "—"}`}
                           className={
                             "rosterRowClickable " +
                             (x.me ? "mine " : "") +
@@ -810,6 +811,7 @@ export function Battles({
   });
   function changeView(next: boolean) {
     showCards(next);
+    if (a.practice) return;
     try {
       localStorage.setItem(viewKey, next ? "1" : "0");
     } catch {
@@ -910,7 +912,7 @@ export function Battles({
             <List size={16} />
             表格
           </button>
-          <button aria-pressed={cards} onClick={() => changeView(true)}>
+          <button data-guide="cards" aria-pressed={cards} onClick={() => changeView(true)}>
             <LayoutGrid size={16} />
             卡片
           </button>

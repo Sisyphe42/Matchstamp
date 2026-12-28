@@ -58,7 +58,7 @@ const percent = (time: number, duration: number) =>
     ? Math.min(100, Math.max(0, (time / duration) * 100)) + "%"
     : "0%";
 
-function Timeline({
+export function Timeline({
   cues,
   duration,
   position,

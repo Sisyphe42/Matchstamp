@@ -42,7 +42,7 @@ import { detachRecording, shiftsByVideo } from "./coopRecording";
 import { coopRuleName, coopStageCanonicalName } from "./coopImport";
 import { day, clock as localTime, modeName } from "./labels";
 import { hasDemoFilms, loadDemoFilms } from "./localFilm";
-import { ReplayPlayer } from "./ReplayPlayer";
+import { ReplayPlayer, Timeline } from "./ReplayPlayer";
 import { collectCues } from "./reelTimeline";
 import { VideoScan, type Scan } from "./VideoScan";
 import "./media.css";
@@ -634,6 +634,7 @@ type EditorProps = Props & {
   remove: () => void;
 };
 function Editor({
+  practice,
   profile: p,
   update,
   notify,
@@ -1043,7 +1044,16 @@ function Editor({
             <button className="btn primary">保存资料</button>
           </form>
         )}
-        {m.kind === "code" ? (
+        {practice && m.kind==="code" ? (
+          <div className="ml-screen guidePlayback">
+            <div className="row between">
+              <b>练习时间轴</b>
+              <span>{clock(pos)} / {clock(m.duration ?? 0)}</span>
+            </div>
+            <Timeline cues={cues} duration={m.duration ?? 0} position={pos}
+              scrub={position} jump={jumpTo} />
+          </div>
+        ) : m.kind === "code" ? (
           <div className="ml-empty ml-code">
             <Ticket />
             <strong>{m.code}</strong>
@@ -1176,7 +1186,7 @@ function Editor({
       <div className="panel">
         <div className="ml-actions">
           <h3>标记与片段 · {m.marks.length}</h3>
-          <button className="btn primary" onClick={() => markNow()}>
+          <button className="btn primary" data-guide="mark" onClick={() => markNow()}>
             <BookmarkPlus />
             {m.kind === "image" ? "写笔记" : "添加书签"}
           </button>
@@ -1206,6 +1216,7 @@ function Editor({
               <input
                 autoFocus
                 placeholder="例如，推进前等队友"
+                data-guide="mark-title"
                 value={mark.title}
                 onChange={(e) => setMark({ ...mark, title: e.target.value })}
               />

@@ -270,6 +270,7 @@ export type Profile = {
 export type Page =
   "home" | "battles" | "analysis" | "media" | "notes" | "settings";
 export type Actions = {
+  practice?: boolean;
   profile: Profile;
   rows: Battle[];
   update: (fn: (p: Profile) => void, afterSave?: () => void) => void;

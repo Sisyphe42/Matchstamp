@@ -778,6 +778,7 @@ export function CoopView({
                 key={k}
                 type="button"
                 aria-pressed={outcome === k}
+                data-guide={k === "failed" ? "failed" : undefined}
                 onClick={() => {
                   setOutcome(k);
                   setOffset(0);

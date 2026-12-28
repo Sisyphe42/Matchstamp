@@ -60,6 +60,7 @@ import {
   type SplashProgress,
 } from "./SplashcatPanel";
 import { MatchReview } from "./MatchReview";
+import { practiceImport } from "./guidePractice";
 
 export type ImportSite = "file" | "splashcat.ink" | Site;
 
@@ -104,7 +105,7 @@ function ImportPanel(props: Props) {
   const body = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [interrupted, setInterrupted] = useState(
-    () => !!sessionStorage.getItem(marker),
+    () => !props.practice && !!sessionStorage.getItem(marker),
   );
   const [choices, setChoices] = useState<Record<number, Choice>>({});
   const [limit, setLimit] = useState(40);
@@ -114,11 +115,13 @@ function ImportPanel(props: Props) {
   useEffect(
     () => () => {
       generation.current++;
-      if (!pendingWrite.current) sessionStorage.removeItem(marker);
+      if (!props.practice && !pendingWrite.current)
+        sessionStorage.removeItem(marker);
     },
     [],
   );
   const online =
+    !props.practice &&
     Boolean(import.meta.env.LOCAL_SYNC) &&
     location.protocol === "http:" &&
     isLoopback(location.host);
@@ -145,7 +148,7 @@ function ImportPanel(props: Props) {
     setReadStatus("");
     setFileProgress("");
     setDrag(false);
-    sessionStorage.removeItem(marker);
+    if (!props.practice) sessionStorage.removeItem(marker);
     setBusy(false);
     setPlan([]);
     setCoopPlan([]);
@@ -173,10 +176,11 @@ function ImportPanel(props: Props) {
         result.some((i) => i.type !== "repeat")
       )
         setFilter("changes");
+      if (props.practice) return;
       if (result.length) sessionStorage.setItem(marker, "1");
       else sessionStorage.removeItem(marker);
     } catch (error) {
-      sessionStorage.removeItem(marker);
+      if (!props.practice) sessionStorage.removeItem(marker);
       setBlocked(
         error instanceof Error ? error.message : "无法校验账号，请检查来源。",
       );
@@ -643,6 +647,7 @@ function ImportPanel(props: Props) {
                       (c.key === "archive" && filter.startsWith("issue:"))
                     }
                     onClick={() => chooseFilter(c.key)}
+                    data-guide={c.key === "repeat" ? "repeat" : undefined}
                   >
                     {c.label} {c.n}
                   </button>
@@ -677,7 +682,14 @@ function ImportPanel(props: Props) {
                   className={"dt-drop" + (drag ? " dragging" : "")}
                   type="button"
                   disabled={busy}
-                  onClick={() => fileInput.current?.click()}
+                  onClick={() => {
+                    if (props.practice)
+                      preview("练习战绩.json", {
+                        rows: practiceImport(props.profile),
+                        errors: [],
+                      });
+                    else fileInput.current?.click();
+                  }}
                   onDragOver={(e) => {
                     e.preventDefault();
                     if (!busy) setDrag(true);
@@ -686,16 +698,19 @@ function ImportPanel(props: Props) {
                   onDrop={(e) => {
                     e.preventDefault();
                     setDrag(false);
-                    if (!busy) void load(e.dataTransfer.files);
+                    if (!busy && !props.practice)
+                      void load(e.dataTransfer.files);
                   }}
                 >
                   <img alt="" draggable={false} src={leap} />
                   <strong>
-                    {busy
-                      ? fileProgress
-                      : drag
-                        ? "松开以预览战绩"
-                        : "选择或拖入战绩文件"}
+                    {props.practice
+                      ? "练习战绩.json · 2 局对战"
+                      : busy
+                        ? fileProgress
+                        : drag
+                          ? "松开以预览战绩"
+                          : "选择或拖入战绩文件"}
                   </strong>
                   <span>
                     stat.ink JSON / JSONL / Gzip、手录模板
@@ -708,7 +723,11 @@ function ImportPanel(props: Props) {
                     ) : (
                       <FolderOpen size={16} />
                     )}
-                    {busy ? "检查中" : "选择文件"}
+                    {props.practice
+                      ? "预览练习记录"
+                      : busy
+                        ? "检查中"
+                        : "选择文件"}
                   </b>
                 </button>
                 {online && <PublicData />}
@@ -1207,6 +1226,7 @@ function EditPanel(props: Props) {
             <input
               value={item.title ?? ""}
               placeholder="只填标题也能先记下来"
+              data-guide="match-title"
               onChange={(e) => patch({ title: e.target.value })}
             />
           </label>

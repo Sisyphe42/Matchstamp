@@ -2,6 +2,38 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { placeCoach, visibleBox } from "../src/tourPosition";
 import { appCourse, gameCourse } from "../src/tourSteps";
+import { blank } from "../src/core";
+import { planImport } from "../src/importer";
+import { practiceImport, practiceVault } from "../src/guidePractice";
+
+test("the import exercise previews one duplicate and one new match", () => {
+  const original = blank("个人");
+  const {
+    profiles: [sample],
+  } = practiceVault(original, "splatoon3");
+  const plan = planImport(sample.battles, practiceImport(sample));
+  assert.deepEqual(
+    plan.map((item) => item.type),
+    ["repeat", "new"],
+  );
+  assert.equal(original.battles.length, 0);
+  assert.equal(original.media.length, 0);
+  assert.ok(sample.coops?.some((shift) => shift.cleared === false));
+});
+
+test("custom game practice keeps the game and isolates private data", () => {
+  const original = blank("个人");
+  original.game = { id: "custom", name: "自建游戏", style: "arena" };
+  original.prefs = { private: true };
+  const {
+    profiles: [sample],
+  } = practiceVault(original, "app");
+  assert.deepEqual(sample.game, original.game);
+  assert.notEqual(sample.game, original.game);
+  assert.deepEqual(sample.prefs, {});
+  assert.equal(sample.media[0].links[0].battleId, sample.battles[0].id);
+  assert.deepEqual(sample.coops, []);
+});
 
 test("guide steps have stable unique identifiers and contiguous chapters", () => {
   for (const steps of [appCourse, gameCourse]) {

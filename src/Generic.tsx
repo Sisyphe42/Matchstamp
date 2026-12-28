@@ -529,6 +529,8 @@ function Collection(a: GenericProps) {
             <button
               className="item"
               key={mark.id}
+              data-guide="bookmark"
+              data-fresh={!mark.id.startsWith("demo-mark-")}
               onClick={() => a.openMedia(m.id, mark.time)}
             >
               <b>
@@ -679,6 +681,7 @@ export function GenericEditor(a: EditorProps) {
             <input
               autoFocus
               name="title"
+              data-guide="match-title"
               defaultValue={b?.title}
               placeholder="这局最难忘的瞬间"
             />

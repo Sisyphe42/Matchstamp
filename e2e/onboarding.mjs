@@ -9,9 +9,11 @@ const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL ?? "msedge",
 });
 const errors = [];
-async function openPage() {
+async function openPage(touch = false) {
   const page = await browser.newPage({
     offline: !preview,
+    hasTouch: touch,
+    isMobile: touch,
     viewport: { width: 1366, height: 768 },
     reducedMotion: "reduce",
   });
@@ -33,209 +35,296 @@ async function openPage() {
   });
   return page;
 }
-try {
-  const page = await openPage();
-  const button = (name, scope = page) =>
-    scope.getByRole("button", { name, exact: true });
-  const guide = page.getByRole("dialog", { name: "回场入门" });
-  const game = page.getByRole("dialog", { name: "斯普拉遁 3 入门" });
-  const welcome = page.getByRole("region", { name: "入门指南" });
-  const press = (key) => page.keyboard.press(key);
-  const fits = async () => {
-    const wide = await page
-      .locator(
-        "html, .guideWelcome, .guideChoices, dialog[open], .guide, .guideSteps, .guidePreview, .guideFooter",
-      )
-      .evaluateAll((els) =>
-        els
+
+const btn = (p, name) =>
+  p.getByRole("button", { name, exact: typeof name === "string" });
+const layer = (p) => p.locator(".tourLayer");
+const click = (p, sel) => p.locator(sel).first().click();
+async function step(p, id) {
+  await expect(layer(p)).toHaveAttribute("data-step", id);
+  await expect(layer(p)).toHaveAttribute("data-lost", "false");
+  await expect(p.locator(".tourCoach")).toBeInViewport({ ratio: 0.99 });
+  expect(
+    await p
+      .locator("html,.tourSurface,.tourFoot,.tourHead,.guideWelcome")
+      .evaluateAll((nodes) =>
+        nodes
           .filter((el) => el.scrollWidth > el.clientWidth + 1)
           .map((el) => el.className || el.tagName),
-      );
-    expect(wide).toEqual([]);
-  };
-
-  await page.goto(url);
-  await expect(welcome).toBeVisible();
-  await expect(button("斯普拉遁 3 入门", welcome)).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await button("回场入门", welcome).click();
-  await expect(guide.getByRole("heading", { level: 3 })).toBeFocused();
-  await press("Control+k");
-  await expect(page.locator("dialog[open]")).toHaveCount(1);
-  await button("切换游戏 斯普拉遁 3", guide).click();
-  await expect(page.getByRole("dialog", { name: "切换游戏" })).toBeVisible();
-  await press("Escape");
-  await button("回场入门").click();
-  await button("切换档案 演示档案", guide).click();
-  await expect(page.getByRole("dialog", { name: "本地档案" })).toBeVisible();
-  await press("Escape");
-  await button("回场入门").click();
-  await button("下一步", guide).click();
-  await guide.getByRole("slider").focus();
-  await press("ArrowRight");
-  await press("m");
-  await expect(guide.getByRole("status")).toContainText("已标记 00:49");
-  await press("End");
-  await expect(guide.getByRole("slider")).toHaveValue("180");
-  await button("回到书签 00:49", guide).click();
-  await expect(guide.getByRole("slider")).toHaveValue("49");
-  await press("Escape");
-  await expect(button("继续回场入门")).toBeFocused();
-  await page.reload();
-  await page.setViewportSize({ width: 320, height: 640 });
-  await expect(button("继续回场入门")).toBeVisible();
-  await fits();
-  await button("继续回场入门").click();
-  await expect(guide.getByRole("slider")).toBeVisible();
-  await expect(guide.getByRole("status")).not.toContainText("已标记");
-  await fits();
-  await button("上一步", guide).click();
-  await fits();
-  await button("3 本地备份", guide).click();
-  await fits();
-  await button("查看备份与恢复", guide).click();
-  await expect(button("备份当前档案")).toBeFocused();
-  await button("软件设置").click();
-  await button("回场入门").click();
-  await expect(guide.getByRole("heading", { level: 3 })).toContainText(
-    "先选游戏",
-  );
-  await button("跳过引导", guide).click();
-  await button("总览").click();
-  await expect(button("回场入门", welcome)).toHaveCount(0);
-  await button("斯普拉遁 3 入门", welcome).click();
-  await fits();
-  const results = game.getByRole("toolbar").getByRole("button");
-  await expect(results).toHaveCount(6);
-  await results.first().focus();
-  await press("ArrowRight");
-  await expect(results.nth(1)).toBeFocused();
-  await press("Enter");
-  const match = page.getByRole("dialog", { name: /示例结算/ });
-  await expect(match.getByRole("table")).toHaveCount(2);
-  const member = match.getByRole("button", { name: /名牌与配装/ }).first();
-  await member.click();
-  await expect(page.locator(".playerCardDialog[open]")).toBeVisible();
-  await fits();
-  await press("Escape");
-  await expect(member).toBeFocused();
-  await press("Escape");
-  await expect(results.nth(1)).toBeFocused();
-  await button("下一步", game).click();
-  await fits();
-  const failed = game.getByRole("button", { name: /失败/ });
-  await failed.click();
-  const shift = page.getByRole("dialog", { name: /示例打工/ });
-  await expect(shift.getByRole("row", { name: /WAVE 3.*失败/ })).toBeVisible();
-  await expect(shift.getByRole("table", { name: "成员表现" })).toBeVisible();
-  await fits();
-  await press("Escape");
-  await expect(failed).toBeFocused();
-  await press("Escape");
-  await page.reload();
-  await button("继续斯普拉遁 3 入门", welcome).click();
-  await expect(failed).toBeVisible();
-  await button("下一步", game).click();
-  await expect(game.getByText(/同步/)).toHaveCount(preview ? 2 : 0);
-  await fits();
-  await button("完成", game).click();
-  await expect(welcome).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "总览", exact: true }),
-  ).toBeFocused();
-  await expect(page.locator(".local")).toHaveText("本地存储");
-  await page.reload();
-  await expect(page.locator(".homeGrid")).toBeVisible();
-  await expect(welcome).toHaveCount(0);
-
-  const settings = async () => {
-    await button("资料与设置").click();
-    await button("软件设置").click();
-  };
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await settings();
-  await button("斯普拉遁 3 入门").click();
-  await button("3 导入战绩", game).click();
-  await game.getByRole("button", { name: /本地文件/ }).click();
-  await expect(page.locator(".dt-destination")).toContainText("我的档案");
-  await press("Escape");
-  await expect(page.locator(".profile")).toContainText("0 条记录");
-  if (preview) {
-    for (const source of ["stat.ink 同步", "Splashcat 同步"]) {
-      await settings();
-      await button("斯普拉遁 3 入门").click();
-      await button("3 导入战绩", game).click();
-      await game.getByText(source, { exact: true }).click();
-      await expect(button(source)).toHaveAttribute("aria-pressed", "true");
-      await press("Escape");
+      ),
+  ).toEqual([]);
+}
+async function act(p, id, sel) {
+  await step(p, id);
+  await click(p, sel);
+}
+async function jump(p, title, id) {
+  await btn(p, "查看全部步骤").click();
+  await p.locator(".tourContents button").filter({ hasText: title }).click();
+  await step(p, id);
+}
+async function settings(p) {
+  await btn(p, "资料与设置").click();
+  await btn(p, "软件设置").click();
+}
+async function observeWrites(p) {
+  await p.addInitScript(() => {
+    window.practiceWrites = [];
+    for (const name of ["put", "add", "delete", "clear"]) {
+      const original = IDBObjectStore.prototype[name];
+      IDBObjectStore.prototype[name] = function (...args) {
+        if (document.querySelector("[data-practice]"))
+          window.practiceWrites.push(name);
+        return original.apply(this, args);
+      };
     }
+  });
+}
+async function appFlow(p) {
+  await observeWrites(p);
+  await p.goto(url);
+  await expect(p.locator(".guideWelcome")).toBeVisible();
+  await expect(p.getByRole("dialog")).toHaveCount(0);
+  await btn(p, "回场入门").click();
+  await step(p, "games");
+  await p.mouse.move(1100, 600);
+  await expect(p.locator(".tourCompass")).toBeVisible();
+  await p.locator(".gameButton").hover();
+  await expect(p.locator(".tourCompass")).toBeHidden();
+  await btn(p, "收起提示").click();
+  await expect(p.locator(".tourBody")).toBeHidden();
+  await btn(p, "展开提示").click();
+  await p.keyboard.press("Control+k");
+  await expect(p.getByRole("dialog")).toHaveCount(0);
+  await btn(p, "查看全部步骤").click();
+  await p.keyboard.press("Control+k");
+  await expect(p.getByRole("dialog")).toHaveCount(0);
+  await p.keyboard.press("Escape");
+  await step(p, "games");
+  await btn(p, "媒体").click();
+  await step(p, "games");
+  await expect(p.locator(".toolbar h1")).toHaveText("总览");
+  await act(p, "games", ".gameButton");
+  await step(p, "choose");
+  await expect(p.locator("dialog[open] .tourCoach")).toBeVisible();
+  await p.keyboard.press("Enter");
+  await act(p, "profiles", ".profile:visible, .compactSwitch:visible");
+  await act(p, "profile", '[data-guide="active-profile"]');
+  await act(p, "edit", '[data-guide="manual"]');
+  await step(p, "title");
+  await expect(p.locator(".tourNext")).toBeDisabled();
+  await p.locator('[data-guide="match-title"]').fill("月光之战");
+  await click(p, ".tourNext");
+  await step(p, "search");
+  await p.keyboard.press("Control+k");
+  await step(p, "query");
+  await p.locator("[data-search-input]").fill("不存在的项目");
+  await expect(p.locator(".tourNext")).toBeDisabled();
+  await p.locator("[data-search-input]").fill("月光");
+  await expect(p.locator(".findMatch")).toHaveCount(1);
+  await p.keyboard.press("Enter");
+  await act(p, "media", "[data-guide=nav-media]");
+  await step(p, "scrub");
+  await p.locator(".guidePlayback input").press("ArrowRight");
+  await step(p, "mark");
+  await p.keyboard.press("m");
+  await step(p, "mark-title");
+  await p.locator("[data-guide=mark-title]").fill("反打练习");
+  await click(p, ".tourNext");
+  await act(p, "notes", "[data-guide=nav-notes]");
+  await act(p, "jump", "[data-guide=bookmark][data-fresh=true]");
+  await step(p, "return");
+  await expect(p.locator(".guidePlayback input")).toHaveValue("40");
+  await click(p, ".tourNext");
+  await act(p, "settings", "[data-guide=nav-settings]");
+  await act(p, "backup", ".tourNext");
+  await act(p, "prefs", "[data-guide=preferences]");
+  await act(p, "app-end", ".tourNext");
+  await expect(layer(p)).toHaveCount(0);
+  await expect(p.locator(".profile")).toContainText("60 条记录");
+  expect(await p.evaluate(() => window.practiceWrites)).toEqual([]);
+  await expect(btn(p, "回场入门")).toHaveCount(0);
+  await expect(btn(p, "斯普拉遁 3 入门")).toBeFocused();
+}
+async function gameFlow(p) {
+  await btn(p, "斯普拉遁 3 入门").click();
+  await step(p, "period");
+  await p.locator("[data-guide=period]").selectOption("n20");
+  await expect(p.locator(".tourFeedback")).toContainText("全部日期");
+  await p.locator("[data-guide=period]").selectOption("all");
+  await step(p, "loss");
+  const results = p.locator(".hero .timeline button");
+  await results.first().focus();
+  await p.keyboard.press("ArrowRight");
+  await expect(results.nth(1)).toBeFocused();
+  await click(p, ".hero .timeline .win");
+  await expect(p.locator(".tourFeedback")).toContainText("胜局");
+  const lost = p.locator(".hero .timeline .lose").first();
+  await lost.hover();
+  await expect(p.locator(".tourFeedback")).toContainText("负");
+  await lost.click();
+  await step(p, "roster");
+  await p.locator(".rosterPlayerBtn").first().focus();
+  await expect(p.locator(".tourFeedback")).toContainText("击倒");
+  await p.keyboard.press("Enter");
+  await step(p, "gear");
+  await expect(p.locator(".playerCardDialog .tourCoach")).toBeVisible();
+  await click(p, ".tourNext");
+  await act(p, "close-match", "dialog.sheet .sheetTitle button");
+  await act(p, "analysis", "[data-guide=nav-analysis]");
+  await act(p, "trend", "[data-guide=daily]");
+  await act(p, "matrix", "[data-guide=matrix]");
+  await act(p, "bucket", ".ia-grid tbody .ia-link");
+  await act(p, "back-analysis", ".drillBar button");
+  await step(p, "battles");
+  await expect(p.locator("[data-guide=matrix]")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await click(p, "[data-guide=nav-battles]");
+  await act(p, "cards", "[data-guide=cards]");
+  await act(p, "coop", "[data-guide=coop]");
+  await act(p, "failed", "[data-guide=failed]");
+  await act(p, "shift", ".coopList .coopRowOpen");
+  await step(p, "wave");
+  await p.locator("[data-quota]").first().press("Enter");
+  await expect(p.locator(".tourFeedback")).toContainText("达标");
+  await p.locator("[data-quota]").last().focus();
+  await expect(p.locator(".tourFeedback")).toContainText("还差");
+  await p.keyboard.press("Enter");
+  await act(p, "crew", ".coopCrewTable .rosterPlayerBtn");
+  await step(p, "kit");
+  const weapons = p.locator(".coopWeapons .pcGearVisual");
+  await weapons.first().focus();
+  await expect(p.locator(".tourFeedback")).toContainText("WAVE 1");
+  await weapons.last().hover();
+  await expect(p.locator(".tourFeedback")).toContainText("WAVE 3");
+  await expect(p.locator(".tourFeedback")).toContainText(
+    await weapons.last().locator(".pcGearPieceName").innerText(),
+  );
+  await act(p, "kit", ".tourNext");
+  await act(p, "close-shift", "dialog.sheet .sheetTitle button");
+  await act(p, "import", "[data-guide=import]");
+  await act(p, "sample", ".dt-drop");
+  await act(p, "duplicates", "[data-guide=repeat]");
+  await expect(p.locator(".dt-save")).toContainText("将写入 1 条");
+  await act(p, "confirm", ".dt-save .primary");
+  await step(p, "game-end");
+  await expect(p.locator(".profile")).toContainText("61 条记录");
+  await expect(p.locator(".tourActions button")).toHaveCount(preview ? 4 : 2);
+  await click(p, ".tourNext");
+  await expect(p.locator(".guideWelcome")).toHaveCount(0);
+  expect(await p.evaluate(() => window.practiceWrites)).toEqual([]);
+  await p.reload();
+  await expect(p.locator(".profile")).toContainText("60 条记录");
+  await expect(p.locator(".guideWelcome")).toHaveCount(0);
+}
+async function restartFlow() {
+  const p = await openPage(true);
+  await p.setViewportSize({ width: 320, height: 568 });
+  await p.goto(url);
+  await btn(p, "回场入门").tap();
+  await jump(p, "拖到想回看", "scrub");
+  await p.locator(".guidePlayback input").tap({ position: { x: 120, y: 12 } });
+  await step(p, "mark");
+  await btn(p, "暂停引导").tap();
+  await expect(btn(p, "继续回场入门")).toBeFocused();
+  await btn(p, "斯普拉遁 3 入门").tap();
+  await jump(p, "看看主、副技能", "gear");
+  await btn(p, "上一步").tap();
+  await step(p, "roster");
+  await jump(p, "核对每波的武器", "kit");
+  await expect(p.locator(".tourFeedback")).toContainText("WAVE 1");
+  await p.keyboard.press("Tab");
+  await expect(p.locator(".tourFeedback")).toContainText("WAVE 2");
+  await jump(p, "哪一波没交够", "wave");
+  await btn(p, "查看全部步骤").tap();
+  await p.keyboard.press("Escape");
+  await step(p, "wave");
+  await p.keyboard.press("Escape");
+  await btn(p, "收起入门指南").tap();
+  await p.reload();
+  await expect(p.locator(".homeGrid")).toBeVisible();
+  await expect(p.locator(".guideWelcome")).toHaveCount(0);
+  await settings(p);
+  await btn(p, "继续回场入门").tap();
+  await step(p, "mark");
+  await btn(p, "查看全部步骤").tap();
+  await btn(p, "跳过引导").tap();
+  await expect(btn(p, "回场入门")).toBeFocused();
+  await btn(p, "继续斯普拉遁 3 入门").tap();
+  await step(p, "wave");
+  await p.setViewportSize({ width: 667, height: 320 });
+  await step(p, "wave");
+  await p.locator("[data-quota]").last().tap();
+  await step(p, "crew");
+  await jump(p, "确认只写入", "confirm");
+  await btn(p, "上一步").tap();
+  await step(p, "duplicates");
+  await btn(p, "暂停引导").tap();
+  await expect(btn(p, "继续斯普拉遁 3 入门")).toBeVisible();
+  await p.close();
+}
+async function launchFlow(p) {
+  for (const source of [
+    "本地文件",
+    ...(preview ? ["stat.ink 同步", "Splashcat 同步"] : []),
+    "手记一局",
+  ]) {
+    await settings(p);
+    await btn(p, "斯普拉遁 3 入门").click();
+    await jump(p, "记录自己的对局", "game-end");
+    await btn(p, source).filter({ visible: true }).last().click();
+    if (source === "手记一局")
+      await expect(p.getByRole("dialog", { name: source })).toBeVisible();
+    else {
+      await expect(p.locator(".dt-destination")).toContainText("我的档案");
+      if (preview)
+        await expect(btn(p, source)).toHaveAttribute("aria-pressed", "true");
+    }
+    await p.keyboard.press("Escape");
+    await expect(p.locator(".profile")).toContainText("0 条记录");
   }
-  await settings();
-  await button("斯普拉遁 3 入门").click();
-  await button("3 导入战绩", game).click();
-  await game.getByRole("button", { name: /手记一局/ }).click();
-  await expect(page.getByRole("dialog", { name: "手记一局" })).toBeVisible();
-  await press("Escape");
-  await button("切换游戏").click();
-  await button("添加游戏").click();
-  await page.getByLabel("游戏名称").fill("引导测试");
-  await button("创建并切换").click();
-  await expect(page.locator(".ga-banner")).toBeVisible();
-  await settings();
-  await expect(button("斯普拉遁 3 入门")).toHaveCount(0);
-  await button("回场入门").click();
-  await expect(guide).toContainText("引导测试");
-  await press("Escape");
-
-  const folded = await openPage();
-  await folded.goto(url);
-  for (const title of ["回场入门", "斯普拉遁 3 入门"]) {
-    await button(title, folded).click();
-    await button("下一步", folded).click();
-    await folded.keyboard.press("Escape");
-  }
-  await button("收起入门指南", folded).click();
-  await folded.reload();
-  await expect(folded.locator(".homeGrid")).toBeVisible();
-  await expect(folded.locator(".guideWelcome")).toHaveCount(0);
-  await button("资料与设置", folded).click();
-  await button("软件设置", folded).click();
-  await button("继续回场入门", folded).click();
-  await expect(
-    folded.getByRole("slider", { name: "练习录像进度" }),
-  ).toBeVisible();
-  await button("跳过引导", folded).click();
-  await button("继续斯普拉遁 3 入门", folded).click();
-  await expect(folded.getByRole("button", { name: /失败/ })).toBeVisible();
-  await folded.close();
-
-  const fresh = await openPage();
-  await fresh.addInitScript(() =>
+  await btn(p, "切换游戏").click();
+  await btn(p, "添加游戏").click();
+  await p.getByLabel("游戏名称").fill("引导测试");
+  await btn(p, "创建并切换").click();
+  await settings(p);
+  await expect(btn(p, "斯普拉遁 3 入门")).toHaveCount(0);
+  await btn(p, "回场入门").click();
+  await step(p, "games");
+  await expect(p.locator(".gameButton")).toContainText("引导测试");
+  await jump(p, "开始自己的第一次复盘", "app-end");
+  await btn(p, "查看备份与恢复").click();
+  await expect(btn(p, "备份当前档案")).toBeFocused();
+}
+async function blockedStorage() {
+  const p = await openPage();
+  await p.addInitScript(() =>
     Object.defineProperty(window, "localStorage", {
       get() {
         throw new Error("Unavailable");
       },
     }),
   );
-  await fresh.goto(url);
-  await button("斯普拉遁 3 入门", fresh).click();
-  await button("跳过引导", fresh).click();
-  await expect(button("回场入门", fresh)).toBeFocused();
-  await button("回场入门", fresh).click();
-  await button("下一步", fresh).click();
-  await fresh.keyboard.press("Escape");
-  await button("收起入门指南", fresh).click();
-  await expect(fresh.locator(".guideWelcome")).toHaveCount(0);
-  await button("资料与设置", fresh).click();
-  await button("软件设置", fresh).click();
-  await expect(button("斯普拉遁 3 入门", fresh)).toBeVisible();
-  await button("继续回场入门", fresh).click();
-  await expect(
-    fresh.getByRole("slider", { name: "练习录像进度" }),
-  ).toBeVisible();
+  await p.goto(url);
+  await btn(p, "回场入门").click();
+  await jump(p, "写下下次要看", "mark-title");
+  await p.keyboard.press("Escape");
+  await btn(p, "继续回场入门").click();
+  await step(p, "mark-title");
+  await p.close();
+}
+try {
+  const p = await openPage();
+  await appFlow(p);
+  await gameFlow(p);
+  await restartFlow();
+  await launchFlow(p);
+  await blockedStorage();
   expect(errors).toEqual([]);
   console.log(
-    "PASS: independent guides, rehearsal, keyboard, resume, replay, imports, game isolation and storage fallback",
+    "PASS: live pages, pointer, keyboard, touch, progress, import rehearsal and archive isolation",
   );
 } finally {
   await browser.close();

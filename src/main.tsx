@@ -74,7 +74,9 @@ import {
 import { Generic, GenericEditor } from "./Generic";
 import { GameButton, GamePicker, ThemeSwitch, builtin } from "./GamePicker";
 import { AppSettings, upgradeVault, type RailMode } from "./AppSettings";
-import { useOnboarding } from "./Onboarding";
+import { useOnboarding, type Destination } from "./Onboarding";
+import { practiceVault } from "./guidePractice";
+import type { Guide, Lesson } from "./tourSteps";
 import { loadMotionPref, saveMotionPref, type MotionPref } from "./motion";
 import { useColorMode } from "./colorMode";
 import { activate, gameId, profilesFor, renameGame, gamesIn } from "./games";
@@ -153,8 +155,12 @@ const display = (k: string, v: string) =>
             : "其他"
         : v || "未知";
 function App({ initial }: { initial: Vault }) {
-  const [db, setDb] = useState(initial),
+  const [vault, setDb] = useState(initial),
     current = useRef(initial);
+  const [practice, setPractice] = useState<Vault>();
+  const [visit, setVisit] = useState(0);
+  const db = practice ?? vault;
+  const original = vault.profiles.find((x) => x.id === vault.current)!;
   const p = db.profiles.find((x) => x.id === db.current)!;
   const [saveState, saving] = useState("本地存储"),
     [error, fail] = useState("");
@@ -195,6 +201,10 @@ function App({ initial }: { initial: Vault }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [writer]);
   function mutate(f: (draft: Vault) => void, afterSave?: () => void) {
+    if (practice) {
+      setPractice((previous) => previous && produce(previous, f));
+      return;
+    }
     if (writer.stopped) return;
     const parent = current.current;
     const next = produce(parent, (d) => {
@@ -282,7 +292,7 @@ function App({ initial }: { initial: Vault }) {
   }, []);
   const autoSync = useAutoSync({
     online,
-    active: !p.demo && !p.game,
+    active: !practice && !p.demo && !p.game,
     paused: Boolean(tool),
     battles: p.battles,
     coops: p.coops,
@@ -371,18 +381,27 @@ function App({ initial }: { initial: Vault }) {
   }
   const [sw, swOpen] = useState(false);
   const backupButton = useRef<HTMLButtonElement>(null);
+  const returnTo = useRef<(() => void) | undefined>(undefined);
+  const destination = useRef<Destination | undefined>(undefined);
   const onboarding = useOnboarding({
-    profile: p,
+    profile: original,
     online,
-    openImport: startImport,
-    openEdit: () => edit(),
-    openGames: () => setGameOpen(true),
-    openProfiles: () => swOpen(true),
-    openBackup: () => {
-      go("settings");
-      requestAnimationFrame(() => backupButton.current?.focus());
-    },
+    enter: enterPractice,
+    exit: exitPractice,
+    closeSearch: () => searchOpen(false),
   });
+  useEffect(() => {
+    const to = destination.current;
+    if (practice || !to) return;
+    if (to === "backup" && (page !== "settings" || settingsTab !== "profile")) {
+      go("settings");
+      return;
+    }
+    destination.current = undefined;
+    if (to === "manual") edit();
+    else if (to === "backup") backupButton.current?.focus();
+    else startImport(to);
+  }, [practice, page, settingsTab]);
   const [undo, setUndo] = useState<Scope>();
   const sorted = useMemo(() => sortRows(p.battles), [p.battles]);
   const sessions = useMemo(
@@ -411,13 +430,106 @@ function App({ initial }: { initial: Vault }) {
   const views = (p.prefs.views as Saved[]) || [];
   const focused = sorted.find((b) => b.id === focus);
   function dismiss() {
-    onboarding.close();
     open(undefined);
     focusSet(undefined);
     searchOpen(false);
     swOpen(false);
     setGameOpen(false);
     filters(false);
+  }
+  function enterPractice(guide: Guide, step: Lesson) {
+    if (!practice) {
+      const y = window.scrollY;
+      const trigger = (document.activeElement as HTMLElement | null)?.dataset
+        .course;
+      returnTo.current = () => {
+        setPage(page);
+        setSettingsTab(settingsTab);
+        setRecordKind(recordKind);
+        setStageView(stageView);
+        filters(filter);
+        searching(search);
+        scopeSet(scope);
+        setUndo(undo);
+        comparing(compare);
+        drilling(drilled);
+        targeting(target);
+        setCoopTarget(coopTarget);
+        if (!destination.current)
+          requestAnimationFrame(() => {
+            window.scrollTo(0, y);
+            const entry =
+              document.querySelector<HTMLElement>(
+                '[data-course="' + trigger + '"]',
+              ) ??
+              document.querySelector<HTMLElement>(".guideEntry") ??
+              document.querySelector<HTMLElement>(".toolbar h1");
+            entry?.focus({ preventScroll: true });
+          });
+      };
+    }
+    const { scene } = step;
+    const next =
+      practice && guide === "app" ? practice : practiceVault(original, guide);
+    const sample = next.profiles[0];
+    setPractice(next);
+    setVisit((n) => n + 1);
+    const coop = ["coop", "failed", "shift", "crew"].includes(scene);
+    const pg =
+      scene === "analysis" || scene === "matrix"
+        ? "analysis"
+        : coop || ["battles", "cards", "drill"].includes(scene)
+          ? "battles"
+          : scene === "settings" || scene === "preferences"
+            ? "settings"
+            : scene === "media" || scene === "bookmark"
+              ? "media"
+              : scene === "notes"
+                ? "notes"
+                : "home";
+    go(pg);
+    scopeSet(
+      step.id === "period" || guide === "app"
+        ? def
+        : { kind: "standard", period: "all" },
+    );
+    comparing(undefined);
+    setUndo(undefined);
+    searching("");
+    if (coop) setRecordKind("coop");
+    if (scene === "shift" || scene === "crew")
+      setCoopTarget(sample.coops?.find((s) => s.cleared === false)?.id);
+    if (scene === "battle" || scene === "player")
+      focusSet(sample.battles.find((b) => b.result === "lose")?.id);
+    if (scene === "drill") {
+      const stage = sample.battles[0].stage;
+      drilling({
+        list: new Set(
+          sample.battles.filter((b) => b.stage === stage).map((b) => b.id),
+        ),
+        label: stage,
+        page: "analysis",
+        scroll: 0,
+      });
+    }
+    if (scene === "preferences") setSettingsTab("app");
+    if (scene === "games") setGameOpen(true);
+    if (scene === "profiles") swOpen(true);
+    if (scene === "search") searchOpen(true);
+    if (scene === "editor") open({ mode: "edit" });
+    if (scene === "import" || scene === "review")
+      open({ mode: "import", initialSite: "file" });
+    if (step.id === "return") {
+      const media = sample.media[0];
+      targeting({ id: media.id, time: media.marks[0].time, token: Date.now() });
+    }
+  }
+  function exitPractice(to?: Destination) {
+    destination.current = to;
+    dismiss();
+    setPractice(undefined);
+    returnTo.current?.();
+    returnTo.current = undefined;
   }
   function setQ(q: Scope) {
     setStageView(initialStages);
@@ -514,10 +626,11 @@ function App({ initial }: { initial: Vault }) {
     if (id) targeting({ id, time, token: Date.now() });
   }
   const a: Actions = {
+    practice: !!practice,
     profile: p,
     rows,
     update,
-    notify,
+    notify: practice ? () => {} : notify,
     detail,
     edit,
     drill,
@@ -618,6 +731,7 @@ function App({ initial }: { initial: Vault }) {
       data-skin={p.game?.style || "ink"}
       data-rail={rail}
       data-motion={motion}
+      data-practice={practice ? "" : undefined}
     >
       <aside className="rail">
         <div className="logo">
@@ -650,6 +764,7 @@ function App({ initial }: { initial: Vault }) {
             return (
               <button
                 key={pg}
+                data-guide={"nav-" + pg}
                 aria-label={pages[pg]}
                 title={rail === "compact" ? pages[pg] : undefined}
                 onFocus={(e) => {
@@ -671,7 +786,7 @@ function App({ initial }: { initial: Vault }) {
         <div className="railBottom">
           <div className="local" aria-live="polite" title={saveState}>
             <ShieldCheck size={16} />
-            <span>{saveState}</span>
+            <span>{practice ? "临时练习" : saveState}</span>
           </div>
           <button
             className="profile"
@@ -755,6 +870,7 @@ function App({ initial }: { initial: Vault }) {
             <kbd aria-hidden="true">Ctrl K</kbd>
           </button>
           <button
+            data-guide="manual"
             className={p.game ? "btn primary" : "btn"}
             onClick={() => edit()}
           >
@@ -762,7 +878,11 @@ function App({ initial }: { initial: Vault }) {
             手记一局
           </button>
           {!p.game && (
-            <button className="btn primary" onClick={doImport}>
+            <button
+              className="btn primary"
+              data-guide="import"
+              onClick={doImport}
+            >
               <Upload size={16} />
               导入
             </button>
@@ -773,7 +893,8 @@ function App({ initial }: { initial: Vault }) {
         </header>
 
         {page === "home" &&
-          (p.demo || (!p.battles.length && !p.coops?.length && !p.media.length)) &&
+          (p.demo ||
+            (!p.battles.length && !p.coops?.length && !p.media.length)) &&
           onboarding.welcome}
         {p.demo && page !== "home" && page !== "media" && (
           <div className="demoNote">
@@ -782,6 +903,7 @@ function App({ initial }: { initial: Vault }) {
           </div>
         )}
         {online &&
+          !practice &&
           !p.demo &&
           !p.game &&
           (autoSync.unmatched > 0 || autoSync.coopUnmatched > 0) &&
@@ -833,6 +955,7 @@ function App({ initial }: { initial: Vault }) {
             <button
               type="button"
               aria-pressed={recordKind === "coop"}
+              data-guide="coop"
               onClick={() => setRecordKind("coop")}
             >
               打工{p.coops?.length ? " " + p.coops.length : ""}
@@ -878,6 +1001,7 @@ function App({ initial }: { initial: Vault }) {
                   <CalendarDays size={16} />
                   <select
                     aria-label="时间范围"
+                    data-guide="period"
                     value={qperiod}
                     onChange={(e) => {
                       const period = e.target.value;
@@ -1117,7 +1241,7 @@ function App({ initial }: { initial: Vault }) {
             </div>
           ))}
         <div
-          key={`${p.id}:${page}:${recordKind}:${settingsTab}`}
+          key={`${p.id}:${page}:${recordKind}:${settingsTab}:${visit}`}
           className="pageStage"
         >
           {p.game && page !== "media" && page !== "settings" && (
@@ -1339,6 +1463,8 @@ function App({ initial }: { initial: Vault }) {
                         <button
                           type="button"
                           className="noteItem bookmarkItem"
+                          data-guide="bookmark"
+                          data-fresh={!k.id.startsWith("demo-mark-")}
                           key={k.id}
                           onClick={() => openMedia(m.id, k.time)}
                         >
@@ -1384,6 +1510,7 @@ function App({ initial }: { initial: Vault }) {
                 <button
                   type="button"
                   aria-pressed={settingsTab === "app"}
+                  data-guide="preferences"
                   onClick={() => setSettingsTab("app")}
                 >
                   软件设置
@@ -1520,6 +1647,7 @@ function App({ initial }: { initial: Vault }) {
                           <div className="settingActions">
                             <button
                               ref={backupButton}
+                              data-guide="backup"
                               className="btn primary settingBtn"
                               onClick={() =>
                                 download(
@@ -1797,7 +1925,7 @@ function App({ initial }: { initial: Vault }) {
           )}
         </div>
       </main>
-      {onboarding.dialog}
+      {onboarding.coach}
       {gameOpen && (
         <GamePicker
           p={p}
@@ -1857,7 +1985,7 @@ function App({ initial }: { initial: Vault }) {
       {!p.game && focused && (
         <Detail
           a={a}
-          key={focused.id}
+          key={focused.id + ":" + visit}
           b={focused}
           close={() => focusSet(undefined)}
           step={(n) => {
@@ -1879,6 +2007,7 @@ function App({ initial }: { initial: Vault }) {
       )}
       {!p.game && tool && (
         <DataTools
+          key={"tools-" + visit}
           {...a}
           {...tool}
           close={() => open(undefined)}
@@ -2035,7 +2164,13 @@ function App({ initial }: { initial: Vault }) {
           <h3>{p.game?.name || builtin}</h3>
           {profilesFor(db, gameId(p)).map((x) => (
             <div key={x.id} className="row between">
-              <button className="btn" onClick={() => switchTo(x)}>
+              <button
+                className="btn"
+                data-guide={p.id === x.id ? "active-profile" : undefined}
+                onClick={() =>
+                  practice && p.id === x.id ? swOpen(false) : switchTo(x)
+                }
+              >
                 {x.name} · {x.battles.length} 场 {x.id === p.id ? "✓" : ""}
               </button>
               {x.id !== p.id && !x.demo && (

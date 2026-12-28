@@ -82,7 +82,7 @@ function WaveRow({
       ? Math.round((delivered / quota) * 100)
       : undefined;
   return (
-    <tr className="coopWaveRow">
+    <tr className="coopWaveRow" data-wave={w.num} data-quota={quota} data-delivered={delivered}>
       <th scope="row" className="coopWaveNum">
         WAVE {w.num}
         {w.hazardLevel != null && (
@@ -482,6 +482,7 @@ export function CoopCrew({ shift }: { shift: CoopShift }) {
                     (player.me ? " mine" : "") +
                     (player.disconnected ? " disconnected" : "")
                   }
+                  data-summary={`交付 ${player.golden ?? "—"} · 救援 ${player.rescues ?? "—"} · 被救助 ${player.rescued ?? "—"}`}
                   onClick={openCard}
                 >
                   <RosterPlayerCell player={player} openCard={openCard} />
