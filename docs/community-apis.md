@@ -1,18 +1,18 @@
 # 斯普拉遁 3 社区 API 与数据来源
 
-初次核对于 2026-12-22，云端候选复核于 2026-12-28。回场已支持[手动同步 stat.ink、查询 Sendou 和导入本地战绩](../README.md#个人战绩导入与同步)。站点数据与 Nintendo Switch Online 的关系见[个人战绩来源](personal-sync.md)。stat.ink 的个人上传编号查询已用本机密钥只读实测，Sendou 鉴权使用模拟响应验证。下表也列出尚未接入的接口。
+初次核对于 2026-12-22，云端候选复核于 2026-12-28。回场已支持[手动同步 stat.ink 和 Splashcat、查询 Sendou 和导入本地战绩](../README.md#个人战绩导入与同步)。站点数据与 Nintendo Switch Online 的关系见[个人战绩来源](personal-sync.md)。stat.ink 的个人上传编号查询已用本机密钥只读实测，Sendou 鉴权使用模拟响应验证。下表也列出尚未接入的接口。
 
 | 想解决的问题 | 优先查看 | 访问条件与限制 |
 | --- | --- | --- |
 | 导入个人战绩，核对击杀、助攻和双方阵容 | [stat.ink 个人 JSON](#statink) | 可用用户名同步或导入文件。汇总数字不含击杀时刻 |
-| 评估其他个人历史来源 | [P4 云端来源筛查](#p4-云端来源筛查) | Splashcat 对战已验证匿名分页，尚未接入 |
+| 评估其他个人历史来源 | [P4 云端来源筛查](#p4-云端来源筛查) | Splashcat 已接入匿名对战分页，不含打工 |
 | 找到长录像中的某一局，研究事件和局势如何对应 | [SplatLab 单局详情](#splatlab) | 匿名页面可读，未找到对外 API 约定。仅作结构参考 |
 | 对照赛事轮次、队伍、选图与直播 | [Sendou.ink 赛事 API](#sendouink) | 除 ID 换算外需要令牌，复盘用途需先与维护者确认 |
 | 核对轮换、名称、祭典和 X 排行 | [Splatoon3.ink](#共同上游与数据流向) | 公开 JSON，遵守署名、缓存与免费提供服务的要求 |
 
 ## P4 云端来源筛查
 
-2026-12-28 复核。**下一项优先做 Splashcat 对战只读导入。打工继续以 stat.ink 为主。** 本节记录调查和建议，当前版本的实际能力见[导入覆盖](import-coverage.md)。选型先看是否保存个人逐局数据、能否按账号连续读取、是否有可验证的关联编号，再看维护、采集工具支持和额外字段。仅能手动搬运文件的工具保留作格式参考。
+2026-12-28 复核。**已接入 Splashcat 对战只读导入。打工继续以 stat.ink 为主。** 本节记录调查和实现边界，当前版本的实际能力见[导入覆盖](import-coverage.md)。选型先看是否保存个人逐局数据、能否按账号连续读取、是否有可验证的关联编号，再看维护、采集工具支持和额外字段。仅能手动搬运文件的工具保留作格式参考。
 
 ### Splashcat
 
@@ -24,12 +24,14 @@
 - 这 10 局均为 `dataType=splashcat`，有 10 个不同的 `splatnetId`，均符合时间串加 UUID 的格式。每局能定位一名本人，场地都有中文名。80 个成员位置都有武器中文名和头、衣、鞋主技能。其中 1 人掉线，击倒、助攻、死亡和特殊武器次数为空。缺失应保留为空，沿用掉线归档规则。
 - [单局 JSON 33254](https://splashcat.ink/battles/api/33254/json/) 返回 HTTP 200，时间、模式与胜负和 GraphQL 对应记录一致。用该局的用户名和 SplatNet 编号请求站内转换路径，返回指向该局的 302，未跟随跳转。样本只证明该路径可用，批量读取无需逐条跳转。
 
-**实现建议**
+**当前实现**
 
-1. 按[对战类型](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/types.py)固定白名单查询，只取账号及对战 ID、时间、规则、场地、比分、队伍、本人标记、成员数据与装备等。使用游标分页、按 ID 去重，按实际开局时间排序。把 GraphQL ID 视为不透明值。响应有 `errors` 时即使 HTTP 200 也要提示部分失败，不据此判定已核对完整历史。
-2. [根查询定义](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/splashcat/schema.py)包含写操作及查询复杂度限制。给本机服务增加专用的只读请求模板，浏览器只提供用户名、页大小和游标，禁止转发任意查询、Cookie 或密钥。未查到对第三方批量读取的明确配额或兼容承诺。先按[站点条款入口](https://splashcat.ink/legal/)复核用途，首版建议用户触发、限量串行、可取消，暂缓后台轮询。
-3. [REST 路由](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/urls.py)和[读取逻辑](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/views.py)还提供另一条路径。带密钥的 `recent` 最多取 1000 个 SplatNet 编号，`exists` 可映射到站内数字编号，再读单局 JSON。此链路按源码核对，未使用私人密钥实测。GraphQL 可直接取多局，减少往返及凭据处理，优先用于历史同步。REST 数字编号保留给分享链接和可选单局补充。
-4. 现有文件解析器仅接受 `splatnet3` 原文，这批原生格式均需新映射。[原生格式定义](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/formats/splashcat_battle.py)说明 `kills` 包含助攻，[SplatNet 转换器](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/parsers/splatnet3.py)也直接读取合计击倒。只有两项都已知且合计不小于助攻时才计算纯击倒。以站点、上传者 ID 与站内记录 ID 定位原记录。格式通过校验的 `splatnetId` 可尝试复用已有上传编号换算，跨站仅列为待确认候选。本次未验证同一玩家双站同局，不能承诺自动去重。
+1. 按[对战类型](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/types.py)固定白名单查询，只取账号及对战 ID、时间、规则、场地、比分、队伍、本人标记、成员数据与装备等。使用游标分页、按 ID 去重，使用 `last: 10` 与上一页的 `startCursor` 向前翻页。把 GraphQL ID 视为不透明值。响应有 `errors` 时即使 HTTP 200 也要提示部分失败，不据此判定已核对完整历史。
+2. [根查询定义](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/splashcat/schema.py)包含写操作及查询复杂度限制。本机服务使用专用只读模板，浏览器只提供用户名、游标和是否包含装备的选项，禁止转发任意查询、Cookie 或密钥。未查到对第三方批量读取的明确配额或兼容承诺。后续扩大读取范围前应按[站点条款入口](https://splashcat.ink/legal/)复核用途。当前仅由用户触发，限量串行、可取消，不做后台轮询。
+3. [REST 路由](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/urls.py)和[读取逻辑](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/views.py)还提供另一条路径。带密钥的 `recent` 最多取 1000 个 SplatNet 编号，`exists` 可映射到站内数字编号，再读单局 JSON。此链路按源码核对，未使用私人密钥实测。GraphQL 可直接取多局，减少往返及凭据处理，优先用于历史同步。当前未接入 REST 单局或上传密钥。
+4. 文件解析器仍要求 `splatnet3` 原文，云端使用独立映射。[原生格式定义](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/formats/splashcat_battle.py)说明 `kills` 包含助攻，[SplatNet 转换器](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/parsers/splatnet3.py)也直接读取合计击倒。只有两项都已知且合计不小于助攻时才计算纯击倒。以站点、上传者 ID 与站内记录 ID 定位原记录。格式通过校验的 `splatnetId` 复用已有上传编号换算，跨站仅列为待确认候选。通过本机代理用 `last` 和 `before` 分两次各读取 10 场，站内 ID 无重叠。真实双站同一局未核实，匹配、合并与撤销使用构造样本验证。
+5. [Splashcat 资产类型](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/splatnet_assets/types.py)用于核对装备及多语言字段，显示名优先选简中，缺失时回退英文或日文。[对战模型](https://github.com/splashcat-ink/splashcat/blob/29dd4d67d2dff0fcb250b1581a7e34c00d15d07a/battles/models.py)用于区分挑战、开放、祭典和特殊赛枚举，队列子类型缺失时保留大类。
+6. [s3si.ts Splashcat 导出器](https://github.com/spacemeowx2/s3si.ts/blob/main/src/exporters/splashcat.ts)保留原始记录的时间串与 UUID，[stat.ink 导出器](https://github.com/spacemeowx2/s3si.ts/blob/main/src/exporters/stat.ink.ts)调用[对局编号换算](https://github.com/spacemeowx2/s3si.ts/blob/main/src/utils.ts)生成上传编号。由于两端可以共享这一输入，允许在场地或武器译名不同时提示同局。上传编号无法证明玩家身份，合并需要用户确认。
 
 ### 其他来源
 

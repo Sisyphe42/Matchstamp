@@ -25,15 +25,16 @@
 ## 不经 stat.ink 的数据路径
 
 - **本地逐局文件**　[s3si.ts 文件导出器](https://github.com/spacemeowx2/s3si.ts/blob/6ee07a91cab6e5951b2fa22bdef393289f166484/src/exporters/file.ts)能只写本机而不上传。文件由 `type`、`data`、版本和导出时间组成。`VS` 表示对战，`COOP` 表示打工，另有 `SIDEORDER` 和 `SUMMARY`。回场支持单个或多个 `VS` 对战文件、`VS` 数组，以及单个或多个 `COOP` 打工文件（自动识别并分开核对，不支持 `VS` 与 `COOP` 混选）。只有战绩文件适合导入，采集器的登录配置应留在原工具里。
-- **Splashcat**　接收采集器上传的对战。已验证公开 GraphQL 可以按用户名分页读取阵容与结算，REST 也有编号映射路径。详见[云端来源筛查](community-apis.md#p4-云端来源筛查)。当前回场仅支持含 SplatNet 原文的单场文件。
+- **Splashcat**　接收采集器上传的对战。已验证公开 GraphQL 可以按用户名分页读取阵容与结算，REST 也有编号映射路径。详见[云端来源筛查](community-apis.md#p4-云端来源筛查)。当前回场可按用户名同步公开对战，文件导入仍限含 SplatNet 原文的单场 JSON。
 - **Sendou 站内和实时采集**　[SendouQ 赛季统计](https://docs.sendou.ink/features/sendouq-match/repositories/)会用到 SendouQ 与排名赛事结果。[Scanner 指南](https://docs.sendou.ink/guides/scanner/)另说明，浏览器可分析采集卡、OBS 虚拟摄像头、录像或截图。只有实时采集的私房和 X 比赛支持登录后上传识别结果，原视频留在本地。私房可在报分后关联站内比赛。指南称 X 比赛暂只保存。录像文件扫描可以预填录像条目，缺少可靠的真实开赛时间，不能自动关联并上报历史战绩。
 - **SplatLab 录像**　[Google 登录](https://splat-lab.net/zh/privacy)用于账号、收藏和提交公开视频解析请求。解析由运营者决定，未发现授权第三方同步个人 NSO 战绩的接口。录像中可核对局内事件，阵容和比分仍可能识别错误。
 
 ## 回场如何使用这些接口
 
-- [本机转发服务](../communityServer.ts)只接受本机同源请求，按站点和路径限制出站 GET，不转发 Cookie，不跟随重定向。开发与演示服务在支持的 Node 版本上沿用 HTTPS 代理环境变量。stat.ink 请求串行，前一次结束后至少间隔两秒。白名单覆盖对战列表 `/@{user}/spl3/index.json`、打工列表 `/@{user}/salmon3.json`、匿名单局详情 `/api/v3/battle/{id}` 和 `/api/v3/salmon/{id}`，以及本人上传编号 `/api/v3/s3s/uuid-list` 与 `/api/v3/salmon/uuid-list`。
+- [本机转发服务](../communityServer.ts)只接受本机同源请求，按站点和路径限制出站请求。Splashcat 只发送固定的 GraphQL 只读 POST，其余社区读取使用 GET。服务不转发 Cookie，不跟随重定向。开发与演示服务在支持的 Node 版本上沿用 HTTPS 代理环境变量。stat.ink 请求串行，前一次结束后至少间隔两秒。白名单覆盖对战列表 `/@{user}/spl3/index.json`、打工列表 `/@{user}/salmon3.json`、匿名单局详情 `/api/v3/battle/{id}` 和 `/api/v3/salmon/{id}`，以及本人上传编号 `/api/v3/s3s/uuid-list` 与 `/api/v3/salmon/uuid-list`。
 - [stat.ink 适配器](../src/communitySync.ts)与[自动检查模块](../src/autoSync.ts)按页读公开列表。本机密钥由服务端读取，浏览器只发送使用本机密钥的标记。手填和本机两种密钥都只用于查询本人上传编号。支持「自动匹配近期上传」、「增量同步（依据本地已入库对局与跨源关联水位自动早停）」以及「完整历史补录（纯公开列表，不受 500 条编号限制，带单页指数退避重试、部分结果保留与按档案存放的本地续传断点，断点不含任何密钥）」。开启本机服务并配置本机密钥后，可在个人档案前台串行核对对战、打工上传编号并分别提醒，不写 IndexedDB、不干扰手动同步，离线单文件构建完全不发起网络请求。
 - [单局与历史核对](../src/statReview.ts)沿用公开读取和导入预览。单局链接只提取用户名和服务端编号，逐项校验返回账号、编号和记录类型。历史核对最多读取 100 页，不更新补录断点。手动增量会比对实际读取的已知对局，使用密钥时只比对近期上传编号命中的记录。编号全覆盖时也能补全旧局。
+- [Splashcat 同步](../src/splashcat.ts)从最新一端向前翻页。用户名和站内账号 ID 必须在各页一致。每次由用户触发，串行请求，间隔至少两秒，不自动轮询。客户端不能指定上游地址或查询内容。[转发模板](../splashcatServer.ts)不读取私人令牌、用户内部的 Nintendo 标识或采集器附加变量。
 - [文件读取](../src/importFile.ts)支持 stat.ink、s3si.ts、s3s、nxapi 和部分 Splashcat 单场文件。[对战](../src/splatnetExport.ts)与[打工](../src/coopImport.ts)按可用上传编号进行跨来源查重。原始结算提供的字段随采集器和模式而变，补录可回填可确认的缺项。打工单独存于 `coops`，可按批次撤销，历史补录进度与对战分开。
 - [Splatoon3.ink 公开资料](../src/PublicData.tsx)提供轮换、排班、打工奖励、祭典和 X 排名节选，仅供查阅。
 - [Sendou 适配器](../src/sendou.ts)读取选手资料、当前比赛、SendouQ 或赛事单场。当前比赛返回站内编号时会继续读取对应对阵。比赛结果留在本次查询窗口，未找到可按令牌获取本人全部历史的对外端点。
