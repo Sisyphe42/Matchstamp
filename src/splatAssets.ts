@@ -38,6 +38,18 @@ const bundledWeaponFiles = import.meta.glob<string>(
   "./splatAssets/weapon/*.png",
   { eager: true, import: "default", query: "?url" },
 );
+const bundledCoopFiles = import.meta.glob<string>(
+  "./splatAssets/coop/*.png",
+  { eager: true, import: "default", query: "?url" },
+);
+const bundledCoopEnemyFiles = import.meta.glob<string>(
+  "./splatAssets/coopEnemy/*.png",
+  { eager: true, import: "default", query: "?url" },
+);
+const bundledCoopSkinFiles = import.meta.glob<string>(
+  "./splatAssets/coopSkin/*.png",
+  { eager: true, import: "default", query: "?url" },
+);
 
 function byStem(globMap: Record<string, string>) {
   const out = new Map<string, string>();
@@ -58,6 +70,9 @@ const brandByStem = byStem(bundledBrandFiles);
 const skillByStem = byStem(bundledSkillFiles);
 const subSpeByStem = byStem(bundledSubSpeFiles);
 const weaponByStem = byStem(bundledWeaponFiles);
+const coopByStem = byStem(bundledCoopFiles);
+const coopEnemyByStem = byStem(bundledCoopEnemyFiles);
+const coopSkinByStem = byStem(bundledCoopSkinFiles);
 
 const BUNDLED_GEAR_ALIASES: [string, string[]][] = [
   ["Hed_CAP000", ["海胆BB帽", "Urchins Cap", "1000"]],
@@ -119,14 +134,57 @@ const BUNDLED_WEAPON_ALIASES: [string, string[]][] = [
   ["Shooter_First_00", ["新叶射击枪", "Splattershot Jr.", "わかばシューター"]],
   ["Shooter_Precision_00", ["窄域标记枪", "Splash-o-matic", "シャープマーカー"]],
   ["Shooter_Long_00", ["喷射清洁枪", "Jet Squelcher", "ジェットスイーパー"]],
+  ["Shooter_Heavy_01", [".96加仑", ".96 Gal", ".96ガロン", "九六加仑"]],
   ["Roller_Normal_00", ["斯普拉滚筒", "Splat Roller", "スプラローラー"]],
   ["Roller_Heavy_00", ["电动马达滚筒", "Dynamo Roller", "ダイナモローラー"]],
   ["Roller_Compact_00", ["碳纤维滚筒", "Carbon Roller", "カーボンローラー"]],
   ["Charger_Normal_00", ["斯普拉蓄力狙击枪", "Splat Charger", "スプラチャージャー"]],
-  ["Slosher_Strong_00", ["飞溅泼桶", "Slosher", "バケットスロッシャー"]],
-  ["Spinner_Standard_00", ["桶装旋转枪", "Heavy Splatling", "バレルスピナー"]],
+  ["Slosher_Strong_00", ["飞溅泼桶", "Slosher", "バケットスロッシャー", "斯普拉泼桶"]],
+  ["Slosher_Launcher_00", ["回旋泼桶", "Sloshing Machine", "スクリュースロッシャー", "洗洁精"]],
+  ["Blaster_Long_00", ["远距爆破枪", "Range Blaster", "ロングブラスター", "长热泡枪"]],
+  ["Spinner_Standard_00", ["桶装旋转枪", "Heavy Splatling", "バレルスピナー", "重桶旋转枪"]],
   ["Maneuver_Normal_00", ["斯普拉机动枪", "Splat Dualies", "スプラマニューバー"]],
+  ["Maneuver_Dual_00", ["双重清洁枪", "Dualie Squelchers", "デュアルスイーパー", "双枪杜宾"]],
   ["Stringer_Normal_00", ["三发猎鱼弓", "Tri-Stringer", "トライストリンガー"]],
+  ["Blaster_Bear", ["熊先生印章爆破枪", "Grizzco Blaster", "クマサン印のブラスター", "熊泡"]],
+  ["Charger_Bear", ["熊先生印章狙击枪", "Grizzco Charger", "クマサン印のチャージャー", "熊狙"]],
+  ["Maneuver_Bear", ["熊先生印章机动枪", "Grizzco Dualies", "クマサン印のマニューバー", "熊双"]],
+  ["Roller_Bear", ["熊先生印章滚筒", "Grizzco Roller", "クマサン印のローラー", "熊滚"]],
+  ["Saber_Bear", ["熊先生印章刮水刀", "Grizzco Splatana", "クマサン印のワイパー", "熊刀"]],
+  ["Shelter_Bear", ["熊先生印章防空伞", "Grizzco Brella", "クマサン印のシェルター", "熊伞"]],
+  ["Slosher_Bear", ["熊先生印章泼桶", "Grizzco Slosher", "クマサン印のスロッシャー", "熊桶"]],
+  ["Stringer_Bear", ["熊先生印章猎鱼弓", "Grizzco Stringer", "クマサン印のストリンガー", "熊弓"]],
+];
+
+const BUNDLED_COOP_ENEMY_ALIASES: [string, string[]][] = [
+  ["SakelienGiant", ["横纲", "cohozuna", "yokozuna", "オカシラシャケヨコヅナ"]],
+  ["SakeRope", ["辰龙", "horrorboros", "tatsu"]],
+  ["SakeJaw", ["巨颚", "megalodontia", "joe"]],
+  ["SakelienBomber", ["炸弹鱼", "爆弹", "steelhead", "bakudan"]],
+  ["SakelienCupTwins", ["垫肩飞鱼", "flyfish", "katapad"]],
+  ["SakelienShield", ["铁板鱼", "scrapper", "teppan"]],
+  ["SakelienSnake", ["蛇鱼", "steeleel", "hebi"]],
+  ["SakelienTower", ["高塔鱼", "高塔", "stinger", "tower"]],
+  ["Sakediver", ["鼹鼠鱼", "maws", "mogura"]],
+  ["Sakerocket", ["蝙蝠鱼", "drizzler", "koumori"]],
+  ["SakePillar", ["柱鱼", "fishstick", "hashira"]],
+  ["SakeDolphin", ["潜水鱼", "潜鱼", "flipperflopper", "diver"]],
+  ["SakeArtillery", ["铁球鱼", "bigshot", "tekkyu"]],
+  ["SakeSaucer", ["锅盖鱼", "slamminlid", "nabebuta", "nabebuyta"]],
+  ["SakelienGolden", ["金鲑鱼", "goldie"]],
+  ["Sakedozer", ["烤架鱼", "烤架鱼进发", "griller"]],
+  ["SakeBigMouth", ["泥鲑鱼", "泥鲑鱼喷发", "mudmouth"]],
+  ["SakeCopter", ["走私鱼", "走私鱼来袭", "直升机鲑鱼", "chinook", "mothership"]],
+];
+
+const BUNDLED_COOP_SKIN_ALIASES: [string, string[]][] = [
+  ["COP001", ["打工连身工作服橘色", "打工连身工作服 橘色", "Orange Slopsuit"]],
+  ["COP002", ["打工连身工作服绿色", "打工连身工作服 绿色", "Green Slopsuit"]],
+  ["COP003", ["打工连身工作服黄色", "打工连身工作服 黄色", "Yellow Slopsuit"]],
+  ["COP004", ["打工连身工作服粉红色", "打工连身工作服 粉红色", "Pink Slopsuit"]],
+  ["COP018", ["打工连身工作服银色", "打工连身工作服 银色", "Silver Slopsuit"]],
+  ["COP019", ["打工连身工作服金色", "打工连身工作服 金色", "Gold Slopsuit"]],
+  ["COP022", ["打工连身工作服新叶", "打工连身工作服 新叶", "Brand-New Slopsuit"]],
 ];
 
 const BUNDLED_SKILL_ALIASES: [string, string[]][] = [
@@ -218,6 +276,8 @@ const weaponMap = buildAliasMap(weaponByStem, BUNDLED_WEAPON_ALIASES);
 const skillMap = buildAliasMap(skillByStem, BUNDLED_SKILL_ALIASES);
 const subMap = buildAliasMap(subSpeByStem, BUNDLED_SUB_ALIASES);
 const specialMap = buildAliasMap(subSpeByStem, BUNDLED_SPECIAL_ALIASES);
+const coopEnemyMap = buildAliasMap(coopEnemyByStem, BUNDLED_COOP_ENEMY_ALIASES);
+const coopSkinMap = buildAliasMap(coopSkinByStem, BUNDLED_COOP_SKIN_ALIASES);
 
 const nplMap = new Map<string, { url: string; textColor?: string }>();
 for (const [stem, aliases, textColor] of BUNDLED_NPL_ALIASES) {
@@ -233,6 +293,7 @@ type LocalAssetIndex = {
   badge: Record<string, string>;
   brand?: Record<string, string>;
   weapon?: Record<string, string>;
+  coopSkin?: Record<string, string>;
 };
 
 let localIndex: LocalAssetIndex | null = null;
@@ -354,6 +415,34 @@ export function resolveNameplateBackground(
       textColor: localHit.textColor,
     };
   }
+  return undefined;
+}
+
+export function resolveCoopScaleImage(
+  kind: "gold" | "silver" | "bronze",
+): string | undefined {
+  switch (kind) {
+    case "gold":
+      return coopByStem.get("UrocoIcon_00");
+    case "silver":
+      return coopByStem.get("UrocoIcon_01");
+    case "bronze":
+      return coopByStem.get("UrocoIcon_02");
+  }
+}
+
+export function resolveCoopEnemyImage(name?: string): string | undefined {
+  if (!name?.trim()) return undefined;
+  return coopEnemyMap.get(norm(name));
+}
+
+export function resolveCoopSkinImage(name?: string): string | undefined {
+  if (!name?.trim()) return undefined;
+  const k = norm(name);
+  const bundled = coopSkinMap.get(k);
+  if (bundled) return bundled;
+  const localFile = localIndex?.coopSkin?.[k];
+  if (localFile) return `/__matchreel/splat-assets/coopSkin/${localFile}`;
   return undefined;
 }
 

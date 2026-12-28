@@ -514,8 +514,8 @@ type CoopSeed = {
   gradePointDelta: number;
   cleared: boolean;
   clearedWaves: number;
-  failReason?: "全员阵亡" | "金蛋不足";
-  king?: "横纲" | "辰龙" | "巨颚";
+  failReason?: "全军覆没" | "时间到";
+  king?: "横纲" | "辰龙" | "巨颚" | "头目联合";
   kingDefeated?: boolean;
   scales?: { bronze: number; silver: number; gold: number };
   waves: CoopWave[];
@@ -533,18 +533,52 @@ const COOP_MATES = [
   "Demo_03",
   "テスト02",
 ];
+const COOP_UNIFORMS = [
+  "打工连身工作服 新叶",
+  "打工连身工作服 橘色",
+  "打工连身工作服 绿色",
+  "打工连身工作服 黄色",
+  "打工连身工作服 粉红色",
+  "打工连身工作服 银色",
+  "打工连身工作服 金色",
+];
+const COOP_SPECIALS = [
+  "终极发射",
+  "巨大防护罩",
+  "扩音器镭射5.1ch",
+  "螃蟹坦克",
+  "鲨鱼坐骑",
+  "三重龙卷风",
+  "终极着陆",
+];
 const COOP_BOSS_POOL = [
-  "爆弹",
+  "炸弹鱼",
   "铁板鱼",
   "铁球鱼",
   "垫肩飞鱼",
-  "高塔",
+  "高塔鱼",
   "蛇鱼",
   "鼹鼠鱼",
   "蝙蝠鱼",
   "柱鱼",
   "潜水鱼",
   "锅盖鱼",
+];
+const COOP_TITLES = [
+  "冷静扑拙的 涂地达人",
+  "全力冲刺的 前排手",
+  "沉着冷静的 指挥官",
+  "无畏风浪的 搬运员",
+  "擅长救援的 打工前辈",
+  "节奏稳健的 守篮手",
+];
+const COOP_NPLS = [
+  { background: "11001", textColor: "#011f66", badges: ["Badge_CatalogueLevel_Lv00", "Badge_PlayerRank_Lv00", "Badge_XRank_Lv02"] },
+  { background: "11002", textColor: "#8f102c", badges: ["Badge_CatalogueLevel_Lv01", "Badge_PlayerRank_Lv01", null] },
+  { background: "11003", textColor: "#bc4d01", badges: ["Badge_Fest10xBattle_Win_Lv02", "Badge_XPower_Atlantic_Lv00", "Badge_PlayerRank_Lv01"] },
+  { background: "11004", textColor: "#4092c5", badges: ["Badge_XRank_Lv02", null, "Badge_CatalogueLevel_Lv01"] },
+  { background: "11015", textColor: "#070200", badges: ["Badge_PlayerRank_Lv00", "Badge_CatalogueLevel_Lv00", "Badge_Fest10xBattle_Win_Lv02"] },
+  { background: "11016", textColor: "#f9e0ff", badges: ["Badge_XPower_Atlantic_Lv00", "Badge_XRank_Lv02", "Badge_PlayerRank_Lv01"] },
 ];
 
 function buildCoopPlayers(
@@ -554,6 +588,13 @@ function buildCoopPlayers(
   totalPower: number,
 ): CoopPlayer[] {
   const waveCount = seed.rule === "eggstra_work" ? 5 : 3;
+  const resolvedPool = seed.weaponSet.map((w) =>
+    w === "随机武器" || w === "黄金随机"
+      ? ["熊先生印章爆破枪", "熊先生印章防空伞", "熊先生印章狙击枪", "熊先生印章滚筒"][
+          (idx + 1) % 4
+        ]
+      : w,
+  );
   const weights = [0.29, 0.26, 0.24, 0.21];
   const powerWeights = [0.28, 0.26, 0.24, 0.22];
   let remGolden = totalGolden;
@@ -570,8 +611,9 @@ function buildCoopPlayers(
     remPower -= power;
     const weapons = Array.from(
       { length: waveCount },
-      (_, w) => seed.weaponSet[(slot + w) % seed.weaponSet.length],
+      (_, w) => resolvedPool[(slot + w) % resolvedPool.length],
     );
+    const npl = COOP_NPLS[(idx + slot) % COOP_NPLS.length];
     return {
       name:
         slot === 0
@@ -579,6 +621,18 @@ function buildCoopPlayers(
           : COOP_MATES[(idx + slot) % COOP_MATES.length],
       ...(slot === 0 ? { me: true } : {}),
       weapons,
+      special: COOP_SPECIALS[(idx + slot * 2) % COOP_SPECIALS.length],
+      uniform:
+        slot === 0
+          ? "打工连身工作服 新叶"
+          : COOP_UNIFORMS[(idx + slot) % COOP_UNIFORMS.length],
+      tag: slot === 0 ? "0000" : String(7100 + idx * 17 + slot * 53).slice(-4),
+      title: COOP_TITLES[(idx + slot) % COOP_TITLES.length],
+      nameplate: {
+        background: npl.background,
+        textColor: npl.textColor,
+        badges: [...npl.badges],
+      },
       golden,
       assist: 2 + ((idx + slot * 2) % 6),
       power,
@@ -646,21 +700,21 @@ const COOP_SEEDS: CoopSeed[] = [
     scales: { bronze: 7, silver: 4, gold: 2 },
     waves: [
       { num: 1, tide: "normal", quota: 28, delivered: 48, appearances: 64, cleared: true },
-      { num: 2, tide: "low", event: "搬运车", quota: 30, delivered: 54, appearances: 68, cleared: true },
+      { num: 2, tide: "low", event: "走私鱼来袭", quota: 30, delivered: 54, appearances: 68, cleared: true },
       { num: 3, tide: "high", quota: 32, delivered: 46, appearances: 62, cleared: true },
       { num: 4, tide: "high", cleared: true },
     ],
     weaponSet: ["窄域标记枪", "斯普拉机动枪", "飞溅泼桶", ".96加仑"],
     favorite: true,
-    notes: "大型跑 148 金蛋个人新高！W2 搬运车吸蛋衔接极顺，EX 局用巨颚咬击反杀两只垫肩飞鱼。",
-    tags: ["大型跑", "巨颚击倒", "高金蛋"],
+    notes: "大型跑 148 金鲑鱼卵个人新高！W2 走私鱼来袭吸蛋衔接极顺，EX-WAVE 巨颚咬击反杀两只垫肩飞鱼。",
+    tags: ["大型跑", "巨颚击倒", "高金鲑鱼卵"],
   },
   {
     id: "demo-coop-3",
     dayOffset: 2,
     hour: 21,
     minute: 22,
-    stage: "漂浮巨轮",
+    stage: "漂浮落难船",
     rule: "eggstra_work",
     hazardLevel: 218,
     gradePoint: 220,
@@ -669,15 +723,15 @@ const COOP_SEEDS: CoopSeed[] = [
     clearedWaves: 5,
     waves: [
       { num: 1, tide: "normal", quota: 22, delivered: 38, appearances: 48, cleared: true },
-      { num: 2, tide: "high", event: "烤架鱼", quota: 26, delivered: 42, appearances: 52, cleared: true },
-      { num: 3, tide: "low", event: "巨大龙卷风", quota: 28, delivered: 45, appearances: 54, cleared: true },
+      { num: 2, tide: "high", event: "烤架鱼进发", quota: 26, delivered: 42, appearances: 52, cleared: true },
+      { num: 3, tide: "low", event: "巨型龙卷风", quota: 28, delivered: 45, appearances: 54, cleared: true },
       { num: 4, tide: "normal", quota: 30, delivered: 41, appearances: 56, cleared: true },
       { num: 5, tide: "high", quota: 32, delivered: 44, appearances: 60, cleared: true },
     ],
     weaponSet: ["斯普拉射击枪", "斯普拉滚筒", "桶装旋转枪", "喷射清洁枪"],
     favorite: true,
-    notes: "团队打工竞赛 5 波全通 210 蛋！W2 烤架鱼固定楼梯引怪、W3 龙卷风接力传蛋零失误。",
-    tags: ["团队竞赛", "烤架鱼", "5波通关"],
+    notes: "团队打工竞赛 5 波全通 210 枚金鲑鱼卵！WAVE 2 烤架鱼进发固定楼梯引怪、WAVE 3 巨型龙卷风接力投掷零失误。",
+    tags: ["团队打工竞赛", "烤架鱼进发", "5波通关"],
   },
   {
     id: "demo-coop-4",
@@ -691,7 +745,7 @@ const COOP_SEEDS: CoopSeed[] = [
     gradePointDelta: -10,
     cleared: false,
     clearedWaves: 2,
-    failReason: "全员阵亡",
+    failReason: "全军覆没",
     waves: [
       { num: 1, tide: "normal", quota: 24, delivered: 33, appearances: 46, cleared: true },
       { num: 2, tide: "high", event: "狂潮", quota: 27, delivered: 31, appearances: 44, cleared: true },
@@ -706,23 +760,23 @@ const COOP_SEEDS: CoopSeed[] = [
     dayOffset: 1,
     hour: 22,
     minute: 10,
-    stage: "生筋子学院",
+    stage: "生筋子系统交流道遗址",
     rule: "regular",
     hazardLevel: 212,
     gradePoint: 210,
     gradePointDelta: 20,
     cleared: true,
     clearedWaves: 3,
-    king: "辰龙",
+    king: "头目联合",
     kingDefeated: false,
     scales: { bronze: 9, silver: 2, gold: 0 },
     waves: [
-      { num: 1, tide: "low", quota: 25, delivered: 36, appearances: 49, cleared: true },
+      { num: 1, tide: "low", event: "泥鲑鱼喷发", quota: 25, delivered: 36, appearances: 49, cleared: true },
       { num: 2, tide: "normal", quota: 27, delivered: 39, appearances: 52, cleared: true },
       { num: 3, tide: "normal", event: "雾", quota: 29, delivered: 40, appearances: 54, cleared: true },
       { num: 4, tide: "normal", cleared: false },
     ],
-    weaponSet: ["斯普拉射击枪", "桶装旋转枪", "双重清洁枪", "三发猎鱼弓"],
+    weaponSet: ["斯普拉射击枪", "桶装旋转枪", "双重清洁枪", "随机武器"],
   },
   {
     id: "demo-coop-6",
@@ -738,7 +792,7 @@ const COOP_SEEDS: CoopSeed[] = [
     clearedWaves: 3,
     waves: [
       { num: 1, tide: "normal", quota: 23, delivered: 34, appearances: 45, cleared: true },
-      { num: 2, tide: "low", event: "巨大龙卷风", quota: 25, delivered: 38, appearances: 46, cleared: true },
+      { num: 2, tide: "low", event: "巨型龙卷风", quota: 25, delivered: 38, appearances: 46, cleared: true },
       { num: 3, tide: "high", quota: 27, delivered: 35, appearances: 48, cleared: true },
     ],
     weaponSet: ["窄域标记枪", "斯普拉滚筒", "碳纤维滚筒", "喷射清洁枪"],
@@ -755,7 +809,7 @@ const COOP_SEEDS: CoopSeed[] = [
     gradePointDelta: -10,
     cleared: false,
     clearedWaves: 2,
-    failReason: "金蛋不足",
+    failReason: "时间到",
     waves: [
       { num: 1, tide: "normal", quota: 27, delivered: 41, appearances: 55, cleared: true },
       { num: 2, tide: "high", quota: 29, delivered: 36, appearances: 50, cleared: true },
@@ -789,7 +843,7 @@ const COOP_SEEDS: CoopSeed[] = [
     dayOffset: 0,
     hour: 22,
     minute: 5,
-    stage: "漂浮巨轮",
+    stage: "漂浮落难船",
     rule: "regular",
     hazardLevel: 182,
     gradePoint: 160,
@@ -802,7 +856,7 @@ const COOP_SEEDS: CoopSeed[] = [
     waves: [
       { num: 1, tide: "normal", quota: 22, delivered: 31, appearances: 42, cleared: true },
       { num: 2, tide: "high", quota: 24, delivered: 33, appearances: 46, cleared: true },
-      { num: 3, tide: "normal", event: "搬运车", quota: 26, delivered: 37, appearances: 48, cleared: true },
+      { num: 3, tide: "normal", event: "走私鱼来袭", quota: 26, delivered: 37, appearances: 48, cleared: true },
       { num: 4, tide: "low", cleared: false },
     ],
     weaponSet: ["斯普拉射击枪", "斯普拉滚筒", "飞溅泼桶", "三发猎鱼弓"],
@@ -821,7 +875,7 @@ const COOP_SEEDS: CoopSeed[] = [
     clearedWaves: 3,
     waves: [
       { num: 1, tide: "low", quota: 21, delivered: 30, appearances: 40, cleared: true },
-      { num: 2, tide: "normal", event: "烤架鱼", quota: 23, delivered: 32, appearances: 43, cleared: true },
+      { num: 2, tide: "normal", event: "烤架鱼进发", quota: 23, delivered: 32, appearances: 43, cleared: true },
       { num: 3, tide: "normal", quota: 25, delivered: 34, appearances: 47, cleared: true },
     ],
     weaponSet: ["新叶射击枪", "电动马达滚筒", "桶装旋转枪", "双重清洁枪"],
@@ -831,14 +885,14 @@ const COOP_SEEDS: CoopSeed[] = [
     dayOffset: 0,
     hour: 21,
     minute: 10,
-    stage: "生筋子学院",
+    stage: "生筋子系统交流道遗址",
     rule: "regular",
     hazardLevel: 165,
     gradePoint: 100,
     gradePointDelta: -20,
     cleared: false,
     clearedWaves: 1,
-    failReason: "全员阵亡",
+    failReason: "全军覆没",
     waves: [
       { num: 1, tide: "normal", quota: 20, delivered: 26, appearances: 38, cleared: true },
       { num: 2, tide: "high", event: "狂潮", quota: 22, delivered: 17, appearances: 35, cleared: false },
@@ -873,6 +927,11 @@ export function demoCoops(): CoopShift[] {
       0,
     );
     const powerEggs = 2100 + idx * 145 + goldenEggs * 14;
+    const jobScore = Math.round(goldenEggs * 0.72 + powerEggs * 0.011);
+    const jobRate = Math.round((2.1 + (seed.hazardLevel - 150) * 0.008) * 100) / 100;
+    const jobBonus = seed.cleared ? 100 : 0;
+    const jobPoint = Math.round(jobScore * jobRate + jobBonus);
+    const players = buildCoopPlayers(seed, idx, goldenEggs, powerEggs);
     return {
       id: seed.id,
       source: "演示",
@@ -885,10 +944,15 @@ export function demoCoops(): CoopShift[] {
       ).getTime(),
       stage: seed.stage,
       rule: seed.rule,
+      suppliedWeapons: [...seed.weaponSet],
       hazardLevel: seed.hazardLevel,
       grade: "传说",
       gradePoint: seed.gradePoint,
       gradePointDelta: seed.gradePointDelta,
+      jobPoint,
+      jobScore,
+      jobRate,
+      jobBonus,
       cleared: seed.cleared,
       clearedWaves: seed.clearedWaves,
       goldenEggs,
@@ -898,8 +962,14 @@ export function demoCoops(): CoopShift[] {
         ? { kingDefeated: seed.kingDefeated }
         : {}),
       ...(seed.scales ? { scales: { ...seed.scales } } : {}),
-      waves: seed.waves.map((w) => ({ ...w })),
-      players: buildCoopPlayers(seed, idx, goldenEggs, powerEggs),
+      waves: seed.waves.map((w, wi) => ({
+        ...w,
+        specialUses: players
+          .filter((_, pi) => (wi + pi + idx) % 3 === 0)
+          .map((p) => p.special!)
+          .filter(Boolean),
+      })),
+      players,
       bosses: buildCoopBosses(seed, idx),
       ...(seed.favorite ? { favorite: true } : {}),
       ...(seed.notes ? { notes: seed.notes } : {}),

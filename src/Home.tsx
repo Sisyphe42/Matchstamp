@@ -646,10 +646,10 @@ export function Home({
               <div className="coopCardItem">
                 <span className="coopCardLabel">
                   <CoopRuleIcon rule="regular" size={14} />
-                  总班次
+                  打工次数
                 </span>
                 <strong>{cs.total}</strong>
-                <small>{cs.cleared} 通关</small>
+                <small>{cs.cleared} 场通关</small>
               </div>
               <div className="coopCardItem">
                 <span className="coopCardLabel">
@@ -664,7 +664,7 @@ export function Home({
               <div className="coopCardItem">
                 <span className="coopCardLabel">
                   <EggIcon kind="golden" size={14} />
-                  平均金蛋
+                  平均金鲑鱼卵
                 </span>
                 <strong>{cs.avgGolden.toFixed(1)}</strong>
                 <small>最高 {cs.maxGolden}</small>
@@ -672,7 +672,7 @@ export function Home({
               <div className="coopCardItem">
                 <span className="coopCardLabel">
                   <SalmometerIcon size={14} />
-                  头目击倒
+                  击退头目鲑鱼
                 </span>
                 <strong>
                   {cs.kingDefeated} / {cs.kingSeen}
@@ -688,17 +688,17 @@ export function Home({
                 </span>
                 <strong>
                   <span className="coopScales">
-                    <span className="coopScaleItem" title="金鳞片">
-                      <ScaleIcon kind="gold" size={15} />
-                      {cs.scales.gold}
+                    <span className="coopScaleItem" title="铜鳞片">
+                      <ScaleIcon kind="bronze" size={15} />
+                      {cs.scales.bronze}
                     </span>
                     <span className="coopScaleItem" title="银鳞片">
                       <ScaleIcon kind="silver" size={15} />
                       {cs.scales.silver}
                     </span>
-                    <span className="coopScaleItem" title="铜鳞片">
-                      <ScaleIcon kind="bronze" size={15} />
-                      {cs.scales.bronze}
+                    <span className="coopScaleItem" title="金鳞片">
+                      <ScaleIcon kind="gold" size={15} />
+                      {cs.scales.gold}
                     </span>
                   </span>
                 </strong>
@@ -711,14 +711,14 @@ export function Home({
               onClick={() => openCoop?.()}
             >
               <span className="coopLatestLeft">
-                <span className="coopLatestLabel">最近一班</span>
+                <span className="coopLatestLabel">最近一场</span>
                 <span
                   className={"coopStatus " + (latest.cleared ? "clear" : "fail")}
                 >
                   {latest.cleared
                     ? "通关"
                     : latest.clearedWaves != null
-                      ? `W${latest.clearedWaves + 1} 失败`
+                      ? `WAVE ${latest.clearedWaves + 1} 失败`
                       : "失败"}
                 </span>
                 <b className="coopStage">
@@ -746,7 +746,7 @@ export function Home({
                 {latest.goldenEggs != null && (
                   <span className="coopMetric">
                     <EggIcon kind="golden" size={15} />
-                    <span className="sr-only">金蛋 </span>
+                    <span className="sr-only">金鲑鱼卵 </span>
                     <b>{latest.goldenEggs}</b>
                   </span>
                 )}
@@ -760,7 +760,7 @@ export function Home({
                       <CoopBossIcon name={latest.king} size={18} />
                     </span>
                     {latest.king}
-                    {latest.kingDefeated ? " · 击倒" : ""}
+                    {latest.kingDefeated ? " · 成功击倒！" : ""}
                   </span>
                 )}
                 {latest.time && (

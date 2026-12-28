@@ -1,4 +1,5 @@
 import names from "./weaponNames.json";
+import { resolveOfficialWeaponImage } from "./splatAssets";
 import splats from "@hacceuee/s3-pixel-icons/UI Icons/Splats.png";
 import splatted from "@hacceuee/s3-pixel-icons/UI Icons/Splatted.png";
 import squid from "@hacceuee/s3-pixel-icons/UI Icons/Inkling.png";
@@ -50,6 +51,37 @@ const metrics = [splats, squid, splatted, charge, ink];
 export function StatSticker({ index }: { index: number }) {
   return <img className="statSticker" src={metrics[index]} alt="" />;
 }
+export function RandomWeaponMark({
+  gold = false,
+  size = 20,
+}: {
+  gold?: boolean;
+  size?: number;
+}) {
+  return (
+    <svg
+      className={"hiWeapon randomWeaponMark" + (gold ? " gold" : "")}
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      style={{ width: size, height: size }}
+    >
+      <text
+        x="12"
+        y="18.5"
+        textAnchor="middle"
+        fill={gold ? "#ffd026" : "#2af250"}
+        fontFamily="Archivo Black, sans-serif"
+        fontSize={gold ? "15" : "20"}
+        fontWeight="900"
+      >
+        {gold ? "??" : "?"}
+      </text>
+    </svg>
+  );
+}
+
 export function WeaponSticker({
   name,
   inline = false,
@@ -57,7 +89,36 @@ export function WeaponSticker({
   name: string;
   inline?: boolean;
 }) {
-  const src = weapons.get(normalize(name));
+  const key = normalize(name);
+  if (
+    key === "?" ||
+    key === "random" ||
+    key === "randomrotation" ||
+    key === "随机武器" ||
+    key === "随机"
+  ) {
+    return <RandomWeaponMark />;
+  }
+  if (
+    key === "??" ||
+    key === "goldenrandom" ||
+    key === "goldenrotation" ||
+    key === "黄金随机" ||
+    key === "金随机"
+  ) {
+    return <RandomWeaponMark gold />;
+  }
+  const official = resolveOfficialWeaponImage(name);
+  if (official) {
+    return (
+      <img
+        className={(inline ? "inlineWeapon" : "weaponSticker") + " hiWeapon"}
+        alt=""
+        src={official}
+      />
+    );
+  }
+  const src = weapons.get(key);
   return src ? (
     <img
       className={inline ? "inlineWeapon" : "weaponSticker"}

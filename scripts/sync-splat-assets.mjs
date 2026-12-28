@@ -54,7 +54,7 @@ async function runPool(tasks, limit) {
   return { ok, skip, miss };
 }
 
-for (const sub of ["gear", "npl", "badge", "brand", "weapon"]) {
+for (const sub of ["gear", "npl", "badge", "brand", "weapon", "coopSkin"]) {
   fs.mkdirSync(path.join(OUT_DIR, sub), { recursive: true });
 }
 
@@ -79,6 +79,7 @@ const index = {
   badge: {},
   brand: {},
   weapon: {},
+  coopSkin: {},
 };
 const tasks = [];
 
@@ -130,17 +131,40 @@ const seenWeapons = new Set();
 for (const w of weaponInfo) {
   const rowId = w.__RowId;
   if (!rowId || seenWeapons.has(rowId)) continue;
-  if (/_Coop$|_Msn$|_Rival$|_Sdodr/.test(rowId)) continue;
+  if (/_Msn$|_Rival$|_Sdodr/.test(rowId)) continue;
+  if (/_Coop$/.test(rowId) && !/_Bear_Coop$/.test(rowId)) continue;
+  const imgStem = rowId.replace(/_Bear_Coop$/, "_Bear");
   seenWeapons.add(rowId);
-  const file = `${rowId}.png`;
+  const file = `${imgStem}.png`;
   index.weapon[norm(rowId)] = file;
+  index.weapon[norm(imgStem)] = file;
   for (const dict of weaponLangs) {
     if (dict[rowId]) index.weapon[norm(dict[rowId])] = file;
   }
   tasks.push(() =>
     downloadFile(
-      `images/weapon_flat/Path_Wst_${rowId}.png`,
+      `images/weapon_flat/Path_Wst_${imgStem}.png`,
       path.join(OUT_DIR, "weapon", file),
+    ),
+  );
+}
+
+const coopSkinLangs = [
+  cn["CommonMsg/Coop/CoopSkinName"] || {},
+  en["CommonMsg/Coop/CoopSkinName"] || {},
+  jp["CommonMsg/Coop/CoopSkinName"] || {},
+];
+for (const code of Object.keys(coopSkinLangs[0])) {
+  if (!/^COP\d+$/.test(code)) continue;
+  const file = `${code}.png`;
+  index.coopSkin[norm(code)] = file;
+  for (const dict of coopSkinLangs) {
+    if (dict[code]) index.coopSkin[norm(dict[code])] = file;
+  }
+  tasks.push(() =>
+    downloadFile(
+      `images/coopSkin/${file}`,
+      path.join(OUT_DIR, "coopSkin", file),
     ),
   );
 }

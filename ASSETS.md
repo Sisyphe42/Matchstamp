@@ -55,6 +55,7 @@
 - **副武器与特殊武器（`src/splatAssets/subspe/`，33 张）**：全部 14 种对战副武器（`Wsb_*00.png`）与 19 种特殊武器（`Wsp_*00.png`）官方高精图（用于选手详情卡片）。
 - **装备品牌（`src/splatAssets/brand/`，21 张）**：全部 21 个游戏内品牌 Logo（`B00.png`–`B99.png`）。
 - **演示高精武器（`src/splatAssets/weapon/`，12 张）**：演示数据涉及的全部 12 把主武器 `weapon_flat` 渲染图（`Charger_Normal_00`、`Maneuver_Normal_00`、`Roller_Compact_00`、`Roller_Heavy_00`、`Roller_Normal_00`、`Shooter_First_00`、`Shooter_Long_00`、`Shooter_Normal_00`、`Shooter_Precision_00`、`Slosher_Strong_00`、`Spinner_Standard_00`、`Stringer_Normal_00`）。
+- **鲑鱼跑（打工模式）官方高清素材（47 张）**：`src/stages/Cop_*.png` 7 张打工场地横幅、`src/splatAssets/coop/UrocoIcon_00..02.png` 3 枚鳞片、`src/splatAssets/coopEnemy/*.png` 18 张巨大鲑鱼与头目鲑鱼、`src/splatAssets/coopSkin/*.png` 7 套打工连身工作服以及 `src/splatAssets/weapon/*_Bear.png` 等 12 把打工与熊先生印章武器；由于 `s3-pixel-icons` 像素图自带 `1–2px` 纯白（`#ffffff`）贴纸描边，缩小渲染时在深浅双底色下均会产生白边锯齿，故打工模式改用该固定提交下的官方原生 Alpha 通道高清图配合无描边矢量 SVG。
 - **新增 X 徽章与涂鸦贴纸**：`Badge_XRank_Lv02.png`（`713dc7d81ca2`）、`Badge_Fest10xBattle_Win_Lv02.png`（`5bf1985dcdbf`）、`Badge_XPower_Atlantic_Lv00.png`（`120fede77873`）以及 4 张 `src/art/Emi_Sti_Decoration_{18,19,20,31}.png`（`42202afe2a9b`、`28e220e69bb9`、`fd972733faaf`、`6fec8353926b`）。
 
 | 类型 | 文件名 | 游戏内名称 / ID | SHA-256 前 12 位 |

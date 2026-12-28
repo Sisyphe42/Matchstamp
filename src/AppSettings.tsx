@@ -17,6 +17,12 @@ import type { Battle, Player, Profile } from "./model";
 import type { Vault } from "./storage";
 import { example } from "./core";
 import { demoCoops, demoViews } from "./demoData";
+import {
+  coopBossCanonicalName,
+  coopEventCanonicalName,
+  coopFailReasonName,
+  coopStageCanonicalName,
+} from "./coopImport";
 import { statConfig } from "./communitySync";
 import { day, clock } from "./labels";
 import type {
@@ -252,11 +258,26 @@ export function upgradeDemoProfile(p: Profile): Profile {
     p.coops?.some(
       (c) =>
         c.id.startsWith("demo-coop-") &&
-        c.players?.some(
-          (pl) =>
-            isLegacyDemoPlayerName(pl.name) ||
-            pl.weapons?.some((w) => LEGACY_COOP_WEAPONS.has(w)),
-        ),
+        (c.stage === "漂浮巨轮" ||
+          c.stage === "生筋子学院" ||
+          c.suppliedWeapons === undefined ||
+          c.jobPoint === undefined ||
+          c.bosses?.some((b) => b.name === "爆弹" || b.name === "高塔") ||
+          c.waves?.some(
+            (w) =>
+              w.event === "搬运车" ||
+              w.event === "巨大龙卷风" ||
+              w.event === "烤架鱼",
+          ) ||
+          c.extra?.["失败原因"] === "全员阵亡" ||
+          c.extra?.["失败原因"] === "金蛋不足" ||
+          c.players?.some(
+            (pl) =>
+              isLegacyDemoPlayerName(pl.name) ||
+              pl.uniform === undefined ||
+              pl.special === undefined ||
+              pl.weapons?.some((w) => LEGACY_COOP_WEAPONS.has(w)),
+          )),
     ),
   );
   const needsViews = p.prefs.views === undefined;
@@ -278,23 +299,93 @@ export function upgradeDemoProfile(p: Profile): Profile {
   } else if (needsCoopNames && p.coops) {
     const refCoopById = new Map(demoCoops().map((c) => [c.id, c]));
     const next = p.coops.map((c) => {
+      if (!c.id.startsWith("demo-coop-")) return c;
       const ref = refCoopById.get(c.id);
-      if (!ref?.players || !c.players) return c;
-      const players = c.players.map((pl, idx) => {
-        const name = isLegacyDemoPlayerName(pl.name) && ref.players?.[idx]?.name;
+      if (!ref) return c;
+      const stage = coopStageCanonicalName(c.stage);
+      const bosses = c.bosses?.map((b) => {
+        const name = coopBossCanonicalName(b.name);
+        return name === b.name ? b : { ...b, name };
+      });
+      const waves = c.waves?.map((w, wi) => {
+        const event = w.event ? coopEventCanonicalName(w.event) : w.event;
+        const specialUses = w.specialUses ?? ref.waves?.[wi]?.specialUses;
+        if (event === w.event && specialUses === w.specialUses) return w;
+        return {
+          ...w,
+          ...(event !== undefined ? { event } : {}),
+          ...(specialUses !== undefined ? { specialUses } : {}),
+        };
+      });
+      const oldFail = c.extra?.["失败原因"];
+      const nextFail = oldFail ? coopFailReasonName(oldFail) : undefined;
+      const extra =
+        oldFail && nextFail !== oldFail
+          ? { ...c.extra, 失败原因: nextFail! }
+          : c.extra;
+      const players = c.players?.map((pl, idx) => {
+        const refPl = ref.players?.[idx];
+        const name = isLegacyDemoPlayerName(pl.name) && refPl?.name;
         const weapons = pl.weapons?.some((w) => LEGACY_COOP_WEAPONS.has(w))
           ? pl.weapons.map((w) => LEGACY_COOP_WEAPONS.get(w) ?? w)
           : undefined;
-        if (!name && !weapons) return pl;
+        const special = pl.special === undefined ? refPl?.special : undefined;
+        const uniform = pl.uniform === undefined ? refPl?.uniform : undefined;
+        const tag = pl.tag === undefined ? refPl?.tag : undefined;
+        const title = pl.title === undefined ? refPl?.title : undefined;
+        const nameplate =
+          pl.nameplate === undefined && refPl?.nameplate
+            ? cloneNameplate(refPl.nameplate)
+            : undefined;
+        if (
+          !name &&
+          !weapons &&
+          !special &&
+          !uniform &&
+          !tag &&
+          !title &&
+          !nameplate
+        )
+          return pl;
         return {
           ...pl,
           ...(name ? { name } : {}),
           ...(weapons ? { weapons } : {}),
+          ...(special ? { special } : {}),
+          ...(uniform ? { uniform } : {}),
+          ...(tag ? { tag } : {}),
+          ...(title ? { title } : {}),
+          ...(nameplate ? { nameplate } : {}),
         };
       });
-      return players.every((pl, i) => pl === c.players?.[i])
-        ? c
-        : { ...c, players };
+      const changed =
+        stage !== c.stage ||
+        extra !== c.extra ||
+        (c.suppliedWeapons === undefined && ref.suppliedWeapons !== undefined) ||
+        (c.jobPoint === undefined && ref.jobPoint !== undefined) ||
+        Boolean(bosses?.some((b, i) => b !== c.bosses?.[i])) ||
+        Boolean(waves?.some((w, i) => w !== c.waves?.[i])) ||
+        Boolean(players?.some((pl, i) => pl !== c.players?.[i]));
+      if (!changed) return c;
+      return {
+        ...c,
+        stage,
+        ...(extra ? { extra } : {}),
+        ...(bosses ? { bosses } : {}),
+        ...(waves ? { waves } : {}),
+        ...(players ? { players } : {}),
+        ...(c.suppliedWeapons === undefined && ref.suppliedWeapons
+          ? { suppliedWeapons: [...ref.suppliedWeapons] }
+          : {}),
+        ...(c.jobPoint === undefined && ref.jobPoint !== undefined
+          ? {
+              jobPoint: ref.jobPoint,
+              jobScore: ref.jobScore,
+              jobRate: ref.jobRate,
+              jobBonus: ref.jobBonus,
+            }
+          : {}),
+      };
     });
     if (next.some((c, i) => c !== p.coops?.[i])) coops = next;
   }
@@ -734,7 +825,7 @@ export function AppSettings({
               <strong>{stats.battles}</strong>
             </div>
             <div className="settingsMetricCell">
-              <span>打工总班次</span>
+              <span>打工次数</span>
               <strong>{stats.coops}</strong>
             </div>
             <div className="settingsMetricCell">

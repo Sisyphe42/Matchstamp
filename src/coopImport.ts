@@ -86,8 +86,55 @@ export function coopRuleName(rule: CoopShift["rule"]): string {
     case "eggstra_work":
       return "团队打工竞赛";
     default:
-      return "常规打工";
+      return "平时的打工";
   }
+}
+
+const COOP_STAGE_CANONICAL: Record<string, string> = {
+  漂浮巨轮: "漂浮落难船",
+  生筋子学院: "生筋子系统交流道遗址",
+  发电所: "麦年海洋发电所",
+  烟熏工房: "时不知鲑烟熏工房",
+  斗技场: "鲑鱼心脏斗技场",
+};
+
+const COOP_BOSS_CANONICAL: Record<string, string> = {
+  爆弹: "炸弹鱼",
+  高塔: "高塔鱼",
+  潜鱼: "潜水鱼",
+  直升机鲑鱼: "走私鱼",
+};
+
+const COOP_EVENT_CANONICAL: Record<string, string> = {
+  搬运车: "走私鱼来袭",
+  巨大龙卷风: "巨型龙卷风",
+  烤架鱼: "烤架鱼进发",
+  泥鲑鱼: "泥鲑鱼喷发",
+};
+
+const COOP_FAIL_CANONICAL: Record<string, string> = {
+  全员阵亡: "全军覆没",
+  金蛋不足: "时间到",
+};
+
+export function coopStageCanonicalName(stage: string): string {
+  const s = stage.trim();
+  return COOP_STAGE_CANONICAL[s] ?? s;
+}
+
+export function coopBossCanonicalName(name: string): string {
+  const s = name.trim();
+  return COOP_BOSS_CANONICAL[s] ?? s;
+}
+
+export function coopEventCanonicalName(name: string): string {
+  const s = name.trim();
+  return COOP_EVENT_CANONICAL[s] ?? s;
+}
+
+export function coopFailReasonName(reason: string): string {
+  const s = reason.trim();
+  return COOP_FAIL_CANONICAL[s] ?? s;
 }
 
 export function coopTideName(tide?: string): string {
@@ -150,7 +197,7 @@ function parseStatInkWaves(
       cleared = delivered >= quota;
     const entry: CoopWave = { num: waveNum };
     if (tide) entry.tide = tide;
-    if (event) entry.event = event;
+    if (event) entry.event = coopEventCanonicalName(event);
     if (quota !== undefined) entry.quota = quota;
     if (delivered !== undefined) entry.delivered = delivered;
     if (appearances !== undefined) entry.appearances = appearances;
@@ -212,7 +259,7 @@ function parseStatInkBosses(raw: unknown): CoopBossStat[] | undefined {
     const defeated =
       int(b.defeated_by_me) ??
       (int(b.teamDefeated) !== undefined ? int(b.defeated) : undefined);
-    const stat: CoopBossStat = { name };
+    const stat: CoopBossStat = { name: coopBossCanonicalName(name) };
     if (appearances !== undefined) stat.appearances = appearances;
     if (teamDefeated !== undefined) stat.teamDefeated = teamDefeated;
     if (defeated !== undefined) stat.defeated = defeated;
@@ -232,7 +279,9 @@ function parseStatInkCoopRow(raw: unknown): CoopShift {
   const start = num(obj(d.start_at).time);
   const time =
     start !== undefined && start < 8.64e12 ? Math.round(start * 1000) : undefined;
-  const stage = readable(d.stage) || readable(d.big_stage) || "未知场地";
+  const stage = coopStageCanonicalName(
+    readable(d.stage) || readable(d.big_stage) || "未知场地",
+  );
   const rule: CoopShift["rule"] =
     d.eggstra_work === true
       ? "eggstra_work"
@@ -285,7 +334,7 @@ function parseStatInkCoopRow(raw: unknown): CoopShift {
   const rawUuid = text(d.uuid);
   if (uuidRe.test(rawUuid)) extra["上传编号"] = rawUuid.toLowerCase();
   const failReason = readable(d.fail_reason) || text(d.fail_reason);
-  if (failReason) extra["失败原因"] = failReason;
+  if (failReason) extra["失败原因"] = coopFailReasonName(failReason);
 
   const shift: CoopShift = {
     id: uid(),
@@ -412,7 +461,9 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
     throw Error("打工时间无效");
   const time = Date.parse(playedTime);
 
-  const stage = text(obj(d.coopStage).name) || "未知场地";
+  const stage = coopStageCanonicalName(
+    text(obj(d.coopStage).name) || "未知场地",
+  );
   const rule: CoopShift["rule"] =
     d.rule === "BIG_RUN"
       ? "big_run"
@@ -436,6 +487,16 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
       ? bossResult.hasDefeatBoss
       : undefined;
 
+  const jobPoint = int(d.jobPoint);
+  const jobScore = int(d.jobScore);
+  const jobRate = num(d.jobRate);
+  const jobBonus = int(d.jobBonus);
+  const suppliedWeapons = Array.isArray(d.weapons)
+    ? d.weapons
+        .map((w) => text(obj(w).name) || text(w))
+        .filter(Boolean)
+    : undefined;
+
   const rawResultWave = int(d.resultWave);
   const waves: CoopWave[] = [];
   if (Array.isArray(d.waveResults)) {
@@ -447,6 +508,11 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
       const quota = int(w.deliverNorm);
       const delivered = int(w.teamDeliverCount);
       const appearances = int(w.goldenPopCount);
+      const specialUses = Array.isArray(w.specialWeapons)
+        ? w.specialWeapons
+            .map((sp) => text(obj(sp).name) || text(sp))
+            .filter(Boolean)
+        : undefined;
       let cleared: boolean | undefined;
       if (quota === undefined && waveNum > targetWaves && kingDefeated !== undefined) {
         cleared = kingDefeated;
@@ -458,11 +524,12 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
       }
       const entry: CoopWave = { num: waveNum };
       if (tide) entry.tide = tide;
-      if (event) entry.event = event;
+      if (event) entry.event = coopEventCanonicalName(event);
       if (quota !== undefined) entry.quota = quota;
       if (delivered !== undefined) entry.delivered = delivered;
       if (appearances !== undefined) entry.appearances = appearances;
       if (cleared !== undefined) entry.cleared = cleared;
+      if (specialUses?.length) entry.specialUses = specialUses;
       waves.push(entry);
     }
   }
@@ -498,6 +565,14 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
     const entry: CoopPlayer = { name };
     if (me) entry.me = true;
     if (weapons.length) entry.weapons = weapons;
+    const special = text(obj(m.specialWeapon).name) || text(m.specialWeapon);
+    const uniform = text(obj(playerObj.uniform).name) || text(m.uniform);
+    const tag = text(playerObj.nameId);
+    const title = text(playerObj.byname);
+    if (special) entry.special = special;
+    if (uniform) entry.uniform = uniform;
+    if (tag) entry.tag = tag;
+    if (title) entry.title = title;
     const golden = int(m.goldenDeliverCount);
     const assist = int(m.goldenAssistCount);
     const power = int(m.deliverCount);
@@ -544,7 +619,7 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
       const e = obj(rawEnemy);
       const name = text(obj(e.enemy).name) || text(e.name);
       if (!name) continue;
-      const stat: CoopBossStat = { name };
+      const stat: CoopBossStat = { name: coopBossCanonicalName(name) };
       const appearances = int(e.popCount);
       const teamDefeated = int(e.teamDefeatCount);
       const defeated = int(e.defeatCount);
@@ -557,6 +632,16 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
 
   const extra: Record<string, string> = {};
   if (crypto.subtle) extra["上传编号"] = await salmonUploadId(idMatch[2]);
+  const rawFail = obj(d.failReason);
+  const failReason = text(rawFail.name) || text(d.failReason);
+  if (failReason) extra["失败原因"] = coopFailReasonName(failReason);
+  else if (!cleared) {
+    const failedWave = waves.find((w) => w.num <= targetWaves && w.cleared === false);
+    extra["失败原因"] =
+      failedWave?.delivered != null && failedWave?.quota != null && failedWave.delivered < failedWave.quota
+        ? "时间到"
+        : "全军覆没";
+  }
 
   return {
     id: uid(),
@@ -568,9 +653,14 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
     rule,
     cleared,
     ...(hazardLevel !== undefined ? { hazardLevel } : {}),
+    ...(suppliedWeapons?.length ? { suppliedWeapons } : {}),
     ...(grade ? { grade } : {}),
     ...(gradePoint !== undefined ? { gradePoint } : {}),
     ...(gradePointDelta !== undefined ? { gradePointDelta } : {}),
+    ...(jobPoint !== undefined ? { jobPoint } : {}),
+    ...(jobScore !== undefined ? { jobScore } : {}),
+    ...(jobRate !== undefined ? { jobRate } : {}),
+    ...(jobBonus !== undefined ? { jobBonus } : {}),
     ...(clearedWaves !== undefined ? { clearedWaves } : {}),
     ...(goldenEggs !== undefined ? { goldenEggs } : {}),
     ...(powerEggs !== undefined ? { powerEggs } : {}),

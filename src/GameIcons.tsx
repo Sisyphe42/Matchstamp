@@ -1,6 +1,13 @@
 import type { CSSProperties } from "react";
 import { lobbyName } from "./labels";
-import { resolveCrownImage, resolveMedalImage } from "./splatAssets";
+import {
+  resolveCoopEnemyImage,
+  resolveCoopScaleImage,
+  resolveCrownImage,
+  resolveMedalImage,
+  resolveOfficialSpecialImage,
+  resolveOfficialSubImage,
+} from "./splatAssets";
 
 // Ability chunk icons (no frames)
 import ability2x from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - 2x Ability.png";
@@ -41,15 +48,11 @@ import lobbyX from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/X Battles.
 import roleAttacker from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Tricolor Attacker.png";
 import roleDefender from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Tricolor Defender.png";
 
-// UI icons (medals, crowns, eggs, rescues)
+// UI icons (medals, crowns)
 import uiGoldMedal from "@hacceuee/s3-pixel-icons/UI Icons/Gold Medal.png";
 import uiSilverMedal from "@hacceuee/s3-pixel-icons/UI Icons/Silver Medal.png";
 import uiXCrown from "@hacceuee/s3-pixel-icons/UI Icons/Top 500 X-Battle (Embellished).png";
 import uiFestCrown from "@hacceuee/s3-pixel-icons/UI Icons/100x Win (Embellished).png";
-import uiGoldenEgg from "@hacceuee/s3-pixel-icons/UI Icons/Golden Eggs.png";
-import uiPowerEgg from "@hacceuee/s3-pixel-icons/UI Icons/Power Eggs.png";
-import uiRescues from "@hacceuee/s3-pixel-icons/UI Icons/SR Rescues.png";
-import uiRescued from "@hacceuee/s3-pixel-icons/UI Icons/SR Rescued.png";
 
 // Salmon Run mode, scales, tides, stages
 import srRegular from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Salmon Run Menu.png";
@@ -371,15 +374,72 @@ export function CoopRuleIcon({
 
 export function EggIcon({
   kind,
-  size = 15,
+  size = 16,
 }: {
   kind: "golden" | "power";
   size?: number;
 }) {
+  if (kind === "golden") {
+    return (
+      <svg
+        className="eggSvgIcon golden"
+        viewBox="0 0 24 24"
+        width={size}
+        height={size}
+        aria-hidden="true"
+        style={{ width: size, height: size, flexShrink: 0 }}
+      >
+        <circle cx="12" cy="12" r="10.5" fill="#f7e300" stroke="#181512" strokeWidth="1.5" />
+        <path
+          d="M7.4 13.8c1-2.5 3.3-4.6 5.9-5.1 2.2-.4 3.5.7 3.7 2.2.2 1.8-1.1 3.7-2.7 4.7-1.2.7-2.1 1-1.9 1.6.1.4 1 .5 1.9.3-1 .9-2.8 1.2-4 .4-1.4-.9-1.5-2.6-.5-4.1"
+          fill="none"
+          stroke="#181512"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="13.8" cy="11.2" r="1.35" fill="#181512" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      className="eggSvgIcon power"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      style={{ width: size, height: size, flexShrink: 0 }}
+    >
+      <path
+        d="M2.5 14.5c2.2 4 6.2 6.2 10.6 5.6 4.7-.6 8.3-4.2 8.4-8.8.1-4-2.8-7.4-6.9-7.4-4 0-7.2 3.1-7.4 7.1-.1 1.6-1.8 3.2-4.7 3.5Z"
+        fill="#242322"
+      />
+      <circle cx="14.2" cy="11.2" r="6.3" fill="#ff5a14" />
+      <circle cx="15.8" cy="9.4" r="2.2" fill="#ffc43b" />
+    </svg>
+  );
+}
+
+export function ScaleIcon({
+  kind,
+  size = 16,
+}: {
+  kind: "gold" | "silver" | "bronze";
+  size?: number;
+}) {
+  const official = resolveCoopScaleImage(kind);
+  const src =
+    official ||
+    (kind === "gold"
+      ? srGoldScale
+      : kind === "silver"
+        ? srSilverScale
+        : srBronzeScale);
   return (
     <img
-      className={"pxIcon eggPxIcon " + kind}
-      src={kind === "golden" ? uiGoldenEgg : uiPowerEgg}
+      className={(official ? "hiIcon scaleHiIcon " : "pxIcon scalePxIcon ") + kind}
+      src={src}
       alt=""
       width={size}
       height={size}
@@ -388,28 +448,27 @@ export function EggIcon({
   );
 }
 
-export function ScaleIcon({
-  kind,
+export function GradeDeltaArrow({
+  delta,
   size = 15,
 }: {
-  kind: "gold" | "silver" | "bronze";
+  delta?: number;
   size?: number;
 }) {
-  const src =
-    kind === "gold"
-      ? srGoldScale
-      : kind === "silver"
-        ? srSilverScale
-        : srBronzeScale;
+  const dir = delta == null || delta === 0 ? "flat" : delta > 0 ? "up" : "down";
+  const color = dir === "up" ? "#e9f22b" : "#9c9a92";
+  const rot = dir === "down" ? 180 : dir === "flat" ? 90 : 0;
   return (
-    <img
-      className={"pxIcon scalePxIcon " + kind}
-      src={src}
-      alt=""
+    <svg
+      className={"gradeDeltaArrow " + dir}
+      viewBox="0 0 24 24"
       width={size}
       height={size}
-      style={{ width: size, height: size } as CSSProperties}
-    />
+      aria-hidden="true"
+      style={{ width: size, height: size, transform: `rotate(${rot}deg)`, flexShrink: 0 }}
+    >
+      <path d="M12 2 21 11.5h-4.5V21H14v-3.5h-4V21H7.5v-9.5H3L12 2Z" fill={color} />
+    </svg>
   );
 }
 
@@ -493,20 +552,45 @@ export function HazardMaxIcon({ size = 16 }: { size?: number }) {
 
 export function RescueIcon({
   kind,
-  size = 15,
+  size = 16,
 }: {
   kind: "rescue" | "rescued";
   size?: number;
 }) {
+  if (kind === "rescue") {
+    return (
+      <svg
+        className="rescueSvgIcon rescue"
+        viewBox="0 0 24 24"
+        width={size}
+        height={size}
+        aria-hidden="true"
+        style={{ width: size, height: size, flexShrink: 0 }}
+      >
+        <path
+          d="M9.5 4.2c-2.6 0-4.7 2-4.7 4.7 0 1.4.4 2.8 1.2 4.1L4 17.5l3.2-1.1 1.4 2.1 1.7-2.2 1.8 1.5.5-2.6c1.1-1.3 1.6-3.1 1.6-4.7 0-3.5-2.1-6.3-4.7-6.3Z"
+          fill="#f4f3ee"
+        />
+        <circle cx="8.1" cy="9.6" r="1.15" fill="#181512" />
+        <circle cx="11.3" cy="9.6" r="1.15" fill="#181512" />
+        <circle cx="17.8" cy="15.2" r="4.1" fill="#ff5a14" />
+        <circle cx="17.8" cy="15.2" r="1.8" fill="#181512" />
+      </svg>
+    );
+  }
   return (
-    <img
-      className="pxIcon rescuePxIcon"
-      src={kind === "rescue" ? uiRescues : uiRescued}
-      alt=""
+    <svg
+      className="rescueSvgIcon rescued"
+      viewBox="0 0 24 24"
       width={size}
       height={size}
-      style={{ width: size, height: size } as CSSProperties}
-    />
+      aria-hidden="true"
+      style={{ width: size, height: size, flexShrink: 0 }}
+    >
+      <circle cx="10.2" cy="12" r="7.2" fill="none" stroke="#f4f3ee" strokeWidth="3.6" />
+      <path d="M5.5 7.2 14.9 16.8M14.9 7.2 5.5 16.8" stroke="#ff5a14" strokeWidth="2" />
+      <path d="M18.2 7.5 22 12l-3.8 4.5" fill="none" stroke="#f4f3ee" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -514,8 +598,8 @@ const COOP_STAGE_ENTRIES: [string[], string][] = [
   [["麦年海洋发电所", "gonefissionhydroplant", "shakeup"], stageHydroplant],
   [["新卷堡", "sockeyestation", "aramaki"], stageSockeye],
   [["鲑坝", "spawninggrounds", "dam"], stageSpawning],
-  [["漂浮巨轮", "maroonersbay", "donburako"], stageMarooners],
-  [["生筋子学院", "jamminsalmonjunction", "sujiko"], stageJammin],
+  [["生筋子系统交流道遗址", "生筋子学院", "jamminsalmonjunction", "sujiko"], stageJammin],
+  [["漂浮落难船", "漂浮巨轮", "maroonersbay", "donburako"], stageMarooners],
   [["时不知鲑烟熏工房", "salmonidsmokeyard", "tokishirazu"], stageSmokeyard],
   [["鲑鱼心脏斗技场", "bonerattlearena", "donpiko"], stageBonerattle],
 ];
@@ -555,7 +639,7 @@ const COOP_BOSS_ENTRIES: [string[], string][] = [
   [["垫肩飞鱼", "flyfish", "katapad"], bossFlyfish],
   [["铁板鱼", "scrapper", "teppan"], bossScrapper],
   [["蛇鱼", "steeleel", "hebi"], bossSteelEel],
-  [["高塔", "stinger", "tower"], bossStinger],
+  [["高塔鱼", "高塔", "stinger", "tower"], bossStinger],
   [["鼹鼠鱼", "maws", "mogura"], bossMaws],
   [["蝙蝠鱼", "drizzler", "koumori"], bossDrizzler],
   [["柱鱼", "fishstick", "hashira"], bossFishStick],
@@ -564,6 +648,8 @@ const COOP_BOSS_ENTRIES: [string[], string][] = [
   [["锅盖鱼", "slamminlid", "nabebuyta", "nabebuta"], bossSlamminLid],
   [["烤架鱼", "griller"], bossGriller],
   [["金鲑鱼", "goldie"], bossGoldie],
+  [["泥鲑鱼", "泥鲑鱼喷发", "mudmouth"], bossGoldie],
+  [["走私鱼", "走私鱼来袭", "直升机鲑鱼", "chinook"], bossFlyfish],
 ];
 const COOP_BOSS_MAP = new Map<string, string>();
 for (const [aliases, src] of COOP_BOSS_ENTRIES) {
@@ -572,12 +658,52 @@ for (const [aliases, src] of COOP_BOSS_ENTRIES) {
 
 export function CoopBossIcon({
   name,
-  size = 18,
+  size = 20,
 }: {
   name?: string;
   size?: number;
 }) {
   if (!name) return null;
+  if (norm(name).includes("头目联合") || norm(name).includes("triumvirate")) {
+    return (
+      <span
+        className="coopTrioIcons"
+        title={name}
+        role="img"
+        aria-label={name}
+        style={{ display: "inline-flex", alignItems: "center", gap: 2, flexShrink: 0 }}
+      >
+        {(["横纲", "辰龙", "巨颚"] as const).map((k) => {
+          const url = resolveCoopEnemyImage(k);
+          return url ? (
+            <img
+              key={k}
+              className="hiIcon coopBossHiIcon"
+              src={url}
+              alt=""
+              width={size}
+              height={size}
+              style={{ width: size, height: size } as CSSProperties}
+            />
+          ) : null;
+        })}
+      </span>
+    );
+  }
+  const official = resolveCoopEnemyImage(name);
+  if (official) {
+    return (
+      <img
+        className="hiIcon coopBossHiIcon"
+        src={official}
+        alt=""
+        title={name}
+        width={size}
+        height={size}
+        style={{ width: size, height: size } as CSSProperties}
+      />
+    );
+  }
   const src = COOP_BOSS_MAP.get(norm(name));
   if (!src) return null;
   return (
@@ -628,11 +754,12 @@ export function SubIcon({
   size?: number;
   className?: string;
 }) {
-  const src = subIconUrl(name);
+  const official = resolveOfficialSubImage(name);
+  const src = official || subIconUrl(name);
   if (!src) return null;
   return (
     <img
-      className={"pxIcon subPxIcon " + className}
+      className={(official ? "hiIcon subHiIcon " : "pxIcon subPxIcon ") + className}
       src={src}
       alt=""
       title={name}
@@ -683,11 +810,12 @@ export function SpecialIcon({
   size?: number;
   className?: string;
 }) {
-  const src = specialIconUrl(name);
+  const official = resolveOfficialSpecialImage(name);
+  const src = official || specialIconUrl(name);
   if (!src) return null;
   return (
     <img
-      className={"pxIcon specialPxIcon " + className}
+      className={(official ? "hiIcon specialHiIcon " : "pxIcon specialPxIcon ") + className}
       src={src}
       alt=""
       title={name}

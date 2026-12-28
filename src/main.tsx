@@ -1241,7 +1241,7 @@ function App({ initial }: { initial: Vault }) {
                             </span>
                             {c.goldenEggs != null && (
                               <span className="noteMeta">
-                                金蛋 {c.goldenEggs}
+                                金鲑鱼卵 {c.goldenEggs}
                               </span>
                             )}
                             {c.favorite && (

@@ -295,9 +295,82 @@ const stages = [
     "scorch_gorge",
     "1",
   ],
+  [
+    "Cop_Shakedent",
+    "麦年海洋发电所",
+    "麥年海洋發電所",
+    "Gone Fission Hydroplant",
+    "ムニ・エール海洋発電所",
+    "shakedent",
+    "gone_fission_hydroplant",
+    "gone_fission",
+    "hydroplant",
+  ],
+  [
+    "Cop_Shakehighway",
+    "生筋子系统交流道遗址",
+    "生筋子系統交流道遺址",
+    "Jammin' Salmon Junction",
+    "すじこジャンクション跡",
+    "shakehighway",
+    "jammin_salmon_junction",
+    "sujiko",
+    "生筋子学院",
+  ],
+  [
+    "Cop_Shakelift",
+    "时不知鲑烟熏工房",
+    "時不知鮭煙燻工房",
+    "Salmonid Smokeyard",
+    "トキシラズいぶし工房",
+    "shakelift",
+    "salmonid_smokeyard",
+    "tokishirazu",
+  ],
+  [
+    "Cop_Shakerail",
+    "鲑鱼心脏斗技场",
+    "鮭魚心臟鬥技場",
+    "Bonerattle Arena",
+    "どんぴこ闘技場",
+    "shakerail",
+    "bonerattle_arena",
+    "donpiko",
+  ],
+  [
+    "Cop_Shakeship",
+    "漂浮落难船",
+    "漂浮落難船",
+    "Marooner's Bay",
+    "難破船ドン・ブラコ",
+    "shakeship",
+    "marooners_bay",
+    "donburako",
+    "漂浮巨轮",
+  ],
+  [
+    "Cop_Shakespiral",
+    "新卷堡",
+    "新捲堡",
+    "Sockeye Station",
+    "アラマキ砦",
+    "shakespiral",
+    "sockeye_station",
+    "aramaki",
+  ],
+  [
+    "Cop_Shakeup",
+    "鲑坝",
+    "鮭壩",
+    "Spawning Grounds",
+    "シェケナダム",
+    "shakeup",
+    "spawning_grounds",
+    "dam",
+  ],
 ] as const;
 
-const images = import.meta.glob<string>("./stages/Vss_*.png", {
+const images = import.meta.glob<string>("./stages/{Vss,Cop}_*.png", {
   eager: true,
   import: "default",
   query: "?url",
@@ -324,7 +397,10 @@ for (const [
   key,
   ...aliases
 ] of stages) {
-  const entry = { name, image: images[`./stages/Vss_${stem}.png`] };
+  const image = stem.startsWith("Cop_")
+    ? images[`./stages/${stem}.png`]
+    : images[`./stages/Vss_${stem}.png`];
+  const entry = { name, image };
   for (const label of [name, traditional, english, japanese, key])
     names.set(normalize(label), entry);
   for (const id of [key, ...aliases]) keys.set(normalize(id), entry);

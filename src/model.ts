@@ -86,11 +86,17 @@ export type CoopWave = {
   delivered?: number;
   appearances?: number;
   cleared?: boolean;
+  specialUses?: string[];
 };
 export type CoopPlayer = {
   name: string;
   me?: boolean;
   weapons?: string[];
+  special?: string;
+  uniform?: string;
+  tag?: string;
+  title?: string;
+  nameplate?: Nameplate;
   golden?: number;
   assist?: number;
   power?: number;
@@ -119,10 +125,15 @@ export type CoopShift = {
   time?: number;
   stage: string;
   rule: "regular" | "big_run" | "eggstra_work";
+  suppliedWeapons?: string[];
   hazardLevel?: number;
   grade?: string;
   gradePoint?: number;
   gradePointDelta?: number;
+  jobPoint?: number;
+  jobScore?: number;
+  jobRate?: number;
+  jobBonus?: number;
   cleared: boolean;
   clearedWaves?: number;
   goldenEggs?: number;

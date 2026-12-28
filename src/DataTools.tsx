@@ -772,7 +772,7 @@ function ImportPanel(props: Props) {
                     </div>
                   </div>
                   <span className="dt-weapon">
-                    金蛋 {shift.goldenEggs ?? "—"}
+                    金鲑鱼卵 {shift.goldenEggs ?? "—"}
                   </span>
                   <span
                     className={

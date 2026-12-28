@@ -199,7 +199,7 @@ function s3siCoopSample(overrides: Record<string, unknown> = {}) {
 }
 
 test("format detectors and rule/tide helpers distinguish coop from VS", () => {
-  assert.equal(coopRuleName("regular"), "常规打工");
+  assert.equal(coopRuleName("regular"), "平时的打工");
   assert.equal(coopRuleName("big_run"), "大型跑");
   assert.equal(coopRuleName("eggstra_work"), "团队打工竞赛");
   assert.equal(coopTideName("low"), "干潮");

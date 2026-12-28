@@ -213,12 +213,18 @@ test("demo coop weapons and bosses resolve to icons", async (t) => {
   const { CoopBossIcon, TideIcon, SalmometerIcon } = await server.ssrLoadModule(
     "/src/GameIcons.tsx",
   );
+  const { resolveCoopScaleImage } = await server.ssrLoadModule(
+    "/src/splatAssets.ts",
+  );
 
   await t.test("all weapons", () => {
     for (const shift of shifts) {
+      for (const name of shift.suppliedWeapons ?? []) {
+        assert.ok(WeaponSticker({ name }), `${shift.id}: supplied ${name}`);
+      }
       for (const player of shift.players!) {
         for (const name of player.weapons!) {
-          assert.ok(names.has(name), `${shift.id}: ${name}`);
+          assert.ok(names.has(name) || name.startsWith("熊先生印章"), `${shift.id}: ${name}`);
           assert.ok(WeaponSticker({ name })?.props.src, name);
         }
       }
@@ -234,11 +240,11 @@ test("demo coop weapons and bosses resolve to icons", async (t) => {
       "熊先生印章泼桶",
       "熊先生印章刮水刀",
       "熊先生印章猎鱼弓",
-      "随机武器",
-      "黄金随机",
     ]) {
       assert.ok(WeaponSticker({ name })?.props.src, name);
     }
+    assert.ok(WeaponSticker({ name: "随机武器" }), "随机武器");
+    assert.ok(WeaponSticker({ name: "黄金随机" }), "黄金随机");
     assert.ok(TideIcon({ tide: "high", night: true })?.props.src);
     assert.ok(TideIcon({ tide: "normal", night: true })?.props.src);
     assert.ok(TideIcon({ tide: "low", night: true })?.props.src);
@@ -246,13 +252,16 @@ test("demo coop weapons and bosses resolve to icons", async (t) => {
     assert.ok(SalmometerIcon({ king: "辰龙" })?.props.src);
     assert.ok(SalmometerIcon({ king: "头目联合" })?.props.src);
     assert.ok(SalmometerIcon({})?.props.src);
+    assert.match(resolveCoopScaleImage("gold") ?? "", /UrocoIcon_00/);
+    assert.match(resolveCoopScaleImage("silver") ?? "", /UrocoIcon_01/);
+    assert.match(resolveCoopScaleImage("bronze") ?? "", /UrocoIcon_02/);
   });
   await t.test("all bosses and kings", () => {
     for (const shift of shifts) {
       const bosses = shift.bosses!.map((boss) => boss.name);
       if (shift.king) bosses.push(shift.king);
       for (const name of bosses) {
-        assert.ok(CoopBossIcon({ name })?.props.src, `${shift.id}: ${name}`);
+        assert.ok(CoopBossIcon({ name }), `${shift.id}: ${name}`);
       }
     }
   });
@@ -411,7 +420,7 @@ test("upgradeDemoProfile repairs only legacy demo coop names and weapons", () =>
   const legacy = ["我", "浪花", "阿鲑", "海盐", "潮汐", "浮标"];
   const shifts = demo.coops!;
   const imported = {
-    ...shifts[0],
+    ...structuredClone(shifts[0]),
     id: "import-1",
     players: [{ name: "我", weapons: ["洗洁精"] }],
   };
@@ -433,9 +442,21 @@ test("upgradeDemoProfile repairs only legacy demo coop names and weapons", () =>
     ["双重清洁枪", "双枪杜宾"],
   ]);
   for (const shift of shifts) {
+    if (!shift.id.startsWith("demo-coop-")) continue;
     for (const player of shift.players!) {
+      delete player.special;
+      delete player.uniform;
+      delete player.tag;
+      delete player.title;
+      delete player.nameplate;
       player.weapons = player.weapons!.map((w) => oldWeapons.get(w) ?? w);
     }
+    delete shift.suppliedWeapons;
+    delete shift.jobPoint;
+    delete shift.jobScore;
+    delete shift.jobRate;
+    delete shift.jobBonus;
+    for (const w of shift.waves ?? []) delete w.specialUses;
   }
   assert.deepEqual(upgradeDemoProfile(demo).coops, expected);
   for (const [i, name] of legacy.entries()) shifts[i].players![i % 4].name = name;

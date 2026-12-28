@@ -100,7 +100,7 @@ function CoopShiftRow({
           <small className="history-coop-meta">
             {shiftResult(shift)}
             {shift.goldenEggs !== undefined
-              ? " · 金蛋 " + shift.goldenEggs
+              ? " · 金鲑鱼卵 " + shift.goldenEggs
               : ""}
             {shift.hazardLevel !== undefined
               ? " · 危险度 " + shift.hazardLevel + "%"
