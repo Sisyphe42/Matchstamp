@@ -503,6 +503,7 @@ test("commitCoopImport, undoCoopBatch, coopSummary, and backup validation round-
   assert.deepEqual(coopSummary([]), {
     total: 0,
     cleared: 0,
+    known: 0,
     clearRate: 0,
     avgGolden: 0,
     maxGolden: 0,

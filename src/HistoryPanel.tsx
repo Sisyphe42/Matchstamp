@@ -64,7 +64,7 @@ const title = (b: Battle) =>
 const gameTime = (b: Battle) => (b.time ? timestamp(b.time) : "时间未记录");
 const shiftTime = (c: CoopShift) => (c.time ? timestamp(c.time) : "时间未记录");
 const shiftResult = (c: CoopShift) =>
-  c.cleared
+  c.cleared == null ? "结果未知" : c.cleared
     ? "通关"
     : c.clearedWaves !== undefined
       ? "Wave " + (c.clearedWaves + 1) + " 失败"

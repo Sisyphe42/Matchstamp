@@ -1232,7 +1232,7 @@ function App({ initial }: { initial: Vault }) {
                                 "coopStatus " + (c.cleared ? "clear" : "fail")
                               }
                             >
-                              {c.cleared
+                              {c.cleared == null ? "结果未知" : c.cleared
                                 ? "通关"
                                 : c.clearedWaves != null
                                   ? "W" + (c.clearedWaves + 1) + " 失败"

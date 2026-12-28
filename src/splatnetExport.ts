@@ -196,6 +196,8 @@ function player(raw: unknown) {
       : {}),
     disconnected: p.result === null,
     inked: p.paint,
+    species: p.species,
+    signal: r.noroshiTry,
     kill_or_assist: r.kill,
     assist: r.assist,
     death: r.death,
@@ -334,6 +336,11 @@ async function convert(raw: unknown) {
       : undefined;
   const eventPower = validPower(leagueMatch.myLeaguePower);
   const festPower = validPower(festMatch.myFestPower);
+  const progress = object(data.challengeProgress);
+  const challenge = object(data.bankaraMatchChallenge);
+  const powerBefore = object(data.powerBefore);
+  const finished = progress.index === 0;
+  const measurement = object(object(data.groupInfo).xMatchMeasurement);
   const parsed = parseStatInk([
     {
       ...me[0],
@@ -356,6 +363,17 @@ async function convert(raw: unknown) {
       third_team_members: third?.players,
       our_team_percent: ours.percent,
       their_team_percent: theirs.percent,
+      third_team_percent: third?.percent,
+      rank_before: object(data.listNode).udemae,
+      rank_after: finished ? challenge.udemaeAfter : undefined,
+      rank_up_battle: challenge.isPromo,
+      challenge_win: progress.winCount,
+      challenge_lose: progress.loseCount,
+      bankara_power_before: validPower(powerBefore.bankaraPower),
+      series_weapon_power_before: validPower(powerBefore.seriesWeaponPower),
+      series_weapon_power_after: validPower(bankaraMatch.weaponPower),
+      clout_change: festMatch.contribution,
+      x_power_after: finished ? validPower(measurement.xPowerAfter) : undefined,
       our_team_count: ours.score,
       their_team_count: theirs.score,
       ...(awards?.length ? { medals: awards } : {}),
@@ -363,9 +381,7 @@ async function convert(raw: unknown) {
       ...(bankaraPower !== undefined
         ? { bankara_power_after: bankaraPower }
         : {}),
-      ...(earnedUdemaePoint !== undefined
-        ? { rank_exp_change: earnedUdemaePoint }
-        : {}),
+      rank_exp_change: finished ? challenge.earnedUdemaePoint ?? earnedUdemaePoint : earnedUdemaePoint,
       ...(eventPower !== undefined ? { event_power: eventPower } : {}),
       ...(festPower !== undefined ? { fest_power: festPower } : {}),
       ...(ours.theme ? { our_team_theme: ours.theme } : {}),

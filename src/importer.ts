@@ -58,7 +58,7 @@ function parseGear(raw: unknown): GearPiece[] | undefined {
   const slots = ["head", "clothing", "shoes"] as const;
   const list: GearPiece[] = [];
   for (const slot of slots) {
-    const piece = obj(g[slot]);
+    const piece = obj(slot === "head" ? g.headgear ?? g.head : g[slot]);
     const main = readable(piece.primary_ability) || text(piece.primary_ability);
     if (!main) continue;
     const name = readable(piece.gear) || text(piece.name);
@@ -234,6 +234,9 @@ function team(raw: unknown): Player[] {
       ...(sub ? { sub } : {}),
       ...(special ? { special } : {}),
       ...stats(p),
+      teamRank: amount(p.rank_in_team, "队内排名"),
+      signal: amount(p.signal, "信号"),
+      species: key(p.species) || text(p.species) || undefined,
       disconnected:
         typeof p.disconnected === "boolean" ? p.disconnected : undefined,
       ...(tag ? { tag } : {}),
@@ -375,6 +378,17 @@ function parseRow(raw: unknown): Battle {
     ours: number(turf ? d.our_team_percent : d.our_team_count),
     theirs: number(turf ? d.their_team_percent : d.their_team_count),
     ...stats(d),
+    third: number(d.third_team_percent),
+    signal: amount(d.signal, "结算数据"),
+    teamRank: amount(d.rank_in_team, "结算数据"),
+    levelBefore: amount(d.level_before, "结算数据"),
+    levelAfter: amount(d.level_after, "结算数据"),
+    challengeWins: amount(d.challenge_win, "结算数据"),
+    challengeLosses: amount(d.challenge_lose, "结算数据"),
+    cloutBefore: amount(d.clout_before, "结算数据"),
+    cloutAfter: amount(d.clout_after, "结算数据"),
+    cloutChange: Number.isSafeInteger(d.clout_change) ? d.clout_change as number : undefined,
+
     ...(medals ? { medals } : {}),
     ...(rankBefore ? { rankBefore } : {}),
     ...(rankAfter ? { rankAfter } : {}),
@@ -514,6 +528,16 @@ const importKeys = [
   "ink",
   "ours",
   "theirs",
+  "third",
+  "signal",
+  "teamRank",
+  "levelBefore",
+  "levelAfter",
+  "challengeWins",
+  "challengeLosses",
+  "cloutBefore",
+  "cloutAfter",
+  "cloutChange",
   "scoreUnit",
   "version",
   "players",

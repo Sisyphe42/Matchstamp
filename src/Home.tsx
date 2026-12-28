@@ -658,9 +658,9 @@ export function Home({
                   <TideIcon tide="normal" size={14} />
                   通关率
                 </span>
-                <strong>{(cs.clearRate * 100).toFixed(1)}%</strong>
+                <strong>{cs.known ? (cs.clearRate * 100).toFixed(1) + "%" : "—"}</strong>
                 <small>
-                  {cs.cleared} / {cs.total}
+                  {cs.cleared} / {cs.known}
                 </small>
               </div>
               <div className="coopCardItem">
@@ -695,7 +695,7 @@ export function Home({
                 <span
                   className={"coopStatus " + (latest.cleared ? "clear" : "fail")}
                 >
-                  {latest.cleared
+                  {latest.cleared == null ? "结果未知" : latest.cleared
                     ? "通关"
                     : latest.clearedWaves != null
                       ? `WAVE ${latest.clearedWaves + 1} 失败`

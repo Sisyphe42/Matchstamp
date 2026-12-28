@@ -24,6 +24,7 @@ export type CoopStageSummary = {
 export type CoopSummary = {
   total: number;
   cleared: number;
+  known: number;
   clearRate: number;
   avgGolden: number;
   maxGolden: number;
@@ -180,6 +181,8 @@ export function isStatInkCoop(input: unknown): boolean {
 function parseStatInkWaves(
   raw: unknown,
   clearedWaves: number | undefined,
+  target: number,
+  kingResult: unknown,
 ): CoopWave[] | undefined {
   if (!Array.isArray(raw) || !raw.length) return;
   const waves: CoopWave[] = [];
@@ -192,12 +195,23 @@ function parseStatInkWaves(
     const delivered = int(w.golden_delivered);
     const appearances = int(w.golden_appearances);
     let cleared: boolean | undefined;
-    if (typeof w.cleared === "boolean") cleared = w.cleared;
+    if (waveNum > target) {
+      cleared = typeof kingResult === "boolean" ? kingResult :
+        typeof w.cleared === "boolean" ? w.cleared : undefined;
+    } else if (typeof w.cleared === "boolean") cleared = w.cleared;
     else if (clearedWaves !== undefined && waveNum >= 1)
       cleared = waveNum <= clearedWaves;
     else if (quota !== undefined && delivered !== undefined)
       cleared = delivered >= quota;
     const entry: CoopWave = { num: waveNum };
+    const uses = Object.values(obj(w.special_uses)).flatMap(value => {
+      const use = obj(value);
+      const name = readable(use.special);
+      const count = int(use.count);
+      return name && count && count <= 8 ? Array<string>(count).fill(name) : [];
+    });
+    if (uses.length) entry.specialUses = uses;
+    if (num(w.danger_rate) != null) entry.hazardLevel = num(w.danger_rate);
     if (tide) entry.tide = tide;
     if (event) entry.event = coopEventCanonicalName(event);
     if (quota !== undefined) entry.quota = quota;
@@ -227,6 +241,10 @@ function parseStatInkPlayers(raw: unknown): CoopPlayer[] | undefined {
     const entry = coopPlayer(name, p.species);
     const nameplate = parseNameplate(p.nameplate, p.badges);
     if (nameplate) entry.nameplate = nameplate;
+    if (ident(p.number)) entry.tag = ident(p.number);
+    if (text(p.splashtag_title)) entry.title = text(p.splashtag_title);
+    if (readable(p.special)) entry.special = readable(p.special);
+    if (readable(p.uniform)) entry.uniform = readable(p.uniform);
     if (p.me === true) entry.me = true;
     if (weapons.length) entry.weapons = weapons;
     const golden = int(p.golden_eggs);
@@ -310,11 +328,9 @@ function parseStatInkCoopRow(raw: unknown): CoopShift {
 
   const clearedWaves = int(d.clear_waves);
   const targetWaves = rule === "eggstra_work" ? 5 : 3;
-  const cleared =
-    (clearedWaves !== undefined && clearedWaves >= targetWaves) ||
-    (d.fail_reason == null && (clearedWaves ?? 0) >= 3);
-
-  const waves = parseStatInkWaves(d.waves, clearedWaves);
+  const cleared = clearedWaves != null ? clearedWaves >= targetWaves :
+    d.fail_reason != null ? false : undefined;
+  const waves = parseStatInkWaves(d.waves, clearedWaves, targetWaves, d.clear_extra);
   let goldenEggs = int(d.golden_eggs);
   if (goldenEggs === undefined && waves?.some((w) => w.delivered !== undefined)) {
     goldenEggs = waves.reduce((sum, w) => sum + (w.delivered ?? 0), 0);
@@ -349,6 +365,14 @@ function parseStatInkCoopRow(raw: unknown): CoopShift {
   const shift: CoopShift = {
     id: uid(),
     source: "stat.ink",
+    jobScore: int(d.job_score),
+    jobRate: num(d.job_rate),
+    jobPoint: int(d.job_point),
+    jobBonus: int(d.job_bonus),
+    kingMeter: int(d.king_smell),
+    version: text(obj(d.game_version).tag) || undefined,
+    shiftStart: Date.parse(text(obj(d.shift).from)) || undefined,
+    shiftEnd: Date.parse(text(obj(d.shift).to)) || undefined,
     sourceId,
     account,
     stage,
@@ -488,7 +512,9 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
 
   const grade = text(obj(d.afterGrade).name) || undefined;
   const gradePoint = int(d.afterGradePoint);
-  const gradePointDelta = signedInt(d.gradePointDiff);
+  const before = int(obj(data.gradeBefore).gradePoint);
+  const gradePointDelta = signedInt(d.gradePointDiff) ??
+    (gradePoint != null && before != null ? gradePoint - before : undefined);
 
   const bossResult = obj(d.bossResult);
   const king = text(obj(bossResult.boss).name) || undefined;
@@ -544,7 +570,7 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
     }
   }
 
-  let cleared: boolean;
+  let cleared: boolean | undefined;
   let clearedWaves: number | undefined;
   if (rawResultWave !== undefined) {
     cleared = rawResultWave === 0;
@@ -554,7 +580,8 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
       (w) => w.num <= targetWaves && w.cleared === true,
     ).length;
     clearedWaves = waves.length ? regularCleared : undefined;
-    cleared = regularCleared >= targetWaves;
+    cleared = regularCleared >= targetWaves ? true :
+      waves.some(w => w.num <= targetWaves && w.cleared === false) ? false : undefined;
   }
 
   const rawMembers: Array<{ data: Fields; me: boolean }> = [];
@@ -647,17 +674,11 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   const rawFail = obj(d.failReason);
   const failReason = text(rawFail.name) || text(d.failReason);
   if (failReason) extra["失败原因"] = coopFailReasonName(failReason);
-  else if (!cleared) {
-    const failedWave = waves.find((w) => w.num <= targetWaves && w.cleared === false);
-    extra["失败原因"] =
-      failedWave?.delivered != null && failedWave?.quota != null && failedWave.delivered < failedWave.quota
-        ? "时间到"
-        : "全军覆没";
-  }
 
   return {
     id: uid(),
     source: "SplatNet 3",
+    kingMeter: int(d.smellMeter),
     sourceId: "splatnet:" + idMatch[2],
     account: "splatnet:" + idMatch[1],
     time,
@@ -772,6 +793,7 @@ export function undoCoopBatch(profile: Profile, batchId: string): number {
 
 export function coopSummary(coops: CoopShift[]): CoopSummary {
   const total = coops.length;
+  let known = 0;
   let cleared = 0;
   let goldenSum = 0;
   let goldenCount = 0;
@@ -787,6 +809,7 @@ export function coopSummary(coops: CoopShift[]): CoopSummary {
   >();
 
   for (const c of coops) {
+    if (c.cleared != null) known++;
     if (c.cleared) cleared++;
     if (c.goldenEggs !== undefined) {
       goldenSum += c.goldenEggs;
@@ -831,7 +854,8 @@ export function coopSummary(coops: CoopShift[]): CoopSummary {
   return {
     total,
     cleared,
-    clearRate: total ? cleared / total : 0,
+    known,
+    clearRate: known ? cleared / known : 0,
     avgGolden: goldenCount ? goldenSum / goldenCount : 0,
     maxGolden,
     avgHazard: hazardCount ? hazardSum / hazardCount : 0,

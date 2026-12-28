@@ -738,7 +738,7 @@ function ImportPanel(props: Props) {
           <>
             {coopFiltered.slice(0, limit).map((item, idx) => {
               const shift = item.row;
-              const outcomeText = shift.cleared
+              const outcomeText = shift.cleared == null ? "结果未知" : shift.cleared
                 ? "通关"
                 : shift.clearedWaves !== undefined
                   ? "W" + (shift.clearedWaves + 1) + " 失败"

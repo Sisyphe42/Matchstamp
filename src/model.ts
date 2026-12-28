@@ -20,6 +20,9 @@ export type Player = {
   name: string;
   me?: boolean;
   weapon: string;
+  species?: string;
+  signal?: number;
+  teamRank?: number;
   sub?: string;
   special?: string;
   kills?: number;
@@ -54,6 +57,16 @@ export type Battle = {
   ink?: number;
   ours?: number;
   theirs?: number;
+  cloutChange?: number;
+  cloutAfter?: number;
+  cloutBefore?: number;
+  challengeLosses?: number;
+  challengeWins?: number;
+  levelAfter?: number;
+  levelBefore?: number;
+  teamRank?: number;
+  signal?: number;
+  third?: number;
   scoreUnit?: string;
   players?: Player[][];
   medals?: string[];
@@ -86,6 +99,7 @@ export type CoopWave = {
   delivered?: number;
   appearances?: number;
   cleared?: boolean;
+  hazardLevel?: number;
   specialUses?: string[];
 };
 export type CoopPlayer = {
@@ -131,6 +145,10 @@ export type CoopShift = {
   time?: number;
   stage: string;
   rule: "regular" | "big_run" | "eggstra_work";
+  shiftEnd?: number;
+  shiftStart?: number;
+  kingMeter?: number;
+  version?: string;
   suppliedWeapons?: string[];
   hazardLevel?: number;
   grade?: string;
@@ -140,7 +158,7 @@ export type CoopShift = {
   jobScore?: number;
   jobRate?: number;
   jobBonus?: number;
-  cleared: boolean;
+  cleared?: boolean;
   clearedWaves?: number;
   goldenEggs?: number;
   powerEggs?: number;

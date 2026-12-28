@@ -44,10 +44,11 @@ const PAGE_SIZE = 30;
 
 function shiftOutcomeLabel(c: CoopShift): string {
   if (c.cleared) return "Clear!!";
-  return "Failure";
+  return c.cleared == null ? "—" : "Failure";
 }
 
 function shiftStatusText(c: CoopShift): string {
+  if (c.cleared == null) return "结果未知";
   if (c.cleared) return "通关";
   if (c.clearedWaves != null) return `WAVE ${c.clearedWaves + 1} 失败`;
   return "失败";
@@ -396,7 +397,7 @@ export function CoopView({
     return sortedAll.filter((c) => {
       if (rule !== "all" && c.rule !== rule) return false;
       if (outcome === "cleared" && !c.cleared) return false;
-      if (outcome === "failed" && c.cleared) return false;
+      if (outcome === "failed" && c.cleared !== false) return false;
       if (outcome === "king" && !(c.king || c.kingDefeated !== undefined))
         return false;
       if (favOnly && !c.favorite) return false;
@@ -436,17 +437,19 @@ export function CoopView({
   const stageStats = useMemo(() => {
     const map = new Map<
       string,
-      { total: number; cleared: number; goldenSum: number; goldenCount: number }
+      { total: number; known: number; cleared: number; goldenSum: number; goldenCount: number }
     >();
     for (const c of filteredWithoutStage) {
       const name = coopStageCanonicalName(c.stage);
       const st = map.get(name) ?? {
         total: 0,
+        known: 0,
         cleared: 0,
         goldenSum: 0,
         goldenCount: 0,
       };
       st.total++;
+      if (c.cleared != null) st.known++;
       if (c.cleared) st.cleared++;
       if (c.goldenEggs !== undefined) {
         st.goldenSum += c.goldenEggs;
@@ -458,6 +461,7 @@ export function CoopView({
       .map(([name, s]) => ({
         stage: name,
         total: s.total,
+        known: s.known,
         cleared: s.cleared,
         avgGolden: s.goldenCount ? s.goldenSum / s.goldenCount : 0,
       }))
@@ -544,10 +548,10 @@ export function CoopView({
               通关率
             </span>
             <strong>
-              {summary.total ? `${(summary.clearRate * 100).toFixed(1)}%` : "—"}
+              {summary.known ? `${(summary.clearRate * 100).toFixed(1)}%` : "—"}
             </strong>
             <small>
-              {summary.cleared} / {summary.total}
+              {summary.cleared} / {summary.known}
             </small>
           </div>
           <div className="coopStatCard">
@@ -587,8 +591,8 @@ export function CoopView({
         {stageStats.length > 0 && (
           <div className="coopStages" role="group" aria-label="场地表现">
             {stageStats.map((s) => {
-              const rate = s.total
-                ? Math.round((s.cleared / s.total) * 100)
+              const rate = s.known
+                ? Math.round((s.cleared / s.known) * 100)
                 : 0;
               const selected = stage === s.stage;
               const photo = stageImage(s.stage);
@@ -615,7 +619,7 @@ export function CoopView({
                       <b>{s.stage}</b>
                     </span>
                     <span className="coopStageMeta">
-                      <span>{rate}% 通关</span>
+                      <span>{s.known ? rate + "% 通关" : "结果未知"}</span>
                       <span className="coopStageEgg">
                         <EggIcon kind="golden" size={13} />
                         {s.avgGolden.toFixed(1)}
