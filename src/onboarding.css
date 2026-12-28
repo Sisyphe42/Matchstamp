@@ -98,6 +98,9 @@
   min-height: 40px;
   white-space: nowrap;
 }
+.guideEntry img {
+  image-rendering: pixelated;
+}
 .guideDismiss {
   position: absolute;
   top: 5px;
@@ -162,35 +165,45 @@
   padding: 18px;
   animation: mrFadeIn 160ms ease-out;
 }
-.guideLibrary {
+.guideLibrary,
+.guideSources {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+}
+.guideLibrary {
   margin-bottom: 12px;
 }
 .guideLibrary button,
+.guideSources button,
+.guideShifts button,
 .guideBackup {
   display: flex;
   align-items: center;
   gap: 12px;
   text-align: left;
 }
-.guideLibrary button {
+.guideLibrary button,
+.guideSources button {
   padding: 18px 14px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 9px;
   box-shadow: var(--edge);
 }
-.guideLibrary button:hover {
+.guideLibrary button:hover,
+.guideSources button:hover {
   border-color: var(--accent);
 }
 .guideLibrary button > span,
+.guideSources button > span,
+.guideShifts button > span:first-of-type,
 .guideBackup div {
   flex: 1;
   min-width: 0;
 }
 .guideLibrary button > svg:first-child,
+.guideSources button > svg:first-child,
 .guideBackup > svg {
   color: var(--accent);
   flex: none;
@@ -214,15 +227,17 @@
 }
 .guideTrack {
   position: relative;
-  height: 50px;
+  height: 60px;
   display: flex;
   align-items: flex-end;
   padding-bottom: 5px;
 }
-.guideTrack svg {
+.guideTrack button {
   position: absolute;
   transform: translateX(-50%);
-  top: 1px;
+  top: 0;
+  width: 30px;
+  height: 30px;
   color: var(--accent);
 }
 .guideTrack input {
@@ -250,6 +265,119 @@
   min-width: 94px;
 }
 
+.guideBattle .stageMoment {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  border-radius: 7px;
+  overflow: hidden;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+.guideBattle .momentHeading,
+.guideBattle .momentGear {
+  gap: 6px;
+}
+.guideBattle .momentHeading .ruleIcon {
+  width: 22px;
+  height: 22px;
+}
+.guideBattle .stageMoment strong {
+  font-size: 20px;
+  margin: 1px 0;
+}
+.guideBattle .stageMoment::after {
+  background: linear-gradient(
+    90deg,
+    #11120f 0%,
+    #11120fec 29%,
+    transparent 90%
+  );
+}
+.guideBattle .momentGear .inlineWeapon {
+  margin: 0;
+}
+.guideBattle .timeline {
+  padding-inline: 7px;
+  margin-inline: -7px;
+}
+.guideBattle .timeline button {
+  max-width: none;
+  min-width: 0;
+}
+.ink-mode .guideBattle .timeline button {
+  border: 2px solid var(--edge-ink);
+  box-shadow: 2px 2px var(--edge-ink);
+  border-radius: 4px;
+  transform: skewX(-9deg);
+}
+.ink-mode .guideBattle .timeline .win {
+  background: var(--stamp);
+  color: var(--stamp-ink);
+}
+.ink-mode .guideBattle .timeline .lose {
+  background: var(--rival);
+  color: var(--rival-ink);
+}
+.guideBattle .timeline .isPreview {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.simple .guideBattle .stageMoment :is(.momentHeading, strong, .momentGear) {
+  color: var(--ink);
+  text-shadow: none;
+}
+.simple .guideBattle .stageMoment::after,
+.simple .guideBattle .momentPhoto {
+  display: none;
+}
+.guideShifts button {
+  width: 100%;
+  padding: 12px 6px;
+}
+.guideShifts button + button {
+  border-top: 1px dashed var(--border);
+}
+.guideShifts button:hover {
+  color: var(--salmon);
+  background-color: var(--salmon-bg);
+}
+.guideShifts small,
+.guideSources small {
+  display: block;
+}
+.guideEggs {
+  display: flex;
+  min-width: 68px;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+}
+.ink-mode .guidePreview:has(.guideShifts) {
+  border-top: 5px solid transparent;
+  background:
+    linear-gradient(var(--well) 0 0) padding-box,
+    repeating-linear-gradient(-55deg, #ff762d 0 12px, #161410 12px 24px)
+      border-box;
+}
+.ink-mode .guideEggs {
+  font:
+    18px "Splatoon",
+    sans-serif;
+}
+.guideSources {
+  gap: 8px;
+}
+.guideSources button {
+  padding: 10px;
+  gap: 8px;
+}
+@media (min-width: 591px) {
+  .guidePreview {
+    min-height: 190px;
+  }
+}
 @media (max-width: 950px) {
   .guideWelcome {
     grid-template-columns: 148px minmax(0, 1fr);
@@ -314,6 +442,29 @@
   .guideLibrary button {
     padding: 9px 12px;
   }
+  .guideBattle .stageMoment {
+    padding: 8px;
+  }
+  .guideBattle .stageMoment::after {
+    background: linear-gradient(90deg, #11120f, #11120fc9 56%, #11120f30);
+  }
+  .guideShifts button {
+    gap: 7px;
+    padding: 10px 0;
+  }
+  .guideEggs {
+    min-width: 59px;
+  }
+  .guideShifts button > img:not(.coopStageBadge),
+  .guideShifts button > svg {
+    display: none;
+  }
+  .guideSources {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guideSources small {
+    font-size: 12px;
+  }
   .guideBackup {
     flex-wrap: wrap;
   }
@@ -327,5 +478,19 @@
   .guideFooter .primary {
     min-width: 76px;
     padding: 7px;
+  }
+}
+@media (max-width: 370px) {
+  .guidePreview:has(.guideShifts) {
+    padding-inline: 8px;
+  }
+  .guideShifts button {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .guideShifts .guideEggs {
+    min-width: 53px;
+    font-size: 14px;
+    gap: 3px;
   }
 }

@@ -23,8 +23,7 @@ import { Home, Modal, Result } from "./Home";
 import { Battles, Detail } from "./Battles";
 import { CoopView, shiftSearchText } from "./CoopView";
 import { Analysis } from "./Analysis";
-import { DataTools } from "./DataTools";
-import type { Site } from "./CommunityPanel";
+import { DataTools, type ImportSite } from "./DataTools";
 import { isLoopback } from "./communityHost";
 import {
   loadAutoSyncPrefs,
@@ -265,7 +264,7 @@ function App({ initial }: { initial: Vault }) {
     mode: "edit" | "history" | "import";
     battle?: Battle;
     initialKind?: "vs" | "coop";
-    initialSite?: "file" | Site;
+    initialSite?: ImportSite;
   }>();
   const [recordKind, setRecordKind] = useState<"vs" | "coop">("vs");
   const [coopTarget, setCoopTarget] = useState<string>();
@@ -374,6 +373,9 @@ function App({ initial }: { initial: Vault }) {
   const backupButton = useRef<HTMLButtonElement>(null);
   const onboarding = useOnboarding({
     profile: p,
+    online,
+    openImport: startImport,
+    openEdit: () => edit(),
     openGames: () => setGameOpen(true),
     openProfiles: () => swOpen(true),
     openBackup: () => {
@@ -554,9 +556,12 @@ function App({ initial }: { initial: Vault }) {
           .map((k) => ({ m, k })),
       )
     : [];
-  function doImport() {
+  function startImport(initialSite: ImportSite) {
     if (p.demo) personal();
-    open({ mode: "import" });
+    open({ mode: "import", initialSite });
+  }
+  function doImport() {
+    startImport("file");
   }
   function saveView() {
     const name = prompt("给筛选视图命名，同名将更新")?.trim();

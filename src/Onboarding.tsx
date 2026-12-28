@@ -1,11 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
   ArrowUpRight,
   Bookmark,
   BookmarkPlus,
   Check,
-  ChevronLeft,
-  ChevronRight,
   FolderOpen,
   Gamepad2,
   HardDrive,
@@ -14,18 +12,13 @@ import {
 } from "lucide-react";
 import { builtin } from "./GamePicker";
 import { Poster } from "./Generic";
-import { Modal } from "./Home";
+import { GuideDialog, type GuideControls, type Lesson } from "./GuideDialog";
+import { SplatoonGuide, type SplatoonOptions } from "./SplatoonGuide";
+import { gameBadge } from "./Stickers";
 import { duration } from "./labels";
 import type { Profile } from "./model";
 
-type Lesson = {
-  name: string;
-  title: string;
-  text: string;
-  content: ReactNode;
-};
-
-type Options = {
+type AppOptions = {
   profile: Profile;
   openGames: () => void;
   openProfiles: () => void;
@@ -74,14 +67,6 @@ function BookmarkPractice() {
       }}
     >
       <div className="guideTrack">
-        {mark != null && (
-          <Bookmark
-            size={18}
-            fill="currentColor"
-            style={{ left: (mark / seconds) * 100 + "%" }}
-            aria-hidden="true"
-          />
-        )}
         <input
           type="range"
           aria-label="练习录像进度"
@@ -91,6 +76,15 @@ function BookmarkPractice() {
           value={time}
           onChange={(e) => seek(e.currentTarget.valueAsNumber)}
         />
+        {mark != null && (
+          <button
+            style={{ left: (mark / seconds) * 100 + "%" }}
+            aria-label={"回到书签 " + duration(mark)}
+            onClick={() => seek(mark)}
+          >
+            <Bookmark size={18} fill="currentColor" />
+          </button>
+        )}
       </div>
       <div className="row between wrap">
         <span>
@@ -108,7 +102,7 @@ function BookmarkPractice() {
       <small role="status">
         {mark == null
           ? "拖动进度条，试着标记一个时刻"
-          : "已标记 " + duration(mark)}
+          : "已标记 " + duration(mark) + "，点书签跳回"}
         {" · 仅供练习"}
       </small>
     </div>
@@ -120,7 +114,7 @@ function appLessons({
   openGames,
   openProfiles,
   openBackup,
-}: Options): Lesson[] {
+}: AppOptions): Lesson[] {
   return [
     {
       name: "游戏与档案",
@@ -151,7 +145,7 @@ function appLessons({
             </button>
           </div>
           <small>
-            在主界面按 <kbd>Ctrl K</kbd> 搜索当前档案的对局和素材
+            在主界面按 <kbd>Ctrl K</kbd> 搜索对局和素材
           </small>
         </div>
       ),
@@ -188,175 +182,104 @@ function appLessons({
   ];
 }
 
-type Guide = "app";
-const titles = { app: "回场入门" };
-type Progress = "done" | "skipped" | number;
+type Guide = "app" | "splatoon3";
+const titles = { app: "回场入门", splatoon3: builtin + " 入门" };
+type Progress = { status: "pending" | "hidden" | "done"; step: number };
 const key = (guide: Guide) => "matchreel-onboarding:" + guide;
 
 function readProgress(guide: Guide): Progress {
   try {
-    const value = localStorage.getItem(key(guide));
-    if (value === "done" || value === "skipped") return value;
-    if (value === "1" || value === "2") return Number(value);
+    const value = JSON.parse(localStorage.getItem(key(guide)) ?? "null");
+    if (
+      ["pending", "hidden", "done"].includes(value?.status) &&
+      [0, 1, 2].includes(value.step)
+    )
+      return value;
   } catch {
     // Preferences can be unavailable even when the vault is readable.
   }
-  return 0;
+  return { status: "pending", step: 0 };
 }
 
-function GuideDialog({
-  guide,
-  lessons,
-  step,
-  move,
-  skip,
-  close,
-  finish,
-}: {
-  guide: Guide;
-  lessons: Lesson[];
-  step: number;
-  move: (step: number) => void;
-  skip: () => void;
-  close: () => void;
-  finish: () => void;
-}) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  const lesson = lessons[step];
-  const last = step === lessons.length - 1;
-  useLayoutEffect(() => {
-    const title = heading.current!;
-    title.closest("dialog")?.scrollTo(0, 0);
-    title.focus({ preventScroll: true });
-  }, [step]);
-  return (
-    <Modal title={titles[guide]} close={close}>
-      <div className="guide">
-        <div className="guideSteps" role="group" aria-label="引导步骤">
-          {lessons.map(({ name }, i) => (
-            <button
-              key={name}
-              aria-current={i === step ? "step" : undefined}
-              onClick={() => move(i)}
-            >
-              <span>{i + 1}</span>
-              {name}
-            </button>
-          ))}
-        </div>
-        <div className="guideCopy">
-          <h3 ref={heading} tabIndex={-1} aria-describedby="guideText">
-            <span className="sr-only">
-              第 {step + 1} 步，共 {lessons.length} 步。
-            </span>
-            {lesson.title}
-          </h3>
-          <p id="guideText">{lesson.text}</p>
-        </div>
-        <div className="guidePreview" key={lesson.name}>
-          {lesson.content}
-        </div>
-        <div className="guideFooter">
-          <button className="guideSkip" onClick={skip}>
-            跳过引导
-          </button>
-          <div className="spacer" />
-          {step > 0 && (
-            <button onClick={() => move(step - 1)}>
-              <ChevronLeft size={16} />
-              上一步
-            </button>
-          )}
-          <button
-            className="btn primary"
-            onClick={last ? finish : () => move(step + 1)}
-          >
-            {last ? (
-              <>
-                完成
-                <Check size={16} />
-              </>
-            ) : (
-              <>
-                下一步
-                <ChevronRight size={16} />
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-    </Modal>
-  );
+function focusAfterDismissal() {
+  // The trigger may be gone after finishing or hiding the welcome panel.
+  requestAnimationFrame(() => {
+    if (document.activeElement !== document.body) return;
+    const target =
+      document.querySelector<HTMLElement>(".guideWelcome .guideEntry") ??
+      document.querySelector<HTMLElement>(".toolbar h1");
+    target?.focus({ preventScroll: true });
+  });
 }
 
-export function useOnboarding(options: Options) {
+export function useOnboarding(options: AppOptions & SplatoonOptions) {
   const [progress, setProgress] = useState(() => ({
     app: readProgress("app"),
+    splatoon3: readProgress("splatoon3"),
   }));
-  const [active, setActive] = useState<{ guide: Guide; step: number }>();
-  const available: Guide[] = ["app"];
-  const pending = available.filter((id) => typeof progress[id] === "number");
+  const [active, setActive] = useState<Guide>();
+  const available: Guide[] = options.profile.game
+    ? ["app"]
+    : ["app", "splatoon3"];
+  const pending = available.filter((id) => progress[id].status === "pending");
   const close = () => setActive(undefined);
   function save(id: Guide, value: Progress) {
     setProgress((prev) => ({ ...prev, [id]: value }));
-    if (typeof value !== "number") {
-      // Completing a guide can remove the button that opened its dialog.
-      requestAnimationFrame(() => {
-        if (document.activeElement === document.body) {
-          const target =
-            document.querySelector<HTMLElement>(".guideWelcome .guideEntry") ??
-            document.querySelector<HTMLElement>(".toolbar h1");
-          target?.focus({ preventScroll: true });
-        }
-      });
-    }
     try {
-      localStorage.setItem(key(id), String(value));
+      localStorage.setItem(key(id), JSON.stringify(value));
     } catch {
       // Keep the user's choice for the rest of this session.
     }
   }
-  function begin(guide: Guide) {
-    const previous = progress[guide];
-    setActive({ guide, step: typeof previous === "number" ? previous : 0 });
-  }
   function finish() {
-    if (active) save(active.guide, "done");
+    if (active) save(active, { status: "done", step: 0 });
     close();
+    focusAfterDismissal();
   }
-  function skip(guide: Guide) {
-    if (progress[guide] !== "done") save(guide, "skipped");
+  function skip() {
+    if (active)
+      save(active, {
+        status: progress[active].status === "done" ? "done" : "hidden",
+        step: 0,
+      });
     close();
+    focusAfterDismissal();
   }
   function entry(id: Guide, primary = false) {
-    const value = progress[id];
-    const resume = typeof value === "number" && value > 0;
+    const { status, step } = progress[id];
+    const done = status === "done" && step === 0;
     return (
       <button
         key={id}
         className={"btn guideEntry" + (primary ? " primary" : "")}
         aria-haspopup="dialog"
-        onClick={() => begin(id)}
+        aria-description={done ? "已完成，重新查看" : undefined}
+        onClick={() => setActive(id)}
       >
-        {value === "done" ? (
+        {done ? (
           <Check size={16} />
+        ) : id === "splatoon3" ? (
+          <img src={gameBadge} width={22} height={22} alt="" />
         ) : (
           <Play size={15} fill="currentColor" />
         )}
-        {resume && "继续"}
+        {step > 0 && "继续"}
         {titles[id]}
       </button>
     );
   }
+  const onlyGame = pending.length === 1 && pending[0] === "splatoon3";
   const welcome = pending.length > 0 && (
     <section className="guideWelcome" aria-label="入门指南">
       <Filmstrip />
       <div className="guideGreeting">
-        <h2>欢迎使用回场</h2>
+        <h2>{onlyGame ? "用示例战绩练习复盘" : "欢迎使用回场"}</h2>
         <p>
-          {options.profile.demo
-            ? "先用演示档案试试复盘，个人记录会分开保存。"
-            : "从第一局开始，把战绩和录像放在一起。"}
+          {onlyGame
+            ? "查看选手配装，核对打工每波的配额。"
+            : options.profile.demo
+              ? "先试试复盘，不会改动个人档案。"
+              : "把战绩和录像放在一起，随时回看。"}
         </p>
       </div>
       <div className="guideChoices">
@@ -364,9 +287,14 @@ export function useOnboarding(options: Options) {
       </div>
       <button
         className="guideDismiss"
-        aria-label="跳过首页入门指南"
-        title="跳过，可在软件设置中重新打开"
-        onClick={() => pending.forEach(skip)}
+        aria-label="收起入门指南"
+        title="收起后可在软件设置中继续"
+        onClick={() => {
+          pending.forEach((id) =>
+            save(id, { ...progress[id], status: "hidden" }),
+          );
+          focusAfterDismissal();
+        }}
       >
         <X size={17} />
       </button>
@@ -385,7 +313,25 @@ export function useOnboarding(options: Options) {
   );
   function dialog() {
     if (!active) return null;
-    const { guide, step } = active;
+    const controls: GuideControls = {
+      title: titles[active],
+      step: progress[active].step,
+      move: (step) => save(active, { ...progress[active], step }),
+      close,
+      skip,
+      finish,
+    };
+    if (active === "splatoon3") {
+      return (
+        <SplatoonGuide
+          {...controls}
+          online={options.online}
+          profile={options.profile}
+          openImport={options.openImport}
+          openEdit={options.openEdit}
+        />
+      );
+    }
     const lessons = appLessons({
       ...options,
       openGames: () => {
@@ -401,20 +347,7 @@ export function useOnboarding(options: Options) {
         options.openBackup();
       },
     });
-    return (
-      <GuideDialog
-        guide={guide}
-        lessons={lessons}
-        step={step}
-        move={(next) => {
-          if (typeof progress[guide] === "number") save(guide, next);
-          setActive({ guide, step: next });
-        }}
-        close={close}
-        skip={() => skip(guide)}
-        finish={finish}
-      />
-    );
+    return <GuideDialog {...controls} lessons={lessons} />;
   }
   return { welcome, settings, dialog: dialog(), close };
 }

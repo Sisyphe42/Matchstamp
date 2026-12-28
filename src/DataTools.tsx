@@ -61,11 +61,13 @@ import {
 } from "./SplashcatPanel";
 import { MatchReview } from "./MatchReview";
 
+export type ImportSite = "file" | "splashcat.ink" | Site;
+
 type Props = Actions & {
   mode: "import" | "edit" | "history";
   battle?: Battle;
   initialKind?: "vs" | "coop";
-  initialSite?: "file" | Site;
+  initialSite?: ImportSite;
   close: () => void;
   onImported: (batch: string, count: number, note?: string) => void;
   onCoopImported?: (batch: string, count: number) => void;
@@ -120,7 +122,7 @@ function ImportPanel(props: Props) {
     Boolean(import.meta.env.LOCAL_SYNC) &&
     location.protocol === "http:" &&
     isLoopback(location.host);
-  const [site, setSite] = useState<"file" | "splashcat.ink" | Site>(() =>
+  const [site, setSite] = useState<ImportSite>(() =>
     online && props.initialSite ? props.initialSite : "file",
   );
   const reviewingCoop = coopPlan.length > 0;

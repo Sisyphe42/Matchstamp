@@ -183,6 +183,224 @@ function extractRichMeta(b: Battle) {
   };
 }
 
+export function BattleRoster({ b }: { b: Battle }) {
+  const [activePlayer, setActivePlayer] = useState<{
+    player: Player;
+    teamInk: string;
+    teamLabel: string;
+  } | null>(null);
+  const teamInks = useMemo(
+    () => pickRandomInks(Math.max(b.players?.length ?? 2, 2) * 4),
+    [b.id, b.players?.length],
+  );
+  return (
+    <>
+      {b.players?.length ? (
+        <div className="rosterTeams">
+          {b.players.map((team, i) => {
+            if (!team.length) return null;
+            const teamMeta = b.teams?.[i];
+            const teamInk =
+              safeColor(teamMeta?.color) ||
+              (i === 0 ? "#c7f432" : i === 1 ? "#ff4f79" : "#2be0b8");
+            const fallback = ["我方", "对方", "第三队"][i] || `队伍 ${i + 1}`;
+            const teamTitle = teamMeta?.name
+              ? `${fallback} · ${teamMeta.name}`
+              : fallback;
+            const hasKills = team.some((x) => x.kills != null);
+            const hasInk = team.some((x) => x.ink != null);
+            const totalKills = hasKills
+              ? team.reduce((sum, x) => sum + (x.kills ?? 0), 0)
+              : undefined;
+            const totalInk = hasInk
+              ? team.reduce((sum, x) => sum + (x.ink ?? 0), 0)
+              : undefined;
+            const teamOutcome =
+              b.mode === "tricolor" && i > 0
+                ? undefined
+                : b.result === "win"
+                  ? i === 0
+                    ? "win"
+                    : "lose"
+                  : b.result === "lose"
+                    ? i === 0
+                      ? "lose"
+                      : "win"
+                    : undefined;
+            return (
+              <RosterTeam
+                key={i}
+                index={i}
+                teamInk={teamInk}
+                inks={teamInks.slice(i * 4, i * 4 + 4)}
+                title={
+                  <>
+                    {teamOutcome && (
+                      <span className={"rosterTeamOutcome " + teamOutcome}>
+                        {teamOutcome === "win" ? "WIN!" : "LOSE..."}
+                      </span>
+                    )}
+                    <b className="rosterTeamName">{teamTitle}</b>
+                    {teamMeta?.role && (
+                      <span className="teamRole">
+                        <RoleIcon role={teamMeta.role} size={14} />
+                        {roleLabel(teamMeta.role)}
+                      </span>
+                    )}
+                    {teamMeta?.streak != null && teamMeta.streak > 0 && (
+                      <span className="teamStreak">
+                        {teamMeta.streak} 连胜
+                      </span>
+                    )}
+                  </>
+                }
+                totals={
+                  (totalKills != null || totalInk != null) && (
+                    <span className="rosterTeamTotals">
+                      {totalKills != null && (
+                        <span
+                          className="rosterTeamSum"
+                          title="全队纯击倒小计"
+                        >
+                          <StatSticker index={0} />
+                          <strong>{totalKills}</strong>
+                        </span>
+                      )}
+                      {totalInk != null && (
+                        <span className="rosterTeamSum" title="全队涂地小计">
+                          <StatSticker index={4} />
+                          <strong>{totalInk}p</strong>
+                        </span>
+                      )}
+                    </span>
+                  )
+                }
+              >
+                <table className="roster" aria-label={teamTitle + "成员战绩"}>
+                  <thead>
+                    <tr>
+                      <th>
+                        <span className="sr-only">玩家</span>
+                      </th>
+                      <th>
+                        <span className="sr-only">武器</span>
+                      </th>
+                      {rosterStats.map((label, idx) => (
+                        <th
+                          key={label}
+                          className="rosterNumTh"
+                          title={label}
+                          aria-label={label}
+                        >
+                          <span
+                            className="rosterStatTh"
+                            title={label}
+                            aria-label={label}
+                            data-tip={label}
+                            tabIndex={0}
+                          >
+                            <StatSticker index={idx} />
+                            <span className="sr-only">{label}</span>
+                          </span>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {team.map((x, j) => {
+                      const pKit = weaponKit(x.weapon, x.sub, x.special);
+                      const openCard = () =>
+                        setActivePlayer({
+                          player: x,
+                          teamInk,
+                          teamLabel: teamTitle,
+                        });
+                      return (
+                        <tr
+                          key={i + "-" + j}
+                          data-team={i}
+                          className={
+                            "rosterRowClickable " +
+                            (x.me ? "mine " : "") +
+                            (x.disconnected ? "disconnected" : "")
+                          }
+                          onClick={openCard}
+                        >
+                          <RosterPlayerCell player={x} openCard={openCard} />
+                          <td className="rosterWeaponCell">
+                            <span className="rosterWeapon">
+                              <WeaponSticker name={x.weapon} inline />
+                              <span>{x.weapon}</span>
+                            </span>
+                          </td>
+                          {(
+                            [
+                              x.kills,
+                              x.assists,
+                              x.deaths,
+                              x.specials,
+                              x.ink,
+                            ] as const
+                          ).map((v, k) => (
+                            <td
+                              key={k}
+                              className={"rosterNum rosterNum-" + k}
+                            >
+                              <span
+                                className="rosterSmallLabel"
+                                aria-hidden="true"
+                              >
+                                {rosterStats[k]}
+                              </span>
+                              {k === 3 ? (
+                                <span className="rosterSpecialCell">
+                                  {pKit?.special ? (
+                                    <SpecialIcon
+                                      name={pKit.special}
+                                      size={18}
+                                    />
+                                  ) : (
+                                    <StatSticker index={3} />
+                                  )}
+                                  <span>{v ?? "—"}</span>
+                                </span>
+                              ) : k === 4 ? (
+                                v != null ? (
+                                  `${v}p`
+                                ) : (
+                                  "—"
+                                )
+                              ) : (
+                                (v ?? "—")
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </RosterTeam>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="muted">没有完整的成员记录</p>
+      )}
+      {activePlayer && (
+        <PlayerCardModal
+          player={activePlayer.player}
+          teamInk={activePlayer.teamInk}
+          teamLabel={activePlayer.teamLabel}
+          close={() => setActivePlayer(null)}
+        >
+          <BattlePlayerKit player={activePlayer.player} />
+        </PlayerCardModal>
+      )}
+    </>
+  );
+}
+
 export function Detail({
   a,
   b,
@@ -197,16 +415,10 @@ export function Detail({
   facet: (k: string, v: string) => void;
 }) {
   const { leave, editor } = useDetailNotes(a, b);
-  const [copied, setCopied] = useState(false),
-    [activePlayer, setActivePlayer] = useState<{
-      player: Player;
-      teamInk: string;
-      teamLabel: string;
-    } | null>(null);
+  const [copied, setCopied] = useState(false);
   const copyTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
     setCopied(false);
-    setActivePlayer(null);
     if (copyTimer.current !== undefined) {
       clearTimeout(copyTimer.current);
       copyTimer.current = undefined;
@@ -266,10 +478,6 @@ export function Detail({
   );
   const myPlayer = b.players?.flat().find((x) => x.me);
   const myKit = weaponKit(b.weapon, myPlayer?.sub, myPlayer?.special);
-  const teamInks = useMemo(
-    () => pickRandomInks(Math.max(b.players?.length ?? 2, 2) * 4),
-    [b.id, b.players?.length],
-  );
   async function copyReplay() {
     if (!rich.replayCode) return;
     try {
@@ -483,208 +691,7 @@ export function Detail({
             })}
           </div>
         )}
-        {b.players?.length ? (
-          <div className="rosterTeams">
-            {b.players.map((team, i) => {
-              if (!team.length) return null;
-              const teamMeta = b.teams?.[i];
-              const teamInk =
-                safeColor(teamMeta?.color) ||
-                (i === 0 ? "#c7f432" : i === 1 ? "#ff4f79" : "#2be0b8");
-              const fallback = ["我方", "对方", "第三队"][i] || `队伍 ${i + 1}`;
-              const teamTitle = teamMeta?.name
-                ? `${fallback} · ${teamMeta.name}`
-                : fallback;
-              const hasKills = team.some((x) => x.kills != null);
-              const hasInk = team.some((x) => x.ink != null);
-              const totalKills = hasKills
-                ? team.reduce((sum, x) => sum + (x.kills ?? 0), 0)
-                : undefined;
-              const totalInk = hasInk
-                ? team.reduce((sum, x) => sum + (x.ink ?? 0), 0)
-                : undefined;
-              const teamOutcome =
-                b.mode === "tricolor" && i > 0
-                  ? undefined
-                  : b.result === "win"
-                    ? i === 0
-                      ? "win"
-                      : "lose"
-                    : b.result === "lose"
-                      ? i === 0
-                        ? "lose"
-                        : "win"
-                      : undefined;
-              return (
-                <RosterTeam
-                  key={i}
-                  index={i}
-                  teamInk={teamInk}
-                  inks={teamInks.slice(i * 4, i * 4 + 4)}
-                  title={
-                    <>
-                      {teamOutcome && (
-                        <span className={"rosterTeamOutcome " + teamOutcome}>
-                          {teamOutcome === "win" ? "WIN!" : "LOSE..."}
-                        </span>
-                      )}
-                      <b className="rosterTeamName">{teamTitle}</b>
-                      {teamMeta?.role && (
-                        <span className="teamRole">
-                          <RoleIcon role={teamMeta.role} size={14} />
-                          {roleLabel(teamMeta.role)}
-                        </span>
-                      )}
-                      {teamMeta?.streak != null && teamMeta.streak > 0 && (
-                        <span className="teamStreak">
-                          {teamMeta.streak} 连胜
-                        </span>
-                      )}
-                    </>
-                  }
-                  totals={
-                    (totalKills != null || totalInk != null) && (
-                      <span className="rosterTeamTotals">
-                        {totalKills != null && (
-                          <span
-                            className="rosterTeamSum"
-                            title="全队纯击倒小计"
-                          >
-                            <StatSticker index={0} />
-                            <strong>{totalKills}</strong>
-                          </span>
-                        )}
-                        {totalInk != null && (
-                          <span className="rosterTeamSum" title="全队涂地小计">
-                            <StatSticker index={4} />
-                            <strong>{totalInk}p</strong>
-                          </span>
-                        )}
-                      </span>
-                    )
-                  }
-                >
-                  <table className="roster" aria-label={teamTitle + "成员战绩"}>
-                    <thead>
-                      <tr>
-                        <th>
-                          <span className="sr-only">玩家</span>
-                        </th>
-                        <th>
-                          <span className="sr-only">武器</span>
-                        </th>
-                        {rosterStats.map((label, idx) => (
-                          <th
-                            key={label}
-                            className="rosterNumTh"
-                            title={label}
-                            aria-label={label}
-                          >
-                            <span
-                              className="rosterStatTh"
-                              title={label}
-                              aria-label={label}
-                              data-tip={label}
-                              tabIndex={0}
-                            >
-                              <StatSticker index={idx} />
-                              <span className="sr-only">{label}</span>
-                            </span>
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {team.map((x, j) => {
-                        const pKit = weaponKit(x.weapon, x.sub, x.special);
-                        const openCard = () =>
-                          setActivePlayer({
-                            player: x,
-                            teamInk,
-                            teamLabel: teamTitle,
-                          });
-                        return (
-                          <tr
-                            key={i + "-" + j}
-                            data-team={i}
-                            className={
-                              "rosterRowClickable " +
-                              (x.me ? "mine " : "") +
-                              (x.disconnected ? "disconnected" : "")
-                            }
-                            onClick={openCard}
-                          >
-                            <RosterPlayerCell player={x} openCard={openCard} />
-                            <td className="rosterWeaponCell">
-                              <span className="rosterWeapon">
-                                <WeaponSticker name={x.weapon} inline />
-                                <span>{x.weapon}</span>
-                              </span>
-                            </td>
-                            {(
-                              [
-                                x.kills,
-                                x.assists,
-                                x.deaths,
-                                x.specials,
-                                x.ink,
-                              ] as const
-                            ).map((v, k) => (
-                              <td
-                                key={k}
-                                className={"rosterNum rosterNum-" + k}
-                              >
-                                <span
-                                  className="rosterSmallLabel"
-                                  aria-hidden="true"
-                                >
-                                  {rosterStats[k]}
-                                </span>
-                                {k === 3 ? (
-                                  <span className="rosterSpecialCell">
-                                    {pKit?.special ? (
-                                      <SpecialIcon
-                                        name={pKit.special}
-                                        size={18}
-                                      />
-                                    ) : (
-                                      <StatSticker index={3} />
-                                    )}
-                                    <span>{v ?? "—"}</span>
-                                  </span>
-                                ) : k === 4 ? (
-                                  v != null ? (
-                                    `${v}p`
-                                  ) : (
-                                    "—"
-                                  )
-                                ) : (
-                                  (v ?? "—")
-                                )}
-                              </td>
-                            ))}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </RosterTeam>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="muted">没有完整的成员记录</p>
-        )}
-        {activePlayer && (
-          <PlayerCardModal
-            player={activePlayer.player}
-            teamInk={activePlayer.teamInk}
-            teamLabel={activePlayer.teamLabel}
-            close={() => setActivePlayer(null)}
-          >
-            <BattlePlayerKit player={activePlayer.player} />
-          </PlayerCardModal>
-        )}
+        <BattleRoster key={b.id} b={b} />
         <div className="row wrap detailMediaRow">
           <b>关联素材</b>
           {media.length ? (
