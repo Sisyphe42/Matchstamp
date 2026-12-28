@@ -186,6 +186,7 @@ const sourceLabels: Record<string, string> = {
   kingDefeated: "讨伐结果",
   goldenEggs: "金鲑鱼卵",
   powerEggs: "鲑鱼卵",
+  private: "私人打工", gradeBefore: "打工前评价",gradePointBefore:"打工前评价点数",
   grade: "评价",
   gradePoint: "评价点数",
   clearedWaves: "通关波数",

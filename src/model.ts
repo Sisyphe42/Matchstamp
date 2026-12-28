@@ -151,6 +151,9 @@ export type CoopShift = {
   version?: string;
   suppliedWeapons?: string[];
   hazardLevel?: number;
+  private?: boolean;
+  gradeBefore?: string;
+  gradePointBefore?: number;
   grade?: string;
   gradePoint?: number;
   gradePointDelta?: number;

@@ -181,3 +181,21 @@ test("re-reading an unknown legacy result removes the false loss reversibly", ()
     "conflict",
   );
 });
+
+test("private shifts and grade changes survive reimport, recovery and undo",()=>{
+  const [row]=parseStatInkCoop({...raw, private:true,title_before:{key:"a"},title_after:{key:"b"},title_exp_before:420,title_exp_after:40,players:[{me:true,name:"M",weapons:["A",null,"B"]}]}).rows;
+  assert.equal(row.gradePointDelta,undefined);
+  assert.equal(row.gradePointBefore,420);
+  const p=blank("test");
+  p.coops=[{...row, private:undefined, gradeBefore:undefined, gradePointBefore:undefined,gradePointDelta:-380,players:[{name:"M",me:true,weapons:["A","B"]}]}];
+  const result=commitCoopImport(p,planCoopImport(p.coops,[row]),"refresh");
+  const shifts=restore(backup(p)).coops!;
+  assert.equal(coopSummary(shifts).total,0);
+  assert.equal(coopSummary(shifts,true).known,1);
+  assert.equal(shifts[0].gradePointDelta,undefined);
+  assert.deepEqual(shifts[0].players![0].weapons,["A","","B"]);
+  assert.equal(planCoopImport(shifts,[row])[0].type,"repeat");
+  undoCoopBatch(p,result.batch);
+  assert.equal(p.coops[0].gradePointDelta,-380);
+  assert.equal(p.coops[0].private,undefined);
+});

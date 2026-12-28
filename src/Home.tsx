@@ -628,7 +628,8 @@ export function Home({
         </section>
       )}
       {(profile.coops?.length ?? 0) > 0 && (() => {
-        const coops = profile.coops!;
+        const coops = profile.coops!.filter(s=>!s.private);
+        if (!coops.length) return null;
         const cs = coopSummary(coops);
         const latest = [...coops].sort(
           (x, y) => (y.time || 0) - (x.time || 0),

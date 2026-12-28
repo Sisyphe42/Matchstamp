@@ -250,7 +250,7 @@ function parseStatInkPlayers(raw: unknown): CoopPlayer[] | undefined {
     const p = obj(item);
     const name = text(p.name) || "未知打工仔";
     const weapons = Array.isArray(p.weapons)
-      ? p.weapons.map((w) => readable(w) || text(w)).filter(Boolean)
+      ? p.weapons.map((w) => readable(w) || text(w))
       : [];
     const entry = coopPlayer(name, p.species);
     const nameplate = parseNameplate(p.nameplate, p.badges);
@@ -331,13 +331,13 @@ function parseStatInkCoopRow(raw: unknown): CoopShift {
         ? "big_run"
         : "regular";
   const hazardLevel = num(d.danger_rate) ?? num(d.hazard_level);
-  const grade =
-    readable(d.title_after) || readable(d.title_before) || undefined;
+  const gradeBefore = readable(d.title_before) || undefined;
+  const grade = readable(d.title_after) || undefined;
   const expBefore = int(d.title_exp_before);
   const expAfter = int(d.title_exp_after);
-  const gradePoint = expAfter ?? expBefore;
+  const gradePoint = expAfter;
   const gradePointDelta =
-    expBefore !== undefined && expAfter !== undefined
+    gradeBefore && gradeBefore === grade && expBefore !== undefined && expAfter !== undefined
       ? expAfter - expBefore
       : undefined;
 
@@ -395,6 +395,8 @@ function parseStatInkCoopRow(raw: unknown): CoopShift {
   const shift: CoopShift = {
     id: uid(),
     source: "stat.ink",
+    private: typeof d.private === "boolean" ? d.private : undefined,
+    gradeBefore, gradePointBefore: expBefore,
     jobScore: int(d.job_score),
     jobRate: num(d.job_rate),
     jobPoint: int(d.job_point),
@@ -545,9 +547,10 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   const grade = text(obj(d.afterGrade).name) || undefined;
   const gradePoint = int(d.afterGradePoint);
   const before = int(obj(data.gradeBefore).gradePoint);
-  const gradePointDelta =
-    signedInt(d.gradePointDiff) ??
-    (gradePoint != null && before != null ? gradePoint - before : undefined);
+  const gradeBefore = text(obj(obj(data.gradeBefore).grade).name) || undefined;
+  const gradePointDelta = gradeBefore && grade && gradeBefore !== grade ? undefined :
+    signedInt(d.gradePointDiff) ?? (gradeBefore && gradeBefore === grade && gradePoint != null && before != null ? gradePoint - before : undefined);
+  const group = obj(data.groupInfo);
 
   const bossResult = obj(d.bossResult);
   const king = text(obj(bossResult.boss).name) || undefined;
@@ -638,7 +641,7 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
     const playerObj = obj(m.player);
     const name = text(playerObj.name) || text(m.name) || "未知打工仔";
     const weapons = Array.isArray(m.weapons)
-      ? m.weapons.map((w) => text(obj(w).name) || text(w)).filter(Boolean)
+      ? m.weapons.map((w) => text(obj(w).name) || text(w))
       : [];
     const entry = coopPlayer(name, playerObj.species);
     const nameplate = parseSplatNetNameplate(playerObj.nameplate);
@@ -737,6 +740,10 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   return {
     id: uid(),
     source: "SplatNet 3",
+    private: group.mode === "PRIVATE_CUSTOM" ? true : group.mode === "REGULAR" ? false : undefined,
+    gradeBefore, gradePointBefore: before,
+    shiftStart: Date.parse(text(group.startTime)) || undefined,
+    shiftEnd: Date.parse(text(group.endTime)) || undefined,
     kingMeter: int(d.smellMeter),
     sourceId: "splatnet:" + idMatch[2],
     account: "splatnet:" + idMatch[1],
@@ -826,6 +833,7 @@ function enrichShift(old: CoopShift, row: CoopShift): CoopPlanItem {
     row.cleared === false;
   const conflicts: string[] = [];
   for (const [key, label] of [
+    ["private", "私人打工"],
     ["rule", "规则"],
     ["cleared", "结果"],
     ["goldenEggs", "金鲑鱼卵"],
@@ -867,6 +875,12 @@ function enrichShift(old: CoopShift, row: CoopShift): CoopPlanItem {
   )
     delete next.cleared;
   const extra = fillMissing(old.extra ?? {}, row.extra ?? {});
+  if (row.gradeBefore && row.grade && row.gradeBefore !== row.grade &&
+    row.gradePointBefore != null && row.gradePoint != null &&
+    old.gradePointDelta === row.gradePoint - row.gradePointBefore) {
+    delete next.gradePointDelta;
+    delete extra["评价变化"];
+  }
   if (old.source !== row.source) {
     extra["关联来源"] = JSON.stringify([
       ...new Set([...linked(old), coopKey(row)]),
@@ -925,7 +939,14 @@ function enrichShift(old: CoopShift, row: CoopShift): CoopPlanItem {
               row.players!.filter((q) => q.name === p.name).length === 1
             ? sameSeat
             : undefined;
-      return incoming ? fillMissing(p, incoming) : p;
+      if (!incoming) return p;
+      const merged = fillMissing(p,incoming);
+      const slots = incoming.weapons;
+      if (slots && p.weapons && old.source === row.source) {
+        if (equal(slots.filter(Boolean),p.weapons)) merged.weapons=slots;
+        else if (slots.length===p.weapons.length) merged.weapons=p.weapons.map((w,i)=>w||slots[i]);
+      }
+      return merged;
     });
   if (old.bosses && row.bosses)
     next.bosses = old.bosses.map((b) => {
@@ -1071,7 +1092,8 @@ export function undoCoopBatch(profile: Profile, batchId: string): number {
   return removed;
 }
 
-export function coopSummary(coops: CoopShift[]): CoopSummary {
+export function coopSummary(shifts: CoopShift[], privateOnly = false): CoopSummary {
+  const coops=shifts.filter(s=>!!s.private===privateOnly);
   const total = coops.length;
   let known = 0;
   let cleared = 0;

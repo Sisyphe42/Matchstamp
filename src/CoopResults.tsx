@@ -354,11 +354,12 @@ function CoopPlayerKit({
   );
   return (
     <>
-      {!!player.weapons?.length && (
+      {player.weapons?.some(Boolean) && (
         <section className="pcSection">
           <h3 className="pcSectionTitle">使用的武器</h3>
           <div className="pcWeaponShowcase coopWeapons">
             {player.weapons.map((name, i) => {
+              if (!name) return null;
               const src = resolveOfficialWeaponImage(name);
               return (
                 <div className="pcGearVisual" key={i}>
@@ -486,7 +487,7 @@ export function CoopCrew({ shift }: { shift: CoopShift }) {
                   <RosterPlayerCell player={player} openCard={openCard} />
                   <td className="rosterWeaponCell">
                     <span className="coopCrewKit">
-                      {player.weapons?.map((name, j) => (
+                      {player.weapons?.map((name, j) => !name ? null : (
                         <span key={j} title={name}>
                           <WeaponSticker name={name} inline />
                           <span className="sr-only">{name}</span>

@@ -42,6 +42,7 @@ import "./coop.css";
 
 export function shiftSearchText(c: CoopShift) {
   return [
+    c.private ? "私人打工" : "", c.gradeBefore,
     c.stage,
     day(c.time),
     c.version,
@@ -97,7 +98,7 @@ function gradeText(shift: CoopShift) {
 function suppliedWeaponList(shift: CoopShift): string[] {
   if (shift.suppliedWeapons?.length) return shift.suppliedWeapons.slice(0, 4);
   const player = shift.players?.find((p) => p.me) ?? shift.players?.[0];
-  return [...new Set(player?.weapons)].slice(0, 4);
+  return [...new Set(player?.weapons?.filter(Boolean))].slice(0, 4);
 }
 
 function WeaponRack({ shift }: { shift: CoopShift }) {
@@ -163,7 +164,8 @@ function CoopScore({
   stage: string;
   select: () => void;
 }) {
-  const grade = gradeText(shift);
+  const before = [shift.gradeBefore,shift.gradePointBefore].filter(v=>v!=null).join(" ");
+  const grade = [before && !gradeText(shift) ? "打工前 "+before : before, gradeText(shift)].filter(Boolean).join(" → ");
   const delta = shift.gradePointDelta;
   const payout = [
     ["头目槽", shift.kingMeter],
@@ -322,7 +324,7 @@ function CoopDetail({
           <div className="coopConditions">
             <span className="metaChip metaLobby">
               <CoopRuleIcon rule={shift.rule} size={15} />
-              {coopRuleName(shift.rule)}
+              {shift.private && "私人 · "}{coopRuleName(shift.rule)}
             </span>
           </div>
           <CoopFav a={a} shift={shift} />
@@ -407,6 +409,7 @@ export function CoopView({
 }) {
   const coops = a.profile.coops ?? [];
   const [rule, setRule] = useState<"all" | CoopShift["rule"]>("all");
+  const [privateOnly,setPrivateOnly]=useState(()=>coops.length>0&&coops.every(c=>c.private));
   const [stage, setStage] = useState("");
   const [outcome, setOutcome] = useState<"all" | "cleared" | "failed" | "king">(
     "all",
@@ -419,6 +422,7 @@ export function CoopView({
   useEffect(() => {
     if (!initialShiftId) return;
     if (coops.some((c) => c.id === initialShiftId)) {
+      setPrivateOnly(!!coops.find(c=>c.id===initialShiftId)?.private);
       setActiveId(initialShiftId);
       onClearInitial?.();
     }
@@ -426,10 +430,10 @@ export function CoopView({
 
   const sortedAll = useMemo(
     () =>
-      [...coops].sort(
+      coops.filter(c=>!!c.private===privateOnly).sort(
         (x, y) => (y.time || 0) - (x.time || 0) || x.id.localeCompare(y.id),
       ),
-    [coops],
+    [coops,privateOnly],
   );
 
   const stages = useMemo(
@@ -468,7 +472,7 @@ export function CoopView({
     [filteredWithoutStage, stage],
   );
 
-  const summary = useMemo(() => coopSummary(filtered), [filtered]);
+  const summary = useMemo(() => coopSummary(filtered,privateOnly), [filtered,privateOnly]);
   const stageStats = useMemo(() => {
     const map = new Map<
       string,
@@ -677,6 +681,9 @@ export function CoopView({
         )}
 
         <div className="coopFilters">
+          {(privateOnly||coops.some(c=>c.private)) && <div className="coopSeg" role="group" aria-label="打工范围">
+          {[false,true].map(v=><button key={String(v)} type="button" aria-pressed={privateOnly===v} onClick={()=>{resetFilters();setPrivateOnly(v)}}>{v?"私人打工":"公开打工"}</button>)}
+          </div>}
           <div className="coopSeg" role="group" aria-label="规则筛选">
             {(
               [
@@ -773,7 +780,7 @@ export function CoopView({
 
           <span className="coopFilterStatus">
             <span className="coopFilterCount" role="status" aria-live="polite">
-              显示 {filtered.length} / {coops.length} 场打工
+              显示 {filtered.length} / {sortedAll.length} 场打工
             </span>
             {hasFilter && page.length > 0 && (
               <button type="button" className="textBtn" onClick={resetFilters}>
