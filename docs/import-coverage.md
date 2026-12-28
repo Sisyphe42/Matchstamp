@@ -1,0 +1,77 @@
+# 外部战绩覆盖与复验
+
+2026-12-28 核对。无需截图或录像就能建立对战与打工档案，前提是来源保存过相应的逐局结算。导入后可搜索、看详情和统计、备份恢复、撤销批次。MatchReel 不直接登录 Nintendo，也不会自动提交战绩或替用户运行采集器。
+
+## 选择来源
+
+| 来源 | 对战 | 打工 | 适用范围 |
+| --- | --- | --- | --- |
+| stat.ink 公开列表、个人 JSON | 可入库 | 可入库 | 公开历史可分页补录。密钥仅用来核对近期上传编号，无法读取未上传的记录 |
+| s3si.ts | `VS` | `COOP` | 逐局文件或同类数组。保留可用的外层进度信息。不接收 SUMMARY、SIDEORDER 或登录配置 |
+| s3s 原始响应 | `data.vsHistoryDetail` | `data.coopHistoryDetail` | 只解析含详情的文件，列表摘要缺少结算 |
+| nxapi 导出 | `result` 中的对战详情 | `result` 中的打工详情 | 按详情结构识别。来源标签仅说明识别到的封装形式 |
+| Splashcat 单场文件 | 有条件 | 未接入 | `data_type=splatnet3`、有 `battle_id` 且 `raw_data` 保留可解析的对战原文。近期 SplatNet ID 与详情接口所需的数字 ID 不同，未接入全自动历史同步 |
+| Sendou | 只查询 | 未接入 | 选手、当前比赛、SendouQ 和赛事单场。站内对阵单独展示，不按昵称或开局时间猜测个人对局 |
+| Splatoon3.ink | 只查询 | 只查询 | 轮换、近期祭典、两区 X 排名节选、打工排班和本月奖励。匿名读取，本机服务缓存一小时。排班只能说明当时可玩的内容 |
+| SplatLab、录像分析、其他游戏 | 无通用战绩接口 | 无通用战绩接口 | 本次范围为《斯普拉遁 3》。其他游戏继续使用原有手录和媒体功能 |
+
+在「导入」选择文件。支持 UTF-8 JSON、JSONL、NDJSON、Gzip（含多段追加）。所选文件的原始大小与解压后总量各限 128 MiB。stat.ink 请单独选一份导出，SplatNet 同类详情可多选。对战与打工分批导入，同一来源的不同账号分档案保存。逐行解析遇到坏行会列出错误，确认前核对数量。
+
+## 字段、读取与统计边界
+
+| 层次 | 对战 | 打工 |
+| --- | --- | --- |
+| 身份 | 来源、账号、原始编号、可用上传编号和跨源关联 | 同左，兼容不同上传工具的打工编号 |
+| 结算 | 时间、场地、队列、规则、胜负、比分、涂地、击倒助攻、死亡、特殊武器、奖牌 | 规则、场地、排班、版本、危险度、评价及变化、分数、倍率、奖励、获得点数、金卵和鲑鱼卵 |
+| 参与者 | 队伍与第三队、阵营、成员排名、信号、武器、头饰衣服鞋子与技能、名牌和徽章 | 成员、名牌、工作服、武器、特殊武器、交付、救援、被救及巨大鲑鱼击倒 |
+| 规则细节 | 段位、升段信息、可用战力、祭典贡献、回放码等依赖原始字段，部分还依赖采集器保存的进度 | 波次、潮位、事件、配额、出现与交付、波次危险度、特殊武器使用次数、巨大鲑鱼、头目结果和鳞片 |
+| 查看和查找 | 单局详情与成员卡，Ctrl + K 可按回放码、本人称号及装备等查找 | 对局 → 打工查看总览、筛选和明细，Ctrl + K 可按工作服、武器、事件、头目或笔记等查找 |
+| 统计 | 三队、掉线、缺员、胜负或成员状态未知等保留归档原因，排除在常规双队统计之外 | 常规及大型跑按三波，团队打工竞赛按五波。加时波单看头目结果，结果未知的班次不计入通关率分母 |
+
+字段表列出各来源的并集。缺失的回放码、铭牌、玩家资料和战力无法保证补齐。结算无法还原逐秒击倒、走位、镜头、剪辑点、录像文件、准确的头目剩余血量或个人复盘意图。媒体、标记、笔记和未提供的血量仍由用户另行维护。未采集且上游已不再提供的历史无法补回。
+
+## 旧档案如何补全
+
+1. 先在「资料与设置」备份当前档案。原档案和备份格式继续可读，打开应用不会批量改写历史。
+2. 有旧版 SplatNet 打工档案时，优先重导原始 COOP 详情补上兼容编号。仅保留早期编号的记录可能无法直接与另一个来源匹配。
+3. 进入「导入 → stat.ink 同步」，分别选择对战、打工，使用「完整历史补录」从第一页开始。每批可选 5 或 10 页。日常增量会跳过已知记录，补字段时使用完整补录或重导文件。
+4. 核对新增、补全、冲突、重复与仅归档数量。对战疑似同局需要确认。打工优先匹配来源、账号和记录编号，跨源依赖上传编号。关键数值冲突会跳过，不能确定成员身份时不强行拼接。保存后到「批次与修订」核对。
+5. 补录按档案及模式保存本机进度。中途失败可先保存已读部分，续传回叠一页。全重复批次可点「保存本批核对进度」。断点表示已核对的页码，不能证明每条都已入库。撤销后如需再次补录，手动选择相应页码。
+6. 撤销打工补全时仅回退仍与批次写入值一致的字段。成员和波次数组按整项比较，后续修改过的数组会保留。新增班次有笔记、收藏、标签、录像或后续补全时保留记录。
+
+前台自动检查仅在本机服务、个人档案和本机密钥可用时运行。串行读取对战、打工近期编号，各自计算缺口。检查不会写入档案。离线版仍可读取文件，禁止网络连接。
+
+## 验收与复现
+
+公开样本取自 stat.ink 的 [对战列表](https://stat.ink/@encrust/spl3/index.json?page=1) 和 [打工列表](https://stat.ink/@encrust/salmon3.json?page=1)，用于验证真实字段和分页。2026-12-28 复验时两类都到达末页。以下数量仅代表该账号当时公开可读的记录。
+
+| 检查项 | 实测 |
+| --- | --- |
+| 对战 | 188 场入库，其中 169 场通过统计资格检查（其中 133 场符合默认队列范围），另 19 场仅归档。1500 个成员位置中，原文提供头饰主技能的 1490 个均解析到头饰 |
+| 打工 | 424 班入库，424 笔获得点数，948 个有特殊武器使用记录的波次。1696 个成员位置保留 1696 份工作服和 1690 份特殊武器信息 |
+| 头目 | 23 次成功击倒，23 个对应的加时波均显示成功 |
+| 模拟旧档案 | 移除头饰等字段后重读，188 场可补全。移除打工点数和波次特殊武器后，424 班可补全。备份恢复后再次解析均判为重复，撤销可回退新增点数 |
+| 其他来源 | Splatoon3.ink 五类请求做公开读取检查。采集器封装、Splashcat、Sendou 和密钥交互使用结构样本或模拟响应，未以个人凭据实测端到端采集 |
+
+运行 `npm test`、`npm run build`、`npm run build:demo`。演示服务启动后运行 `node e2e/nextStageSync.mjs` 和 `node e2e/communitySync.mjs` 验证导入界面、同步、搜索与撤销。
+
+可选联网复验命令为 `node --import tsx scripts/verify-import.ts encrust`。可替换为其他公开用户名。脚本每类从第一页读取最多十页，间隔至少两秒，输出汇总与是否到达末页。只在内存中构造临时档案，不使用个人密钥，不写入浏览器或保存原文。公开列表随时间变化，跨页漂移或字段差异可能使结果与上表不同。
+
+## 参考
+
+- [stat.ink BattlePlayerApiFormatter](https://github.com/fetus-hina/stat.ink/blob/master/components/formatters/api/v3/BattlePlayerApiFormatter.php) 用于核对头饰键、队内排名和信号字段。
+- [stat.ink BattleApiFormatter](https://github.com/fetus-hina/stat.ink/blob/master/components/formatters/api/v3/BattleApiFormatter.php) 用于核对第三队、段位和战力字段，区分计分方式。
+- [stat.ink SalmonApiFormatter](https://github.com/fetus-hina/stat.ink/blob/master/components/formatters/api/v3/SalmonApiFormatter.php) 用于核对班次、评价、点数和头目结果，因此分开判断常规波与加时波。
+- [stat.ink SalmonPlayerApiFormatter](https://github.com/fetus-hina/stat.ink/blob/master/components/formatters/api/v3/SalmonPlayerApiFormatter.php) 用于核对成员工作服、武器及身份字段。
+- [stat.ink SalmonWaveApiFormatter](https://github.com/fetus-hina/stat.ink/blob/master/components/formatters/api/v3/SalmonWaveApiFormatter.php) 用于核对每波配额、危险度和特殊武器数据。
+- [stat.ink SalmonSpecialUseApiFormatter](https://github.com/fetus-hina/stat.ink/blob/master/components/formatters/api/v3/SalmonSpecialUseApiFormatter.php) 用于核对使用次数，保留同一种特殊武器的多次使用。
+- [s3si.ts stat.ink exporter](https://github.com/spacemeowx2/s3si.ts/blob/main/src/exporters/stat.ink.ts) 用于核对两种记录的转换和上传编号差异。
+- [s3si.ts types](https://github.com/spacemeowx2/s3si.ts/blob/main/src/types.ts) 用于确认外层进度与逐局详情的字段位置。
+- [s3si.ts utils](https://github.com/spacemeowx2/s3si.ts/blob/main/src/utils.ts) 用于核对上传编号生成规则，保留旧编号以兼容已有档案。
+- [s3s 采集与导出脚本](https://github.com/frozenpandaman/s3s/blob/master/s3s.py) 用于识别原始对战、打工详情的响应封装。
+- [nxapi dump-results](https://github.com/samuelthomas2774/nxapi/blob/main/src/cli/splatnet3/dump-results.ts) 用于确认导出文件中的 result 结构。
+- [stat.ink salmonExportJson3 Updater](https://github.com/fetus-hina/stat.ink/blob/master/components/helpers/salmonExportJson3/Updater.php) 表明导出支持追加写入，因此解压必须读取多个 Gzip 段。
+- [Splatoon3.ink Data Access](https://github.com/misenhower/splatoon3.ink/wiki/Data-Access) 用于核对公开资源路径、署名和访问频率要求设置匿名白名单及缓存。
+- [Splashcat battles views](https://github.com/splashcat-ink/splashcat/blob/main/battles/views.py) 用于核对近期列表与详情所用的两种编号，避免误关联。
+- [Sendou API Endpoints](https://docs.sendou.ink/api/endpoints/) 用于核对选手与比赛读取范围，查询结果与个人档案分开。
+- [Splashcat battles models](https://github.com/splashcat-ink/splashcat/blob/main/battles/models.py) 用于确认数据类型和原文存储边界，缺少可解析原文时拒收。
