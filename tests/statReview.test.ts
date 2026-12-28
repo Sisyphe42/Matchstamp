@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { destination } from "../communityServer";
 import { readStatInkIncremental } from "../src/communitySync";
-import { parseStatInk } from "../src/importer";
+import { backup, blank, restore, searchText } from "../src/core";
+import { settlementCounts } from "../src/metrics";
+import { coopSummary } from "../src/coopImport";
+import {
+  parseStatInk,
+  commitImport,
+  planImport,
+  undoBatch,
+} from "../src/importer";
 import { parseStatInkCoop } from "../src/coopImport";
 import { statDetailTarget } from "../src/statPath";
 import { readStatDetail, auditHistory } from "../src/statReview";
@@ -145,4 +153,63 @@ test("partial history never infers absence from an incomplete list", async () =>
   );
   assert.equal(bad.parsed.errors.length, 1);
   assert.doesNotMatch(bad.status, /公开列表未见/);
+});
+
+test("cloud enrichment survives backup and undo retains later notes", () => {
+  const profile = blank("cloud");
+  profile.battles = parseStatInk([battle]).rows;
+  const incoming = parseStatInk([
+    {
+      ...battle,
+      event: { name: { en_US: "Curling Hurl" } },
+      note: "公开笔记",
+      cash_before: 0,
+      user_agent: { name: "TestCollector" },
+    },
+  ]).rows;
+  const batch = commitImport(
+    profile,
+    planImport(profile.battles, incoming),
+    "cloud",
+    {},
+    "",
+  );
+  const restored = restore(backup(profile));
+  const b = restored.battles[0];
+  assert.equal(b.cashBefore, 0);
+  assert.match(searchText(b), /curling hurl/);
+  assert.match(searchText(b), /testcollector/);
+  assert.match(searchText(b), /公开笔记/);
+  b.notes = "本地笔记";
+  undoBatch(restored, batch);
+  assert.equal(restored.battles[0].notes, "本地笔记");
+  assert.equal(restored.battles[0].cashBefore, undefined);
+  assert.equal(restored.battles[0].eventName, undefined);
+  assert.doesNotMatch(searchText(restored.battles[0]), /公开笔记/);
+});
+test("statistics exclude private battles and separate rewards from forecasts", () => {
+  const b = {
+    ...parseStatInk([battle]).rows[0],
+    issue: undefined,
+    festDragon: "10x",
+  };
+  assert.deepEqual(
+    settlementCounts([
+      b,
+      { ...b, lobby: "private" },
+      { ...b, issue: "unknown" },
+      { ...b, mode: "tricolor" },
+    ]),
+    { events: 1, multipliers: 1, conchClashes: 0 },
+  );
+  const rows = parseStatInkCoop([
+    { ...shift, job_point: 0, guessed_king_salmonid: { key: "dragon" } },
+    { ...shift, id: "private", private: true, job_point: 100 },
+  ]).rows;
+  assert.deepEqual(coopSummary(rows).rewards, { points: 0, samples: 1 });
+  assert.equal(coopSummary(rows).kingSeen, 0);
+  assert.deepEqual(coopSummary(rows, true).rewards, {
+    points: 100,
+    samples: 1,
+  });
 });

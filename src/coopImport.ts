@@ -37,6 +37,7 @@ export type CoopSummary = {
   avgGolden: number;
   maxGolden: number;
   avgHazard: number;
+  rewards?: { points: number; samples: number };
   kingSeen: number;
   kingDefeated: number;
   scales: { bronze: number; silver: number; gold: number };
@@ -1138,6 +1139,7 @@ export function coopSummary(
   let maxGolden = 0;
   let hazardSum = 0;
   let hazardCount = 0;
+  const rewards = { points: 0, samples: 0 };
   let kingSeen = 0;
   let kingDefeated = 0;
   const scales = { bronze: 0, silver: 0, gold: 0 };
@@ -1147,6 +1149,10 @@ export function coopSummary(
   >();
 
   for (const c of coops) {
+    if (c.jobPoint != null) {
+      rewards.points += c.jobPoint;
+      rewards.samples++;
+    }
     if (c.cleared != null) known++;
     if (c.cleared) cleared++;
     if (c.goldenEggs !== undefined) {
@@ -1197,6 +1203,7 @@ export function coopSummary(
     avgGolden: goldenCount ? goldenSum / goldenCount : 0,
     maxGolden,
     avgHazard: hazardCount ? hazardSum / hazardCount : 0,
+    ...(rewards.samples ? { rewards } : {}),
     kingSeen,
     kingDefeated,
     scales,

@@ -224,7 +224,19 @@ export function Detail({
   const media = a.profile.media.filter((m) =>
     m.links.some((l) => l.battleId === b.id),
   );
+  const transition = (from?: number, to?: number) =>
+    from == null && to == null
+      ? undefined
+      : (from ?? "—") + " → " + (to ?? "—");
   const settlement = [
+    ["活动", b.eventName ?? b.eventKey],
+    ["祭典倍率赛", b.festDragon],
+    ["海螺争夺战", b.conchClash],
+    ["段位分", transition(b.rankExpBefore, b.rankExpAfter)],
+    ["金钱", transition(b.cashBefore, b.cashAfter)],
+    ["己方总涂地", b.ourTeamInk],
+    ["对方总涂地", b.theirTeamInk],
+    ["第三队总涂地", b.thirdTeamInk],
     ["第三队", b.third == null ? undefined : b.third + "%"],
     ["信号", b.signal],
     ["队内排名", b.teamRank],

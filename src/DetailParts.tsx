@@ -7,7 +7,7 @@ import {
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Actions, Battle, CoopShift, Player } from "./model";
 import { pickRandomInks } from "./inkPool";
-import { fieldNames } from "./battleChanges";
+import { sourceLabels } from "./battleChanges";
 import { CrownIcon } from "./GameIcons";
 
 export function DetailNav({
@@ -167,36 +167,6 @@ export function useDetailNotes(a: Actions, record: Battle | CoopShift) {
   return { leave, editor };
 }
 
-const sourceLabels: Record<string, string> = {
-  ...fieldNames,
-  predictedKing: "排班预计头目",
-  scenarioCode: "剧本码",
-  kingKey: "头目键",
-  waves: "波次",
-  bosses: "巨大鲑鱼",
-  suppliedWeapons: "提供武器",
-  jobScore: "打工分数",
-  jobPoint: "获得点数",
-  jobRate: "评价倍率",
-  jobBonus: "奖励",
-  shiftStart: "排班开始",
-  shiftEnd: "排班结束",
-  kingMeter: "头目槽",
-  cleared: "通关结果",
-  gradePointDelta: "评价变化",
-  scales: "鳞片",
-  king: "头目",
-  kingDefeated: "讨伐结果",
-  goldenEggs: "金鲑鱼卵",
-  powerEggs: "鲑鱼卵",
-  private: "私人打工",
-  gradeBefore: "打工前评价",
-  gradePointBefore: "打工前评价点数",
-  grade: "评价",
-  gradePoint: "评价点数",
-  clearedWaves: "通关波数",
-  hazardLevel: "危险度",
-};
 function sourceLabel(key: string) {
   if (!key.startsWith("补全.")) return key;
   const field = key.slice(3);
@@ -233,6 +203,29 @@ export function DetailSource({
           </p>
         )
       )}
+      {record.sourceAgent && <p>采集工具　{record.sourceAgent}</p>}
+      {record.sourceCreated != null && (
+        <p>
+          上传时间　{new Date(record.sourceCreated).toLocaleString("zh-CN")}
+        </p>
+      )}
+      {record.automated != null && (
+        <p>自动上传　{record.automated ? "是" : "否"}</p>
+      )}
+      {record.sourcePeriod != null && <p>轮换编号　{record.sourcePeriod}</p>}
+      {record.stageKey && <p>场地键　{record.stageKey}</p>}
+      {"weaponKey" in record && record.weaponKey && (
+        <p>武器键　{record.weaponKey}</p>
+      )}
+      {"eventKey" in record && record.eventKey && (
+        <p>活动编号　{record.eventKey}</p>
+      )}
+      {"kingKey" in record && record.kingKey && <p>头目键　{record.kingKey}</p>}
+      {"predictedKing" in record && record.predictedKing && (
+        <p>排班预计头目　{record.predictedKing}</p>
+      )}
+      {record.sourceNote && <p>站内公开备注　{record.sourceNote}</p>}
+      {record.sourceLink && <p>站内关联链接　{record.sourceLink}</p>}
       {Object.entries(record.extra || {}).map(([k, v]) => (
         <p key={k}>
           {sourceLabel(k)}　{String(v)}

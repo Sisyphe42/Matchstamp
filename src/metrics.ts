@@ -27,6 +27,16 @@ export const metricName = (key: Key, unit: Unit) =>
   (["win", "ko", "duration", "kd"].includes(key) ? "" : unit) + names[key];
 export const isValid = (b: Battle) =>
   eligible(b) && (b.result === "win" || b.result === "lose");
+export function settlementCounts(rows: Battle[]) {
+  const counts = { events: 0, multipliers: 0, conchClashes: 0 };
+  for (const b of rows) {
+    if (!isValid(b) || b.lobby === "private") continue;
+    if (b.eventName || b.eventKey || b.lobby === "event") counts.events++;
+    if (b.festDragon) counts.multipliers++;
+    if (b.conchClash) counts.conchClashes++;
+  }
+  return counts;
+}
 const positive = (n?: number): n is number => Number.isFinite(n) && n! > 0;
 const validCount = (n?: number): n is number => Number.isFinite(n) && n! >= 0;
 export const knowsKO = (b: Battle) =>

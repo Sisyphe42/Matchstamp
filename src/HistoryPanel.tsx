@@ -9,7 +9,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { changes, diff } from "./battleChanges";
+import { changes, diff, coopChangeLabels } from "./battleChanges";
 import {
   previewUndoBatch,
   restoreRevision,
@@ -87,9 +87,11 @@ function Match({ battle }: { battle: Battle }) {
 }
 function CoopShiftRow({
   shift,
+  fields,
   effect,
 }: {
   shift: CoopShift;
+  fields?: string;
   effect?: string;
 }) {
   return (
@@ -97,6 +99,7 @@ function CoopShiftRow({
       <div className="history-line">
         <div>
           <strong>
+            {shift.private && "私人 · "}
             {shift.stage} · {coopRuleName(shift.rule)}
           </strong>
           <small className="history-coop-meta">
@@ -110,6 +113,9 @@ function CoopShiftRow({
             {" · "}
             {shiftTime(shift)}
           </small>
+          {fields && (
+            <small className="history-coop-meta">补全 · {fields}</small>
+          )}
         </div>
         {effect && <b className="history-effect remove">{effect}</b>}
       </div>
@@ -181,8 +187,7 @@ export function HistoryPanel({
     }
     return ids;
   }, [profile.coops]);
-  const isCoopBatch = (b: Batch) =>
-    b.kind === "coop" || coopBatchIds.has(b.id);
+  const isCoopBatch = (b: Batch) => b.kind === "coop" || coopBatchIds.has(b.id);
   const edits = useMemo(
     () => profile.history.filter((r) => r.before && r.after).reverse(),
     [profile.history],
@@ -199,18 +204,24 @@ export function HistoryPanel({
         : [],
     [screen, profile, coopBatchIds],
   );
-  const updatedIds = useMemo(
-    () => new Set(batch?.coopChanges?.map((change) => change.after.id)),
+  const updates = useMemo(
+    () =>
+      new Map(
+        batch?.coopChanges?.map(({ before, after }) => [
+          after.id,
+          coopChangeLabels(before, after),
+        ]),
+      ),
     [batch],
   );
   const batchCoops = useMemo(
     () =>
       batch && isCoopBatch(batch)
         ? (profile.coops ?? []).filter(
-            (c) => c.batch === batch.id || updatedIds.has(c.id),
+            (c) => c.batch === batch.id || updates.has(c.id),
           )
         : [],
-    [batch, profile.coops, coopBatchIds, updatedIds],
+    [batch, profile.coops, coopBatchIds, updates],
   );
   const revisions = useMemo(
     () =>
@@ -438,7 +449,7 @@ export function HistoryPanel({
                   <b>
                     {
                       batchCoops.filter(
-                        (c) => !updatedIds.has(c.id) && !keepShift(c),
+                        (c) => !updates.has(c.id) && !keepShift(c),
                       ).length
                     }
                   </b>{" "}
@@ -560,8 +571,9 @@ export function HistoryPanel({
                 <CoopShiftRow
                   key={shift.id}
                   shift={shift}
+                  fields={updates.get(shift.id)}
                   effect={
-                    updatedIds.has(shift.id)
+                    updates.has(shift.id)
                       ? "回退补全"
                       : keepShift(shift)
                         ? "保留"
@@ -644,7 +656,13 @@ export function HistoryPanel({
         ) : batchIsCoop ? (
           filteredCoops
             .slice(0, limit)
-            .map((shift) => <CoopShiftRow key={shift.id} shift={shift} />)
+            .map((shift) => (
+              <CoopShiftRow
+                key={shift.id}
+                shift={shift}
+                fields={updates.get(shift.id)}
+              />
+            ))
         ) : (
           filtered.slice(0, limit).map((r) => {
             const b = r.after || r.before;

@@ -72,6 +72,9 @@ try {
     stage: { key: "amabi", name: { zh_CN: "海女美术大学" } },
     weapon: { key: "sshooter", name: { zh_CN: "斯普拉射击枪" } },
     game_version: { tag: "9.3.0" },
+    cash_before: 0,
+    cash_after: 125,
+    user_agent: { name: "TestCollector", version: "1.1" },
     result: "win",
     knockout: true,
     kill: 9,
@@ -326,18 +329,22 @@ try {
   // 5. Enriched battle details + Ctrl+K search + 360px narrow viewport fit
   await page.keyboard.press("Control+k");
   const finder = page.locator(".finder input");
+  await finder.fill("TestCollector");
+  await expect(page.locator(".findMatch").first()).toBeVisible();
   await finder.fill("R123-4567-89AB-CDEF");
   await expect(page.locator(".findMatch").first()).toBeVisible();
   await page.locator(".findMatch").first().click();
 
   const detail = page.locator("dialog.sheet[open]");
-  await expect(detail.locator(".richStrip")).toContainText("S+4 → S+5");
-  await expect(detail.locator(".richStrip")).toContainText("-15");
-  await expect(detail.locator(".richStrip")).toContainText("升段战");
-  await expect(detail.locator(".richStrip")).toContainText("2168.4");
-  await expect(detail.locator(".richStrip")).toContainText(
-    "最多涂地面积第一名",
+  await expect(detail).toContainText("0 → 125");
+  await expect(detail.locator(".detailSource")).toContainText(
+    "TestCollector 1.1",
   );
+  await expect(detail).toContainText("S+4 → S+5");
+  await expect(detail).toContainText("-15");
+  await expect(detail).toContainText("升段战");
+  await expect(detail).toContainText("2168.4");
+  await expect(detail).toContainText("最多涂地面积第一名");
   await expect(detail.locator(".teamBar")).toHaveCount(0);
   await expect(detail.locator(".rosterTeamName")).toHaveText([
     "我方 · 未来派",
@@ -548,6 +555,7 @@ try {
   await modal.getByLabel("单局链接或服务端 UUID").fill(singleId);
   await button("同步预览", modal).click();
   await expect(modal).toContainText("公开打工详情");
+  await expect(modal).toContainText("私人 · 麦年海洋发电所");
   await button("确认导入", modal).click();
   await button("导入").click();
   await button("stat.ink 同步", modal).click();
@@ -557,6 +565,20 @@ try {
   await expect(modal).toContainText("公开列表未见 1 条本地关联记录");
   await button("关闭", modal).click();
 
+  await page.keyboard.press("Control+k");
+  await finder.fill("海风模拟演练");
+  await page
+    .locator(".finder button.item", { hasText: "麦年海洋发电所" })
+    .click();
+  await expect(detail).toContainText("私人");
+  await expect(detail).toContainText("排班预计头目");
+  await expect(detail).toContainText("达人 420 → 传说 40");
+  await expect(detail).not.toContainText("-380");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".coopBoard")).toContainText("获得点数合计 901p");
+  await expect(page.locator(".coopBoard")).toContainText("出现 0 次");
+  await button("公开打工").click();
+  await expect(page.locator(".coopBoard")).not.toContainText("901p");
   expect(errors).toEqual([]);
   console.log(
     "Verified auto-sync notice, incremental sync, backfill partial resume, enriched details (360px fit), Ctrl+K search, Salmon Run dual-source import/view/undo, and backup.",

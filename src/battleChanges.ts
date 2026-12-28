@@ -1,8 +1,9 @@
 import { day, duration, lobbyName, modeName } from "./labels";
-import type { Battle } from "./model";
+import type { Battle, CoopShift } from "./model";
 import { stageName } from "./stageArt";
 
 export const fieldNames: Record<string, string> = {
+  extra: "上传编号",
   sourceAgent: "采集工具",
   sourceCreated: "上传时间",
   sourcePeriod: "轮换编号",
@@ -69,8 +70,50 @@ export const fieldNames: Record<string, string> = {
   session: "场次",
 };
 
+export const sourceLabels: Record<string, string> = {
+  ...fieldNames,
+  predictedKing: "排班预计头目",
+  scenarioCode: "剧本码",
+  kingKey: "头目键",
+  waves: "波次",
+  bosses: "巨大鲑鱼",
+  suppliedWeapons: "提供武器",
+  jobScore: "打工分数",
+  jobPoint: "获得点数",
+  jobRate: "评价倍率",
+  jobBonus: "奖励",
+  shiftStart: "排班开始",
+  shiftEnd: "排班结束",
+  kingMeter: "头目槽",
+  cleared: "通关结果",
+  gradePointDelta: "评价变化",
+  scales: "鳞片",
+  king: "头目",
+  kingDefeated: "讨伐结果",
+  goldenEggs: "金鲑鱼卵",
+  powerEggs: "鲑鱼卵",
+  private: "私人打工",
+  gradeBefore: "打工前评价",
+  gradePointBefore: "打工前评价点数",
+  grade: "评价",
+  gradePoint: "评价点数",
+  clearedWaves: "通关波数",
+  hazardLevel: "危险度",
+};
+
+export function coopChangeLabels(before: CoopShift, after: CoopShift) {
+  const fields = (
+    Object.keys({ ...before, ...after }) as (keyof CoopShift)[]
+  ).filter(
+    (key) =>
+      key !== "extra" &&
+      JSON.stringify(before[key]) !== JSON.stringify(after[key]),
+  );
+  return fields.map((key) => sourceLabels[key] ?? key).join("、") || "来源信息";
+}
+
 function summary(b: Battle, key: keyof Battle) {
-  const value = b[key];
+  const value = key === "extra" ? b.extra?.["上传编号"] : b[key];
   if (key === "issue" && !value) return "可计入双队统计";
   if (value == null || value === "") return "未填";
   switch (key) {

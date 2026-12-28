@@ -31,6 +31,7 @@ import {
   names,
   units,
   isValid,
+  settlementCounts,
   metricName,
   performanceKeys,
   gap,
@@ -132,6 +133,14 @@ function Workspace(props: Props) {
   }, [props.profile.id, s]);
   const filtered = useMemo(() => props.rows.filter(isValid), [props.rows]);
   const input = { ...props, rows: filtered };
+  const special = useMemo(() => settlementCounts(filtered), [filtered]);
+  const overview = [
+    special.events && "活动比赛 " + special.events + " 场",
+    special.multipliers && "祭典倍率赛 " + special.multipliers + " 场",
+    special.conchClashes && "海螺争夺战 " + special.conchClashes + " 场",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <Context.Provider value={{ props: input, s, change, inspect }}>
       <div className="ia-analysis">
@@ -159,6 +168,9 @@ function Workspace(props: Props) {
             ))}
           </div>
         </div>
+        {overview && s.tab !== "A/B 对比" && (
+          <div className="muted">公开双队胜负局 · {overview}</div>
+        )}
         {s.tab === "A/B 对比" ? (
           <Compare />
         ) : !input.rows.length ? (

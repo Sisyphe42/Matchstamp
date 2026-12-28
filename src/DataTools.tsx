@@ -52,7 +52,7 @@ import { RuleIcon } from "./RuleIcon";
 import { stageName } from "./stageArt";
 import leap from "./art/index-pc-battle-img_2.png";
 import "./data.css";
-import { diff, fieldNames } from "./battleChanges";
+import { diff, fieldNames, coopChangeLabels } from "./battleChanges";
 import { HistoryPanel } from "./HistoryPanel";
 import { MatchReview } from "./MatchReview";
 
@@ -802,7 +802,15 @@ function ImportPanel(props: Props) {
                   </span>
                   <div className="dt-game">
                     <div>
-                      <strong>{shift.stage}</strong>
+                      <strong>
+                        {shift.private && "私人 · "}
+                        {shift.stage}
+                      </strong>
+                      {item.next && item.match && (
+                        <div>
+                          补全 · {coopChangeLabels(item.match, item.next)}
+                        </div>
+                      )}
                       {item.reason && <span>{item.reason}</span>}
                       <span>
                         {coopRuleName(shift.rule)}

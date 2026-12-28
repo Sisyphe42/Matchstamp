@@ -18,6 +18,7 @@ if (!user || !/^\w{1,64}$/.test(user))
 const p = blank("verification");
 type Member = {
   gears?: { headgear?: { primary_ability?: unknown } };
+  weapons?: ({ key?: string } | null)[];
   special?: unknown;
   uniform?: unknown;
 };
@@ -27,6 +28,13 @@ type Raw = {
   their_team_members?: Member[];
   third_team_members?: Member[];
   players?: Member[];
+  event?: unknown;
+  fest_dragon?: unknown;
+  guessed_king_salmonid?: unknown;
+  king_salmonid?: unknown;
+  private?: boolean;
+  title_before?: { key?: string };
+  title_after?: { key?: string };
   job_point?: number;
   clear_extra?: boolean;
   waves?: { special_uses?: Record<string, { count: number }> }[];
@@ -75,6 +83,11 @@ assert.equal(
     .filter((m) => m.gear?.some((g) => g.slot === "head")).length,
   head,
 );
+for (const b of battles) {
+  const data = raw.get(b.sourceId!)!;
+  assert.equal(!!(b.eventName || b.eventKey), data.event != null);
+  assert.equal(!!b.festDragon, data.fest_dragon != null);
+}
 const older = structuredClone(p.battles);
 for (const m of older.flatMap((b) => b.players?.flat() ?? [])) {
   if (m.gear) m.gear = m.gear.filter((g) => g.slot !== "head");
@@ -87,6 +100,8 @@ const updated = planImport(older, battles).filter(
 ).length;
 console.log({
   vs: raw.size,
+  events: battles.filter((b) => b.eventName || b.eventKey).length,
+  multipliers: battles.filter((b) => b.festDragon).length,
   end: vs.reachedEnd,
   archived: battles.filter((b) => b.issue).length,
   standard: battles.filter((b) => eligible(b) && standard.includes(b.lobby))
@@ -111,6 +126,36 @@ for (const key of ["special", "uniform"] as const)
     parsed.filter((m) => m[key] != null).length,
     members.filter((m) => m[key] != null).length,
   );
+let forecasts = 0,
+  gradeChanges = 0,
+  emptySlots = 0;
+for (const s of shifts) {
+  const data = raw.get(s.sourceId!)!;
+  assert.equal(s.private, data.private ?? undefined);
+  if (data.guessed_king_salmonid && !data.king_salmonid) {
+    assert.ok(s.predictedKing);
+    assert.equal(s.king, undefined);
+    forecasts++;
+  }
+  const before = data.title_before?.key,
+    after = data.title_after?.key;
+  if (before && after && before !== after) {
+    assert.equal(s.gradePointDelta, undefined);
+    gradeChanges++;
+  }
+  for (const [i, m] of (data.players ?? []).entries()) {
+    if (!m.weapons?.length) continue;
+    const player = s.players![i];
+    assert.equal(player.weapons?.length, m.weapons.length);
+    for (const [j, w] of m.weapons.entries()) {
+      if (!w) {
+        assert.equal(player.weapons?.[j], "");
+        emptySlots++;
+      }
+      if (w?.key) assert.equal(player.weaponKeys?.[j], w.key);
+    }
+  }
+}
 const points = records.filter((r) => r.job_point != null).length;
 assert.equal(shifts.filter((r) => r.jobPoint != null).length, points);
 const uses = records
@@ -159,6 +204,10 @@ if (patch.batch) undoCoopBatch(restored, patch.batch);
 assert.ok(restored.coops?.every((s) => s.jobPoint == null) ?? true);
 console.log({
   coop: raw.size,
+  forecasts,
+  gradeChanges,
+  emptySlots,
+  private: shifts.filter((s) => s.private).length,
   end: coop.reachedEnd,
   points,
   uses,

@@ -3387,3 +3387,7 @@ dialog.playerCardDialog::backdrop {
     gap: 3px;
   }
 }
+
+.detailSource, .richRow .richItem {
+  overflow-wrap: anywhere;
+}
