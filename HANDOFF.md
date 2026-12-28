@@ -4,9 +4,11 @@
 
 演示档案和空档案的总览提供两个自选入口，自建游戏只显示回场入门。已有战绩的用户可从「资料与设置 → 软件设置 → 入门指南」进入。操作说明见[第一次使用](README.md#第一次使用)。
 
-- `src/Onboarding.tsx` 管理入口和软件练习，两套引导共用 `src/GuideDialog.tsx`。浏览器分别保存 `matchreel-onboarding:app` 和 `matchreel-onboarding:splatoon3`，不随档案导出。关闭或收起可续看，跳过只重置当前引导的步骤。浏览器禁用本地偏好存储时，进度只在当前页面有效。
-- `src/SplatoonGuide.tsx` 从内存中的示例档案取对战与打工数据，复用胜负条、选手卡片、波次和成员表。练习不会写入战绩或书签。点导入或手记后进入原有流程，演示档案会切换到个人档案。
-- 运行 `npm run build` 后用 `node e2e/onboarding.mjs` 验证离线版。将 `MATCHREEL_PREVIEW` 设为本机演示服务根地址可用同一脚本验证联网入口。测试只打开同步面板，不读取个人战绩。
+- `src/Onboarding.tsx` 管理两个入口。回场 19 步与斯普拉遁 3 的 24 步定义在 `src/tourSteps.ts`。浏览器分别用 `matchreel-onboarding:app` 和 `matchreel-onboarding:splatoon3` 记住步骤 ID 和显示状态，兼容旧版数字进度。禁用偏好存储时，进度仅在当前页面有效。
+- `src/GuideCoach.tsx` 把提示放在当前页面或最上层弹窗。调整控件时一起检查 `data-guide`、`src/tourTargets.ts` 中的定位和重开规则。跳步只重开界面，不能重放保存动作。`src/tourLayout.ts` 跟踪滚动、尺寸和光标，`src/useTourInput.ts` 处理操作校验、焦点与快捷键。
+- `src/guidePractice.ts` 提供临时档案和查重样本。`src/main.tsx` 在内存里应用练习修改，退出时恢复工作区。继续练习只恢复步骤。结束页的手记、导入和备份入口先退出练习，再交给原有流程。
+- `src/PageHelp.tsx` 提供六个主页面的随页讲解。允许切页、切换分类和进入练习，拦截写入和导入等操作。新增控件时核对鼠标、触摸和键盘焦点下的说明。
+- 运行 `npm run build` 后用 `node e2e/onboarding.mjs` 验证离线版。将 `MATCHREEL_PREVIEW` 设为本机演示服务根地址可复测联网入口。测试覆盖两条路线、随页讲解、暂停续练、跳步、触控及练习期间的数据库写入监测。同步只验证面板入口，不读取个人战绩。
 
 ## Splashcat 云端同步与跨源去重（2026-12-28）
 
