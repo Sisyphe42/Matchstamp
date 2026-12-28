@@ -2,27 +2,28 @@
 
 ## 自建游戏插件（2026-12-29）
 
-从[插件开发指南](docs/game-plugins.md)和[示例清单](examples/game-plugin/plugin.json)开始。插件 API v1 支持自建游戏的手记默认值、随页讲解和跨页面入门。普通构建仅打包 `plugins/<id>/plugin.json`，由用户在游戏设置逐个游戏启用。
+从[插件开发指南](docs/game-plugins.md)、[页面 API](sdk/matchreel.d.ts)和[联赛手记示例](examples/game-plugin/plugin.json)开始。v2 支持多个侧栏页面、总览快捷入口、插件偏好和实操入门。保留 v1 路径校验和原有步骤 ID。
 
-- `src/plugins/api.ts` 定义清单、校验字段并把引导目标转换为宿主步骤。`scripts/plugin-catalog.ts` 供 Vite、脚手架和校验命令共用。新增目标时一起更新场景恢复、交互校验、示例与开发指南，运行 `npm run plugin:schema` 同步编辑器提示。
-- `src/plugins/settings.ts` 管理本机绑定和分区默认值。`src/plugins/PluginSettings.tsx` 只在档案资料和游戏设置中渲染。`Vault.plugins` 跟随本机事务，保持现有档案备份格式。删除游戏或档案时清理相应的设置。
-- `npm run plugin:check` 校验清单，`npm run plugin:test` 用独立构建测试示例，传入 `-- <id>` 可验收已创建的插件。`npm run plugin:preview` 展示上一次测试构建。
+- `src/plugins/api.ts` 校验清单和引导步骤。`scripts/plugin-catalog.ts` 给开发服务和构建提供同一份页面包。调整接口后运行 `npm run plugin:schema`。
+- `src/plugins/PluginPage.tsx` 启动隔离页面，`sdk/runtime.js` 提供浏览器 API。`src/plugins/bridge.ts` 按授权提供对局摘要，检查导航和写入命令。`src/plugins/settings.ts` 保存当前游戏与档案的本地数据。删除游戏或档案时清理对应的设置、权限和页面数据。
+- `npm run plugin:verify` 在本机核对清单并逐个验收项目插件。`npm run plugin:test` 单独测试示例，传入 `-- <id>` 可验证某一插件。`npm run plugin:preview` 打开最后一次测试构建的本机服务。`npm run plugin:advice` 的建议单独显示。
 
 ## 设置分区（2026-12-29）
 
 - `src/ProfileSettings.tsx` 负责当前档案。自建游戏隐藏导入批次、对战统计、打工与回放码提示。侧栏、游戏库与备份确认都用 `recordCount` 计算记录数。
 - `src/GameSettings.tsx` 按当前游戏列出档案，复用游戏库编辑表单。只有内置游戏挂载 stat.ink 设置和斯普拉遁 3 入门。清空断点只处理该游戏现有档案的对战与打工游标。`subscribeBackfill` 监听本页写入和其他窗口的存储变更。自动检查沿用原有偏好和个人档案检查流程。
+- `src/plugins/PluginSettings.tsx` 在自建游戏中管理插件选择、页面入口、插件入门和选项。读取权限随档案保存。已绑定的插件缺失时保留入口，允许用户停用或切换。
 - `src/AppSettings.tsx` 展示软件外观、本机总量、回场入门与通用许可。构建时按软件和游戏分别嵌入许可全文，游戏素材说明与像素图标许可放在游戏设置。
 - 构建后运行 `node e2e/settings.mjs` 检查游戏和档案切换、设置持久化、补录断点范围、键盘与窄屏布局。指定 `MATCHREEL_PREVIEW` 时还会拦截本机配置请求，验证自建游戏不发起检查。
 
 ## 回场与斯普拉遁 3 入门（2026-12-28）
 
-演示档案和空档案的总览提供可选入口，自建游戏默认显示回场入门，也可以启用插件提供的游戏入门。已有战绩时在「资料与设置」下从「软件设置」打开回场入门，从「游戏设置」打开当前游戏的入门。操作说明见[第一次使用](README.md#第一次使用)。
+演示档案和空档案的总览提供可选入口，自建游戏默认显示回场入门，也可以启用插件提供的游戏入门。已有战绩时在「资料与设置」下从「软件设置」打开回场入门，从「游戏设置」打开斯普拉遁 3 入门，从「插件设置」打开自建游戏的插件入门。操作说明见[第一次使用](README.md#第一次使用)。
 
 - `src/Onboarding.tsx` 管理两个入口。回场 19 步与斯普拉遁 3 的 24 步定义在 `src/tourSteps.ts`。浏览器分别用 `matchreel-onboarding:app` 和 `matchreel-onboarding:splatoon3` 记住步骤 ID 和显示状态，兼容旧版数字进度。禁用偏好存储时，进度仅在当前页面有效。
 - `src/GuideCoach.tsx` 把提示放在当前页面或最上层弹窗。调整控件时一起检查 `data-guide`、`src/tourTargets.ts` 中的定位和重开规则。跳步只重开界面，不能重放保存动作。`src/tourLayout.ts` 跟踪滚动、尺寸和光标，`src/useTourInput.ts` 处理操作校验、焦点与快捷键。
 - `src/guidePractice.ts` 提供临时档案和查重样本。`src/main.tsx` 在内存里应用练习修改，退出时恢复工作区。继续练习只恢复步骤。结束页的手记、导入和备份入口先退出练习，再交给原有流程。
-- `src/PageHelp.tsx` 提供六个主页面的随页讲解。允许切页、切换分类和进入练习，拦截写入和导入等操作。新增控件时核对鼠标、触摸和键盘焦点下的说明。
+- `src/PageHelp.tsx` 提供内置工作区和插件页面的随页讲解。允许切页、切换分类和进入练习，拦截写入和导入等操作。新增控件时核对鼠标、触摸和键盘焦点下的说明。
 - 运行 `npm run build` 后用 `node e2e/onboarding.mjs` 验证离线版。将 `MATCHREEL_PREVIEW` 设为本机演示服务根地址可复测联网入口。测试覆盖两条路线、随页讲解、暂停续练、跳步、触控及练习期间的数据库写入监测。同步只验证面板入口，不读取个人战绩。
 
 ## Splashcat 云端同步与跨源去重（2026-12-28）
