@@ -6,7 +6,7 @@
 
 | 来源 | 对战 | 打工 | 适用范围 |
 | --- | --- | --- | --- |
-| stat.ink 公开列表、个人 JSON | 可入库 | 可入库 | 公开历史可分页补录。密钥仅用来核对近期上传编号，无法读取未上传的记录 |
+| stat.ink 公开列表、单局与个人 JSON | 可入库 | 可入库 | 公开历史可分页补录。密钥仅用来核对近期上传编号，无法读取未上传的记录 |
 | s3si.ts | `VS` | `COOP` | 逐局文件或同类数组。保留可用的外层进度信息。不接收 SUMMARY、SIDEORDER 或登录配置 |
 | s3s 原始响应 | `data.vsHistoryDetail` | `data.coopHistoryDetail` | 只解析含详情的文件，列表摘要缺少结算 |
 | nxapi 导出 | `result` 中的对战详情 | `result` 中的打工详情 | 按详情结构识别。来源标签仅说明识别到的封装形式 |
@@ -30,14 +30,23 @@
 
 字段表列出各来源的并集。缺失的回放码、铭牌、玩家资料和战力无法保证补齐。结算无法还原逐秒击倒、走位、镜头、剪辑点、录像文件、准确的头目剩余血量或个人复盘意图。媒体、标记、笔记和未提供的血量仍由用户另行维护。未采集且上游已不再提供的历史无法补回。
 
+## stat.ink 云端字段
+
+- 对战保留活动名与编号、祭典倍率赛、海螺争夺战、各队总涂地、前后段位分与金钱、武器键。分析页按当前范围统计有胜负的有效双队活动和祭典特殊赛，排除私人比赛。特殊赛标签可重叠。
+- 打工按公开与私人分开统计，首页仅取非私人记录。无私人标志的旧记录暂归入公开范围，重新读取可补标志。保留评价前后值，仅在前后评价已知且相同时计算差值。跨级旧差值与原错误算式相符时，重读会清除。成员武器按波次保留空位，剧本码和排班预计头目可查，预计头目不计入实际出现或讨伐。获得点数只汇总有记录的场次，同时显示样本量。
+- 两类保留可用的采集工具名及版本、上传时间、轮换编号、场地键、自动上传标志、公开备注和关联链接。链接仅保留 HTTP 或 HTTPS 的站点与路径，作为文本显示，不请求链接。私密备注、采集器变量不导入。公开备注独立于本地笔记，备份会包含公开备注。
+- 打开「数据来源」查看上传信息。用 Ctrl + K 搜索服务端编号、上传编号、采集工具、公开备注、活动或剧本码等。旧局补全先预览，打工补全和批次撤销页显示涉及的字段。
+
 ## 旧档案如何补全
 
 1. 先在「资料与设置」备份当前档案。原档案和备份格式继续可读，打开应用不会批量改写历史。
 2. 有旧版 SplatNet 打工档案时，优先重导原始 COOP 详情补上兼容编号。仅保留早期编号的记录可能无法直接与另一个来源匹配。
-3. 进入「导入 → stat.ink 同步」，分别选择对战、打工，使用「完整历史补录」从第一页开始。每批可选 5 或 10 页。日常增量会跳过已知记录，补字段时使用完整补录或重导文件。
+3. 进入「导入 → stat.ink 同步」，分别选择对战、打工。单局用分享链接或用户名及服务端 `id` 补录。批量先「核对公开历史」，也可用「完整历史补录」从第一页开始，每批可选 5 或 10 页。手动增量会检查实际读到的旧记录，受早停和近期编号范围限制。
 4. 核对新增、补全、冲突、重复与仅归档数量。对战疑似同局需要确认。打工优先匹配来源、账号和记录编号，跨源依赖上传编号。关键数值冲突会跳过，不能确定成员身份时不强行拼接。保存后到「批次与修订」核对。
 5. 补录按档案及模式保存本机进度。中途失败可先保存已读部分，续传回叠一页。全重复批次可点「保存本批核对进度」。断点表示已核对的页码，不能证明每条都已入库。撤销后如需再次补录，手动选择相应页码。
 6. 撤销打工补全时仅回退仍与批次写入值一致的字段。成员和波次数组按整项比较，后续修改过的数组会保留。新增班次有笔记、收藏、标签、录像或后续补全时保留记录。
+
+「核对公开历史」从第 1 页开始，最多 100 页。分页失败、达到上限但未到末页或有解析错误时，仅核对已读可用记录。完整且非空时，按服务端编号及跨源关联提示未出现在公开列表中的本地记录数量。分页可能漂移，缺席不能证明已删除。核对不会删除本地记录或更新补录断点。数据超过上限时用「完整历史补录」继续。
 
 前台自动检查仅在本机服务、个人档案和本机密钥可用时运行。串行读取对战、打工近期编号，各自计算缺口。检查不会写入档案。离线版仍可读取文件，禁止网络连接。
 
@@ -49,7 +58,9 @@
 | --- | --- |
 | 对战 | 188 场入库，其中 169 场通过统计资格检查（其中 133 场符合默认队列范围），另 19 场仅归档。1500 个成员位置中，原文提供头饰主技能的 1490 个均解析到头饰 |
 | 打工 | 424 班入库，424 笔获得点数，948 个有特殊武器使用记录的波次。1696 个成员位置保留 1696 份工作服和 1690 份特殊武器信息 |
-| 头目 | 23 次成功击倒，23 个对应的加时波均显示成功 |
+| 活动与祭典 | 原文中 9 场活动、2 场倍率赛均保留标记，计数包含归档记录 |
+| 头目 | 23 次成功击倒，23 个对应的加时波均显示成功。321 场仅有预计头目，未写入实际头目 |
+| 评价与武器 | 1 场跨级未计算差值，22 个空武器位均保留。样本无私人班次，私人隔离使用模拟数据验证 |
 | 模拟旧档案 | 移除头饰等字段后重读，188 场可补全。移除打工点数和波次特殊武器后，424 班可补全。备份恢复后再次解析均判为重复，撤销可回退新增点数 |
 | 其他来源 | Splatoon3.ink 五类请求做公开读取检查。采集器封装、Splashcat、Sendou 和密钥交互使用结构样本或模拟响应，未以个人凭据实测端到端采集 |
 
@@ -59,6 +70,9 @@
 
 ## 参考
 
+- [stat.ink GetSingleBattleAction](https://github.com/fetus-hina/stat.ink/blob/master/actions/api/v3/GetSingleBattleAction.php) 用于核对单局对战的读取方式和服务端编号，采用匿名读取以免转发密钥。
+- [stat.ink GetSingleSalmonAction](https://github.com/fetus-hina/stat.ink/blob/master/actions/api/v3/salmon/GetSingleSalmonAction.php) 用于核对打工单局路径和身份校验，打工与对战分别解析。
+
 - [stat.ink BattlePlayerApiFormatter](https://github.com/fetus-hina/stat.ink/blob/master/components/formatters/api/v3/BattlePlayerApiFormatter.php) 用于核对头饰键、队内排名和信号字段。
 - [stat.ink BattleApiFormatter](https://github.com/fetus-hina/stat.ink/blob/master/components/formatters/api/v3/BattleApiFormatter.php) 用于核对第三队、段位和战力字段，区分计分方式。
 - [stat.ink SalmonApiFormatter](https://github.com/fetus-hina/stat.ink/blob/master/components/formatters/api/v3/SalmonApiFormatter.php) 用于核对班次、评价、点数和头目结果，因此分开判断常规波与加时波。
@@ -66,7 +80,7 @@
 - [stat.ink SalmonWaveApiFormatter](https://github.com/fetus-hina/stat.ink/blob/master/components/formatters/api/v3/SalmonWaveApiFormatter.php) 用于核对每波配额、危险度和特殊武器数据。
 - [stat.ink SalmonSpecialUseApiFormatter](https://github.com/fetus-hina/stat.ink/blob/master/components/formatters/api/v3/SalmonSpecialUseApiFormatter.php) 用于核对使用次数，保留同一种特殊武器的多次使用。
 - [s3si.ts stat.ink exporter](https://github.com/spacemeowx2/s3si.ts/blob/main/src/exporters/stat.ink.ts) 用于核对两种记录的转换和上传编号差异。
-- [s3si.ts types](https://github.com/spacemeowx2/s3si.ts/blob/main/src/types.ts) 用于确认外层进度与逐局详情的字段位置。
+- [s3si.ts types](https://github.com/spacemeowx2/s3si.ts/blob/main/src/types.ts) 用于确认外层进度、私人打工标志与逐局详情的字段位置。
 - [s3si.ts utils](https://github.com/spacemeowx2/s3si.ts/blob/main/src/utils.ts) 用于核对上传编号生成规则，保留旧编号以兼容已有档案。
 - [s3s 采集与导出脚本](https://github.com/frozenpandaman/s3s/blob/master/s3s.py) 用于识别原始对战、打工详情的响应封装。
 - [nxapi dump-results](https://github.com/samuelthomas2774/nxapi/blob/main/src/cli/splatnet3/dump-results.ts) 用于确认导出文件中的 result 结构。

@@ -33,6 +33,8 @@
 
 ## stat.ink
 
+2026-12-28 更新。已接入对战与打工的公开单局、列表核对和补录。分别抽查一条公开记录，单局与列表的服务端编号及顶层字段集合相同，因此批量核对直接读取列表，避免逐条追加请求。两类详情均只用匿名 GET，路径和账号校验见[单局与历史核对](../src/statReview.ts)。
+
 站点根地址为 [stat.ink](https://stat.ink/)。以下按[网页导出路由](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/config/web/urlRules/spl3.php)、[v3 路由](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/config/web/urlRules/api3.php)和[鉴权配置](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/controllers/ApiV3Controller.php)核对。另实测 [GET /api/v3/rule](https://stat.ink/api/v3/rule) 返回 HTTP 200，样本为 6 项，字段有 `key`、`aliases`、`name`、`short_name`。
 
 | 用途 | 请求 | 访问与返回 |
