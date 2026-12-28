@@ -21,7 +21,7 @@ function decode(x: unknown) {
   }
 }
 
-const rules = new Map([
+export const rules = new Map([
   ["TURF_WAR", "nawabari"],
   ["TRI_COLOR", "tricolor"],
   ["AREA", "area"],
@@ -29,7 +29,7 @@ const rules = new Map([
   ["GOAL", "hoko"],
   ["CLAM", "asari"],
 ]);
-const results = new Map([
+export const results = new Map([
   ["WIN", "win"],
   ["LOSE", "lose"],
   ["DEEMED_LOSE", "lose"],
@@ -89,7 +89,7 @@ function formatColor(raw: unknown): string | undefined {
   }
 }
 
-function tricolorRole(raw: unknown): string | undefined {
+export function tricolorRole(raw: unknown): string | undefined {
   if (typeof raw !== "string" || !raw.trim()) return;
   const upper = raw.trim().toUpperCase();
   if (upper === "ATTACK" || upper === "ATTACK1" || upper === "ATTACK2" || upper === "ATTACKER")
@@ -255,7 +255,7 @@ function team(raw: unknown) {
 
 // Reproduce s3si.ts gameId (src/utils.ts, BATTLE_NAMESPACE) for cross-source
 // suggestions only. UUIDv5 is an identifier, never proof of account ownership.
-async function uploadId(name: string) {
+export async function uploadId(name: string) {
   const namespace = "b3a2dbf52c094792b78c00b548b70aeb";
   const data = new TextEncoder().encode(name);
   const bytes = new Uint8Array(16 + data.length);

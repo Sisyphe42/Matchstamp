@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseEnv } from "node:util";
+import { splashRequest } from "./splashcatServer";
 import { isStatDetailPath } from "./src/statPath";
 import { isLoopback } from "./src/communityHost";
 import type { Connect } from "vite";
@@ -83,6 +84,8 @@ export function communityServer(
   settings = () => statSettings(""),
 ): Connect.NextHandleFunction {
   const publicCache = new Map<string, { until: number; body: Buffer }>();
+  let readingSplash = false;
+  let nextSplash = 0;
   let readingStat = false;
   let nextStat = 0;
   return async (req, res, next) => {
@@ -162,27 +165,33 @@ export function communityServer(
       if (!key) return fail(409);
       auth = "Bearer " + key;
     }
-    const url = destination(site, path, auth);
+    const splash = site === "splashcat.ink";
+    const payload = splash && !auth ? splashRequest(path) : undefined;
+    const url = payload
+      ? ["https:", "", site, "graphql"].join("/")
+      : destination(site, path, auth);
     if (!url) return fail(400);
     const cached = publicCache.get(url);
     if (cached && cached.until > Date.now()) return res.end(cached.body);
     const stat = site === "stat.ink";
-    if (stat && readingStat) return fail(429);
+    if ((stat && readingStat) || (splash && readingSplash)) return fail(429);
+    if (splash) readingSplash = true;
     if (stat) readingStat = true;
     const controller = new AbortController();
     res.on("close", () => controller.abort());
     const signal = AbortSignal.any([
       controller.signal,
-      AbortSignal.timeout(30000),
+      AbortSignal.timeout(splash ? 60000 : 30000),
     ]);
     try {
-      if (stat && Date.now() < nextStat)
-        await new Promise((resolve) =>
-          setTimeout(resolve, nextStat - Date.now()),
-        );
+      const ready = splash ? nextSplash : stat ? nextStat : 0;
+      if (Date.now() < ready)
+        await new Promise((resolve) => setTimeout(resolve, ready - Date.now()));
       signal.throwIfAborted();
       const response = await fetcher(url, {
+        ...(payload ? { method: "POST", body: payload } : {}),
         headers: {
+          ...(payload ? { "Content-Type": "application/json" } : {}),
           Accept: "application/json",
           "User-Agent": "MatchReel/0.5 (user-initiated read)",
           ...(auth ? { Authorization: auth } : {}),
@@ -219,6 +228,10 @@ export function communityServer(
     } catch {
       if (!res.destroyed) fail(signal.aborted ? 504 : 502);
     } finally {
+      if (splash) {
+        readingSplash = false;
+        nextSplash = Date.now() + 2000;
+      }
       if (stat) {
         readingStat = false;
         nextStat = Date.now() + 2000;

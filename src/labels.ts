@@ -8,6 +8,8 @@ export const modes: Record<string, string> = {
 };
 export const lobbies: Record<string, string> = {
   regular: "一般比赛",
+  bankara: "蛮颓比赛",
+  splatfest: "祭典比赛",
   bankara_open: "蛮颓 · 开放",
   bankara_challenge: "蛮颓 · 挑战",
   xmatch: "X 比赛",

@@ -1,0 +1,268 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { communityServer } from "../communityServer";
+import { splashRequest } from "../splashcatServer";
+import { splashPath } from "../src/splashcatPath";
+import { readSplashcat, type SplashOptions } from "../src/splashcat";
+import { backup, restore, blank } from "../src/core";
+
+const match = "20260102T120000_11111111-1111-1111-1111-111111111111";
+const username = "tester";
+const label = (stringZhCn: string) => ({ name: { stringZhCn } });
+function team(ours: boolean) {
+  return {
+    isMyTeam: ours,
+    score: ours ? 99 : 89,
+    players: Array.from({ length: 4 }, (_, i) => ({
+      name: "Player " + i,
+      isSelf: ours && i === 1,
+      disconnect: false,
+      weapon: { ...label("武器 " + i), sub: label("副武器") },
+      kills: 7 + i,
+      assists: 3,
+      deaths: 2,
+      specials: 4,
+      paint: 891,
+      nameplateBadge1: { splatnetId: 7 },
+      headGear: {
+        primaryAbility: label("主技能"),
+        secondaryAbilities: [label("副技能"), null],
+      },
+    })),
+  };
+}
+const node = {
+  id: "match_node",
+  splatnetId: match,
+  dataType: "splashcat",
+  vsMode: "BANKARA",
+  anarchyMode: "OPEN",
+  anarchyPointChange: 0,
+  vsRule: "LOFT",
+  vsStage: label("场地"),
+  judgement: "WIN",
+  knockout: "NEITHER",
+  duration: 315,
+  playedTime: "2026-01-02T12:00:00Z",
+  teams: [team(false), team(true)],
+};
+function page(nodes: object[], startCursor: string | null = null, id = "u") {
+  return {
+    data: {
+      userByUsername: {
+        username,
+        id,
+        battles: {
+          edges: nodes.map((node) => ({ node })),
+          pageInfo: { startCursor, hasPreviousPage: !!startCursor },
+          totalCount: 100,
+        },
+      },
+    },
+  };
+}
+const read = (
+  get: SplashOptions["get"],
+  options: Partial<SplashOptions> = {},
+) =>
+  readSplashcat({ get, username, range: "history", battles: [], ...options });
+
+test("fixed public request rejects extra inputs, credentials and arbitrary targets", async (t) => {
+  const path = splashPath(username, null);
+  for (const p of [
+    path + "&query=bad",
+    path + "&username=someone",
+    "/graphql",
+    path + "&before=%2E%2E",
+  ])
+    assert.equal(splashRequest(p), undefined);
+  let calls = 0;
+  const handler = communityServer(async (url, init) => {
+    calls++;
+    const target = new URL(String(url));
+    assert.equal(target.hostname, "splashcat.ink");
+    assert.equal(target.pathname, "/graphql");
+    assert.equal(init?.method, "POST");
+    assert.equal(init?.redirect, "error");
+    const headers = new Headers(init?.headers);
+    assert.equal(headers.get("authorization"), null);
+    assert.equal(headers.get("cookie"), null);
+    const body = JSON.parse(String(init?.body));
+    assert.deepEqual(body.variables, { username, before: null, gear: true });
+    assert.match(body.query, /^query MatchReelHistory/);
+    assert.doesNotMatch(body.query, /mutation|nplnId|uploaderAgentExtra/i);
+    return Response.json(page([node]));
+  });
+  const server = createServer((req, res) =>
+    handler(req, res, () => assert.fail()),
+  );
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => {
+    server.close();
+  });
+  const addr = server.address();
+  assert.ok(addr && typeof addr !== "string");
+  const origin = ["http:", "", "127.0.0.1:" + addr.port].join("/");
+  const req = (headers: Record<string, string>) =>
+    fetch(origin + "/__matchreel/read", {
+      method: "POST",
+      headers: {
+        origin,
+        "X-MatchReel-Site": "splashcat.ink",
+        "X-MatchReel-Path": path,
+        cookie: "ignore",
+        ...headers,
+      },
+    });
+  assert.equal((await req({ authorization: "Bearer test" })).status, 400);
+  assert.equal(
+    (await req({ "X-MatchReel-Local-Key": "stat.ink" })).status,
+    400,
+  );
+  assert.equal(
+    (await req({ "X-MatchReel-Path": path + "&query=extra" })).status,
+    400,
+  );
+  assert.equal((await req({})).status, 200);
+  assert.equal(calls, 1);
+});
+test("native settlement keeps zero, gear and assists, rejects ambiguous players", async () => {
+  const bad = team(true);
+  bad.players[2].isSelf = true;
+  const { parsed } = await read(async () =>
+    page([node, { ...node, id: "bad", teams: [bad, team(false)] }]),
+  );
+  assert.equal(parsed.errors.length, 1);
+  assert.equal(parsed.rows.length, 1);
+  const p = blank("test");
+  p.battles = parsed.rows;
+  const [b] = restore(backup(p)).battles;
+  assert.deepEqual(
+    [
+      b.source,
+      b.account,
+      b.sourceId,
+      b.stage,
+      b.mode,
+      b.lobby,
+      b.weapon,
+      b.ours,
+      b.theirs,
+      b.rankExpChange,
+      b.ko,
+    ],
+    [
+      "Splashcat",
+      "u",
+      node.id,
+      "场地",
+      "yagura",
+      "bankara_open",
+      "武器 1",
+      99,
+      89,
+      0,
+      false,
+    ],
+  );
+  assert.equal(b.issue, undefined);
+  assert.deepEqual([b.kills, b.assists, b.totalKills], [5, 3, 8]);
+  assert.deepEqual(b.players?.[0][1].gear?.[0].subs, ["副技能"]);
+  assert.equal(b.players?.[0][1].nameplate?.badges?.[0], "7");
+});
+test("tricolor and missing disconnected stats stay archived", async () => {
+  const enemy = team(false);
+  Object.assign(enemy.players[0], {
+    disconnect: true,
+    kills: null,
+    assists: null,
+  });
+  const fest = {
+    ...node,
+    vsMode: "FEST",
+    splatfestMode: "PRO",
+    vsRule: "TURF_WAR",
+    splatfestCloutMultiplier: "DECUPLE",
+    teams: [{ ...team(true), paintRatio: 0.53 }, enemy],
+  };
+  const {
+    parsed: {
+      rows: [tri, b],
+    },
+  } = await read(async () =>
+    page([
+      fest,
+      {
+        ...fest,
+        id: "tri",
+        teams: [...fest.teams, { ...team(false), paintRatio: 0.1 }],
+      },
+    ]),
+  );
+  assert.equal(b.issue, "存在掉线");
+  assert.equal(b.players?.[1][0].kills, undefined);
+  assert.deepEqual(
+    [b.festDragon, b.ours, b.ko, b.lobby],
+    ["10x", 53, undefined, "splatfest_challenge"],
+  );
+  assert.deepEqual(
+    [tri.mode, tri.third, tri.issue],
+    ["tricolor", 10, "三队比赛"],
+  );
+});
+test("cursor checks, partial recovery, cancellation, duplicate pages and account switches", async () => {
+  const first = page([node], "next");
+  await assert.rejects(
+    read(async () => first),
+    /分页/,
+  );
+  await assert.rejects(
+    read(async (p) =>
+      p.includes("before") ? page([node], null, "other") : first,
+    ),
+    /账号/,
+  );
+  await assert.rejects(
+    read(async () => ({ ...first, errors: [{}] })),
+    /完整结算/,
+  );
+  const c = new AbortController();
+  await assert.rejects(
+    read(
+      async () => {
+        c.abort();
+        return first;
+      },
+      { signal: c.signal },
+    ),
+    { name: "AbortError" },
+  );
+  const res = await read(async (p) =>
+    p.includes("before") ? { errors: [{}] } : first,
+  );
+  assert.deepEqual(res.resume, { username, account: "u", before: "next" });
+  assert.equal(res.parsed.rows.length, 1);
+  assert.match(res.status, /中断/);
+  const resumed = await read(
+    async (p) => {
+      assert.equal(p, splashPath(username, "next"));
+      return page([{ ...node, id: "next" }]);
+    },
+    { cursor: res.resume },
+  );
+  assert.equal(resumed.resume, undefined);
+  const caught = await read(async () => first, {
+    range: "incremental",
+    battles: res.parsed.rows,
+  });
+  assert.match(caught.status, /整页已入库/);
+  const degraded = await read(async (p) =>
+    p.includes("gear=0")
+      ? page([node])
+      : { errors: [{ path: ["players", 0, "nameplateBadge1"] }] },
+  );
+  assert.match(degraded.status, /未能读取装备/);
+});
