@@ -1,3 +1,5 @@
+import { parseNameplate } from "./importer";
+import { parseSplatNetNameplate } from "./splatnetExport";
 import type {
   CoopBossStat,
   CoopPlayer,
@@ -223,6 +225,8 @@ function parseStatInkPlayers(raw: unknown): CoopPlayer[] | undefined {
       ? p.weapons.map((w) => readable(w) || text(w)).filter(Boolean)
       : [];
     const entry = coopPlayer(name, p.species);
+    const nameplate = parseNameplate(p.nameplate, p.badges);
+    if (nameplate) entry.nameplate = nameplate;
     if (p.me === true) entry.me = true;
     if (weapons.length) entry.weapons = weapons;
     const golden = int(p.golden_eggs);
@@ -569,6 +573,8 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
       ? m.weapons.map((w) => text(obj(w).name) || text(w)).filter(Boolean)
       : [];
     const entry = coopPlayer(name, playerObj.species);
+    const nameplate = parseSplatNetNameplate(playerObj.nameplate);
+    if (nameplate) entry.nameplate = nameplate;
     if (me) entry.me = true;
     if (weapons.length) entry.weapons = weapons;
     const special = text(obj(m.specialWeapon).name) || text(m.specialWeapon);

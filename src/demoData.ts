@@ -575,12 +575,12 @@ const COOP_TITLES = [
   "节奏稳健的 守篮手",
 ];
 const COOP_NPLS = [
-  { background: "11001", textColor: "#011f66", badges: ["Badge_CatalogueLevel_Lv00", "Badge_PlayerRank_Lv00", "Badge_XRank_Lv02"] },
-  { background: "11002", textColor: "#8f102c", badges: ["Badge_CatalogueLevel_Lv01", "Badge_PlayerRank_Lv01", null] },
-  { background: "11003", textColor: "#bc4d01", badges: ["Badge_Fest10xBattle_Win_Lv02", "Badge_XPower_Atlantic_Lv00", "Badge_PlayerRank_Lv01"] },
-  { background: "11004", textColor: "#4092c5", badges: ["Badge_XRank_Lv02", null, "Badge_CatalogueLevel_Lv01"] },
-  { background: "11015", textColor: "#070200", badges: ["Badge_PlayerRank_Lv00", "Badge_CatalogueLevel_Lv00", "Badge_Fest10xBattle_Win_Lv02"] },
-  { background: "11016", textColor: "#f9e0ff", badges: ["Badge_XPower_Atlantic_Lv00", "Badge_XRank_Lv02", "Badge_PlayerRank_Lv01"] },
+  { background: "2303", badges: ["5220000", "5230000", "5210000"] },
+  { background: "2101", badges: ["5000070", "5210100"] },
+  { background: "2001", badges: ["5000010", "5000020", "5210200"] },
+  { background: "2003", badges: ["5000060", "5210000"] },
+  { background: "2004", badges: ["5211000", "5000080", "5000090"] },
+  { background: "2202", badges: ["5000040", "5110000"] },
 ];
 
 function buildCoopPlayers(
@@ -633,7 +633,6 @@ function buildCoopPlayers(
       title: COOP_TITLES[(idx + slot) % COOP_TITLES.length],
       nameplate: {
         background: npl.background,
-        textColor: npl.textColor,
         badges: [...npl.badges],
       },
       golden,

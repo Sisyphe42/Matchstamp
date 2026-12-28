@@ -403,6 +403,16 @@
     background: var(--grizzco);
     color: var(--ink);
   }
+  & .pcBanner.hasArt {
+    aspect-ratio: 7 / 2;
+    width: 100%;
+  }
+  & .pcBanner.hasArt :is(.pcBannerTitle, .pcBannerName) {
+    text-shadow: 0 1px 2px #0006;
+    @supports (color: contrast-color(white)) {
+      text-shadow: 0 1px 2px color-mix(in srgb, contrast-color(var(--npl-text)) 72%, transparent);
+    }
+  }
   & .pcBannerWrap {
     background: var(--spots), #431b14;
     background-blend-mode: soft-light;

@@ -91,6 +91,12 @@ const BUNDLED_GEAR_ALIASES: [string, string[]][] = [
 ];
 
 const BUNDLED_NPL_ALIASES: [string, string[], string][] = [
+  ["Npl_Coop_Season07_Lv03", ["2303", "NameplateBackground-2303"], "#0f0600"],
+  ["Npl_Coop_Season03_Lv01", ["2101", "NameplateBackground-2101"], "#ffffff"],
+  ["Npl_Coop_Season01_Lv01", ["2001", "NameplateBackground-2001"], "#ffffff"],
+  ["Npl_Coop_Season01_Lv03", ["2003", "NameplateBackground-2003"], "#ffffff"],
+  ["Npl_Coop_Season01_Lv04", ["2004", "NameplateBackground-2004"], "#ffffff"],
+  ["Npl_Coop_Season05_Lv02", ["2202", "NameplateBackground-2202"], "#ffffff"],
   ["Npl_Catalog_Season01_Lv01", ["11001", "NameplateBackground-11001"], "#011f66"],
   ["Npl_Catalog_Season01_Lv02", ["11002", "NameplateBackground-11002"], "#8f102c"],
   ["Npl_Catalog_Season01_Lv03", ["11003", "NameplateBackground-11003"], "#bc4d01"],
@@ -100,6 +106,20 @@ const BUNDLED_NPL_ALIASES: [string, string[], string][] = [
 ];
 
 const BUNDLED_BADGE_ALIASES: [string, string[]][] = [
+  ["Badge_CoopGrade_Normal_Shakeup_Lv00", ["5000010", "Badge-5000010"]],
+  ["Badge_CoopGrade_Normal_Shakespiral_Lv00", ["5000020", "Badge-5000020"]],
+  ["Badge_CoopGrade_Normal_Shakelift_Lv00", ["5000040", "Badge-5000040"]],
+  ["Badge_CoopGrade_Normal_Shakeship_Lv00", ["5000060", "Badge-5000060"]],
+  ["Badge_CoopGrade_Normal_Shakedent_Lv00", ["5000070", "Badge-5000070"]],
+  ["Badge_CoopGrade_Normal_Shakehighway_Lv00", ["5000080", "Badge-5000080"]],
+  ["Badge_CoopGrade_Normal_Shakerail_Lv00", ["5000090", "Badge-5000090"]],
+  ["Badge_CoopClearDangerRateMax", ["5110000", "Badge-5110000"]],
+  ["Badge_CoopBossKillNum_SakelienGiant_Lv00", ["5210000", "Badge-5210000"]],
+  ["Badge_CoopBossKillNum_SakeRope_Lv00", ["5210100", "Badge-5210100"]],
+  ["Badge_CoopBossKillNum_SakeJaw_Lv00", ["5210200", "Badge-5210200"]],
+  ["Badge_CoopKillTripleBoss_Lv00", ["5211000", "Badge-5211000"]],
+  ["Badge_CoopBigRunTrophy_Lv00", ["5220000", "Badge-5220000"]],
+  ["Badge_CoopContestTrophy_Lv00", ["5230000", "Badge-5230000"]],
   ["Badge_CatalogueLevel_Lv00", ["3102000", "Badge-3102000", "CatalogueLevel_Lv00"]],
   ["Badge_CatalogueLevel_Lv01", ["3102001", "Badge-3102001", "CatalogueLevel_Lv01"]],
   ["Badge_PlayerRank_Lv00", ["4100800", "Badge-4100800", "PlayerRank_Lv00"]],

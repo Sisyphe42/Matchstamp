@@ -78,6 +78,9 @@ function statInkCoopSample(overrides: Record<string, unknown> = {}) {
       {
         name: "阿鱿",
         me: true,
+        species: { key: "octoling" },
+        nameplate: { background: { id: 2303 } },
+        badges: [{ id: 5220000 }, null, { id: 5230000 }],
         weapons: [
           { key: "sshooter", name: { zh_CN: "斯普拉射击枪" } },
           { key: "roller", name: { zh_CN: "斯普拉滚筒" } },
@@ -168,7 +171,14 @@ function s3siCoopSample(overrides: Record<string, unknown> = {}) {
           },
         ],
         myResult: {
-          player: { name: "阿鱿", species: "INKLING" },
+          player: {
+            name: "阿鱿",
+            species: "INKLING",
+            nameplate: {
+              background: { id: btoa("NameplateBackground-2101") },
+              badges: [null, { id: btoa("Badge-5000070") }],
+            },
+          },
           weapons: [{ name: "斯普拉射击枪" }, { name: "斯普拉滚筒" }],
           goldenDeliverCount: 33,
           goldenAssistCount: 8,
@@ -179,7 +189,11 @@ function s3siCoopSample(overrides: Record<string, unknown> = {}) {
         },
         memberResults: [
           {
-            player: { name: "队友C", species: "OCTOLING" },
+            player: {
+              name: "队友C",
+              species: "OCTOLING",
+              nameplate: { background: { id: "2303" } },
+            },
             weapons: [{ name: "斯普拉蓄力狙击枪" }],
             goldenDeliverCount: 28,
             goldenAssistCount: 5,
@@ -283,6 +297,12 @@ test("parseStatInkCoop parses regular, big run, eggstra work, bosses map/array, 
   assert.equal(reg.waves?.length, 3);
   assert.equal(reg.waves?.[1].event, "雾");
   assert.equal(reg.players?.[0].me, true);
+  assert.equal(reg.players?.[0].species, "OCTOLING");
+  assert.deepEqual(reg.players?.[0].nameplate, {
+    background: "2303",
+    badges: ["5220000", null, "5230000"],
+  });
+  assert.equal(reg.players?.[1].nameplate, undefined);
   assert.deepEqual(reg.players?.[0].weapons, ["斯普拉射击枪", "斯普拉滚筒"]);
   assert.deepEqual(reg.bosses?.[0], {
     name: "炸弹鱼",
@@ -356,7 +376,12 @@ test("parseSplatNetCoop parses COOP detail and deduplicates cross-source with st
     ["low", "normal", "high"],
   );
   assert.equal(clearShift.players?.[0].me, true);
-  assert.deepEqual(clearShift.players?.map(p => p.species), ["INKLING", "OCTOLING"]);
+  assert.deepEqual(clearShift.players?.map((p) => p.species), ["INKLING", "OCTOLING"]);
+  assert.deepEqual(clearShift.players?.[0].nameplate, {
+    background: "2101",
+    badges: [null, "5000070"],
+  });
+  assert.equal(clearShift.players?.[1].nameplate?.background, "2303");
   assert.equal(clearShift.bosses?.[0].name, "炸弹鱼");
 
   const uploadUuid = clearShift.extra?.["上传编号"];

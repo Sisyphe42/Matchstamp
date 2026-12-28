@@ -129,6 +129,7 @@ function gearPiece(raw: unknown) {
 
 function decodeResourceId(raw: unknown, prefix: string): string | undefined {
   if (typeof raw !== "string" || !raw.trim()) return;
+  if (/^\d+$/.test(raw.trim())) return raw.trim();
   const decoded = decode(raw.trim());
   const text = decoded || raw.trim();
   const re = new RegExp(`^${prefix}-(.+)$`);
@@ -136,7 +137,7 @@ function decodeResourceId(raw: unknown, prefix: string): string | undefined {
   return m ? m[1].trim() : text;
 }
 
-function parseSplatNetNameplate(raw: unknown) {
+export function parseSplatNetNameplate(raw: unknown) {
   const np = object(raw);
   const bgObj = object(np.background);
   const background = decodeResourceId(bgObj.id, "NameplateBackground");

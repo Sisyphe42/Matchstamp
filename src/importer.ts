@@ -76,7 +76,7 @@ function parseGear(raw: unknown): GearPiece[] | undefined {
   }
   return list.length ? list : undefined;
 }
-function parseNameplate(
+export function parseNameplate(
   rawNameplate: unknown,
   rawBadges?: unknown,
 ): Nameplate | undefined {

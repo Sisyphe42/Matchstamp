@@ -484,7 +484,8 @@ async function verify(color, theme) {
   const cardDlg = page.locator("dialog.playerCardDialog[open]");
   await expect(cardDlg).toBeVisible();
   await expect(cardDlg).toContainText("打工连身工作服");
-  await expect(cardDlg.locator(".pcBanner")).toBeVisible();
+  await expect(cardDlg.locator(".pcBannerImg")).toBeVisible();
+  await expect(cardDlg.locator(".pcNplBadge")).toHaveCount(3);
   await expect(cardDlg.locator(".coopWeapons .pcGearPieceName")).toHaveCount(3);
   await expect(cardDlg.locator(".coopGear")).toContainText("特殊武器");
   await expect(cardDlg.locator(".coopPlayerStats")).toContainText("巨大鲑鱼");

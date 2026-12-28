@@ -358,7 +358,14 @@ try {
         afterGrade: { name: "传说" },
         afterGradePoint: 80,
         myResult: {
-          player: { name: "我", species: "OCTOLING" },
+          player: {
+            name: "我",
+            species: "OCTOLING",
+            nameplate: {
+              background: { id: btoa("NameplateBackground-2303") },
+              badges: [{ id: btoa("Badge-5210000") }],
+            },
+          },
           weapons: [{ name: "洗洁精" }],
           deliverCount: 28,
           goldenAssistCount: 4,
@@ -418,6 +425,8 @@ try {
   await page.locator(".coopRowOpen", { hasText: "新卷堡" }).click();
   await expect(page.locator(".coopScore .isMax")).toContainText("333%");
   await page.locator(".coopCrewTable .rosterPlayerBtn").first().click();
+  await expect(page.locator(".coopDetailBody .pcBannerImg")).toBeVisible();
+  await expect(page.locator(".coopDetailBody .pcNplBadge")).toHaveCount(1);
   const rescues = page.locator(".coopPlayerStats .rescueIcon");
   await expect(rescues).toHaveCount(2);
   await expect

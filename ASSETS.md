@@ -24,6 +24,7 @@
 | 战绩 | [金鲑鱼卵](https://api.lp1.av5ja.srv.nintendo.net/static/media/gold-ikura.542af9c3faf6cd81f558fb11d2206995.svg)、[鲑鱼卵](https://api.lp1.av5ja.srv.nintendo.net/static/media/ikura.b84a6213dc0a5053e99b63d9be7dd4d3.svg)用于交付量和个人统计。 |
 | 救援 | [鱿鱼救援](https://api.lp1.av5ja.srv.nintendo.net/static/media/helped-squid.de450df6088a71f5519d242fc581d49c.svg)、[鱿鱼被救助](https://api.lp1.av5ja.srv.nintendo.net/static/media/holpen-squid.4913eb25a33651ac3d452c5c379e84b8.svg)、[章鱼救援](https://api.lp1.av5ja.srv.nintendo.net/static/media/helped-octo.c7786b3a4fdd902140c09ea2a8cb2d86.svg)、[章鱼被救助](https://api.lp1.av5ja.srv.nintendo.net/static/media/holpen-octo.ca8ece4bf04f5846f864ec9de29c77f6.svg)分别表示主动和被动救援。选手卡依据记录中的角色类型切换，缺失时沿用鱿鱼图标。 |
 | 头目鲑鱼 | [横纲](https://api.lp1.av5ja.srv.nintendo.net/static/media/boss1_color.08b7d8b199e5966ceac6.png)、[辰龙](https://api.lp1.av5ja.srv.nintendo.net/static/media/boss3_color.137dfea4c40d505f54c9.png)、[巨颚](https://api.lp1.av5ja.srv.nintendo.net/static/media/boss2_color.fbd2a31def86fcf940ea.png)、[头目联合](https://api.lp1.av5ja.srv.nintendo.net/static/media/boss_all_color.8d04a94f9da6dc06cb8a.png)用于统计和联合标识。 |
+| 玩家名牌 | [Leanny/splat3 名牌底图](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/npl)和[徽章](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/badge)按资源编号匹配。单文件内置六款打工名牌和下表中的徽章，其余可由本机素材库提供。新导入的记录有名牌信息时沿用玩家原有选择。 |
 | 纹理 | [打工背景](https://api.lp1.av5ja.srv.nintendo.net/static/media/bg.9d2c285fb81ccb8df524.png)、[潮位波纹](https://api.lp1.av5ja.srv.nintendo.net/static/media/wave-bg.91c46cd1065b6e467f09.svg)用于结算页和 WAVE，按深浅色调整混合方式。 |
 | 场地与危险度 | [Leanny/splat3 游戏徽章](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/badge)（© Nintendo，Data provided by Lean）提供七张场地基础徽章和危险度 MAX 图标。按场地照片的标识匹配，保留素材原有描边。徽章仅标识场地和 333% 危险度，不代表玩家取得徽章。 |
 | 随机配发 | Inkipedia 收录的 SplatNet 3 [普通随机](https://splatoonwiki.org/wiki/File:S3_Weapon_Main_Random_2D_Current.png)、[稀有随机](https://splatoonwiki.org/wiki/File:S3_Weapon_Main_Random_Rare_2D_Current.png)用于绿、金两种随机武器。 |
@@ -85,6 +86,26 @@
 | 装备（鞋） | `src/splatAssets/gear/Shs_BOT020.png` | 磨砂皮革靴xSJ / Skipjack Work Boots (`6020`) | `e460adee1f5a` |
 | 装备（鞋） | `src/splatAssets/gear/Shs_BOT025.png` | 摇滚靴 粉红色 / Punk Pinks (`6025`) | `afb95351ab38` |
 | 装备（鞋） | `src/splatAssets/gear/Shs_SHT026.png` | 虾蛄关节运动鞋 / Blue Shrimpsiders (`3026`) | `0a6a67fb0fb8` |
+| 打工名牌 | `src/splatAssets/npl/Npl_Coop_Season07_Lv03.png` | `NameplateBackground-2303` | `2d5a34af360f` |
+| 打工名牌 | `src/splatAssets/npl/Npl_Coop_Season03_Lv01.png` | `NameplateBackground-2101` | `8ece6aadb72d` |
+| 打工名牌 | `src/splatAssets/npl/Npl_Coop_Season01_Lv01.png` | `NameplateBackground-2001` | `a26ad2d31d05` |
+| 打工名牌 | `src/splatAssets/npl/Npl_Coop_Season01_Lv03.png` | `NameplateBackground-2003` | `ce42cc6f0278` |
+| 打工名牌 | `src/splatAssets/npl/Npl_Coop_Season01_Lv04.png` | `NameplateBackground-2004` | `84da8aa9a734` |
+| 打工名牌 | `src/splatAssets/npl/Npl_Coop_Season05_Lv02.png` | `NameplateBackground-2202` | `5a7daf1be31f` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakeup_Lv00.png` | `Badge-5000010` | `e8d80ac5aac1` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakespiral_Lv00.png` | `Badge-5000020` | `ba558fe24ef8` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakelift_Lv00.png` | `Badge-5000040` | `29dc57de73df` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakeship_Lv00.png` | `Badge-5000060` | `60ffc4e6ea09` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakedent_Lv00.png` | `Badge-5000070` | `c661c5dd424f` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakehighway_Lv00.png` | `Badge-5000080` | `dfbfaef54bbb` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakerail_Lv00.png` | `Badge-5000090` | `0edd1e024951` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopClearDangerRateMax.png` | `Badge-5110000` | `00dc9100c560` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopBossKillNum_SakelienGiant_Lv00.png` | `Badge-5210000` | `278e10f76273` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopBossKillNum_SakeRope_Lv00.png` | `Badge-5210100` | `e76b135a2b5f` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopBossKillNum_SakeJaw_Lv00.png` | `Badge-5210200` | `b1d1be670db9` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopKillTripleBoss_Lv00.png` | `Badge-5211000` | `f57b51ce37e4` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopBigRunTrophy_Lv00.png` | `Badge-5220000` | `31795acdfb69` |
+| 打工徽章 | `src/splatAssets/badge/Badge_CoopContestTrophy_Lv00.png` | `Badge-5230000` | `8a6001da6563` |
 | 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv01.png` | `NameplateBackground-11001` | `18a604722a8a` |
 | 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv02.png` | `NameplateBackground-11002` | `36109546205d` |
 | 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv03.png` | `NameplateBackground-11003` | `6ce41d3c7c95` |
