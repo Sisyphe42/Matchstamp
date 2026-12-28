@@ -1,0 +1,437 @@
+.coopLoadout,
+.coopHazard,
+.coopHazardLabel,
+.coopPlayerStats dt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.coopLoadout {
+  max-width: 100%;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.coopHazard {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.coopHazard.isMax .coopHazardLabel {
+  background-color: #281611;
+  color: #ffdc52;
+  border-radius: 5px;
+  padding: 2px 5px;
+  gap: 2px;
+}
+.coopHazardLabel strong {
+  font:
+    12px "Archivo Black",
+    sans-serif;
+}
+.coopRowHazard .coopHazardLabel {
+  font-size: 11px;
+}
+.coopRowHazard {
+  justify-content: flex-end;
+  gap: 2px;
+}
+.coopScore .coopHazard {
+  font-size: 12px;
+}
+.coopScore .coopHazard b {
+  font-size: 17px;
+}
+.coopPlayerStats dt {
+  flex-direction: column;
+}
+.coopPlayerStats .rescueIcon {
+  width: 38px;
+}
+.coopStatHead .rescueIcon {
+  width: 29px;
+}
+.coopCrewTable th.rosterNumTh {
+  padding-left: 2px;
+}
+@container teams (width > 620px) {
+  :root[data-color="dark"] .ink-mode .coopDetailBody .roster tbody tr.mine td:first-child {
+    padding-left: 10px;
+    border-left: 0;
+  }
+  :root[data-color="dark"] .ink-mode .coopDetailBody .roster tbody tr.mine td:last-child {
+    padding-right: 10px;
+    border-right: 0;
+  }
+}
+@container coop-detail (max-width: 485px) {
+  .coopLoadout {
+    justify-content: center;
+    gap: 2px;
+  }
+}
+@container coop-board (max-width: 980px) {
+  .coopRowHazard .coopHazardLabel img {
+    display: none;
+  }
+}
+.ink-mode .coopView {
+  --spots: url("./art/coop-spots.webp") center / 310px auto repeat;
+  --salmon-red: #ff5033;
+  --tide: #e3e74a;
+  --grizzco: #242a30;
+  --coop-sky: #883416;
+  --coop-deck: #20242a;
+  --coop-tray: #31221e;
+  --coop-type: #fff9f1;
+  --coop-dim: #d7c9bf;
+  --coop-clear: #58f399;
+  --coop-egg: #ffdf46;
+  --coop-highlight: #ff9360;
+}
+:root[data-color="light"] .ink-mode .coopView {
+  --grizzco: #fff6df;
+  --coop-sky: #ffd5a5;
+  --coop-deck: #fff9ec;
+  --coop-tray: #f6e5c9;
+  --coop-type: #261b15;
+  --coop-dim: #5b493c;
+  --coop-clear: #006440;
+  --coop-egg: #7e4206;
+  --coop-highlight: #a52b0d;
+}
+.ink-mode .coopView .coopStatus.clear,
+.ink-mode .coopView .coopKing.defeated {
+  background: #47ed86;
+}
+.ink-mode .coopView .coopGradeBadge {
+  color: #58f399;
+}
+.ink-mode .coopView .coopRuleTag.regular {
+  background: #321d16;
+  color: #ffaf83;
+}
+.ink-mode .coopView .coopStatCard.isPointCard,
+.ink-mode .coopView .coopBrandTag {
+  background-image: url("./art/coop-spots.webp");
+  background-size: 220px auto;
+}
+.ink-mode .coopHazard.isMax .coopHazardLabel {
+  box-shadow: 0 0 0 1px #ff993c;
+}
+.ink-mode .coopHazard.isMax strong {
+  color: #ffdc52;
+}
+:root[data-color] .ink-mode .coopView dialog.sheet:has(.coopDetailBody) {
+  background: var(--grizzco);
+  border-radius: 12px;
+  outline: none;
+  &::before,
+  & .sheetTitle::after,
+  & .sheetTitle h2::after {
+    content: none;
+  }
+  & .sheetTitle {
+    background: var(--spots), #251917;
+    color: white;
+    border-bottom: 3px solid var(--salmon-red);
+    border-radius: 8px 8px 0 0;
+    padding-block: 10px;
+  }
+  & .sheetTitle h2 {
+    color: #fff9ef;
+  }
+  & .sheetTitle h2::before {
+    background: url("./art/coop.png") center / contain no-repeat;
+    width: 32px;
+    height: 32px;
+    transform: none;
+    box-shadow: none;
+  }
+  & .sheetTitle button[aria-label="关闭"] {
+    background: #ffffff20;
+    color: white;
+  }
+  & .sheetTitle button[aria-label="关闭"]:hover {
+    background: #b8341b;
+  }
+  & .sheetBody {
+    background:
+      var(--spots), linear-gradient(var(--coop-sky), transparent 720px),
+      var(--grizzco);
+    color: var(--coop-type);
+    padding-top: 16px;
+  }
+}
+:root[data-color] .ink-mode .coopView .battleDetailBody.coopDetailBody {
+  --stamp: var(--coop-egg);
+  --ink: var(--coop-type);
+  --muted: var(--coop-dim);
+  --accent: var(--coop-highlight);
+  & .matchMeta .outcome,
+  & .coopStatus {
+    border-radius: 6px;
+    transform: none;
+    box-shadow: none;
+    font-weight: 900;
+  }
+  & .matchMeta .outcome.win {
+    background: #47ed86;
+    color: #10251a;
+  }
+  & .matchMeta .outcome.lose {
+    background: #ac2e19;
+    color: white;
+  }
+  & .matchMeta .metaChip {
+    background: var(--coop-tray);
+    color: var(--ink);
+    border: 0;
+  }
+  & .coopScore,
+  & .coopScore::before {
+    border-radius: 10px 10px 0 0;
+  }
+  & .coopScore:not(:has(+ .coopPay)),
+  & .coopScore:not(:has(+ .coopPay))::before {
+    border-radius: 10px;
+  }
+  & .coopScore .scoreLinks {
+    gap: 8px;
+    min-width: 0;
+  }
+  & .coopLoadout {
+    border-radius: 20px;
+    color: #fff8ed;
+    background: #1d100df2;
+    padding: 4px 12px;
+    text-shadow: none;
+  }
+  & .coopSupplied {
+    padding: 0;
+  }
+  & .coopScore .coopHazard {
+    color: #fff8ed;
+    gap: 7px;
+  }
+  & .coopScore .coopHazard:not(.isMax) .coopHazardLabel {
+    color: #ffe5d8;
+    font-size: 12px;
+  }
+  & .coopScore .coopHazard b {
+    font:
+      20px/1.25 "Splatoon",
+      "Archivo Black",
+      sans-serif;
+    color: white;
+  }
+  & .coopScore .coopHazard.isMax b {
+    color: #ffe050;
+  }
+  & .coopScore .coopHazard.isMax .coopHazardLabel {
+    background: #47201a;
+    padding: 3px 7px;
+    border-inline: 4px solid #ff862a;
+  }
+  & .coopTeamEggs > div:first-child dd {
+    color: var(--coop-egg);
+  }
+  & .coopPay {
+    background: var(--coop-tray);
+    color: var(--ink);
+    border: 0;
+    box-shadow: none;
+    border-radius: 0 0 10px 10px;
+  }
+  & .coopPay::before,
+  & .coopPay::after,
+  & .rosterTeamBlock::before,
+  & .rosterTeamHead::before,
+  & .rosterTeamTitleWrap::before,
+  & .rosterTeamTitleWrap::after,
+  & .roster tbody tr.mine td:first-child::before,
+  & .roster tbody tr.mine td:last-child::after,
+  & .coopWeapons::before {
+    content: none;
+  }
+  & .coopPay .richLabel {
+    color: var(--muted);
+  }
+  & .coopPay .coopGrade strong {
+    color: var(--coop-clear);
+  }
+  & .coopPay .richDelta.pos {
+    color: #112d19;
+    background: #63ec98;
+  }
+  & .detailHeading,
+  & .pcSectionTitle {
+    color: var(--ink);
+  }
+  & .detailHeading::before,
+  & .pcSectionTitle::before {
+    background: var(--salmon-red);
+  }
+  & .coopLedger,
+  & .rosterTeamBlock {
+    background: var(--coop-deck);
+    border: 0;
+    border-radius: 10px;
+    color: var(--ink);
+    overflow: hidden;
+    box-shadow: 0 3px 0 #13090050;
+  }
+  & .coopWaveTable thead th {
+    background: var(--tide);
+    color: #231b0d;
+    border: none;
+  }
+  & .coopWaveTable .coopWaveNum {
+    color: var(--coop-egg);
+  }
+  & .coopWaveResult .coopStatus:has(.coopOutcomeArt) {
+    background: #121b1b;
+    color: #52efbf;
+    border-radius: 16px;
+    min-width: 42px;
+    justify-content: center;
+  }
+  & .coopWaveResult .coopStatus.fail:has(.coopOutcomeArt) {
+    color: #ff826b;
+  }
+  & .coopWaveResult .coopOutcomeArt {
+    font:
+      14px/1.1 "Splatoon",
+      "Archivo Black",
+      sans-serif;
+  }
+  & .coopWaveBar i:not(.miss) {
+    background-image: radial-gradient(
+      ellipse 6px 3px at top,
+      #ffffff60 90%,
+      transparent
+    );
+    background-size: 12px 100%;
+    background-color: #c7d33a;
+  }
+  & .coopExtra {
+    background: var(--coop-tray);
+  }
+  & .rosterTeamBlock {
+    gap: 0;
+    padding: 0;
+  }
+  & .rosterTeamHead {
+    background: var(--spots), #b9321c;
+    border: none;
+    min-height: 0;
+    padding: 7px 14px;
+  }
+  & .rosterTeamBlock .rosterTeamTitleWrap {
+    padding: 0;
+    min-width: 0;
+    margin: 0;
+    transform: none;
+    filter: none;
+    background: none;
+    clip-path: none;
+  }
+  & .rosterTeamTitleWrap .coopRuleIcon {
+    background: #2f1813;
+    border-radius: 50%;
+    padding: 2px;
+  }
+  & .rosterTeamTitleWrap .rosterTeamName {
+    color: white;
+    text-shadow: none;
+  }
+  & .roster thead th {
+    background: #32211c;
+    color: #fff1da;
+  }
+  & .roster tbody tr.mine,
+  & .roster tbody tr.mine td {
+    background: #ffb359;
+    color: #21150e;
+    clip-path: none;
+    transform: none;
+    filter: none;
+    box-shadow: none;
+    border-color: transparent;
+  }
+  & .roster tr.mine .rosterPlayerBtn:focus-visible {
+    outline: 2px solid #4f1c09;
+    outline-offset: 2px;
+  }
+  & .roster tbody tr.mine .rosterMeTag {
+    background: #3c1c0b;
+    color: #fff4dd;
+  }
+  & .roster tbody tr.mine:is(:hover, :focus-within),
+  & .roster tbody tr.mine:is(:hover, :focus-within) td {
+    background: #ffc578;
+  }
+  & .roster tbody tr:not(.mine):is(:hover, :focus-within) td {
+    background: var(--coop-tray);
+  }
+  & .coopBossGrid {
+    background: var(--coop-deck);
+    border-radius: 10px;
+    padding-inline: 12px;
+  }
+  & .coopBossBar .teamFill {
+    background: #ff643a;
+  }
+  & .coopBossBar .meFill {
+    background: #c3d239;
+  }
+  & .coopPersonal b {
+    color: var(--coop-egg);
+  }
+  & .playerCardModal,
+  & .pcBannerWrap,
+  & .pcBody {
+    background: var(--grizzco);
+    color: var(--ink);
+  }
+  & .pcBannerWrap {
+    background: var(--spots), #431b14;
+    border-bottom: 3px solid var(--salmon-red);
+  }
+  & .coopWeapons {
+    background: var(--spots), var(--coop-tray);
+    border: 0;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+  & .coopWeapons .pcGearSlotTag {
+    background: var(--tide);
+    color: #242010;
+    border-radius: 4px;
+    padding: 2px 6px;
+  }
+  & .coopGear .pcGearCol {
+    background: var(--coop-deck);
+    border: 0;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+  & .coopPlayerStats {
+    color: #fff5ea;
+    background: var(--spots), #421c15;
+    border-radius: 10px;
+    border: 0;
+  }
+  & .coopPlayerStats dd,
+  & .coopPlayerStats dt {
+    color: #fff5ea;
+  }
+  & .pcCloseBtn {
+    background: var(--coop-deck);
+    border-color: var(--salmon-red);
+  }
+  & .pcCloseBtn:hover {
+    color: white;
+    background: #a2311b;
+  }
+}

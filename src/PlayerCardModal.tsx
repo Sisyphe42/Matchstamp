@@ -62,6 +62,7 @@ export function PlayerCardModal({
   player,
   teamInk,
   teamLabel,
+  variant = "battle",
   children,
   close,
 }: {
@@ -69,6 +70,7 @@ export function PlayerCardModal({
   children: ReactNode;
   teamInk: string;
   teamLabel: string;
+  variant?: "battle" | "coop";
   close: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -84,7 +86,10 @@ export function PlayerCardModal({
 
   useSplatAssetsReady();
   const displayName = playerDisplayName(player);
-  const cardInk = useMemo(() => pickRandomInks(1)[0], [player]);
+  const cardInk = useMemo(
+    () => (variant === "battle" ? pickRandomInks(1)[0] : undefined),
+    [player, variant],
+  );
   const nplBg = resolveNameplateBackground(player.nameplate?.background);
   const nplTextColor = player.nameplate?.textColor || nplBg?.textColor;
   const nplBadges = (player.nameplate?.badges || [])

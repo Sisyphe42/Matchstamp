@@ -86,6 +86,7 @@ import "./settings.css";
 import "./motion.css";
 import "./appearance.css";
 import "./paper.css";
+import "./coopTheme.css";
 
 const icons = {
   home: LayoutDashboard,

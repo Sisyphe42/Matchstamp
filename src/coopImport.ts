@@ -474,7 +474,7 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
 
   const rawDanger = num(d.dangerRate);
   const hazardLevel =
-    rawDanger !== undefined ? Math.round(rawDanger * 1000) / 10 : undefined;
+    rawDanger !== undefined ? Number((rawDanger * 100).toFixed(6)) : undefined;
 
   const grade = text(obj(d.afterGrade).name) || undefined;
   const gradePoint = int(d.afterGradePoint);

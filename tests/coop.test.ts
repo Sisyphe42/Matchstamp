@@ -310,6 +310,17 @@ test("parseStatInkCoop parses regular, big run, eggstra work, bosses map/array, 
   assert.equal(eggstra.cleared, true);
 });
 
+test("SplatNet 危险度只在实际达到上限时为 333%", async () => {
+  for (const [dangerRate, percent] of [
+    [3.329, 332.9],
+    [3.3299, 332.99],
+    [3.33, 333],
+  ]) {
+    const { rows } = await parseSplatNetCoop([s3siCoopSample({ dangerRate })]);
+    assert.equal(rows[0].hazardLevel, percent);
+  }
+});
+
 test("parseSplatNetCoop parses COOP detail and deduplicates cross-source with stat.ink via upload UUID", async () => {
   const { rows, errors } = await parseSplatNetCoop([
     s3siCoopSample(),

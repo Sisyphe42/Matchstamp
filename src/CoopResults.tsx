@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { CoopBossStat, CoopPlayer, CoopShift, CoopWave } from "./model";
 import {
   coopBossCanonicalName,
@@ -11,6 +11,7 @@ import { RosterPlayerCell, RosterTeam } from "./DetailParts";
 import { PlayerCardModal } from "./PlayerCardModal";
 import {
   CoopBossIcon,
+  CoopRuleIcon,
   EggIcon,
   RescueIcon,
   SpecialIcon,
@@ -22,7 +23,6 @@ import {
   resolveOfficialWeaponImage,
   useSplatAssetsReady,
 } from "./splatAssets";
-import { pickRandomInks } from "./inkPool";
 
 function tideClass(tide?: string): "high" | "low" | "normal" {
   const t = tide?.trim().toLowerCase();
@@ -134,7 +134,12 @@ function WaveRow({
       <td className="coopWaveResult">
         {w.cleared != null && (
           <span className={"coopStatus " + (w.cleared ? "clear" : "fail")}>
-            {w.cleared ? "通关" : "失败"}
+            <span className="coopOutcomeArt" aria-hidden="true">
+              {w.cleared ? "GJ!" : "NG"}
+            </span>
+            <span className="coopOutcomeText">
+              {w.cleared ? "通关" : "失败"}
+            </span>
           </span>
         )}
       </td>
@@ -295,7 +300,11 @@ const crewStats = [
     label: "被救助",
     icon: <RescueIcon kind="rescued" size={19} />,
   },
-  { key: "bosses", label: "巨大鲑鱼", icon: null },
+  {
+    key: "bosses",
+    label: "巨大鲑鱼",
+    icon: <CoopRuleIcon rule="regular" size={19} />,
+  },
 ] as const;
 
 function CrewValue({
@@ -404,7 +413,10 @@ function CoopPlayerKit({
           <dl className="coopPlayerStats">
             {recorded.map((stat) => (
               <div key={stat.key}>
-                <dt>{stat.label}</dt>
+                <dt>
+                  {stat.icon}
+                  {stat.label}
+                </dt>
                 <dd>
                   <CrewValue player={player} stat={stat} />
                 </dd>
@@ -422,14 +434,17 @@ const teamInk = "#f36b23";
 export function CoopCrew({ shift }: { shift: CoopShift }) {
   const players = shift.players ?? [];
   const [active, setActive] = useState<CoopPlayer | null>(null);
-  const inks = useMemo(() => pickRandomInks(4), []);
   return (
     <div className="rosterTeams">
       <RosterTeam
         index={0}
         teamInk={teamInk}
-        inks={inks}
-        title={<b className="rosterTeamName">成员表现</b>}
+        title={
+          <>
+            <CoopRuleIcon rule={shift.rule} size={24} />
+            <b className="rosterTeamName">成员表现</b>
+          </>
+        }
       >
         <table className="roster coopCrewTable" aria-label="成员表现">
           <thead>
@@ -494,6 +509,7 @@ export function CoopCrew({ shift }: { shift: CoopShift }) {
       </RosterTeam>
       {active && (
         <PlayerCardModal
+          variant="coop"
           player={active}
           teamInk={teamInk}
           teamLabel="熊先生商会"

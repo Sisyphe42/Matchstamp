@@ -547,9 +547,6 @@
   font-weight: 600;
   color: var(--muted);
 }
-.coopRowHazard.high b {
-  color: var(--salmon);
-}
 .coopRowEggPod {
   display: flex;
   flex-direction: column;
@@ -962,7 +959,7 @@
   text-align: center;
   width: 116px;
 }
-.coopWaveTable .eggSvgIcon {
+.coopWaveTable .eggIcon {
   vertical-align: text-bottom;
 }
 .coopWaveTable tr:last-child th[scope="row"] {
@@ -1048,11 +1045,10 @@
 }
 .ink-mode .coopDetailBody .coopWaveBar {
   height: 7px;
-  transform: skewX(-12deg);
-  border-radius: 1px;
+  border-radius: 4px;
 }
 .ink-mode .coopWaveBar i {
-  background-image: repeating-linear-gradient(-55deg, transparent 0 4px, #0002 4px 7px);
+  border-radius: inherit;
 }
 .ink-mode .coopExtra {
   background: var(--salmon-bg);
@@ -1432,9 +1428,6 @@
   .ink-mode .battleDetailBody.coopDetailBody .matchMeta .outcome {
     font-size: 13px;
     padding-inline: 6px;
-  }
-  .coopConditions .metaLobby:last-child:not(:first-child) img {
-    display: none;
   }
 }
 @container coop-detail (max-width: 277px) {

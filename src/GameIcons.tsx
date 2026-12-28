@@ -56,9 +56,12 @@ import uiXCrown from "@hacceuee/s3-pixel-icons/UI Icons/Top 500 X-Battle (Embell
 import uiFestCrown from "@hacceuee/s3-pixel-icons/UI Icons/100x Win (Embellished).png";
 
 // Salmon Run mode, scales, tides, stages
-import srRegular from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Salmon Run Menu.png";
-import srBigRun from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Big Run.png";
-import srEggstra from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Eggstra Work Icon.png";
+import srGoldenEgg from "@hacceuee/s3-pixel-icons/UI Icons/Golden Eggs.png";
+import srRescue from "@hacceuee/s3-pixel-icons/UI Icons/SR Rescues.png";
+import srRescued from "@hacceuee/s3-pixel-icons/UI Icons/SR Rescued.png";
+import srRegular from "./art/coop.png";
+import srBigRun from "./art/coop.bigrun.png";
+import srEggstra from "./art/coop.eggstra.png";
 import srGoldScale from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Gold Scale.png";
 import srSilverScale from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Silver Scale.png";
 import srBronzeScale from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Bronze Scale.png";
@@ -363,7 +366,7 @@ export function CoopRuleIcon({
         : srRegular;
   return (
     <img
-      className="pxIcon coopRulePxIcon"
+      className="hiIcon coopRuleIcon"
       src={src}
       alt=""
       width={size}
@@ -382,30 +385,18 @@ export function EggIcon({
 }) {
   if (kind === "golden") {
     return (
-      <svg
-        className="eggSvgIcon golden"
-        viewBox="0 0 24 24"
+      <img
+        className="hiIcon eggIcon golden"
+        src={srGoldenEgg}
+        alt=""
         width={size}
         height={size}
-        aria-hidden="true"
-        style={{ width: size, height: size, flexShrink: 0 }}
-      >
-        <circle cx="12" cy="12" r="10.5" fill="#f7e300" stroke="#181512" strokeWidth="1.5" />
-        <path
-          d="M7.4 13.8c1-2.5 3.3-4.6 5.9-5.1 2.2-.4 3.5.7 3.7 2.2.2 1.8-1.1 3.7-2.7 4.7-1.2.7-2.1 1-1.9 1.6.1.4 1 .5 1.9.3-1 .9-2.8 1.2-4 .4-1.4-.9-1.5-2.6-.5-4.1"
-          fill="none"
-          stroke="#181512"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="13.8" cy="11.2" r="1.35" fill="#181512" />
-      </svg>
+      />
     );
   }
   return (
     <svg
-      className="eggSvgIcon power"
+      className="eggIcon power"
       viewBox="0 0 24 24"
       width={size}
       height={size}
@@ -558,40 +549,14 @@ export function RescueIcon({
   kind: "rescue" | "rescued";
   size?: number;
 }) {
-  if (kind === "rescue") {
-    return (
-      <svg
-        className="rescueSvgIcon rescue"
-        viewBox="0 0 24 24"
-        width={size}
-        height={size}
-        aria-hidden="true"
-        style={{ width: size, height: size, flexShrink: 0 }}
-      >
-        <path
-          d="M9.5 4.2c-2.6 0-4.7 2-4.7 4.7 0 1.4.4 2.8 1.2 4.1L4 17.5l3.2-1.1 1.4 2.1 1.7-2.2 1.8 1.5.5-2.6c1.1-1.3 1.6-3.1 1.6-4.7 0-3.5-2.1-6.3-4.7-6.3Z"
-          fill="#f4f3ee"
-        />
-        <circle cx="8.1" cy="9.6" r="1.15" fill="#181512" />
-        <circle cx="11.3" cy="9.6" r="1.15" fill="#181512" />
-        <circle cx="17.8" cy="15.2" r="4.1" fill="#ff5a14" />
-        <circle cx="17.8" cy="15.2" r="1.8" fill="#181512" />
-      </svg>
-    );
-  }
   return (
-    <svg
-      className="rescueSvgIcon rescued"
-      viewBox="0 0 24 24"
+    <img
+      className="hiIcon rescueIcon"
+      src={kind === "rescue" ? srRescue : srRescued}
+      alt=""
       width={size}
       height={size}
-      aria-hidden="true"
-      style={{ width: size, height: size, flexShrink: 0 }}
-    >
-      <circle cx="10.2" cy="12" r="7.2" fill="none" stroke="#f4f3ee" strokeWidth="3.6" />
-      <path d="M5.5 7.2 14.9 16.8M14.9 7.2 5.5 16.8" stroke="#ff5a14" strokeWidth="2" />
-      <path d="M18.2 7.5 22 12l-3.8 4.5" fill="none" stroke="#f4f3ee" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    />
   );
 }
 

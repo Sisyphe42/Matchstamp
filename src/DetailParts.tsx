@@ -179,14 +179,14 @@ export function DetailSource({
 export function RosterTeam({
   index,
   teamInk,
-  inks,
+  inks = [],
   title,
   totals,
   children,
 }: {
   index: number;
   teamInk: string;
-  inks: ReturnType<typeof pickRandomInks>;
+  inks?: ReturnType<typeof pickRandomInks>;
   title: ReactNode;
   totals?: ReactNode;
   children: ReactNode;
@@ -222,11 +222,17 @@ export function RosterTeam({
   return (
     <section className="rosterTeamBlock" data-team={index} style={teamStyle}>
       <header className="rosterTeamHead">
-        <span className="rosterTeamHeadInk" aria-hidden="true" />
+        {inks.length > 0 && (
+          <span className="rosterTeamHeadInk" aria-hidden="true" />
+        )}
         <span className="rosterTeamTitleWrap">
-          <span className="rosterTeamRibbonInkUnder" aria-hidden="true" />
-          <span className="rosterTeamRibbonShadow" aria-hidden="true" />
-          <i className="rosterTeamSlash" aria-hidden="true" />
+          {inks.length > 0 && (
+            <>
+              <span className="rosterTeamRibbonInkUnder" aria-hidden="true" />
+              <span className="rosterTeamRibbonShadow" aria-hidden="true" />
+              <i className="rosterTeamSlash" aria-hidden="true" />
+            </>
+          )}
           {title}
         </span>
         {totals}

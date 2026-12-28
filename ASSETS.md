@@ -10,6 +10,7 @@
 | 地图卡、搜索缩略图、逐局预览、单局结算与地图矩阵 | [26 张场地图及多语言对照](STAGES.md) | [场地匹配](src/stageArt.ts)、[场景组件](src/StageGallery.tsx)、[对局卡片](src/BattleCards.tsx) |
 | 选手卡片装备图、铭牌底图与徽章 | [Leanny/splat3](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189)（© Nintendo，Data provided by Lean） | [本地素材解析](src/splatAssets.ts)、[选手卡片](src/PlayerCardModal.tsx)、[本地同步脚本](scripts/sync-splat-assets.mjs) |
 | 游戏徽章、武器、规则、技能词条、队列、徽章、打工与统计图标 | [s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons) | [武器与统计](src/Stickers.tsx)、[规则](src/RuleIcon.tsx)、[游戏图标库](src/GameIcons.tsx) |
+| 打工模式标识与鲑鱼斑纹 | [Splatoon3.ink 图像库](https://github.com/misenhower/splatoon3.ink/tree/e79d8ced36bc53d4fdc823a5d67b1920834767cd/src/assets/img) 的三款 modes/coop 系列矢量图与 circles-transparent.png。将透明图标按 3 倍尺寸栅格化，斑纹压缩为 WebP，便于离线展示并避免小图白边。 | [模式图标](src/GameIcons.tsx)、[打工主题](src/coopTheme.css) |
 | 自建游戏的四款预设主题 | [Game-icons.net](https://game-icons.net/)，作者和原始图形链接见下方社区资源 | [预设主题](src/community.tsx) |
 | 导航、操作图标与计分/标题字体 | [Lucide](https://lucide.dev/)、[Archivo Black](https://fontsource.org/fonts/archivo-black)、[splatoon3-fonts (`BlitzMain.woff2`)](https://github.com/North-West-Wind/splatoon3-fonts) | [主界面](src/main.tsx)、[字体声明](src/themes.css)、[依赖版本](package-lock.json) |
 

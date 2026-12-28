@@ -5,6 +5,7 @@ import {
   type StageView,
 } from "./StageGallery";
 import { RuleIcon } from "./RuleIcon";
+import { CoopHazard } from "./CoopHazard";
 import { InkArt } from "./InkArt";
 import { BattleSeries, PerformancePlot } from "./HomeSeries";
 import { pickRandomInks } from "./inkPool";
@@ -39,7 +40,6 @@ import {
   CoopRuleIcon,
   CoopStageIcon,
   EggIcon,
-  HazardMaxIcon,
   SalmometerIcon,
   TideIcon,
 } from "./GameIcons";
@@ -712,16 +712,7 @@ export function Home({
               </span>
               <span className="coopLatestRight">
                 {latest.hazardLevel != null && (
-                  <span className="coopMetric">
-                    危险度{" "}
-                    <b>
-                      {Number.isInteger(latest.hazardLevel)
-                        ? latest.hazardLevel
-                        : latest.hazardLevel.toFixed(1)}
-                      %
-                    </b>
-                    {latest.hazardLevel >= 200 && <HazardMaxIcon size={15} />}
-                  </span>
+                  <CoopHazard level={latest.hazardLevel} className="coopMetric" />
                 )}
                 {latest.goldenEggs != null && (
                   <span className="coopMetric">

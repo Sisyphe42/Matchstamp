@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
+  Gauge,
   NotebookPen,
   Search,
   Star,
@@ -22,6 +23,7 @@ import { Modal } from "./Home";
 import { DetailNav, DetailSource, useDetailNotes } from "./DetailParts";
 import { BossCard, CoopCrew, WaveResults } from "./CoopResults";
 import { ScalesInline, ScaleSummary } from "./CoopRewards";
+import { CoopHazard } from "./CoopHazard";
 import { CoopRecordingRow } from "./CoopRecordingRow";
 import { StagePhoto } from "./StageGallery";
 import { stageImage } from "./stageArt";
@@ -31,7 +33,6 @@ import {
   CoopStageIcon,
   EggIcon,
   GradeDeltaArrow,
-  HazardMaxIcon,
   SalmometerIcon,
   TideIcon,
 } from "./GameIcons";
@@ -39,11 +40,6 @@ import { WeaponSticker } from "./Stickers";
 import "./coop.css";
 
 const PAGE_SIZE = 30;
-
-function formatNum(n?: number): string {
-  if (n == null) return "—";
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
-}
 
 function shiftOutcomeLabel(c: CoopShift): string {
   if (c.cleared) return "Clear!!";
@@ -153,16 +149,23 @@ function CoopScore({
               <b>{stage}</b>
               <ArrowUpRight size={14} />
             </button>
-            {!!shift.suppliedWeapons?.length && (
-              <span className="coopSupplied">
-                <span className="sr-only">提供的武器</span>
-                {shift.suppliedWeapons.map((name, i) => (
-                  <span key={i} title={name}>
-                    <WeaponSticker name={name} inline />
-                    <span className="sr-only">{name}</span>
+            {(!!shift.suppliedWeapons?.length || shift.hazardLevel != null) && (
+              <div className="coopLoadout">
+                {!!shift.suppliedWeapons?.length && (
+                  <span className="coopSupplied">
+                    <span className="sr-only">提供的武器</span>
+                    {shift.suppliedWeapons.map((name, i) => (
+                      <span key={i} title={name}>
+                        <WeaponSticker name={name} inline />
+                        <span className="sr-only">{name}</span>
+                      </span>
+                    ))}
                   </span>
-                ))}
-              </span>
+                )}
+                {shift.hazardLevel != null && (
+                  <CoopHazard level={shift.hazardLevel} />
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -277,12 +280,6 @@ function CoopDetail({
               <CoopRuleIcon rule={shift.rule} size={15} />
               {coopRuleName(shift.rule)}
             </span>
-            {shift.hazardLevel != null && (
-              <span className="metaChip metaLobby">
-                {shift.hazardLevel >= 200 && <HazardMaxIcon size={17} />}
-                危险度 {formatNum(shift.hazardLevel)}%
-              </span>
-            )}
           </div>
           <CoopFav a={a} shift={shift} />
           <div className="spacer" />
@@ -566,7 +563,7 @@ export function CoopView({
           </div>
           <div className="coopStatCard">
             <span className="coopStatLabel">
-              <HazardMaxIcon size={16} />
+              <Gauge aria-hidden="true" size={16} />
               平均危险度
             </span>
             <strong>
@@ -812,19 +809,10 @@ export function CoopView({
 
                     <WeaponRack shift={c} />
 
-                    <span
-                      className={
-                        "coopRowHazard" +
-                        ((c.hazardLevel ?? 0) >= 200 ? " high" : "")
-                      }
-                    >
-                      <span className="coopHazardLabel">危险度</span>
-                      <b>
-                        {c.hazardLevel != null
-                          ? `${formatNum(c.hazardLevel)}%`
-                          : "—"}
-                      </b>
-                    </span>
+                    <CoopHazard
+                      level={c.hazardLevel}
+                      className="coopRowHazard"
+                    />
 
                     <span className="coopRowEggPod">
                       <span className="coopEggPodLine" title="金鲑鱼卵">

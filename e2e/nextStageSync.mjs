@@ -113,7 +113,7 @@ try {
       stage: { key: "shakeup", name: { zh_CN: "麦年海洋发电所" } },
       big_run: false,
       eggstra_work: false,
-      danger_rate: 195.5,
+      danger_rate: 332.9,
       title_after: { name: { zh_CN: "传说" } },
       title_exp_before: 120,
       title_exp_after: 140,
@@ -352,7 +352,7 @@ try {
         ),
         rule: "REGULAR",
         playedTime: "2026-01-03T12:00:00Z",
-        dangerRate: 1.75,
+        dangerRate: 3.33,
         resultWave: 0,
         coopStage: { name: "新卷堡" },
         afterGrade: { name: "传说" },
@@ -407,12 +407,20 @@ try {
   // Home shows Salmon Run summary card -> click through to CoopView
   await button("总览", page.locator(".rail")).click();
   await expect(page.locator(".coopCard")).toContainText("3");
+  await expect(page.locator(".coopCard .isMax")).toContainText("333%");
   await button("查看打工记录").click();
 
   // CoopView displays 3 shifts, filter + detail modal + notes
   await expect(page.locator(".coopView")).toContainText("麦年海洋发电所");
   await expect(page.locator(".coopView")).toContainText("新卷堡");
+  await expect(page.locator(".coopBoard .hazardPxIcon")).toHaveCount(1);
+  await expect(page.locator(".coopRowHazard.isMax")).toContainText("MAX");
+  await page.locator(".coopRowOpen", { hasText: "新卷堡" }).click();
+  await expect(page.locator(".coopScore .isMax")).toContainText("333%");
+  await page.keyboard.press("Escape");
   await page.locator(".coopRowOpen", { hasText: "麦年海洋发电所" }).click();
+  await expect(page.locator(".coopScore .coopHazard")).toContainText("332.9%");
+  await expect(page.locator(".coopScore .isMax")).toHaveCount(0);
   const coopModal = page.locator("dialog.sheet[open]");
   await expect(coopModal).toContainText("横纲");
   await expect(coopModal).toContainText("炸弹鱼");

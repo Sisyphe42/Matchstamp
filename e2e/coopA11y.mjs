@@ -199,6 +199,7 @@ async function checkDetailAlignment(detail) {
     aligned(".coopWaveRow .coopWaveResult", "right", 4);
     aligned(".coopWaveQuota", "right", 3);
     aligned(".coopWaveBar", "left", 3);
+    aligned(".coopCrewTable .rosterPlayerName", "left", 4);
     aligned(".coopCrewTable .rosterWeaponCell", "left", 4);
     for (let i = 0; i < 5; i++)
       aligned(`.coopCrewTable .rosterNum-${i}`, "right", 4);
@@ -422,6 +423,7 @@ async function verify(color, theme) {
   ]);
   await fits(page);
 
+  await expect(board.locator(".hazardPxIcon")).toHaveCount(0);
   const shifts = board.locator(".coopRowOpen");
   const trio = shifts.filter({ hasText: "头目联合" }).first();
   await expect(trio.locator(".coopScaleItem")).toHaveCount(2);
@@ -510,6 +512,7 @@ async function verify(color, theme) {
   const detailGroups = [
     ".matchMeta",
     ".coopTeamEggs",
+    ".coopLoadout",
     ".coopPay",
     ".coopWaveTable",
     ".coopCrewTable tbody tr:not(.mine)",
