@@ -1,15 +1,23 @@
 # 回场 · MatchReel 0.5 开发交接
 
+## 自建游戏插件（2026-12-29）
+
+从[插件开发指南](docs/game-plugins.md)和[示例清单](examples/game-plugin/plugin.json)开始。插件 API v1 支持自建游戏的手记默认值、随页讲解和跨页面入门。普通构建仅打包 `plugins/<id>/plugin.json`，由用户在游戏设置逐个游戏启用。
+
+- `src/plugins/api.ts` 定义清单、校验字段并把引导目标转换为宿主步骤。`scripts/plugin-catalog.ts` 供 Vite、脚手架和校验命令共用。新增目标时一起更新场景恢复、交互校验、示例与开发指南，运行 `npm run plugin:schema` 同步编辑器提示。
+- `src/plugins/settings.ts` 管理本机绑定和分区默认值。`src/plugins/PluginSettings.tsx` 只在档案资料和游戏设置中渲染。`Vault.plugins` 跟随本机事务，保持现有档案备份格式。删除游戏或档案时清理相应的设置。
+- `npm run plugin:check` 校验清单，`npm run plugin:test` 用独立构建测试示例，传入 `-- <id>` 可验收已创建的插件。`npm run plugin:preview` 展示上一次测试构建。
+
 ## 设置分区（2026-12-29）
 
 - `src/ProfileSettings.tsx` 负责当前档案。自建游戏隐藏导入批次、对战统计、打工与回放码提示。侧栏、游戏库与备份确认都用 `recordCount` 计算记录数。
-- `src/GameSettings.tsx` 按当前游戏列出档案，复用游戏库编辑表单。只有内置游戏挂载 stat.ink 设置和游戏入门。清空断点只处理该游戏现有档案的对战与打工游标。`subscribeBackfill` 监听本页写入和其他窗口的存储变更。自动检查沿用原有偏好和个人档案检查流程。
+- `src/GameSettings.tsx` 按当前游戏列出档案，复用游戏库编辑表单。只有内置游戏挂载 stat.ink 设置和斯普拉遁 3 入门。清空断点只处理该游戏现有档案的对战与打工游标。`subscribeBackfill` 监听本页写入和其他窗口的存储变更。自动检查沿用原有偏好和个人档案检查流程。
 - `src/AppSettings.tsx` 展示软件外观、本机总量、回场入门与通用许可。构建时按软件和游戏分别嵌入许可全文，游戏素材说明与像素图标许可放在游戏设置。
 - 构建后运行 `node e2e/settings.mjs` 检查游戏和档案切换、设置持久化、补录断点范围、键盘与窄屏布局。指定 `MATCHREEL_PREVIEW` 时还会拦截本机配置请求，验证自建游戏不发起检查。
 
 ## 回场与斯普拉遁 3 入门（2026-12-28）
 
-演示档案和空档案的总览提供两个自选入口，自建游戏只显示回场入门。已有战绩时在「资料与设置」下从「软件设置」打开回场入门，从「游戏设置」打开斯普拉遁 3 入门。操作说明见[第一次使用](README.md#第一次使用)。
+演示档案和空档案的总览提供可选入口，自建游戏默认显示回场入门，也可以启用插件提供的游戏入门。已有战绩时在「资料与设置」下从「软件设置」打开回场入门，从「游戏设置」打开当前游戏的入门。操作说明见[第一次使用](README.md#第一次使用)。
 
 - `src/Onboarding.tsx` 管理两个入口。回场 19 步与斯普拉遁 3 的 24 步定义在 `src/tourSteps.ts`。浏览器分别用 `matchreel-onboarding:app` 和 `matchreel-onboarding:splatoon3` 记住步骤 ID 和显示状态，兼容旧版数字进度。禁用偏好存储时，进度仅在当前页面有效。
 - `src/GuideCoach.tsx` 把提示放在当前页面或最上层弹窗。调整控件时一起检查 `data-guide`、`src/tourTargets.ts` 中的定位和重开规则。跳步只重开界面，不能重放保存动作。`src/tourLayout.ts` 跟踪滚动、尺寸和光标，`src/useTourInput.ts` 处理操作校验、焦点与快捷键。
@@ -64,7 +72,7 @@
 - **演示数据与 UI/UX 全面升级（`src/demoData.ts`、`src/core.ts`、`src/AppSettings.tsx`、`src/Battles.tsx`、`src/BattleCards.tsx`、`src/CoopView.tsx`、`src/Home.tsx`、`src/main.tsx`、`src/CommunityPanel.tsx`、`src/navigation.css`、`src/analysis.css`、`src/themes.css` 等）**：
   - 演示档案在保持 60 局既有统计口径零漂移前提下，补齐完整段位/战力/金银徽章/回放码/8 人配装与称号/差异化笔记、12 班覆盖三模式的完整 Salmon Run 打工记录、2 条回放码与 4 条片段书签及 2 个预置筛选视图；`upgradeVault` 支持对已含媒体或自定义笔记的旧缓存 `demo-splatoon3` 无损补齐 `coops` 与丰富字段，设置页支持一键重置。
   - 修复分析页 Tab 切换时的 22px 横向布局抖动与 `.ink-mode` 选中态 hover 撞色，并在 `e2e/analysis.mjs` 增加双主题 6 Tab 零位移（≤ 0.5px）与高对比度断言。
-  - 新增全局软件设置页（`src/AppSettings.tsx`，可通过「资料与设置 → 软件设置」与侧栏底部快捷入口直达），集中管理外观主题、侧栏布局、自动同步与本机服务、全库存储统计/断点清理/恢复默认、版本及开源许可/署名。
+  - 软件设置页（`src/AppSettings.tsx`）现在由「资料与设置 → 软件设置」进入。游戏专属同步、补录断点、素材和许可的位置见上方「设置分区」。
   - 修复侧栏底部按钮（统一 Lucide 矢量图标、移除 `only-child` 100% 宽度居中漂移、修复收起态裁切）并加入 220ms 宽度与文字淡入/微位移折叠展开动画（支持 `prefers-reduced-motion`），同步扩展 `e2e/navigation.mjs` 断言。
 
 ## 个人战绩同步（前期基线）
