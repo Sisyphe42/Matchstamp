@@ -441,6 +441,7 @@ function readThirdPartyLicenses(): string {
 
 export type AppSettingsProps = {
   db: Vault;
+  guides: ReactNode;
   colorMode: ColorMode;
   onChangeColorMode: (mode: ColorMode) => void;
   rail: RailMode;
@@ -479,6 +480,7 @@ const MOTION_OPTIONS: readonly { pref: MotionPref; label: string }[] = [
 
 export function AppSettings({
   db,
+  guides,
   colorMode,
   onChangeColorMode,
   rail,
@@ -607,6 +609,7 @@ export function AppSettings({
           外观与导航
         </h2>
         <div className="settingsCard">
+          {guides}
           <div className="settingRow">
             <div className="settingInfo">
               <b>颜色模式</b>

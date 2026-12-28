@@ -75,6 +75,7 @@ import {
 import { Generic, GenericEditor } from "./Generic";
 import { GameButton, GamePicker, ThemeSwitch, builtin } from "./GamePicker";
 import { AppSettings, upgradeVault, type RailMode } from "./AppSettings";
+import { useOnboarding } from "./Onboarding";
 import { loadMotionPref, saveMotionPref, type MotionPref } from "./motion";
 import { useColorMode } from "./colorMode";
 import { activate, gameId, profilesFor, renameGame, gamesIn } from "./games";
@@ -87,6 +88,7 @@ import "./motion.css";
 import "./appearance.css";
 import "./paper.css";
 import "./coopTheme.css";
+import "./onboarding.css";
 
 const icons = {
   home: LayoutDashboard,
@@ -369,6 +371,16 @@ function App({ initial }: { initial: Vault }) {
     color.change("dark");
   }
   const [sw, swOpen] = useState(false);
+  const backupButton = useRef<HTMLButtonElement>(null);
+  const onboarding = useOnboarding({
+    profile: p,
+    openGames: () => setGameOpen(true),
+    openProfiles: () => swOpen(true),
+    openBackup: () => {
+      go("settings");
+      requestAnimationFrame(() => backupButton.current?.focus());
+    },
+  });
   const [undo, setUndo] = useState<Scope>();
   const sorted = useMemo(() => sortRows(p.battles), [p.battles]);
   const sessions = useMemo(
@@ -397,6 +409,7 @@ function App({ initial }: { initial: Vault }) {
   const views = (p.prefs.views as Saved[]) || [];
   const focused = sorted.find((b) => b.id === focus);
   function dismiss() {
+    onboarding.close();
     open(undefined);
     focusSet(undefined);
     searchOpen(false);
@@ -704,7 +717,7 @@ function App({ initial }: { initial: Vault }) {
       </aside>
       <main className="desk">
         <header className="row toolbar">
-          <h1>{pages[page]}</h1>
+          <h1 tabIndex={-1}>{pages[page]}</h1>
           {p.demo && (
             <button
               className="demo"
@@ -754,6 +767,9 @@ function App({ initial }: { initial: Vault }) {
           </button>
         </header>
 
+        {page === "home" &&
+          (p.demo || (!p.battles.length && !p.coops?.length && !p.media.length)) &&
+          onboarding.welcome}
         {p.demo && page !== "home" && page !== "media" && (
           <div className="demoNote">
             <FlaskConical size={15} />
@@ -1371,6 +1387,7 @@ function App({ initial }: { initial: Vault }) {
               {settingsTab === "app" ? (
                 <AppSettings
                   db={db}
+                  guides={onboarding.settings}
                   colorMode={color.mode}
                   onChangeColorMode={color.change}
                   rail={rail}
@@ -1497,6 +1514,7 @@ function App({ initial }: { initial: Vault }) {
                         <div className="settingControl">
                           <div className="settingActions">
                             <button
+                              ref={backupButton}
                               className="btn primary settingBtn"
                               onClick={() =>
                                 download(
@@ -1774,6 +1792,7 @@ function App({ initial }: { initial: Vault }) {
           )}
         </div>
       </main>
+      {onboarding.dialog}
       {gameOpen && (
         <GamePicker
           p={p}

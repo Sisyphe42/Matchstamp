@@ -1,0 +1,331 @@
+.guideWelcome {
+  position: relative;
+  display: grid;
+  grid-template-columns: 166px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 20px;
+  min-height: 108px;
+  margin-bottom: 18px;
+  padding-right: 46px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--edge);
+}
+.ink-mode .guideWelcome {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px var(--edge-ink);
+}
+.guideFilm {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  background:
+    radial-gradient(var(--line) 1px, transparent 1.3px) 0 0 / 7px 7px,
+    var(--tint);
+}
+.guideFilm > div {
+  grid-area: 1 / 1;
+  display: flex;
+  gap: 4px;
+  position: relative;
+  width: max-content;
+  transform: rotate(-13deg);
+  padding-block: 12px;
+  background: #141512;
+}
+.guideFilm > div::before,
+.guideFilm > div::after {
+  content: "";
+  position: absolute;
+  inset: 3px 0 auto;
+  height: 5px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--surface) 0 6px,
+    transparent 6px 13px
+  );
+}
+.guideFilm > div::after {
+  top: auto;
+  bottom: 3px;
+}
+.guideFilm span {
+  width: 76px;
+  height: 53px;
+  background: var(--night);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.guideFilm span:nth-child(2) {
+  width: 68px;
+  color: var(--on-solid);
+  background: var(--solid);
+}
+.guideFilm .ga-art {
+  height: 100%;
+  transform: translateX(-12px);
+}
+.guideGreeting {
+  padding-block: 16px;
+}
+.guideGreeting h2,
+.guideCopy h3 {
+  font-size: 21px;
+  letter-spacing: -0.03em;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.guideGreeting p,
+.guideCopy p {
+  margin-top: 6px;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.guideChoices {
+  display: flex;
+  gap: 9px;
+}
+.guideEntry {
+  min-height: 40px;
+  white-space: nowrap;
+}
+.guideDismiss {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  color: var(--muted);
+  width: 34px;
+  height: 34px;
+}
+.simple .guideFilm {
+  display: none;
+}
+.simple .guideWelcome {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-left: 22px;
+}
+
+/* Keep the controls in the same place as each lesson changes. */
+.shell dialog.sheet:has(.guide) {
+  width: min(600px, 94vw);
+}
+.guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.guideSteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.guideSteps button {
+  color: var(--muted);
+  border-radius: 0;
+  min-height: 38px;
+  padding: 0 0 8px;
+  border-bottom: 3px solid var(--line);
+  font-size: 13px;
+}
+.guideSteps span {
+  font-weight: 700;
+}
+.guideSteps [aria-current="step"] {
+  color: var(--accent);
+  font-weight: 700;
+  border-color: currentColor;
+}
+.guideCopy h3:focus {
+  outline: none;
+}
+.guideCopy p {
+  line-height: 1.8;
+  min-height: 3.6em;
+}
+.guidePreview {
+  display: grid;
+  min-height: 174px;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--well);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 18px;
+  animation: mrFadeIn 160ms ease-out;
+}
+.guideLibrary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.guideLibrary button,
+.guideBackup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.guideLibrary button {
+  padding: 18px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  box-shadow: var(--edge);
+}
+.guideLibrary button:hover {
+  border-color: var(--accent);
+}
+.guideLibrary button > span,
+.guideBackup div {
+  flex: 1;
+  min-width: 0;
+}
+.guideLibrary button > svg:first-child,
+.guideBackup > svg {
+  color: var(--accent);
+  flex: none;
+}
+.guideLibrary b,
+.guideBackup b,
+.guideBackup small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guideLibrary b,
+.guideBackup b {
+  font-size: 16px;
+}
+.guidePractice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.guideTrack {
+  position: relative;
+  height: 50px;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 5px;
+}
+.guideTrack svg {
+  position: absolute;
+  transform: translateX(-50%);
+  top: 1px;
+  color: var(--accent);
+}
+.guideTrack input {
+  margin: 0 -7px;
+  width: calc(100% + 14px);
+  height: 24px;
+  cursor: pointer;
+}
+.guidePractice b {
+  color: var(--accent);
+  font-size: 17px;
+}
+.guideFooter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.guideFooter button {
+  min-height: 40px;
+}
+.guideSkip {
+  color: var(--muted);
+}
+.guideFooter .primary {
+  min-width: 94px;
+}
+
+@media (max-width: 950px) {
+  .guideWelcome {
+    grid-template-columns: 148px minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  .guideFilm {
+    grid-row: span 2;
+  }
+  .guideGreeting {
+    padding-bottom: 0;
+  }
+  .guideChoices {
+    padding-bottom: 16px;
+  }
+  .simple .guideWelcome {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 590px) {
+  .guideWelcome,
+  .simple .guideWelcome {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+  .guideFilm {
+    display: none;
+  }
+  .guideGreeting {
+    padding: 0 22px 0 0;
+  }
+  .guideGreeting h2,
+  .guideCopy h3 {
+    font-size: 18px;
+  }
+  .guideGreeting p {
+    font-size: 13px;
+  }
+  .guideChoices {
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 0;
+  }
+  .guideEntry {
+    font-size: 13px;
+    padding: 8px 10px;
+    gap: 5px;
+  }
+  .guide {
+    gap: 14px;
+  }
+  .guidePreview {
+    padding: 14px;
+  }
+  .guideSteps button {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .guideLibrary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .guideLibrary button {
+    padding: 9px 12px;
+  }
+  .guideBackup {
+    flex-wrap: wrap;
+  }
+  .guideBackup .btn {
+    width: 100%;
+  }
+  .guideFooter {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .guideFooter .primary {
+    min-width: 76px;
+    padding: 7px;
+  }
+}
