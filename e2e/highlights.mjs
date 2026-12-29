@@ -9,6 +9,7 @@ mkdirSync(output, { recursive: true });
 const work = mkdtempSync(join(output, "media-"));
 const sample = join(work, "sample.mp4");
 const second = join(work, "second.mp4");
+const reel = join(work, "reel.webm");
 let browser, page;
 try {
   execFileSync("ffmpeg", [
@@ -144,6 +145,7 @@ try {
     expect(count).toBeGreaterThanOrEqual(sound ? 17 : 8);
     expect(count).toBeLessThanOrEqual(sound ? 24 : 13);
     if (sound) {
+      await file.saveAs(reel);
       expect(pixels[3 * 4 + 2]).toBeGreaterThan(190);
       const audio = execFileSync("ffmpeg", [
         "-v",
@@ -178,9 +180,13 @@ try {
       );
       return URL.createObjectURL(blob);
     }, readFileSync(path).toString("base64"));
-    const seconds = await page.evaluate(async (url) => {
+    const { seconds, duration } = await page.evaluate(async (url) => {
       try {
         const video = document.createElement("video");
+        const metadata = new Promise((resolve, reject) => {
+          video.onloadedmetadata = () => resolve(video.duration);
+          video.onerror = () => reject(Error("无法读取导出文件"));
+        });
         video.src = url;
         video.muted = true;
         const ended = new Promise((resolve, reject) => {
@@ -191,11 +197,12 @@ try {
           };
         });
         await video.play();
-        return await ended;
+        return { seconds: await ended, duration: await metadata };
       } finally {
         URL.revokeObjectURL(url);
       }
     }, url);
+    expect(duration).toBeCloseTo(sound ? 2 : 1, 2);
     expect(Math.abs(seconds - (sound ? 2 : 1))).toBeLessThan(0.45);
     console.log("导出回放", seconds, "秒，音轨", sound);
   }
@@ -345,6 +352,22 @@ try {
   await expect(rows.filter({ hasText: "红色推进" })).toHaveCount(1);
   await field("筛选档案").selectOption({ label: saved.name + " · 恢复" });
   await expect(rows.filter({ hasText: "红色推进" })).toHaveCount(0);
+  await click("素材库");
+  const importReel = page.waitForEvent("filechooser");
+  await click("打开录像或截图");
+  await (await importReel).setFiles(reel);
+  await expect(page.locator(".ml-file-title")).toContainText("reel.webm");
+  const player = page.locator(".ml video");
+  await expect.poll(() => player.evaluate((v) => v.duration)).toBeCloseTo(2, 2);
+  await player.evaluate((v) => {
+    v.pause();
+    v.currentTime = 1.5;
+  });
+  await expect
+    .poll(() => player.evaluate((v) => (v.seeking ? 0 : v.currentTime)))
+    .toBeCloseTo(1.5, 1);
+  await click("解析视频");
+  await expect(button("重新解析")).toBeVisible({ timeout: 30000 });
   expect(errors).toEqual([]);
   console.log("通过高光推荐、确认、手记、导出、重连、忽略、筛选和隔离验证");
 } catch (error) {

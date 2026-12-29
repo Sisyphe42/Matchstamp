@@ -3,6 +3,50 @@ import { spanError } from "./mediaCore";
 
 export type ExportRange = { file: File; start: number; end: number };
 
+// Only complete the streaming header produced by our recorder. Preserve
+// indexed, already timed or unfamiliar files byte-for-byte.
+export async function finishWebM(blob: Blob, seconds: number) {
+  if (!(seconds > 0 && Number.isFinite(seconds))) return blob;
+  const data = new Uint8Array(await blob.slice(0, 256).arrayBuffer());
+  const matches = (at: number, ...bytes: number[]) =>
+    bytes.every((b, i) => data[at + i] === b);
+  const size = (at: number) =>
+    data[at] >= 0x80 && data[at] < 0xff ? data[at] - 0x80 : -1;
+  if (!matches(0, 0x1a, 0x45, 0xdf, 0xa3) || size(4) < 0) return blob;
+  const segment = 5 + size(4);
+  if (
+    !matches(segment, 0x18, 0x53, 0x80, 0x67) ||
+    !matches(segment + 4, 1, 255, 255, 255, 255, 255, 255, 255) ||
+    !matches(segment + 12, 0x15, 0x49, 0xa9, 0x66)
+  )
+    return blob;
+  const infoSize = segment + 16;
+  const end = infoSize + 1 + size(infoSize);
+  const duration = new Uint8Array(11);
+  if (
+    size(infoSize) < 0 ||
+    size(infoSize) + duration.length > 126 ||
+    !matches(end, 0x16, 0x54, 0xae, 0x6b)
+  )
+    return blob;
+  for (let i = infoSize + 1; i < end;) {
+    if (matches(i, 0x2a, 0xd7, 0xb1, 0x83, 0x0f, 0x42, 0x40)) {
+      i += 7; // One millisecond per tick.
+    } else if (matches(i, 0x4d, 0x80) || matches(i, 0x57, 0x41)) {
+      const length = size(i + 2);
+      if (length < 0) return blob;
+      i += 3 + length;
+    } else return blob;
+    if (i > end) return blob;
+  }
+  duration.set([0x44, 0x89, 0x88]);
+  new DataView(duration.buffer).setFloat64(3, seconds * 1000);
+  data[infoSize] += duration.length;
+  return new Blob([data.subarray(0, end), duration, blob.slice(end)], {
+    type: blob.type,
+  });
+}
+
 export function exportType(sound: boolean) {
   const type = sound ? "video/webm;codecs=vp8,opus" : "video/webm;codecs=vp8";
   if (
@@ -182,7 +226,7 @@ export async function exportHighlights(
     if (!parts.length)
       throw new Error("未生成录像，请核对范围或使用更长的片段。");
     report(100);
-    return new Blob(parts, { type: "video/webm" });
+    return finishWebM(new Blob(parts, { type: "video/webm" }), total);
   } finally {
     document.removeEventListener("visibilitychange", onVisibility);
     cancel.removeEventListener("abort", stop);
