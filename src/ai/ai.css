@@ -5,8 +5,7 @@
   scroll-margin-top: 92px;
 }
 #runtime-ai .settingInfo,
-.aiForm,
-.aiConfig {
+.aiForm {
   overflow-wrap: anywhere;
 }
 .aiLaunch {
@@ -15,16 +14,11 @@
 .aiReviews .aiLaunch {
   margin-left: auto;
 }
-.aiConfig,
 .aiForm small,
 .aiMessage {
   font-size: 13px;
   line-height: 1.6;
   color: var(--muted);
-}
-#runtime-ai .aiConfig {
-  border-top: 1px solid var(--line);
-  padding: 10px 20px;
 }
 .aiMessage {
   color: var(--warning);
@@ -33,7 +27,6 @@
 #runtime-ai .aiMessage {
   padding: 0 20px 12px;
 }
-.aiConfig p,
 .aiData p {
   margin: 8px 0 0;
   white-space: pre-wrap;
@@ -44,11 +37,9 @@
 .aiImages {
   margin-top: 10px;
 }
-.aiConfig summary,
 .aiData summary {
   cursor: pointer;
 }
-.aiConfig summary:hover,
 .aiData summary:hover {
   color: var(--accent);
 }
@@ -164,6 +155,82 @@
 .aiButtons {
   justify-content: flex-end;
 }
+.aiSettings fieldset {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.aiProviders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 12px;
+  padding: 4px;
+  background: var(--well);
+  gap: 4px;
+}
+.aiProviders button,
+.aiSettings .aiLink,
+.aiCheck,
+.aiProbe,
+.aiSuccess {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.aiProviders button {
+  color: var(--muted);
+  font-weight: 600;
+  min-height: 38px;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 9px;
+}
+.aiProviders button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--line);
+  box-shadow: var(--panel-shadow);
+}
+.aiSettings .aiLink {
+  color: var(--accent);
+  padding: 3px 4px;
+  margin-right: auto;
+  font-weight: 500;
+}
+.aiSettings .aiField .aiLink {
+  margin-right: 0;
+}
+.aiSettings small,
+.aiCheck {
+  font-weight: 400;
+}
+.aiCheck {
+  min-height: 28px;
+  cursor: pointer;
+}
+.aiCheck input[type="checkbox"] {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+}
+.aiSettings .btn {
+  flex: none;
+  font-size: 13px;
+  min-height: 40px;
+}
+.aiProbe {
+  gap: 12px;
+  padding-block: 14px;
+  border-block: 1px solid var(--line);
+}
+.aiSuccess {
+  color: var(--success);
+}
+.aiSuccess svg {
+  flex: none;
+}
 @media (max-width: 650px) {
   #runtime-ai .settingRow {
     flex-wrap: wrap;
@@ -171,8 +238,9 @@
   #runtime-ai .settingInfo {
     flex-basis: 100%;
   }
-  #runtime-ai .aiConfig {
-    padding-inline: 15px;
+  .aiSettings .btn,
+  .aiProviders button {
+    padding-inline: 8px;
   }
   .aiModel span {
     width: 100%;

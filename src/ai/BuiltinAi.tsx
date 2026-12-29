@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Sparkles, Unplug } from "lucide-react";
+import { SlidersHorizontal, Sparkles, Unplug } from "lucide-react";
 import { Modal } from "../Home";
 import type { Profile } from "../model";
 import type { RuntimeHost } from "../runtime/session";
@@ -8,6 +8,7 @@ import { AiLauncher, type Subject } from "./context";
 import { connection, type Connection } from "./protocol";
 import { failure, send } from "./client";
 import { Composer } from "./Composer";
+import { ModelSettings } from "./ModelSettings";
 import "./ai.css";
 
 function recent(p: Profile) {
@@ -54,6 +55,7 @@ export function BuiltinAi({ host, slot, saved }: Props) {
   const launcher = useContext(AiLauncher);
   const [info, setInfo] = useState<Connection>();
   const [connecting, setConnecting] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [message, tell] = useState("");
   const active = useRef<AbortController | null>(null);
   const [dialog, show] = useState<{
@@ -86,6 +88,7 @@ export function BuiltinAi({ host, slot, saved }: Props) {
   useLayoutEffect(() => {
     function leave() {
       stop();
+      setEditing(false);
       show(undefined);
     }
     window.addEventListener("pagehide", leave);
@@ -134,18 +137,16 @@ export function BuiltinAi({ host, slot, saved }: Props) {
     </button>
   );
   const config = (
-    <details className="aiConfig">
-      <summary>如何配置模型</summary>
-      <p>
-        启动本机 Ollama 后连接，局刻将检测已下载的模型。可在局刻程序旁的 .env
-        文件中用 MATCHSTAMP_AI_MODEL 指定模型。
-      </p>
-      <p>
-        兼容接口需同时设置 MATCHSTAMP_AI_BASE_URL 和
-        MATCHSTAMP_AI_MODEL。密钥写入 MATCHSTAMP_AI_API_KEY。支持图片时设置
-        MATCHSTAMP_AI_VISION=1。修改后请重新连接。
-      </p>
-    </details>
+    <button
+      className="btn settingBtn"
+      type="button"
+      disabled={connecting}
+      aria-haspopup="dialog"
+      onClick={() => setEditing(true)}
+    >
+      <SlidersHorizontal size={15} aria-hidden />
+      模型设置
+    </button>
   );
   const notice = message && (
     <p className="aiMessage" role="status">
@@ -183,30 +184,32 @@ export function BuiltinAi({ host, slot, saved }: Props) {
                       : "从对局、媒体或「复盘」页发起。只发送你确认的资料，建议可编辑后保存。"}
                   </small>
                 </div>
-                {info ? (
-                  <div className="aiButtons">
-                    <button
-                      type="button"
-                      className="btn settingBtn"
-                      onClick={() => stop()}
-                    >
-                      <Unplug size={14} />
-                      断开连接
-                    </button>
-                    <button
-                      type="button"
-                      className="btn primary settingBtn"
-                      onClick={() => open()}
-                    >
-                      发起复盘
-                    </button>
-                  </div>
-                ) : (
-                  connectButton
-                )}
+                <div className="aiButtons">
+                  {config}
+                  {info ? (
+                    <>
+                      <button
+                        type="button"
+                        className="btn settingBtn"
+                        onClick={() => stop()}
+                      >
+                        <Unplug size={14} />
+                        断开连接
+                      </button>
+                      <button
+                        type="button"
+                        className="btn primary settingBtn"
+                        onClick={() => open()}
+                      >
+                        发起复盘
+                      </button>
+                    </>
+                  ) : (
+                    connectButton
+                  )}
+                </div>
               </div>
               {notice}
-              {config}
             </div>
           </section>,
           slot,
@@ -262,12 +265,28 @@ export function BuiltinAi({ host, slot, saved }: Props) {
                   仅当前档案可用，连接持续 30 分钟。点击生成前不会发送记录。
                 </small>
               </div>
-              {connectButton}
+              <div className="aiButtons">
+                {config}
+                {connectButton}
+              </div>
               {notice}
-              {config}
             </div>
           )}
         </Modal>
+      )}
+      {editing && (
+        <ModelSettings
+          close={() => setEditing(false)}
+          saved={(config) => {
+            setEditing(false);
+            const model = config[config.kind].model || "Ollama 自动选择";
+            stop(
+              config.revision
+                ? "已保存 " + model + "，请连接内置 AI。"
+                : "已恢复默认设置，请连接内置 AI。",
+            );
+          }}
+        />
       )}
     </>
   );

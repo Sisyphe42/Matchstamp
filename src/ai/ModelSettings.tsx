@@ -1,0 +1,457 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  CircleCheck,
+  Cloud,
+  Monitor,
+  RefreshCw,
+  RotateCcw,
+} from "lucide-react";
+import { Modal } from "../Home";
+import { Ended, failure, send } from "./client";
+import {
+  apiKey,
+  modelList,
+  modelName,
+  modelTest,
+  normalizeBase,
+  preferences,
+  type ModelChoice,
+  type Preferences,
+} from "./settings";
+
+type Props = {
+  close: () => void;
+  saved: (config: Preferences) => void;
+};
+type Action = "list_models" | "test_model" | "save_settings" | "reset_settings";
+type Key = Extract<ModelChoice, { kind: "compatible" }>["key"];
+const keyHint = {
+  none: "免密服务可留空",
+  environment: "留空沿用环境配置中的密钥",
+  protected: "已加密保存，留空沿用",
+  temporary: "本次运行有效，留空沿用",
+  missing: "密钥已失效，请重新填写或移除",
+};
+
+export function ModelSettings({ close, saved }: Props) {
+  const [initial, setInitial] = useState<Preferences>();
+  const [loadError, setLoadError] = useState("");
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const reader = new AbortController();
+    setLoadError("");
+    send({ action: "get_settings" }, reader.signal)
+      .then((data) => {
+        if (!reader.signal.aborted) setInitial(preferences.parse(data));
+      })
+      .catch((error) => {
+        if (!reader.signal.aborted) setLoadError(failure(error));
+      });
+    return () => {
+      reader.abort();
+    };
+  }, [attempt]);
+
+  if (!initial)
+    return (
+      <Modal title="模型设置" close={close}>
+        {loadError ? (
+          <div className="aiForm">
+            <span className="aiMessage" role="alert">
+              {loadError}
+            </span>
+            <button className="btn" onClick={() => retry(attempt + 1)}>
+              重新读取
+            </button>
+          </div>
+        ) : (
+          <span role="status">正在读取模型设置…</span>
+        )}
+      </Modal>
+    );
+
+  return <SettingsForm initial={initial} close={close} saved={saved} />;
+}
+
+function SettingsForm({
+  initial,
+  close,
+  saved,
+}: Props & { initial: Preferences }) {
+  const [source, setSource] = useState(initial.kind);
+  const [fields, setFields] = useState({
+    ollama: initial.ollama,
+    compatible: initial.compatible,
+  });
+  const [models, setModels] = useState<string[]>([]);
+  const [manual, setManual] = useState(false);
+  const [secret, setSecret] = useState("");
+  const [remove, setRemove] = useState(false);
+  const [keep, setRemember] = useState(initial.canRemember);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState("");
+  const [stale, setStale] = useState(false);
+  const [busy, setBusy] = useState<Action>();
+  const pending = useRef<AbortController | null>(null);
+  const saving = busy === "save_settings" || busy === "reset_settings";
+  useEffect(() => () => pending.current?.abort(), []);
+
+  const local = source === "ollama";
+  const { base: address, model: id } = fields[source];
+  const api = initial.compatible;
+  const sameBase = normalizeBase(address) === api.base;
+  const hasKey = sameBase && api.key !== "none";
+  const showList = models.length > 0 && !manual;
+
+  function update(field: "base" | "model", value: string) {
+    setFields({ ...fields, [source]: { ...fields[source], [field]: value } });
+    if (field === "base" && !local) {
+      setSecret("");
+      setRemove(false);
+    }
+    clearStatus(field === "base");
+  }
+  function clearStatus(resetList = false) {
+    setResult("");
+    setError("");
+    if (resetList) {
+      setModels([]);
+      setManual(false);
+    }
+  }
+  function switchTo(next: Preferences["kind"]) {
+    if (source === next) return;
+    setSource(next);
+    clearStatus(true);
+  }
+  async function run(action: Action) {
+    if (pending.current) return;
+    const { revision } = initial;
+    const root = normalizeBase(address, local);
+    const name = id.trim();
+    const value = local ? "" : secret.trim();
+    clearStatus();
+    if (action === "reset_settings") {
+      if (
+        !confirm(
+          "清除两种接口的本机设置和已保存的密钥，恢复环境配置或默认 Ollama？",
+        )
+      )
+        return;
+    } else {
+      if (!root)
+        return setError(
+          local
+            ? "请填写本机 Ollama 地址，只需协议、主机和端口。"
+            : "请填写完整的 API 根地址。外部接口需用 HTTPS，不能包含用户名、密码或查询参数。",
+        );
+      if (!local && /\/(?:chat\/completions|models)$/i.test(root))
+        return setError(
+          "请填 API 根地址，去掉末尾的 /chat/completions 或 /models。",
+        );
+      if (!local && value && !apiKey.safeParse(value).success)
+        return setError("请检查密钥，不要包含空格或 Bearer 前缀。");
+      if (!local && hasKey && !remove && !value && api.key === "missing")
+        return setError(keyHint.missing);
+      if (
+        action !== "list_models" &&
+        (!local || name) &&
+        !modelName.safeParse(name).success
+      )
+        return setError("请选择模型或填写不含空格的模型 ID。");
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    pending.current = controller;
+    setBusy(action);
+    try {
+      if (action === "reset_settings") {
+        const data = await send({ action, revision }, signal);
+        if (!signal.aborted) saved(preferences.parse(data));
+        return;
+      }
+      const key: Key = value
+        ? { action: "replace", value, remember: keep }
+        : { action: hasKey && !remove ? "keep" : "clear" };
+      const target = local
+        ? { kind: "ollama" as const, base: root! }
+        : { kind: "compatible" as const, base: root!, key };
+      if (action === "list_models") {
+        const data = await send({ action, revision, choice: target }, signal);
+        if (signal.aborted) return;
+        const list = modelList.parse(data).models;
+        setModels(list);
+        setManual(false);
+        if (!list.length)
+          setError(
+            local
+              ? "未找到已下载的本机模型。"
+              : "接口未列出模型，可手动填写模型 ID。",
+          );
+        return;
+      }
+      const choice: ModelChoice =
+        target.kind === "ollama"
+          ? { ...target, model: name }
+          : { ...target, model: name, vision: fields.compatible.vision };
+      const data = await send({ action, revision, choice }, signal);
+      if (signal.aborted) return;
+      if (action === "save_settings") saved(preferences.parse(data));
+      else {
+        const test = modelTest.parse(data);
+        setResult(
+          test.model +
+            " 已响应" +
+            (local ? (test.vision ? " · 支持画面" : " · 仅文字") : ""),
+        );
+      }
+    } catch (e) {
+      if (signal.aborted) return;
+      setError(failure(e));
+      setStale(e instanceof Ended);
+    } finally {
+      pending.current = null;
+      if (!signal.aborted) setBusy(undefined);
+    }
+  }
+  return (
+    <Modal
+      title="模型设置"
+      close={() => {
+        if (!saving) close();
+      }}
+    >
+      <div className="aiForm aiSettings">
+        <fieldset className="aiForm" disabled={!!busy || stale}>
+          <small>
+            {!initial.revision && initial.environment
+              ? "当前使用环境配置。"
+              : ""}
+            所有档案共用，保存后需要重新连接。
+          </small>
+          <div className="aiProviders" role="group" aria-label="接口类型">
+            <button aria-pressed={local} onClick={() => switchTo("ollama")}>
+              <Monitor size={16} aria-hidden />
+              本机 Ollama
+            </button>
+            <button
+              aria-pressed={!local}
+              onClick={() => switchTo("compatible")}
+            >
+              <Cloud size={16} aria-hidden />
+              OpenAI 兼容
+            </button>
+          </div>
+          <div className="aiField">
+            <label htmlFor="ai-base">{local ? "服务地址" : "接口地址"}</label>
+            <input
+              id="ai-base"
+              type="url"
+              spellCheck={false}
+              autoComplete="off"
+              placeholder={
+                local
+                  ? undefined
+                  : ["https:", "", "api.openai.com", "v1"].join("/")
+              }
+              value={address}
+              maxLength={1024}
+              onChange={(e) => update("base", e.target.value)}
+            />
+            {!local && (
+              <small>
+                填写 API 根地址，保留版本路径，省略 /chat/completions。
+              </small>
+            )}
+          </div>
+          {!local && (
+            <div className="aiField">
+              <div className="row between">
+                <label htmlFor="ai-secret">API 密钥</label>
+                {hasKey && !secret && (
+                  <button
+                    className="aiLink"
+                    onClick={() => {
+                      setRemove(!remove);
+                      clearStatus(true);
+                    }}
+                  >
+                    {remove ? "撤销移除" : "移除密钥"}
+                  </button>
+                )}
+              </div>
+              <input
+                id="ai-secret"
+                type="password"
+                autoComplete="new-password"
+                maxLength={4096}
+                placeholder={
+                  remove ? "保存后移除" : keyHint[hasKey ? api.key : "none"]
+                }
+                value={secret}
+                onChange={(e) => {
+                  setSecret(e.target.value);
+                  setRemove(false);
+                  clearStatus(true);
+                }}
+              />
+              {secret ? (
+                initial.canRemember ? (
+                  <label className="aiCheck">
+                    <input
+                      type="checkbox"
+                      checked={keep}
+                      onChange={() => setRemember(!keep)}
+                    />
+                    记住密钥
+                    {keep
+                      ? "（当前 Windows 用户加密保存）"
+                      : "（仅本次运行有效）"}
+                  </label>
+                ) : (
+                  <small>密钥仅在本次运行时有效。</small>
+                )
+              ) : (
+                !sameBase &&
+                api.key !== "none" && (
+                  <small>地址已变化，原密钥不会发送到新接口。</small>
+                )
+              )}
+            </div>
+          )}
+          <div className="aiField">
+            <div className="row between">
+              <label htmlFor="ai-model">
+                {showList ? "选择模型" : "模型 ID"}
+              </label>
+              {models.length > 0 && (
+                <button className="aiLink" onClick={() => setManual(!manual)}>
+                  {showList ? "手动输入" : "从列表选择"}
+                </button>
+              )}
+            </div>
+            <div className="row">
+              {showList ? (
+                <select
+                  id="ai-model"
+                  value={id}
+                  onChange={(e) => update("model", e.target.value)}
+                >
+                  <option value="">
+                    {local ? "自动选择本机模型" : "请选择模型"}
+                  </option>
+                  {id && !models.includes(id) && (
+                    <option value={id}>{id}（手动指定）</option>
+                  )}
+                  {models.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id="ai-model"
+                  value={id}
+                  maxLength={128}
+                  spellCheck={false}
+                  autoComplete="off"
+                  placeholder={
+                    local ? "留空自动选择" : "手动填写或获取模型列表"
+                  }
+                  onChange={(e) => update("model", e.target.value)}
+                />
+              )}
+              <button className="btn" onClick={() => run("list_models")}>
+                <RefreshCw size={14} aria-hidden />
+                {busy === "list_models" ? "获取中…" : "获取模型"}
+              </button>
+            </div>
+            {local ? (
+              <small>仅列出本机已下载的模型，连接时检测画面支持。</small>
+            ) : (
+              <label className="aiCheck">
+                <input
+                  type="checkbox"
+                  checked={fields.compatible.vision}
+                  onChange={(e) => {
+                    setFields({
+                      ...fields,
+                      compatible: {
+                        ...fields.compatible,
+                        vision: e.target.checked,
+                      },
+                    });
+                    clearStatus();
+                  }}
+                />
+                允许附带图片和录像静帧
+              </label>
+            )}
+          </div>
+        </fieldset>
+        <div className="aiProbe">
+          {busy && !saving ? (
+            <button
+              className="btn"
+              onClick={() => {
+                pending.current?.abort();
+                setBusy(undefined);
+              }}
+            >
+              取消请求
+            </button>
+          ) : (
+            <button
+              className="btn"
+              disabled={saving || stale}
+              onClick={() => run("test_model")}
+            >
+              测试模型
+            </button>
+          )}
+          {error ? (
+            <span className="aiMessage" role="alert">
+              {error}
+            </span>
+          ) : result ? (
+            <span role="status" className="aiSuccess">
+              <CircleCheck size={15} aria-hidden />
+              {result}
+            </span>
+          ) : (
+            <small role="status">
+              {busy === "test_model"
+                ? "正在等待模型回复…"
+                : busy === "list_models"
+                  ? "正在获取模型列表…"
+                  : local
+                    ? "测试只发送一条短消息，不含档案资料。"
+                    : "测试只发送一条短消息，服务商可能计费。"}
+            </small>
+          )}
+        </div>
+        <div className="aiButtons">
+          {initial.revision && (
+            <button
+              className="aiLink"
+              disabled={!!busy || stale}
+              onClick={() => run("reset_settings")}
+            >
+              <RotateCcw size={14} aria-hidden />
+              恢复默认
+            </button>
+          )}
+          <button className="btn" disabled={saving} onClick={close}>
+            取消
+          </button>
+          <button
+            className="btn primary"
+            disabled={!!busy || stale}
+            onClick={() => run("save_settings")}
+          >
+            {saving ? "正在保存…" : "保存配置"}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
