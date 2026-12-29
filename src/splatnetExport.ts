@@ -67,9 +67,8 @@ function label(raw: unknown) {
   const { name } = object(raw);
   if (typeof name !== "string" || !name.trim())
     throw Error("缺少场地或武器名称");
-  // Preserve the export language. The parser falls back to key when
-  // translations are absent. Don't save this label as a stat.ink key.
-  return { key: name.trim() };
+  // The original display name remains searchable across export languages.
+  return { name: name.trim(), aliases: [name.trim()] };
 }
 
 function formatColor(raw: unknown): string | undefined {

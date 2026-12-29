@@ -1,5 +1,5 @@
 import { modes } from "./labels";
-import weapons from "./weaponNames.json";
+import { weaponName } from "./splatTerms";
 
 // https://docs.sendou.ink/api/endpoints/ — sets can include unplayed maps.
 // Keep these summaries separate from the player's own battle records.
@@ -43,12 +43,7 @@ function userSummary(id: string, user: Record<string, unknown>) {
     );
   }
   if (Array.isArray(user.weaponPool) && user.weaponPool.length) {
-    const names = user.weaponPool.map((w) => {
-      const name = label(record(w).name);
-      return Object.hasOwn(weapons, name)
-        ? weapons[name as keyof typeof weapons][2] || name
-        : name;
-    });
+    const names = user.weaponPool.map((w) => weaponName(label(record(w).name)));
     lines.push("武器池 · " + names.join("、"));
   }
   if (Array.isArray(user.teams) && user.teams.length)

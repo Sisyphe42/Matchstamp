@@ -21,7 +21,11 @@ test("Sendou 选手摘要只显示指定资料，区分社区段位与游戏段�
       discordId: "123456789012345678",
       inGameName: "Ink#1111",
       currentRank: { season: 7, tier: { name: "GOLD", isPlus: true } },
-      weaponPool: [{ name: "Splattershot" }, { name: "New Weapon" }],
+      weaponPool: [
+        { name: "Splattershot" },
+        { name: "Splattershot Jr." },
+        { name: "New Weapon" },
+      ],
       teams: [{ id: 21 }, { id: 22 }],
     };
   });
@@ -30,7 +34,7 @@ test("Sendou 选手摘要只显示指定资料，区分社区段位与游戏段�
     lines: [
       "游戏名 · Ink#1111",
       "Sendou 第 7 赛季 · GOLD+",
-      "武器池 · 斯普拉射击枪、New Weapon",
+      "武器池 · 斯普拉射击枪、新叶射击枪、New Weapon",
       "主队 · #21",
     ],
   });

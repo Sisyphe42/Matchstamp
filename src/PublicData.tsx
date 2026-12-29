@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { localRead } from "./communitySync";
+import { modes } from "./labels";
+import { coopStageCanonicalName, gearName, weaponName } from "./splatTerms";
+import { stageName } from "./stageNames";
 
 const resources = {
   schedules: "轮换与打工排班",
@@ -16,6 +19,14 @@ const list = (v: unknown) => (Array.isArray(v) ? v.map(obj) : []);
 const nodes = (v: unknown) => list(obj(v).nodes);
 const label = (v: unknown) => (typeof v === "string" ? v : "");
 const name = (v: unknown) => label(obj(v).name);
+const ruleNames = new Map([
+  ["Turf War", modes.nawabari],
+  ["Tricolor Turf War", modes.tricolor],
+  ["Splat Zones", modes.area],
+  ["Tower Control", modes.yagura],
+  ["Rainmaker", modes.hoko],
+  ["Clam Blitz", modes.asari],
+]);
 function start(v: unknown) {
   const time = Date.parse(label(v));
   return Number.isFinite(time)
@@ -44,13 +55,16 @@ export function publicLines(key: Resource, input: unknown) {
         for (const item of Array.isArray(settings)
           ? list(settings)
           : [obj(settings)]) {
-          const stages = list(item.vsStages).map(name).filter(Boolean);
+          const stages = list(item.vsStages)
+            .map((s) => stageName(name(s)))
+            .filter(Boolean);
+          const rule = name(item.vsRule).replace(/\s+/g, " ").trim();
           if (stages.length)
             lines.push(
               [
                 title,
                 start(slot.startTime),
-                name(item.vsRule),
+                ruleNames.get(rule) ?? rule,
                 stages.join(" / "),
               ]
                 .filter(Boolean)
@@ -62,21 +76,27 @@ export function publicLines(key: Resource, input: unknown) {
     for (const group of Object.values(obj(d.coopGroupingSchedule))) {
       for (const shift of nodes(group).slice(0, 2)) {
         const setting = obj(shift.setting);
-        const stage = name(setting.coopStage);
+        const stage = coopStageCanonicalName(name(setting.coopStage));
         if (stage)
           lines.push(
             [
               "打工",
               start(shift.startTime),
               stage,
-              list(setting.weapons).map(name).join(" / "),
-            ].join(" · "),
+              list(setting.weapons)
+                .map(name)
+                .filter(Boolean)
+                .map(weaponName)
+                .join(" / "),
+            ]
+              .filter(Boolean)
+              .join(" · "),
           );
       }
     }
   } else if (key === "coop") {
     const gear = name(obj(d.coopResult).monthlyGear);
-    if (gear) lines.push(gear);
+    if (gear) lines.push(gearName(gear));
   } else if (key === "festivals") {
     for (const region of ["AP", "JP", "US", "EU"]) {
       const records = nodes(obj(obj(obj(input)[region]).data).festRecords);
@@ -103,7 +123,7 @@ export function publicLines(key: Resource, input: unknown) {
             [
               title + " #" + (typeof row.rank === "number" ? row.rank : i + 1),
               name(row),
-              name(row.weapon),
+              weaponName(name(row.weapon)),
               typeof row.xPower === "number" ? row.xPower : "",
             ]
               .filter(Boolean)

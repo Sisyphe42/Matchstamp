@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { planImport, parseStatInk } from "../src/importer";
 import { isSplatNet, parseSplatNet } from "../src/splatnetExport";
+import { backup, blank, restore, searchText } from "../src/core";
 
 const match = "20260102T120000_11111111-1111-1111-1111-111111111111";
 function team(ours: boolean) {
@@ -170,7 +171,26 @@ test("different languages with the same upload ID require confirmation", async (
 
 test("raw detail exports preserve identity across collectors", async () => {
   const { readImportFile } = await import("../src/importFile");
-  const detail = sample().data.detail;
+  const file = sample({
+    vsStage: { name: "Wahoo World" },
+    awards: [{ name: "#1 Turf Inker" }],
+  });
+  const detail = file.data.detail;
+  Object.assign(detail.myTeam.players[1], {
+    name: "Inkjet",
+    weapon: {
+      name: "Splattershot",
+      subWeapon: { name: "Suction Bomb" },
+      specialWeapon: { name: "Trizooka" },
+    },
+    shoesGear: {
+      name: "White Kicks",
+      brand: { name: "Zink" },
+      primaryGearPower: { name: "Comeback" },
+      additionalGearPowers: [{ name: "Swim Speed Up" }],
+    },
+  });
+  const [original] = (await parseSplatNet(file)).rows;
   for (const [origin, data] of [
     ["s3s", [{ data: { vsHistoryDetail: detail } }]],
     ["nxapi", { result: detail }],
@@ -180,7 +200,35 @@ test("raw detail exports preserve identity across collectors", async () => {
     const [row] = (await parseSplatNet(input)).rows;
     assert.equal(row.sourceId, "splatnet:" + match);
     assert.equal(row.extra?.["导出工具"], origin);
+    assert.equal(row.stage, "醋饭海洋世界");
+    assert.equal(row.weapon, "斯普拉射击枪");
+    assert.equal(row.stageKey, undefined);
+    assert.equal(row.weaponKey, undefined);
+    assert.match(searchText(row), /splattershot/);
+    assert.deepEqual(row.medals, ["涂墨点数 No.1"]);
+    const me = row.players![0][1];
+    assert.equal(me.name, "Inkjet");
+    assert.equal(me.sub, "吸盘炸弹");
+    assert.equal(me.special, "终极发射");
+    assert.deepEqual(me.gear, [
+      {
+        slot: "shoes",
+        name: "厚底鞋 白色",
+        brand: "钢铁先锋",
+        main: "回归",
+        subs: ["游泳速度提升"],
+      },
+    ]);
+    assert.equal(planImport([original], [row])[0].type, "repeat");
   }
+  const legacy = structuredClone(original);
+  legacy.stage = legacy.stageKey = "Wahoo World";
+  legacy.weapon = legacy.weaponKey = "Splattershot";
+  const me = legacy.players![0][1];
+  me.weapon = me.weaponKey = "Splattershot";
+  me.gear![0].name = "White Kicks";
+  const restored = restore(backup({ ...blank("旧记录"), battles: [legacy] }));
+  assert.equal(planImport(restored.battles, [original])[0].type, "repeat");
   const [row] = (
     await parseSplatNet({
       ...sample(),
