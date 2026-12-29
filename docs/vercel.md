@@ -35,6 +35,8 @@ node e2e/demoUx.mjs dist-web/index.html
 
 使用已登录的 Vercel CLI，在干净的已合并版本上操作。第一次从新的工作目录发布时，运行 `vercel link --project matchstamp`，核对团队、项目和域名。项目关联文件只保留在本机。当前项目通过 CLI 发布，合并本地分支不会触发部署。
 
+先运行 `vercel deploy --dry --json`，逐项检查 `files`。应包含 `src/main.tsx`、`src/webImages.ts`、`brand/favicon.ico`、`sdk/analysis.ts` 和 `scripts/check-web.mjs` 等子目录文件，排除环境文件、本地预览图片、录像和插件。CLI 放行目录时写 `!src` 等目录名，结尾的斜线会导致本项目的子目录被跳过。用干净目录验证构建后，核对两份清单的路径和内容摘要相同再上传。
+
 1. 运行 `vercel deploy --prod --skip-domain`，记录本次部署地址。等待构建通过，核对输出目录与资源检查结果。首次部署也应保留此参数，避免提前切换正式域名。
 2. 用 `vercel curl / --deployment <部署地址> -- --output test-results/site.html` 获取待发布页面，先创建 `test-results/`。检查标题、内容安全策略、设置与对局详情，并检查 `/mcp` 和 `/__matchstamp/ai` 不可用。验证受保护部署时沿用 CLI 登录。
 3. 运行 `vercel promote <部署地址>` 后，用 `node e2e/web.mjs https://matchstamp.vercel.app/` 检查正式域名的响应头、隔离存储、对局与打工，以及本机接口和源码路径的 404。
