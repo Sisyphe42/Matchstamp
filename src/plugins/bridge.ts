@@ -1,4 +1,5 @@
 import type { MatchSummary, PluginContext } from "../../sdk/matchreel";
+import { summary } from "../../sdk/analysis";
 import type { Page, Profile } from "../model";
 import type { Vault } from "../storage";
 import { pages, tabRoute, type GamePlugin, type TabRoute } from "./api";
@@ -24,12 +25,14 @@ export function snapshot(
     !plugin.tabs?.some((t) => t.id === tab)
   )
     throw new Error("当前档案未启用此页面");
+  const readable = recordAccess(db, p, plugin);
   return {
     ...ui,
     tab,
     preferences: preferences(db, p, plugin),
     defaults: defaults(db, p, plugin),
-    records: recordAccess(db, p, plugin)
+    summary: readable ? summary(p.battles) : null,
+    records: readable
       ? p.battles.map(
           ({
             id,

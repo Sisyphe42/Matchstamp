@@ -142,7 +142,9 @@ npm run plugin:preview
 | `matchreel.openMatch(id)` | 只允许打开当前已授权摘要中的对局。 |
 | `matchreel.saveState(value)` | 保存一份 JSON 值，替换上一份状态。无权限或超过上限会抛出错误。成功写入后的界面通过订阅更新。 |
 
-`context` 包含 `tab`、`practice`、`theme`、`reducedMotion`、`preferences`、`defaults`、`records`、`canSave` 和 `state`。每条摘要只含 `id`、`time`、`duration`、`result`、`mode`、`stage`、`weapon`、`ours`、`theirs`，可选字段见[类型声明](../sdk/matchreel.d.ts)。插件拿不到标题、笔记、标签、素材、凭据或其他档案。
+`context` 包含 `tab`、`practice`、`theme`、`reducedMotion`、`preferences`、`defaults`、`records`、`summary`、`canSave` 和 `state`。每条摘要只含 `id`、`time`、`duration`、`result`、`mode`、`stage`、`weapon`、`ours`、`theirs`，可选字段见[类型声明](../sdk/matchreel.d.ts)。插件拿不到标题、笔记、标签、素材、凭据或其他档案。
+
+`summary` 与 `records` 使用同一项授权。未授权时两者均为 `null`。授权后 `summary` 提供当前自建游戏档案的全部记录数、胜负与未定局数、胜率、已知时长的记录数和累计秒数。空档案和没有已知胜负时 `rate` 为 `null`。页面内的筛选不会改变整份档案的统计。在构建插件时可引入[公共分析函数](../sdk/analysis.ts)，对筛选后的记录重新运行 `summary(rows)`。`aggregate` 按指标分别保留纳入和排除的记录，`grouped` 负责分组，`dateKey` 按浏览器的本地日期归类。
 
 页面以 `sandbox="allow-scripts"` 运行。导航、打开对局和新建手记需要用户操作。宿主开启随页讲解或弹窗时暂停页面指令。引导中使用临时数据，插件页只供查看，不能通过页面指令跳出引导。回场不提供联网接口、直接操作宿主 DOM、读写浏览器档案库或原生表单提交能力。离线验收不代替发布前的代码审查，只打包可信的页面。
 

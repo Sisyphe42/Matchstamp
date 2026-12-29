@@ -1,3 +1,5 @@
+import { summary, grouped } from "../sdk/analysis";
+export { summary } from "../sdk/analysis";
 import { day } from "./labels";
 import type { Battle, Profile } from "./model";
 
@@ -35,42 +37,9 @@ export function matching(all: Battle[], filter: Filter) {
   );
 }
 
-export function summary(rows: Battle[]) {
-  let wins = 0,
-    losses = 0,
-    seconds = 0,
-    timed = 0;
-  for (const b of rows) {
-    if (b.result === "win") wins++;
-    if (b.result === "lose") losses++;
-    if (b.duration && b.duration > 0) {
-      seconds += b.duration;
-      timed++;
-    }
-  }
-  const known = wins + losses;
-  return {
-    count: rows.length,
-    wins,
-    losses,
-    known,
-    unsettled: rows.length - known,
-    seconds,
-    timed,
-    rate: known ? Math.round((1000 * wins) / known) / 10 : null,
-  };
-}
-
 export function breakdown(rows: Battle[], key: Dimension | "date") {
-  const groups = new Map<string, Battle[]>();
-  for (const b of rows) {
-    const v = key === "date" ? day(b.time) : b[key];
-    if (!v && key === "date") continue;
-    const g = groups.get(v);
-    if (g) g.push(b);
-    else groups.set(v, [b]);
-  }
-  return [...groups]
+  return grouped(rows, (b) => (key === "date" ? day(b.time) : b[key]))
+    .filter(([label]) => key !== "date" || !!label)
     .map(([label, items]) => ({ label, ...summary(items) }))
     .sort((a, b) =>
       key === "date"

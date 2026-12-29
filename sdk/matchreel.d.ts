@@ -1,3 +1,5 @@
+import type { MatchSummaryStats } from "./analysis";
+
 /** Types for a MatchReel v2 page. The host installs the global before page scripts. */
 export type Json =
   null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -30,6 +32,8 @@ export interface PluginContext {
   defaults: Partial<Record<"mode" | "stage" | "weapon", string>>;
   /** null means unavailable, [] means the user has no matches. */
   records: MatchSummary[] | null;
+  /** Full-profile statistics, subject to the same grant as records. */
+  summary: MatchSummaryStats | null;
   canSave: boolean;
   state: Json;
 }

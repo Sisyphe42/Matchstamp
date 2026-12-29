@@ -230,17 +230,25 @@
     node.textContent = text;
     return node;
   };
-  function render(rows, showDifference) {
+  function render(rows, showDifference, summary) {
     const matches = rows.filter(
       (row) => !mode.value || row.mode === mode.value,
     );
-    const wins = matches.filter((row) => row.result === "win").length;
-    const losses = matches.filter((row) => row.result === "lose").length;
+    const totals = summary?.count === matches.length ? summary : null;
+    const wins =
+      totals?.wins ?? matches.filter((row) => row.result === "win").length;
+    const losses =
+      totals?.losses ?? matches.filter((row) => row.result === "lose").length;
     const decided = wins + losses;
     const stats = [
       ["对局", matches.length],
       ["胜 / 负", wins + " / " + losses],
-      ["胜率", decided ? Math.round((100 * wins) / decided) + "%" : "—"],
+      [
+        "胜率",
+        decided
+          ? (totals?.rate ?? Math.round((1000 * wins) / decided) / 10) + "%"
+          : "—",
+      ],
     ];
     const scored = matches.filter(
       (row) => row.ours != null && row.theirs != null,
@@ -283,7 +291,7 @@
       list.append(button);
     }
   }
-  matchreel.subscribe(({ preferences, records, state }) => {
+  matchreel.subscribe(({ preferences, records, summary, state }) => {
     byId("team").textContent = preferences.team || "赛季战报";
     const left = state?.tasks?.filter((t) => !t.done).length;
     byId("subtitle").textContent = [
@@ -308,7 +316,7 @@
       ...modes.map((name) => new Option(name, name)),
     );
     if (modes.includes(previous)) mode.value = previous;
-    mode.onchange = () => render(rows, preferences.difference);
-    render(rows, preferences.difference);
+    mode.onchange = () => render(rows, preferences.difference, summary);
+    render(rows, preferences.difference, summary);
   });
 </script>

@@ -1,3 +1,5 @@
+import { aggregate, dateKey } from "../sdk/analysis";
+export { dateKey, grouped } from "../sdk/analysis";
 import type { Battle } from "./model";
 import { eligible } from "./core";
 
@@ -50,27 +52,6 @@ export const winLoss = (list: Battle[]) => {
 };
 export const byTime = (a: Battle, b: Battle) =>
   (a.time ?? Infinity) - (b.time ?? Infinity) || a.id.localeCompare(b.id);
-export const dateKey = (ms?: number) => {
-  if (ms == null || !Number.isFinite(ms)) return "";
-  const t = new Date(ms);
-  if (!Number.isFinite(+t)) return "";
-  return [
-    t.getFullYear(),
-    String(t.getMonth() + 1).padStart(2, "0"),
-    String(t.getDate()).padStart(2, "0"),
-  ].join("-");
-};
-export function grouped<T>(list: T[], field: (item: T) => string) {
-  const out = new Map<string, T[]>();
-  for (const item of list) {
-    const key = field(item);
-    const bucket = out.get(key);
-    if (bucket) bucket.push(item);
-    else out.set(key, [item]);
-  }
-  return [...out].sort((a, b) => b[1].length - a[1].length);
-}
-
 export function wilson(w: number, n: number) {
   if (!n) return "";
   const z = 1.96,
@@ -86,11 +67,7 @@ export function wilson(w: number, n: number) {
 // Each measure owns its eligible subset. In particular, exclude missing fields
 // from BOTH numerator and denominator without dropping them for other measures.
 export function measure(rows: Battle[], key: Key, unit: Unit = "每分钟") {
-  let numerator = 0,
-    denominator = 0;
-  const used: Battle[] = [],
-    excluded: Battle[] = [];
-  for (const b of rows) {
+  const { numerator, denominator, used, excluded } = aggregate(rows, (b) => {
     let valid = isValid(b),
       n = 0,
       d = 1;
@@ -119,14 +96,8 @@ export function measure(rows: Battle[], key: Key, unit: Unit = "每分钟") {
           d = b.duration!;
         }
     }
-    if (!valid) {
-      excluded.push(b);
-      continue;
-    }
-    used.push(b);
-    numerator += n;
-    denominator += d;
-  }
+    return valid ? [n, d] : undefined;
+  });
   const pct = key === "win" || key === "ko";
   const count = key !== "duration" && key !== "kd" && !pct;
   const sum = count && unit === "累计",

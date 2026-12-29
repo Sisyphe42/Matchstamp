@@ -426,6 +426,7 @@ test("the page API projects only opted-in summaries and validates every destinat
   assert.throws(() => snapshot(db, first, sample, "unknown", ui));
   const denied = snapshot(db, first, sample, "report", ui);
   assert.equal(denied.records, null);
+  assert.equal(denied.summary, null);
   assert.equal(
     snapshot(db, first, sample, "report", { ...ui, practice: true }).records,
     null,
@@ -437,6 +438,8 @@ test("the page API projects only opted-in summaries and validates every destinat
   setRecordAccess(db, first, sample, true);
   const context = snapshot(db, first, sample, "report", ui);
   assert.equal(context.records?.[0].id, "local");
+  assert.equal(context.summary?.wins, 1);
+  assert.equal(context.summary?.rate, 100);
   assert.doesNotMatch(
     JSON.stringify(context),
     /私密|notes|title|media|lobby|version/,
