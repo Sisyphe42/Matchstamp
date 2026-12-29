@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { CircleCheck, Monitor, RefreshCw, RotateCcw } from "lucide-react";
+import {
+  CircleCheck,
+  Download,
+  Monitor,
+  RefreshCw,
+  RotateCcw,
+  Upload,
+} from "lucide-react";
 import { Modal } from "../Home";
+import { ModelTransfer } from "./ModelTransfer";
 import { Ended, failure, send } from "./client";
 import {
   apiKey,
@@ -19,7 +27,7 @@ import {
 
 type Props = {
   close: () => void;
-  saved: (config: Preferences) => void;
+  saved: (config: Preferences, imported?: boolean) => void;
 };
 type Action = "list_models" | "test_model" | "save_settings" | "reset_settings";
 type Key = Exclude<ModelChoice, { kind: "ollama" }>["key"];
@@ -78,6 +86,7 @@ function SettingsForm({
   saved,
 }: Props & { initial: Preferences }) {
   const [source, setSource] = useState<Preferences["kind"]>(initial.kind);
+  const [transfer, setTransfer] = useState<"import" | "export">();
   const [fields, setFields] = useState({
     ollama: initial.ollama,
     compatible: initial.compatible,
@@ -224,6 +233,15 @@ function SettingsForm({
       if (!signal.aborted) setBusy(undefined);
     }
   }
+  if (transfer)
+    return (
+      <ModelTransfer
+        initial={initial}
+        exporting={transfer === "export"}
+        back={() => setTransfer(undefined)}
+        imported={(config) => saved(config, true)}
+      />
+    );
   return (
     <Modal
       title="模型设置"
@@ -233,12 +251,27 @@ function SettingsForm({
     >
       <div className="aiForm aiSettings">
         <fieldset className="aiForm" disabled={!!busy || stale}>
-          <small>
-            {!initial.revision && initial.environment
-              ? "当前使用环境配置。"
-              : ""}
-            所有档案共用，保存后需要重新连接。
-          </small>
+          <div className="aiSettingsTools">
+            <small>
+              {!initial.revision && initial.environment ? "环境配置 · " : ""}
+              所有档案共用
+            </small>
+            <button className="aiLink" onClick={() => setTransfer("import")}>
+              <Upload size={14} aria-hidden />
+              导入配置
+            </button>
+            <button
+              className="aiLink"
+              onClick={() => setTransfer("export")}
+              disabled={!initial.revision}
+              title={
+                initial.revision ? "导出上次保存的配置" : "请先保存模型配置"
+              }
+            >
+              <Download size={14} aria-hidden />
+              导出配置
+            </button>
+          </div>
           <div className="aiProviders" role="group" aria-label="接口模式">
             {apiKind.options.map((kind) => (
               <button

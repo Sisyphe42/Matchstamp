@@ -279,12 +279,14 @@ export function BuiltinAi({ host, slot, saved }: Props) {
       {editing && (
         <ModelSettings
           close={() => setEditing(false)}
-          saved={(config) => {
+          saved={(config, imported) => {
             setEditing(false);
             const model = config[config.kind].model || "Ollama 自动选择";
             stop(
               config.revision
-                ? "已保存 " + model + "，请连接内置 AI。"
+                ? (imported ? "已导入 " : "已保存 ") +
+                    model +
+                    "，请重新连接内置 AI。"
                 : "已恢复默认设置，请连接内置 AI。",
             );
           }}

@@ -199,8 +199,35 @@
   margin-right: auto;
   font-weight: 500;
 }
-.aiSettings .aiField .aiLink {
+.aiSettings :is(.aiField, .aiSettingsTools) .aiLink {
   margin-right: 0;
+}
+.aiSettingsTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.aiSettingsTools small {
+  margin-right: auto;
+}
+.aiImportList {
+  background: var(--well);
+  border-radius: 10px;
+  padding-inline: 14px;
+}
+.aiImportList > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding-block: 10px;
+  font-size: 13px;
+}
+.aiImportList > div + div {
+  border-top: 1px solid var(--line);
+}
+.aiSettings input[type="file"] {
+  padding: 0;
 }
 .aiSettings small,
 .aiCheck {
@@ -241,6 +268,12 @@
   .aiSettings .btn,
   .aiProviders button {
     padding-inline: 8px;
+  }
+  .aiProviders button {
+    padding-inline: 2px;
+  }
+  .aiSettingsTools {
+    gap: 4px;
   }
   .aiModel span {
     width: 100%;
