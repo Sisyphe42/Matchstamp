@@ -56,7 +56,7 @@ node e2e/demoUx.mjs dist-web/index.html
 先运行 `vercel deploy --dry --json`，逐项检查 `files`。应包含 `src/main.tsx`、`src/previewImages.ts`、`src/stages/`、`src/art/`、`src/fonts/`、`src/splatAssets/`、`brand/favicon.ico`、`sdk/analysis.ts` 和 `scripts/check-web.mjs` 等子目录文件。`api/` 下只放行 `stat-uploads.ts`。排除环境文件、扩展素材包、录像和本机插件。CLI 放行目录时写 `!src` 等目录名，结尾的斜线会导致本项目的子目录被跳过。用干净目录验证构建后，核对两份清单的路径和内容摘要相同再上传。
 
 1. 运行 `vercel deploy --prod --skip-domain`，记录本次部署地址。等待构建通过，核对输出目录与资源检查结果。首次部署也应保留此参数，避免提前切换正式域名。
-2. 创建 `test-results/`，用 `vercel curl / --deployment <部署地址> -- --output test-results/site.html` 获取待发布页面。与已验证的 `dist-web/index.html` 比较文件内容，确认 `/mcp` 和 `/__matchstamp/ai` 均返回 404。受保护的部署需要登录 CLI。
+2. 创建 `test-results/`，用 `vercel curl / --deployment <部署地址> -- --output test-results/site.html` 获取待发布页面。与已验证的 `dist-web/index.html` 比较文件内容，确认 `/mcp`、`/__matchstamp/ai` 和 `/api/stat-uploads.ts` 均返回 404。只有 `/api/stat-uploads` 接收核对请求，GET 返回 405，同源 POST 指定合法类别但缺少密钥时返回 401，来源不符时返回 403。无需使用个人凭证。受保护的部署需要登录 CLI。
 3. 运行 `vercel promote <部署地址>`，再用 `node e2e/web.mjs https://matchstamp.vercel.app/` 从全新浏览器环境检查正式域名的响应头、偏好保存、对局与打工，以及本机接口和源码路径的 404。另用普通浏览器或不带凭证的 HTTP 客户端验证首页公开可访问。
 4. 如需回退站点，在 Vercel 中找到上一份通过验收的生产部署并重新推广，复跑正式域名检查。回退应用不会回滚浏览器里的档案。
 

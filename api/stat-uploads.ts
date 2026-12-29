@@ -45,8 +45,9 @@ async function readIds(response: Response, key: string) {
 
 export default {
   async fetch(request: Request) {
-    if (request.method !== "POST") return reply(405);
     const url = new URL(request.url);
+    if (url.pathname !== "/api/stat-uploads") return reply(404);
+    if (request.method !== "POST") return reply(405);
     const headers = request.headers;
     const source = headers.get("sec-fetch-site");
     if (
@@ -56,7 +57,6 @@ export default {
     )
       return reply(403);
     if (
-      url.pathname !== "/api/stat-uploads" ||
       url.search ||
       Number(headers.get("content-length")) !== 0 ||
       headers.has("transfer-encoding")
