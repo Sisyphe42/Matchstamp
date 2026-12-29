@@ -103,7 +103,7 @@ AI 建议单独存放在 `Profile.aiReviews`，以纯文本显示。可从复盘
 
 ## 扩展和验证
 
-[输入协议](../src/runtime/protocol.ts)由服务端和浏览器共用。[工具注册](../mcp/tools.ts)处理 MCP 描述和输出，[会话分发](../src/runtime/session.ts)负责授权、档案身份和操作。未来的内置 AI 可以把结构化建议交给同一套写入校验，由宿主经用户授权后保存。当前没有内置模型或后台推理服务。
+[输入协议](../src/runtime/protocol.ts)由服务端和浏览器共用。[工具注册](../mcp/tools.ts)处理 MCP 描述和输出，[会话分发](../src/runtime/session.ts)负责授权、档案身份和操作。[内置 AI](builtin-ai.md)使用相同的记录摘要、统计、抽帧和建议写入校验，单独管理模型连接。它不会启用 MCP，MCP 也不能调用模型代理。读取已授权的建议时，`source` 为 `builtin` 或 `external`。`matchreel_write_review` 始终写入外部来源。
 
 运行 `npm test` 验证输入校验、备份、会话隔离和两种协议客户端。运行 `npm run mcp:test` 自动构建并使用临时回环端口、独立 Edge 窗口和 FFmpeg 合成素材，覆盖读写、撤销、归档冲突和分块传输。可以用 `BROWSER_CHANNEL` 选择已安装的 Chromium 渠道。[十道只读问题](../mcp/evaluation.xml)基于新建的演示档案，测试用[官方客户端的查询结果](../mcp/evaluate.ts)核对，不调用模型。
 
