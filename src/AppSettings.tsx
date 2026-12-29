@@ -514,7 +514,8 @@ export function AppSettings({
                 <b>需要局刻本机版</b>
                 <small>
                   双击「局刻.exe」，在软件设置中连接内置 AI 或开启 MCP。
-                  离线版和本机版分开保存数据，迁移前请先备份档案。
+                  {import.meta.env.MODE === "web" ? "网页版" : "离线版"}
+                  和本机版分开保存数据，迁移前请先备份档案。
                 </small>
               </div>
               <a
@@ -676,7 +677,11 @@ export function AppSettings({
             <div className="settingControl">
               <span className={"statusPill " + (online ? "ok" : "off")}>
                 <i className="statusDot" aria-hidden="true" />
-                {online ? "本机服务模式" : "离线单文件模式"}
+                {online
+                  ? "本机服务模式"
+                  : import.meta.env.MODE === "web"
+                    ? "网页版"
+                    : "离线单文件模式"}
               </span>
               <span className="settingsVersionBadge">v{APP_VERSION}</span>
             </div>

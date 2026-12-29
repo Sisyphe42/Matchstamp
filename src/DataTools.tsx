@@ -1,3 +1,4 @@
+import { leap } from "./previewImages";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -50,7 +51,6 @@ import { clock, day, lobbies, modes, modeName } from "./labels";
 import type { Actions, Battle } from "./model";
 import { RuleIcon } from "./RuleIcon";
 import { stageName } from "./stageArt";
-import leap from "./art/index-pc-battle-img_2.png";
 import "./data.css";
 import { diff, fieldNames, coopChangeLabels } from "./battleChanges";
 import { HistoryPanel } from "./HistoryPanel";

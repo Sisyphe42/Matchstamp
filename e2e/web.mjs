@@ -1,0 +1,96 @@
+import { chromium, expect } from "@playwright/test";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const site = process.argv[2]
+  ? new URL(process.argv[2])
+  : pathToFileURL(resolve("dist-web/index.html"));
+const hosted = site.protocol !== "file:";
+const browser = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL ?? "msedge",
+});
+try {
+  const page = await browser.newPage({
+    offline: !hosted,
+    reducedMotion: "reduce",
+    viewport: { width: 1280, height: 820 },
+  });
+  const problems = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (entry) => {
+    if (entry.type() === "error") problems.push(entry.text());
+  });
+  await page.route(/^https?:/, (route) => {
+    const request = route.request();
+    const target = new URL(request.url());
+    if (
+      request.resourceType() === "document" &&
+      target.origin === site.origin &&
+      target.pathname === site.pathname
+    )
+      return route.continue();
+    problems.push(request.resourceType() + " " + target.pathname);
+    return route.abort();
+  });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const response = await page.goto(site.href);
+  if (hosted) {
+    expect(response.status()).toBe(200);
+    const headers = response.headers();
+    expect(headers["content-security-policy"]).toContain(
+      "frame-ancestors 'none'",
+    );
+    expect(headers["content-security-policy"]).toContain("connect-src 'none'");
+    expect(headers["referrer-policy"]).toBe("no-referrer");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    for (const path of [
+      "/mcp",
+      "/__matchstamp/runtime",
+      "/__matchstamp/ai",
+      "/__matchstamp/stat-config",
+      "/__matchstamp/splat-assets/index.json",
+      "/.env",
+      "/src/main.tsx",
+      "/package.json",
+    ]) {
+      const probe = await page.request.get(new URL(path, site).href, {
+        maxRedirects: 0,
+      });
+      expect(probe.status(), path).toBe(404);
+      await probe.dispose();
+    }
+  }
+  await expect(page).toHaveTitle("局刻 · Matchstamp");
+  await expect(page.locator(".profile")).toContainText("72 条记录");
+  await expect(page.locator(".heroArt")).toBeVisible();
+  await expect(page.locator(".stageScenery")).toHaveCount(0);
+  await expect(page.locator(".mapTile").first()).toHaveCSS(
+    "background-image",
+    /gradient/,
+  );
+  await button("切换到浅色模式").click();
+  await page.reload();
+  await expect(button("切换到深色模式")).toBeVisible();
+  await button("对局").click();
+  await button("卡片").click();
+  await page.locator(".battleCard .bcOpen").first().click();
+  await expect(page.getByRole("dialog", { name: "对局详情" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator(".recordTabs button", { hasText: "打工" }).click();
+  await expect(page.locator(".coopRowOpen")).toHaveCount(12);
+  await page.locator(".coopRowOpen").first().click();
+  await expect(page.locator(".coopWaveBar").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button("资料与设置").click();
+  await button("游戏设置").click();
+  await expect(page.getByText("网页版", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("自动检查新局")).toHaveCount(0);
+  await button("软件设置").click();
+  await expect(page.getByText("需要局刻本机版")).toBeVisible();
+  for (const name of ["开启 MCP", "连接内置 AI", "模型设置"])
+    await expect(button(name)).toHaveCount(0);
+  expect(problems).toEqual([]);
+  console.log("网页版通过，已验证对局、打工、外观保存与本机功能隔离。");
+} finally {
+  await browser.close();
+}

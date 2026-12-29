@@ -1260,7 +1260,7 @@
   bottom: -6px;
   width: 146px;
   height: 82px;
-  background: url("./art/Emi_Sti_Decoration_18.png") no-repeat right bottom / contain;
+  background: var(--art-sticker-a) no-repeat right bottom / contain;
   opacity: 0.14;
   filter: brightness(0) invert(1);
   transform: rotate(-7deg);
@@ -1268,22 +1268,22 @@
   z-index: 0;
 }
 .ink-mode .battleDetailBody[data-decal="1"] .richStrip::after {
-  background-image: url("./art/Emi_Sti_Decoration_19.png");
+  background-image: var(--art-sticker-b);
 }
 .ink-mode .battleDetailBody[data-decal="2"] .richStrip::after {
-  background-image: url("./art/Emi_Sti_Decoration_20.png");
+  background-image: var(--art-sticker-c);
 }
 .ink-mode .battleDetailBody[data-decal="3"] .richStrip::after {
-  background-image: url("./art/Emi_Sti_Decoration_31.png");
+  background-image: var(--art-sticker-d);
 }
 .ink-mode .battleDetailBody[data-decal="4"] .richStrip::after {
-  background-image: url("./art/online-pc-decoration_top.png");
+  background-image: var(--art-tape);
 }
 .ink-mode .battleDetailBody[data-decal="5"] .richStrip::after {
-  background-image: url("./art/online-pc-decoration13.png");
+  background-image: var(--art-decoration);
 }
 .ink-mode .battleDetailBody[data-decal="6"] .richStrip::after {
-  background-image: url("./art/index-pc-battle-ink-7.png");
+  background-image: var(--art-ink);
 }
 .ink-mode .battleDetailBody .richStrip > * {
   position: relative;
@@ -1657,8 +1657,8 @@
   height: 88px;
   background: #0c0c0b;
   opacity: 0.22;
-  -webkit-mask-image: var(--ink-head-a, url("./art/index-pc-battle-ink-8.png"));
-  mask-image: var(--ink-head-a, url("./art/index-pc-battle-ink-8.png"));
+  -webkit-mask-image: var(--ink-head-a, var(--art-head-a));
+  mask-image: var(--ink-head-a, var(--art-head-a));
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
@@ -1676,8 +1676,8 @@
   height: 76px;
   background: #0c0c0b;
   opacity: 0.18;
-  -webkit-mask-image: var(--ink-head-b, url("./art/index-pc-battle-ink-1.png"));
-  mask-image: var(--ink-head-b, url("./art/index-pc-battle-ink-1.png"));
+  -webkit-mask-image: var(--ink-head-b, var(--art-head-b));
+  mask-image: var(--ink-head-b, var(--art-head-b));
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
@@ -1730,8 +1730,8 @@
   height: 64px;
   background: #080807;
   opacity: 0.92;
-  -webkit-mask-image: var(--ink-under, url("./art/index-pc-battle-ink-4.png"));
-  mask-image: var(--ink-under, url("./art/index-pc-battle-ink-4.png"));
+  -webkit-mask-image: var(--ink-under, var(--art-under));
+  mask-image: var(--ink-under, var(--art-under));
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
@@ -1791,8 +1791,8 @@
   transform: rotate(var(--ink-bite-rot, -8deg));
   background: #080807;
   opacity: 0.96;
-  -webkit-mask-image: var(--ink-bite, url("./art/index-pc-battle-ink-2.png"));
-  mask-image: var(--ink-bite, url("./art/index-pc-battle-ink-2.png"));
+  -webkit-mask-image: var(--ink-bite, var(--art-bite));
+  mask-image: var(--ink-bite, var(--art-bite));
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
@@ -2709,8 +2709,8 @@ dialog.playerCardDialog::backdrop {
   height: 170px;
   transform: translate(-65%, -50%) rotate(var(--ink-weapon-rot, -10deg));
   background: var(--tint);
-  -webkit-mask-image: var(--ink-weapon, url("./art/index-pc-battle-ink-4.png"));
-  mask-image: var(--ink-weapon, url("./art/index-pc-battle-ink-4.png"));
+  -webkit-mask-image: var(--ink-weapon, var(--art-under));
+  mask-image: var(--ink-weapon, var(--art-under));
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
@@ -2931,7 +2931,7 @@ dialog.playerCardDialog::backdrop {
   bottom: -14px;
   width: 180px;
   height: 60px;
-  background: url("./art/online-pc-decoration_top.png") no-repeat right bottom / contain;
+  background: var(--art-tape) no-repeat right bottom / contain;
   opacity: 0.1;
   filter: grayscale(1) contrast(1.2);
   pointer-events: none;

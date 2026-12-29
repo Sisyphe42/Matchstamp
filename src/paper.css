@@ -1,7 +1,7 @@
 /* Paper stock and cut edges are confined to the illustrated light theme. */
 :root[data-color="light"] .ink-mode {
   --stock: #f4f0e6;
-  --grain: url("./art/paper-grain.png");
+  --grain: var(--art-grain);
   --tape: #e2dbc7;
   --tear: polygon(
     1% 0,

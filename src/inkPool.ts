@@ -1,10 +1,7 @@
-const inkGlob = import.meta.glob<string>("./art/index-pc-battle-ink-*.png", {
-  eager: true,
-  import: "default",
-  query: "?url",
-});
+import { pictures } from "./previewImages";
 
-export const INK_TEXTURES: string[] = Object.entries(inkGlob)
+export const INK_TEXTURES: string[] = Object.entries(pictures)
+  .filter(([file]) => file.startsWith("./art/"))
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([, url]) => url);
 

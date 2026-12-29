@@ -103,7 +103,7 @@
 }
 
 .ink-mode .settingsCover {
-  background: var(--well) url("./art/fes-pc-hero-bg.png") center 20% / cover;
+  background: var(--well) var(--art-cover) center 20% / cover;
 }
 
 .settingsCurrent {

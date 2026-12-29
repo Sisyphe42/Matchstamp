@@ -1,10 +1,4 @@
 @font-face {
-  font-family: "Splatoon";
-  font-display: swap;
-  src: url("./fonts/BlitzMain.woff2") format("woff2");
-  font-weight: 400;
-}
-@font-face {
   font-family: "Archivo Black";
   font-display: swap;
   src: url("@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2")
@@ -172,7 +166,7 @@
   transform: translateY(-50%);
 }
 .gameCard[data-skin="ink"] .cover {
-  background: var(--well) url("./art/fes-pc-hero-bg.png") center 20% / cover;
+  background: var(--well) var(--art-cover) center 20% / cover;
 }
 .shelfLeap {
   position: absolute;
@@ -195,7 +189,7 @@
   display: inline-block;
   width: 39px;
   height: 39px;
-  background: url("./art/online-pc-decoration13.png") center/contain no-repeat;
+  background: var(--art-decoration) center/contain no-repeat;
   vertical-align: middle;
   margin-right: 10px;
 }
@@ -206,7 +200,7 @@
   content: "";
   width: 100%;
   height: 150px;
-  background: url("./art/index-pc-battle-img_1.png") center/contain no-repeat;
+  background: var(--art-start) center/contain no-repeat;
 }
 .ink-mode .weaponPanel > h2 {
   position: relative;
@@ -219,7 +213,7 @@
   right: -7px;
   width: 78px;
   height: 60px;
-  background: url("./art/customize-pc-buki-img_1.png") center 12% / cover
+  background: var(--art-weapon) center 12% / cover
     no-repeat;
   mask-image: linear-gradient(black 76%, transparent);
 }
@@ -414,9 +408,9 @@
   display: none;
 }
 .ink-mode {
-  --collage: url("./art/online-pc-decoration_top.png");
-  --tee: url("./art/world-pc-mylocker_obj2.png");
-  --kits: url("./art/index-pc-style-img_buki1.png");
+  --collage: var(--art-tape);
+  --tee: var(--art-shirt);
+  --kits: var(--art-kit);
 }
 .ink-mode .statSticker {
   display: block;
@@ -572,10 +566,10 @@
   inset: 0;
   z-index: -1;
   background:
-    url("./art/world-pc-mylocker_obj1.png") 65% 25% / auto 110% no-repeat,
+    var(--art-locker) 65% 25% / auto 110% no-repeat,
     var(--tee) 82% 18% / auto 135% no-repeat,
-    url("./art/world-pc-mylocker_obj3.png") 98% 80% / auto 135% no-repeat,
-    url("./art/online-pc-decoration15.png") 78% 50% / auto 200% no-repeat;
+    var(--art-locker-side) 98% 80% / auto 135% no-repeat,
+    var(--art-ribbon) 78% 50% / auto 200% no-repeat;
 }
 .ink-mode .lockerHead button {
   align-self: flex-start;
@@ -603,7 +597,7 @@
   z-index: -1;
   background:
     var(--kits) 62% 50%/28% auto no-repeat,
-    url("./art/index-pc-style-img_buki2.png") 98% 50%/24% auto no-repeat;
+    var(--art-kit-side) 98% 50%/24% auto no-repeat;
   transform: rotate(-2deg);
   transform-origin: 72% center;
 }

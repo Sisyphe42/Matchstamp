@@ -1,3 +1,4 @@
+import { pictures } from "./previewImages";
 import {
   BUNDLED_BRAND_ALIASES,
   BUNDLED_WEAPON_ALIASES,
@@ -15,58 +16,11 @@ const norm = (s: string) =>
     .toLowerCase()
     .replace(/[\s_'"’·\-()（）]/gu, "");
 
-const bundledGearFiles = import.meta.glob<string>(
-  "./splatAssets/gear/*.png",
-  { eager: true, import: "default", query: "?url" },
-);
-const bundledNplFiles = import.meta.glob<string>(
-  "./splatAssets/npl/*.png",
-  { eager: true, import: "default", query: "?url" },
-);
-const bundledBadgeFiles = import.meta.glob<string>(
-  "./splatAssets/badge/*.png",
-  { eager: true, import: "default", query: "?url" },
-);
-const bundledMedalFiles = import.meta.glob<string>(
-  "./splatAssets/medal/*.png",
-  { eager: true, import: "default", query: "?url" },
-);
-const bundledBrandFiles = import.meta.glob<string>(
-  "./splatAssets/brand/*.png",
-  { eager: true, import: "default", query: "?url" },
-);
-const bundledSkillFiles = import.meta.glob<string>(
-  "./splatAssets/skill/*.png",
-  { eager: true, import: "default", query: "?url" },
-);
-const bundledSubSpeFiles = import.meta.glob<string>(
-  "./splatAssets/subspe/*.png",
-  { eager: true, import: "default", query: "?url" },
-);
-const coopSpecialFiles = import.meta.glob<string>(
-  "./splatAssets/coopUI/Wsp_*.png",
-  { eager: true, import: "default", query: "?url" },
-);
-const bundledWeaponFiles = import.meta.glob<string>(
-  "./splatAssets/weapon/*.png",
-  { eager: true, import: "default", query: "?url" },
-);
-const bundledCoopFiles = import.meta.glob<string>(
-  "./splatAssets/coop/*.png",
-  { eager: true, import: "default", query: "?url" },
-);
-const bundledCoopEnemyFiles = import.meta.glob<string>(
-  "./splatAssets/coopEnemy/*.png",
-  { eager: true, import: "default", query: "?url" },
-);
-const bundledCoopSkinFiles = import.meta.glob<string>(
-  "./splatAssets/coopSkin/*.png",
-  { eager: true, import: "default", query: "?url" },
-);
-
-function byStem(globMap: Record<string, string>) {
+function byStem(folder: string) {
   const out = new Map<string, string>();
-  for (const [p, url] of Object.entries(globMap)) {
+  const prefix = "./splatAssets/" + folder + "/";
+  for (const [p, url] of Object.entries(pictures)) {
+    if (!p.startsWith(prefix)) continue;
     const file = p.split("/").pop()!;
     const stem = file.replace(/\.png$/i, "");
     out.set(stem, url);
@@ -75,17 +29,17 @@ function byStem(globMap: Record<string, string>) {
   return out;
 }
 
-const gearByStem = byStem(bundledGearFiles);
-const nplByStem = byStem(bundledNplFiles);
-const badgeByStem = byStem(bundledBadgeFiles);
-const medalByStem = byStem(bundledMedalFiles);
-const brandByStem = byStem(bundledBrandFiles);
-const skillByStem = byStem(bundledSkillFiles);
-const subSpeByStem = byStem(bundledSubSpeFiles);
-const weaponByStem = byStem(bundledWeaponFiles);
-const coopByStem = byStem(bundledCoopFiles);
-const coopEnemyByStem = byStem(bundledCoopEnemyFiles);
-const coopSkinByStem = byStem(bundledCoopSkinFiles);
+const gearByStem = byStem("gear");
+const nplByStem = byStem("npl");
+const badgeByStem = byStem("badge");
+const medalByStem = byStem("medal");
+const brandByStem = byStem("brand");
+const skillByStem = byStem("skill");
+const subSpeByStem = byStem("subspe");
+const weaponByStem = byStem("weapon");
+const coopByStem = byStem("coop");
+const coopEnemyByStem = byStem("coopEnemy");
+const coopSkinByStem = byStem("coopSkin");
 
 const BUNDLED_GEAR_ALIASES: [string, string[]][] = [
   ["Hed_CAP000", ["海胆BB帽", "Urchins Cap", "1000"]],
@@ -158,7 +112,7 @@ const brandMap = buildAliasMap(brandByStem, BUNDLED_BRAND_ALIASES);
 const weaponMap = buildAliasMap(weaponByStem, BUNDLED_WEAPON_ALIASES);
 const skillMap = buildAliasMap(skillByStem, BUNDLED_SKILL_ALIASES);
 const subMap = buildAliasMap(subSpeByStem, BUNDLED_SUB_ALIASES);
-const coopSpecialMap = buildAliasMap(byStem(coopSpecialFiles), BUNDLED_SPECIAL_ALIASES);
+const coopSpecialMap = buildAliasMap(byStem("coopUI"), BUNDLED_SPECIAL_ALIASES);
 const specialMap = buildAliasMap(subSpeByStem, BUNDLED_SPECIAL_ALIASES);
 const coopEnemyMap = buildAliasMap(coopEnemyByStem, BUNDLED_COOP_ENEMY_ALIASES);
 const coopSkinMap = buildAliasMap(coopSkinByStem, BUNDLED_COOP_SKIN_ALIASES);
@@ -184,7 +138,7 @@ let localIndex: LocalAssetIndex | null = null;
 let localIndexPromise: Promise<LocalAssetIndex | null> | null = null;
 
 function canUseLocalServer(): boolean {
-  if (typeof window === "undefined") return false;
+  if (!import.meta.env.LOCAL_SYNC || typeof window === "undefined") return false;
   const { protocol, hostname } = window.location;
   return (
     (protocol === "http:" || protocol === "https:") &&

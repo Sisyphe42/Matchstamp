@@ -83,7 +83,7 @@
   }
 }
 .ink-mode .coopView {
-  --spots: url("./splatAssets/coopUI/spots.png") center top / 255px 127px repeat;
+  --spots: var(--art-coop-spots) center top / 255px 127px repeat;
   --salmon-red: #ff5033;
   --tide: #e3e74a;
   --grizzco: #242a30;
@@ -119,7 +119,7 @@
   color: #ffaf83;
 }
 .ink-mode .coopView .coopStatCard.isPointCard {
-  background-image: url("./splatAssets/coopUI/spots.png");
+  background-image: var(--art-coop-spots);
   background-size: 180px auto;
   background-blend-mode: soft-light;
 }
@@ -150,7 +150,7 @@
     color: #fff9ef;
   }
   & .sheetTitle h2::before {
-    background: url("./splatAssets/brand/B97.png") center / contain no-repeat;
+    background: var(--art-coop-brand) center / contain no-repeat;
     width: 32px;
     height: 32px;
     transform: none;
@@ -316,7 +316,7 @@
       sans-serif;
   }
   & .coopWaveBar i:not(.miss) {
-    background-image: url("./splatAssets/coopUI/wave-bg.png");
+    background-image: var(--art-coop-wave);
     background-size: 12px 4px;
     background-repeat: repeat-x;
     background-blend-mode: soft-light;

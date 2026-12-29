@@ -1,16 +1,17 @@
-import cast from "./art/fes-pc-hero-main.png";
-import leap from "./art/index-pc-battle-img_2.png";
-import city from "./art/world-pc-description_img.png";
-import splash from "./art/index-pc-battle-ink-7.png";
+import { poster, leap } from "./previewImages";
 import { genericCredits } from "./community";
 
 export function InkArt({ className }: { className?: string }) {
   if (!className) return <img src={leap} className="shelfLeap" alt="" />;
   return (
     <div className={className} aria-hidden="true">
-      <img src={city} className="cityStrip" alt="" />
-      <img src={splash} className="splashPrint" alt="" />
-      <img src={cast} className="cast" alt="" />
+      {poster && (
+        <>
+          <img src={poster.city} className="cityStrip" alt="" />
+          <img src={poster.splash} className="splashPrint" alt="" />
+          <img src={poster.cast} className="cast" alt="" />
+        </>
+      )}
     </div>
   );
 }
@@ -19,8 +20,10 @@ export function SplatoonCredits() {
     <details className="panel credits">
       <summary>素材与署名</summary>
       <p>
-        《斯普拉遁 3》美术 © Nintendo。场地图由 Leanny/splat3
-        收录，仅用于识别场地。本应用为非官方个人预览。
+        {poster
+          ? "《斯普拉遁 3》美术 © Nintendo。场地图由 Leanny/splat3 收录，仅用于识别场地。"
+          : "网页版使用几何图形与社区像素图标。"}
+        本应用为非官方个人预览。
       </p>
       <p>
         像素图标 © 2023 hacceuee，

@@ -1,0 +1,32 @@
+@font-face {
+  font-family: "Splatoon";
+  font-display: swap;
+  src: url("./fonts/BlitzMain.woff2") format("woff2");
+  font-weight: 400;
+}
+:root {
+  --art-cover: url("./art/fes-pc-hero-bg.png");
+  --art-decoration: url("./art/online-pc-decoration13.png");
+  --art-start: url("./art/index-pc-battle-img_1.png");
+  --art-weapon: url("./art/customize-pc-buki-img_1.png");
+  --art-tape: url("./art/online-pc-decoration_top.png");
+  --art-shirt: url("./art/world-pc-mylocker_obj2.png");
+  --art-kit: url("./art/index-pc-style-img_buki1.png");
+  --art-locker: url("./art/world-pc-mylocker_obj1.png");
+  --art-locker-side: url("./art/world-pc-mylocker_obj3.png");
+  --art-ribbon: url("./art/online-pc-decoration15.png");
+  --art-kit-side: url("./art/index-pc-style-img_buki2.png");
+  --art-coop-spots: url("./splatAssets/coopUI/spots.png");
+  --art-coop-brand: url("./splatAssets/brand/B97.png");
+  --art-coop-wave: url("./splatAssets/coopUI/wave-bg.png");
+  --art-sticker-a: url("./art/Emi_Sti_Decoration_18.png");
+  --art-sticker-b: url("./art/Emi_Sti_Decoration_19.png");
+  --art-sticker-c: url("./art/Emi_Sti_Decoration_20.png");
+  --art-sticker-d: url("./art/Emi_Sti_Decoration_31.png");
+  --art-ink: url("./art/index-pc-battle-ink-7.png");
+  --art-head-a: url("./art/index-pc-battle-ink-8.png");
+  --art-head-b: url("./art/index-pc-battle-ink-1.png");
+  --art-under: url("./art/index-pc-battle-ink-4.png");
+  --art-bite: url("./art/index-pc-battle-ink-2.png");
+  --art-grain: url("./art/paper-grain.png");
+}

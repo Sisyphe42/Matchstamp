@@ -119,7 +119,9 @@ function SplatoonSync({
     notify(progress().length ? "部分断点未清空，请重试" : "已清空补录断点");
   }
   const status = !online
-    ? "离线单文件模式"
+    ? import.meta.env.MODE === "web"
+      ? "网页版"
+      : "离线单文件模式"
     : demo
       ? "演示档案已暂停检查"
       : sync.checking
@@ -144,7 +146,7 @@ function SplatoonSync({
             <small>
               {online
                 ? "本机服务从 .env 读取密钥，仅在个人档案检查新对战与打工记录。"
-                : "自动检查需要本机服务。离线时可以从文件导入战绩。"}
+                : "自动检查需要本机服务。当前可从文件导入战绩。"}
             </small>
           </div>
           <span

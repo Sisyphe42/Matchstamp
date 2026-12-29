@@ -2,6 +2,7 @@ import { defineConfig, type PreviewServer, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { communityServer, localStatSettings } from "./communityServer";
 import { loadPlugins } from "./scripts/plugin-catalog";
 import http from "node:http";
@@ -39,24 +40,24 @@ export default defineConfig(({ mode, command, isPreview }) => {
   // Never expose the working directory or copy other footage and analysis files.
   const demo = mode === "demo";
   const runtime = mode === "runtime";
-  const mcp =
-    runtime ||
-    demo ||
-    mode === "plugin-preview" ||
-    (command === "serve" && !isPreview);
+  const web = mode === "web";
+  const dev = command === "serve" && !isPreview && !web;
+  const mcp = runtime || demo || mode === "plugin-preview" || dev;
   if (
     command === "serve" &&
-    (!isPreview || demo || runtime) &&
+    (dev || demo || runtime) &&
     (process.env.HTTPS_PROXY || process.env.https_proxy)
   )
     http.setGlobalProxyFromEnv?.();
-  const outDir = runtime
-    ? "test-results/runtime"
-    : demo
-      ? "video-lab/web"
-      : "dist";
+  const outDir = web
+    ? "dist-web"
+    : runtime
+      ? "test-results/runtime"
+      : demo
+        ? "video-lab/web"
+        : "dist";
   const films =
-    demo || (command === "serve" && !isPreview)
+    demo || dev
       ? [
           existsSync("video-lab/nawabari.webm")
             ? "nawabari.webm"
@@ -72,16 +73,30 @@ export default defineConfig(({ mode, command, isPreview }) => {
       ? sampleName
       : "";
   return {
+    envDir: web ? false : undefined,
+    publicDir: web ? false : undefined,
+    resolve: {
+      alias: web
+        ? {
+            "./previewImages": fileURLToPath(
+              new URL("./src/webImages.ts", import.meta.url),
+            ),
+            "./previewTextures.css": fileURLToPath(
+              new URL("./src/webTextures.css", import.meta.url),
+            ),
+          }
+        : undefined,
+    },
     server: {
       watch: {
         ignored: ["**/video-lab/web/**", "**/dist-app/**"],
       },
     },
     define: {
-      "import.meta.env.GAME_PLUGINS": JSON.stringify(loadPlugins()),
+      "import.meta.env.GAME_PLUGINS": JSON.stringify(web ? [] : loadPlugins()),
       "import.meta.env.RUNTIME_MCP": JSON.stringify(mcp),
       "import.meta.env.LOCAL_SYNC": JSON.stringify(
-        runtime || demo || command === "serve",
+        runtime || demo || (command === "serve" && !web),
       ),
       "import.meta.env.DEMO_FILMS": JSON.stringify(films),
       "import.meta.env.DEMO_SAMPLES": JSON.stringify(samples),
@@ -89,13 +104,14 @@ export default defineConfig(({ mode, command, isPreview }) => {
     plugins: [
       {
         name: "local-runtime",
-        configureServer: localRuntime,
+        configureServer: web ? undefined : localRuntime,
         configurePreviewServer: mcp ? localRuntime : undefined,
       },
       {
         name: "local-community-reader",
         configureServer(server) {
-          server.middlewares.use(communityServer(fetch, localStatSettings));
+          if (!web)
+            server.middlewares.use(communityServer(fetch, localStatSettings));
         },
         configurePreviewServer(server) {
           if (demo || runtime)

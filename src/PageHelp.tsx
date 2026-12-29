@@ -34,7 +34,7 @@ const descriptions: [string, string, string][] = [
   [
     "#runtime-mcp",
     "本机版支持 MCP",
-    "先启动局刻本机版，再前往本机版的软件设置。离线文件不会自行启动服务或传出档案。",
+    "先启动局刻本机版，再前往本机版的软件设置。当前页面不会自行启动服务或传出档案。",
   ],
   [
     ".aiReviews article,.aiReviews",

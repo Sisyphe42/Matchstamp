@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-web/
 dist-app/
 test-results/
 playwright-report/
@@ -20,3 +21,4 @@ video-cache/
 video-analysis/
 video-lab/
 splat-assets/
+.vercel

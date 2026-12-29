@@ -1,3 +1,4 @@
+import { salmonLogo } from "./previewImages";
 import { ReviewList } from "./ReviewList";
 import { removeReviews } from "./reviews";
 import { useEffect, useMemo, useState } from "react";
@@ -29,7 +30,6 @@ import { ScalesInline, ScaleSummary } from "./CoopRewards";
 import { CoopHazard } from "./CoopHazard";
 import { CoopRecordingRow } from "./CoopRecordingRow";
 import { StagePhoto } from "./StageGallery";
-import salmonLogo from "./splatAssets/coopUI/salmon-run.png";
 import { stageImage } from "./stageArt";
 import {
   CoopBossIcon,

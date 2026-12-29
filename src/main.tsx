@@ -100,6 +100,7 @@ import { useColorMode } from "./colorMode";
 import { activate, gameId, profilesFor, recordCount, renameGame } from "./games";
 import "./app.css";
 import "./themes.css";
+import "./previewTextures.css";
 import "./workspace.css";
 import "./navigation.css";
 import "./settings.css";

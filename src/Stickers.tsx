@@ -1,6 +1,5 @@
+import { randomWeapon, rareRandomWeapon } from "./previewImages";
 import names from "./weaponNames.json";
-import randomWeapon from "./splatAssets/coopUI/random.png";
-import rareRandomWeapon from "./splatAssets/coopUI/random-rare.png";
 import { resolveOfficialWeaponImage } from "./splatAssets";
 import splats from "@hacceuee/s3-pixel-icons/UI Icons/Splats.png";
 import splatted from "@hacceuee/s3-pixel-icons/UI Icons/Splatted.png";

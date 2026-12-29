@@ -57,24 +57,26 @@ import uiXCrown from "@hacceuee/s3-pixel-icons/UI Icons/Top 500 X-Battle (Embell
 import uiFestCrown from "@hacceuee/s3-pixel-icons/UI Icons/100x Win (Embellished).png";
 
 // Salmon Run mode, scales, tides, stages
-import srGoldenEgg from "./splatAssets/coopUI/gold-ikura.png";
-import srPowerEgg from "./splatAssets/coopUI/ikura.png";
-import srRescue from "./splatAssets/coopUI/rescue-squid.png";
-import srRescued from "./splatAssets/coopUI/rescued-squid.png";
-import srRescueOcto from "./splatAssets/coopUI/rescue-octo.png";
-import srRescuedOcto from "./splatAssets/coopUI/rescued-octo.png";
-import srRegular from "./splatAssets/coopUI/coop.png";
-import srBigRun from "./splatAssets/coopUI/big-run.png";
-import srEggstra from "./splatAssets/coopUI/team-contest.png";
+import {
+  srGoldenEgg,
+  srPowerEgg,
+  srRescue,
+  srRescued,
+  srRescueOcto,
+  srRescuedOcto,
+  srRegular,
+  srBigRun,
+  srEggstra,
+  srTide,
+  srMeterCoho,
+  srMeterHoro,
+  srMeterMegalo,
+  srMeterTrium,
+  srHazardMax,
+} from "./previewImages";
 import srGoldScale from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Gold Scale.png";
 import srSilverScale from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Silver Scale.png";
 import srBronzeScale from "@hacceuee/s3-pixel-icons/Salmon Run Icons/Bronze Scale.png";
-import srTide from "./splatAssets/coopUI/wave-bg.png";
-import srMeterCoho from "./splatAssets/coopUI/cohozuna.png";
-import srMeterHoro from "./splatAssets/coopUI/horrorboros.png";
-import srMeterMegalo from "./splatAssets/coopUI/megalodontia.png";
-import srMeterTrium from "./splatAssets/coopUI/triumvirate.png";
-import srHazardMax from "./splatAssets/badge/Badge_CoopClearDangerRateMax.png";
 
 // Salmon Run bosses & kings
 import bossBigShot from "@hacceuee/s3-pixel-icons/Salmon Run Bosses/Big Shot.png";

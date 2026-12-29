@@ -9,6 +9,7 @@
     "mcp:test": "tsx mcp/check.ts",
     "ai:test": "tsx mcp/check-ai.ts",
     "build": "tsc --noEmit && vite build",
+    "build:web": "tsc --noEmit && vite build --mode web && node scripts/check-web.mjs",
     "build:app": "tsc --noEmit && tsx mcp/package.ts",
     "test": "tsx --test tests/*.test.ts",
     "plugin:new": "tsx scripts/plugin.ts new",
