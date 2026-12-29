@@ -1,3 +1,4 @@
+import { removeReviews } from "./reviews";
 import { summary, grouped } from "../sdk/analysis";
 export { summary } from "../sdk/analysis";
 import { day } from "./labels";
@@ -49,6 +50,7 @@ export function breakdown(rows: Battle[], key: Dimension | "date") {
 }
 
 export function removeRecord(profile: Profile, id: string) {
+  removeReviews(profile, "battle", id);
   profile.battles = profile.battles.filter((b) => b.id !== id);
   profile.history = profile.history.filter(
     (h) => h.before?.id !== id && h.after?.id !== id,

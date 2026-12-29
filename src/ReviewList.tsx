@@ -1,0 +1,115 @@
+import { useState } from "react";
+import { ArrowUpRight, Play, Sparkles, Trash2 } from "lucide-react";
+import type { Actions, AiReview, ReviewTarget } from "./model";
+import { reviewsFor, reviewTimeAvailable } from "./reviews";
+import { clock } from "./mediaCore";
+import "./reviews.css";
+
+type Props = Pick<Actions, "profile" | "update"> & {
+  target?: ReviewTarget;
+  id?: string;
+  open?: (review: AiReview) => void;
+  jump?: (time: number) => void;
+};
+
+export function ReviewList({ profile, update, target, id, open, jump }: Props) {
+  const [limit, show] = useState(4);
+  const rows =
+    target && id ? reviewsFor(profile, target, id) : profile.aiReviews;
+  if (!rows?.length) return null;
+  function label(row: AiReview) {
+    const key = row.targetId;
+    if (row.target === "media")
+      return profile.media.find((m) => m.id === key)?.name || "查看素材";
+    if (row.target === "coop")
+      return profile.coops?.find((c) => c.id === key)?.stage || "查看打工";
+    const b = profile.battles.find((b) => b.id === key);
+    return b?.title || b?.stage || "查看对局";
+  }
+  function discard(row: AiReview) {
+    if (confirm("移除这条 AI 建议？手写笔记和解析结果会保留。"))
+      update((p) => {
+        p.aiReviews = p.aiReviews?.filter((r) => r.id !== row.id);
+      });
+  }
+  return (
+    <section
+      className={"aiReviews" + (!target ? " panel reviewFeed" : "")}
+      aria-label="AI 建议"
+    >
+      <h3>
+        <Sparkles size={16} aria-hidden />
+        AI 建议 <span>{rows.length}</span>
+      </h3>
+      {rows.slice(0, limit).map((row) => (
+        <article key={row.id}>
+          <div className="reviewHead">
+            {row.time != null && (
+              <button
+                type="button"
+                className="reviewTime"
+                disabled={!reviewTimeAvailable(profile, row)}
+                title={
+                  reviewTimeAvailable(profile, row)
+                    ? "跳到建议时间"
+                    : "时间已超出当前录像，请检查原文件"
+                }
+                onClick={() => (jump ? jump(row.time!) : open?.(row))}
+              >
+                <Play size={12} aria-hidden />
+                {clock(row.time)}
+                {row.end != null ? " – " + clock(row.end) : ""}
+              </button>
+            )}
+            <b>{row.title}</b>
+            <button
+              type="button"
+              className="reviewRemove"
+              aria-label={"移除 AI 建议 · " + row.title}
+              onClick={() => discard(row)}
+            >
+              <Trash2 size={15} />
+            </button>
+          </div>
+          <p>{row.text}</p>
+          <div className="reviewMeta">
+            {open && (
+              <button
+                type="button"
+                onClick={() =>
+                  open(
+                    reviewTimeAvailable(profile, row)
+                      ? row
+                      : { ...row, time: undefined, end: undefined },
+                  )
+                }
+              >
+                {label(row)}
+                <ArrowUpRight size={14} />
+              </button>
+            )}
+            <span>
+              外部 AI ·{" "}
+              {new Date(row.createdAt).toLocaleString("zh-CN", {
+                year: "numeric",
+                month: "numeric",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </span>
+          </div>
+        </article>
+      ))}
+      {rows.length > limit && (
+        <button
+          type="button"
+          className="textBtn"
+          onClick={() => show(limit + 8)}
+        >
+          查看更多建议
+        </button>
+      )}
+    </section>
+  );
+}

@@ -255,7 +255,20 @@ export type Game = {
   style: "arcade" | "racing" | "arena" | "tactics";
   cover?: GameCover;
 };
+export type ReviewTarget = "battle" | "coop" | "media";
+export type AiReview = {
+  id: string;
+  target: ReviewTarget;
+  targetId: string;
+  source: "external";
+  createdAt: number;
+  title: string;
+  text: string;
+  time?: number;
+  end?: number;
+};
 export type Profile = {
+  aiReviews?: AiReview[];
   game?: Game;
   id: string;
   name: string;

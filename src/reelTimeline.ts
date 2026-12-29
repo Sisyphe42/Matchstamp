@@ -1,10 +1,9 @@
-import type { BattleEvent } from "./battleEvents";
-import type { Media } from "./model";
-import type { Scan } from "./VideoScan";
-import { clock } from "./mediaCore";
+import type { AiReview, Media } from "./model";
+import type { Scan } from "./videoAnalysis";
+import { clock, spanError } from "./mediaCore";
 
 export type Cue = {
-  kind: BattleEvent["kind"] | "graph" | "mark" | "link";
+  kind: Scan["events"][number]["kind"] | "graph" | "mark" | "link" | "review";
   time: number;
   end?: number;
   title: string;
@@ -18,6 +17,7 @@ export function collectCues(
   scan: Scan | undefined,
   battleLabel: (id: string) => string,
   reviews: { time: number; label: string }[] = [],
+  suggestions: AiReview[] = [],
 ): Cue[] {
   const points: Cue[] = [...(scan?.events ?? [])];
   for (const time of scan?.graphs ?? []) {
@@ -43,6 +43,20 @@ export function collectCues(
       time: review.time,
       title: "打工复盘",
       evidence: review.label,
+    });
+  }
+  for (const review of suggestions) {
+    if (
+      review.time == null ||
+      spanError({ start: review.time, end: review.end }, media.duration)
+    )
+      continue;
+    points.push({
+      kind: "review",
+      time: review.time,
+      end: review.end,
+      title: "AI 建议 · " + review.title,
+      evidence: review.text,
     });
   }
   for (const mark of media.marks) {

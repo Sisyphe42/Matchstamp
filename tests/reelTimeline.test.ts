@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { Media } from "../src/model";
-import type { Scan } from "../src/VideoScan";
+import type { Scan } from "../src/videoAnalysis";
 import {
   collectCues,
   adjacentTime,
@@ -119,4 +119,27 @@ test("打工录像时间点与普通书签共用时间轴，保留对战区间",
       [5, "书签", "#防守"],
     ],
   );
+});
+
+test("AI suggestions remain independent from detections and respect the current file's time range", () => {
+  const cues = collectCues(
+    media,
+    scan,
+    () => "对局",
+    [],
+    [5, 10].map((time) => ({
+      id: String(time),
+      target: "media",
+      targetId: media.id,
+      createdAt: 1,
+      source: "external",
+      title: "退守",
+      text: "观察高台",
+      time,
+    })),
+  );
+  assert.equal(cues.filter((c) => c.kind === "review").length, 1);
+  assert.equal(cues.find((c) => c.kind === "review")?.title, "AI 建议 · 退守");
+  assert.equal(media.marks.length, 1);
+  assert.equal(scan.events.length, 1);
 });

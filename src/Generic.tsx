@@ -1,3 +1,4 @@
+import { ReviewList } from "./ReviewList";
 import { useState, useMemo, useRef, useEffect } from "react";
 import {
   ArrowUpRight,
@@ -781,6 +782,7 @@ export function GenericEditor(a: EditorProps) {
             placeholder="哪些做法值得再次尝试？"
           />
         </label>
+        {b && <ReviewList {...a} target="battle" id={b.id} />}
         {b && (
           <div className="row wrap">
             <b>关联素材</b>

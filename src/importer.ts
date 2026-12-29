@@ -1143,9 +1143,12 @@ function planBatchUndo(p: Profile, batch: string) {
     if (previous) previous.push(r);
     else revisions.set(r.after.id, [r]);
   }
-  const linkedIds = new Set(
-    p.media.flatMap((m) => m.links.map((l) => l.battleId)),
-  );
+  const linkedIds = new Set([
+    ...p.media.flatMap((m) => m.links.map((l) => l.battleId)),
+    ...(p.aiReviews ?? [])
+      .filter((r) => r.target === "battle")
+      .map((r) => r.targetId),
+  ]);
   const changes = new Map<string, UndoBatchItem>();
   for (const battle of p.battles) {
     const history = revisions.get(battle.id);

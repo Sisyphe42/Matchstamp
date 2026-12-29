@@ -4,11 +4,25 @@ import squid from "@hacceuee/s3-pixel-icons/UI Icons/Inkling.png";
 import octo from "@hacceuee/s3-pixel-icons/UI Icons/Octoling.png";
 import medal from "@hacceuee/s3-pixel-icons/UI Icons/Gold Medal.png";
 import turf from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Turf War.png";
-import { Bookmark, ChartSpline, Flag, Link2 } from "lucide-react";
+import {
+  Bookmark,
+  ChartSpline,
+  Flag,
+  Link2,
+  Sparkles,
+  Scissors,
+} from "lucide-react";
 import type { Cue } from "./reelTimeline";
 
 const art = { kill: splats, death: splatted, start: turf, result: medal };
-const glyph = { mark: Bookmark, graph: ChartSpline, link: Link2, finish: Flag };
+const glyph = {
+  review: Sparkles,
+  cut: Scissors,
+  mark: Bookmark,
+  graph: ChartSpline,
+  link: Link2,
+  finish: Flag,
+};
 
 export function CueIcon({ cue }: { cue: Cue }) {
   const { kind, title } = cue;
@@ -22,6 +36,8 @@ export function CueIcon({ cue }: { cue: Cue }) {
       </span>
     );
   if (
+    kind === "review" ||
+    kind === "cut" ||
     kind === "mark" ||
     kind === "link" ||
     kind === "graph" ||

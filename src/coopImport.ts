@@ -1115,7 +1115,12 @@ export function undoCoopBatch(profile: Profile, batchId: string): number {
         }
       }
       if (c.batch !== batchId) return true;
-      if (keepShift(c)) {
+      if (
+        keepShift(c) ||
+        profile.aiReviews?.some(
+          (r) => r.target === "coop" && r.targetId === c.id,
+        )
+      ) {
         delete c.batch;
         return true;
       }

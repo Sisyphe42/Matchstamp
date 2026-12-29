@@ -1,0 +1,179 @@
+import { gameId } from "../games";
+import type { Profile } from "../model";
+import { Access, OperationError, requireAccess } from "./access";
+import { analyze, listRecords, getRecord } from "./records";
+import { listMedia, getMedia, frames, ScanControl } from "./media";
+import { applyWrite } from "./write";
+import type { Command, Grants, Result } from "./protocol";
+
+type Target = Extract<Command, { action: "open" }>["args"]["target"];
+export type Destination = {
+  target: Target;
+  id?: string;
+  time?: number;
+  coop?: boolean;
+};
+export type RuntimeHost = {
+  current: () => Profile | undefined;
+  tabs: () => { id: string; label: string }[];
+  save: (edit: (p: Profile) => void) => Promise<void>;
+  open: (to: Destination) => boolean | void;
+};
+export class RuntimeSession {
+  private access: Access;
+  private controller = new AbortController();
+  private scans = new ScanControl();
+  private profileId: string;
+  private game: string;
+  private decoding = false;
+
+  constructor(
+    private host: RuntimeHost,
+    grants: Grants,
+    private expiresAt: number,
+  ) {
+    const p = host.current();
+    requireAccess(p, "请先打开要共享的档案。");
+    this.profileId = p.id;
+    this.game = gameId(p);
+    this.access = new Access({ ...grants });
+  }
+  close() {
+    this.controller.abort();
+    this.scans.close();
+  }
+  private assertScope(p: Profile | undefined): asserts p is Profile {
+    requireAccess(
+      !this.controller.signal.aborted &&
+        Date.now() < this.expiresAt &&
+        p?.id === this.profileId &&
+        gameId(p) === this.game,
+      "档案已切换或授权已结束。",
+    );
+  }
+  private navigate(
+    p: Profile,
+    q: Extract<Command, { action: "open" }>["args"],
+  ) {
+    const { target, tab, handle, time } = q;
+    requireAccess(this.access.grants.navigate, "未授权页面操作。");
+    requireAccess(
+      (target === "record" || target === "media" || !handle) &&
+        (target === "plugin" || !tab) &&
+        (target === "media" || time === undefined),
+      "打开目标和参数不匹配。",
+    );
+    const to: Destination = { target };
+    switch (target) {
+      case "plugin":
+        requireAccess(
+          tab && this.host.tabs().some((t) => t.id === tab),
+          "当前游戏未启用该插件页。",
+        );
+        to.id = tab;
+        break;
+      case "coop":
+        requireAccess(!p.game, "自建游戏没有打工页面。");
+        break;
+      case "record": {
+        requireAccess(handle, "请提供记录句柄。");
+        const item = this.access.lookup(p, handle);
+        requireAccess(item.kind !== "media", "请提供对局或打工句柄。");
+        to.id = item.row.id;
+        to.coop = item.kind === "coop";
+        break;
+      }
+      case "media":
+        requireAccess(this.access.grants.media, "未授权素材目录。");
+        if (handle) {
+          const m = this.access.media(p, handle);
+          requireAccess(
+            time === undefined ||
+              (m.kind === "video" && m.duration != null && time < m.duration),
+            "请提供有效的录像时间点。",
+          );
+          to.id = m.id;
+          to.time = time;
+        } else requireAccess(time === undefined, "请指定录像。");
+    }
+    requireAccess(
+      this.host.open(to) !== false,
+      "请先关闭弹窗或完成当前编辑，再打开其他页面。",
+    );
+    return { opened: target };
+  }
+  async invoke(cmd: Command): Promise<Result> {
+    const p = this.host.current();
+    this.assertScope(p);
+    const a = this.access,
+      { grants } = a;
+    switch (cmd.action) {
+      case "get_context":
+        return {
+          data: {
+            game: p.game?.name ?? "斯普拉遁 3",
+            builtIn: !p.game,
+            demo: !!p.demo,
+            profile: grants.privateText ? p.name.slice(0, 100) : undefined,
+            battles: p.battles.length,
+            coops: p.game ? undefined : (p.coops?.length ?? 0),
+            media: grants.media ? p.media.length : undefined,
+            pluginTabs: grants.navigate ? this.host.tabs() : undefined,
+            grants,
+            expiresAt: this.expiresAt,
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            units: {
+              time: "Unix 毫秒",
+              duration: "秒",
+              mediaTime: "秒",
+              rate: "百分比",
+            },
+          },
+        };
+      case "list_records":
+        return { data: listRecords(p, cmd.args, a) };
+      case "get_record":
+        return { data: getRecord(p, cmd.args, a) };
+      case "analyze":
+        return { data: analyze(p, cmd.args) };
+      case "open":
+        return { data: this.navigate(p, cmd.args) };
+      case "list_media":
+      case "get_media":
+      case "read_frames":
+      case "get_video_analysis":
+      case "start_video_analysis":
+      case "cancel_video_analysis": {
+        requireAccess(grants.media, "未授权素材目录。");
+        if (cmd.action === "list_media")
+          return { data: listMedia(p, cmd.args, a) };
+        if (cmd.action === "get_media")
+          return { data: getMedia(p, cmd.args, a) };
+        if (cmd.action !== "read_frames")
+          return { data: this.scans.run(p, cmd, a) };
+        requireAccess(!this.decoding, "正在读取其他画面，请稍后重试。");
+        this.decoding = true;
+        try {
+          const result = await frames(p, cmd.args, a, this.controller.signal);
+          const latest = this.host.current();
+          this.assertScope(latest);
+          a.media(latest, cmd.args.handle);
+          return result;
+        } finally {
+          this.decoding = false;
+        }
+      }
+      default: {
+        requireAccess(grants.write, "未授权写入。");
+        let data: Record<string, unknown> | undefined;
+        await this.host.save((draft) => {
+          this.assertScope(draft);
+          data = applyWrite(draft, cmd, a);
+        });
+        if (!data) throw new OperationError("未写入，请检查档案。");
+        this.assertScope(this.host.current());
+        return { data };
+      }
+    }
+  }
+}

@@ -1,0 +1,355 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  Cable,
+  Check,
+  ChevronDown,
+  Copy,
+  ShieldCheck,
+  Unplug,
+} from "lucide-react";
+import { connect, type Connection } from "./connect";
+import type { Action, Grant, Grants } from "./protocol";
+import type { RuntimeHost } from "./session";
+import "./runtime.css";
+
+const initial: Grants = {
+  privateText: false,
+  media: false,
+  images: false,
+  frames: false,
+  scan: false,
+  write: false,
+  navigate: false,
+};
+const permissions: Record<Grant, [string, string]> = {
+  privateText: [
+    "名称与笔记",
+    "档案名、记录标题、标签、手写笔记、AI 建议和已共享的素材名称",
+  ],
+  media: ["素材与解析结果", "素材目录、关联、书签时间和本机解析结果"],
+  images: ["图片预览", "已载入的图片，按请求缩放后发送"],
+  frames: ["录像静帧", "按时间点提取画面，不含音频"],
+  scan: ["启动录像解析", "可启动本机解析，也可取消本次共享发起的任务"],
+  write: [
+    "允许写入",
+    "新增对局和 AI 建议、收藏、追加标签，也可为已共享的素材加书签和关联对局",
+  ],
+  navigate: ["操作当前窗口", "打开页面、插件页、记录详情和已共享的素材"],
+};
+const mediaControls: Grant[] = ["images", "frames", "scan"];
+const actions: Record<Action, string> = {
+  get_context: "查看共享范围",
+  list_records: "查询记录",
+  get_record: "查看详情",
+  analyze: "统计记录",
+  list_media: "查询素材",
+  get_media: "查看素材信息",
+  read_frames: "读取画面",
+  get_video_analysis: "查看解析结果",
+  start_video_analysis: "启动录像解析",
+  cancel_video_analysis: "取消录像解析",
+  create_match: "新增对局",
+  update_record: "修改收藏或标签",
+  write_review: "写入 AI 建议",
+  create_bookmark: "添加书签",
+  link_media: "关联素材",
+  open: "打开页面",
+};
+const time = (ms: number) =>
+  new Date(ms).toLocaleTimeString("zh-CN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+type Props = {
+  host: RuntimeHost;
+  slot: HTMLDivElement | null;
+  manage: () => void;
+  profile: string;
+};
+
+export default function Runtime({ host, slot, manage, profile }: Props) {
+  const current = useRef(host);
+  const disconnect = useRef<(() => void) | undefined>(undefined);
+  const [grants, setGrants] = useState(initial);
+  const [connecting, setConnecting] = useState(false);
+  const [info, setInfo] = useState<Connection>();
+  const [expanded, expand] = useState(false);
+  const [message, tell] = useState("");
+  const [copied, copiedKey] = useState("");
+  const [activity, log] = useState<
+    { action: Action; ok: boolean; time: number }[]
+  >([]);
+  const copyTimer = useRef<number>(undefined);
+  const url = location.origin + "/mcp";
+  useLayoutEffect(() => {
+    current.current = host;
+  });
+  useLayoutEffect(
+    () => () => {
+      disconnect.current?.();
+      clearTimeout(copyTimer.current);
+    },
+    [],
+  );
+
+  function enable() {
+    if (disconnect.current) return;
+    setConnecting(true);
+    tell("");
+    log([]);
+    copiedKey("");
+    try {
+      disconnect.current = connect(
+        {
+          current: () => current.current.current(),
+          tabs: () => current.current.tabs(),
+          save: (edit) => current.current.save(edit),
+          open: (to) => current.current.open(to),
+        },
+        grants,
+        {
+          ready: (connection) => {
+            setInfo(connection);
+            setConnecting(false);
+            expand(false);
+          },
+          finished: (action, ok) =>
+            log((list) =>
+              [{ action, ok, time: Date.now() }, ...list].slice(0, 5),
+            ),
+          ended: (reason) => {
+            disconnect.current = undefined;
+            setInfo(undefined);
+            setConnecting(false);
+            setGrants(initial);
+            log([]);
+            tell(reason);
+            copiedKey("");
+          },
+        },
+      );
+    } catch {
+      setConnecting(false);
+      tell("本机服务不可用，请检查启动窗口。");
+    }
+  }
+  function toggle(key: Grant) {
+    const next = { ...grants, [key]: !grants[key] };
+    if (!next.media) for (const control of mediaControls) next[control] = false;
+    setGrants(next);
+  }
+  const selected = (Object.keys(permissions) as Grant[]).filter(
+    (k) => grants[k],
+  );
+  function option(key: Grant) {
+    const [title, hint] = permissions[key];
+    return (
+      <label
+        key={key}
+        className={"rtOption" + (mediaControls.includes(key) ? " nested" : "")}
+      >
+        <span className="settingInfo">
+          <b>{title}</b>
+          <small>{hint}</small>
+        </span>
+        <input
+          type="checkbox"
+          className="settingToggleInput"
+          aria-label={title}
+          checked={grants[key]}
+          onChange={() => toggle(key)}
+        />
+      </label>
+    );
+  }
+  function copyButton(key: string, value: string, primary = false) {
+    const done = copied === key;
+    return (
+      <button
+        type="button"
+        className={"btn settingBtn" + (primary ? " primary" : "")}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            tell("");
+            copiedKey(key);
+            clearTimeout(copyTimer.current);
+            copyTimer.current = window.setTimeout(() => copiedKey(""), 2500);
+          } catch {
+            tell("复制失败，请允许此页面使用剪贴板。");
+          }
+        }}
+      >
+        {done ? <Check size={14} /> : <Copy size={14} />}
+        {done ? "已复制" : key}
+      </button>
+    );
+  }
+
+  return (
+    <>
+      {info && (
+        <div className="rtBanner">
+          <span>
+            <i className="rtDot" />
+            AI 共享中
+          </span>
+          <span className="rtProfile">
+            {profile} · {grants.write ? "可写入" : "只读"} ·{" "}
+            {time(info.expiresAt)} 结束
+          </span>
+          <button type="button" onClick={manage}>
+            管理
+          </button>
+          <button type="button" onClick={() => disconnect.current?.()}>
+            停止共享
+          </button>
+        </div>
+      )}
+      {slot &&
+        createPortal(
+          <section
+            className="settingsGroup"
+            id="runtime-mcp"
+            aria-label="外部 AI"
+          >
+            <h2 className="settingsGroupTitle">
+              <Cable size={15} />
+              外部 AI · MCP
+            </h2>
+            <div className="settingsCard rtCard">
+              <div className="settingRow">
+                <div className="settingInfo">
+                  <b>
+                    {info ? "正在共享" : "仅共享当前档案"} · {profile}
+                  </b>
+                  <small>
+                    {info
+                      ? time(info.expiresAt) + " 到期"
+                      : "默认只读战绩和统计，有效期 30 分钟"}
+                  </small>
+                </div>
+                {info ? (
+                  <button
+                    type="button"
+                    className="btn settingBtn"
+                    onClick={() => disconnect.current?.()}
+                  >
+                    <Unplug size={15} />
+                    停止共享
+                  </button>
+                ) : (
+                  <button
+                    className="btn settingBtn primary"
+                    type="button"
+                    disabled={connecting}
+                    onClick={enable}
+                  >
+                    {connecting ? "正在连接…" : "开启共享"}
+                  </button>
+                )}
+              </div>
+              {info ? (
+                <div className="rtConnected">
+                  <div className="rtEndpoint">
+                    <code>{url}</code>
+                    {copyButton("复制地址", url)}
+                  </div>
+                  <div className="rtActions">
+                    {copyButton(
+                      "复制客户端配置",
+                      JSON.stringify(
+                        {
+                          mcpServers: {
+                            matchreel: {
+                              type: "http",
+                              url,
+                              headers: {
+                                Authorization: "Bearer " + info.token,
+                              },
+                            },
+                          },
+                        },
+                        null,
+                        2,
+                      ),
+                      true,
+                    )}
+                    {copyButton("复制令牌", info.token)}
+                  </div>
+                  <p>
+                    使用 Streamable HTTP 和 Bearer
+                    令牌。保持这个窗口打开。配置包含临时令牌，请勿发到聊天或提交到仓库。
+                  </p>
+                  <p>
+                    共享范围 · 战绩和统计
+                    {selected.map((k) => "、" + permissions[k][0])}
+                  </p>
+                  {activity.length > 0 && (
+                    <div className="rtActivity">
+                      <b>最近调用</b>
+                      <ol>
+                        {activity.map((entry, i) => (
+                          <li key={i}>
+                            <time>{time(entry.time)}</time>
+                            {actions[entry.action]}
+                            {!entry.ok && <span>未完成</span>}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="rtExpand"
+                    disabled={connecting}
+                    aria-expanded={expanded}
+                    aria-controls="rt-grants"
+                    onClick={() => expand(!expanded)}
+                  >
+                    <span>额外权限</span>
+                    <small>
+                      {selected.length
+                        ? expanded
+                          ? "已选 " + selected.length + " 项"
+                          : selected.map((k) => permissions[k][0]).join("、")
+                        : "未开启"}
+                    </small>
+                    <ChevronDown size={16} />
+                  </button>
+                  <fieldset
+                    disabled={connecting}
+                    id="rt-grants"
+                    hidden={!expanded}
+                  >
+                    {option("privateText")}
+                    {option("media")}
+                    {grants.media && mediaControls.map(option)}
+                    {option("write")}
+                    {option("navigate")}
+                  </fieldset>
+                </>
+              )}
+              <div className="rtNotice">
+                <ShieldCheck size={16} />
+                <span>
+                  外部助手可能把获准的内容发送给模型服务商。切换档案、刷新或关闭页面会结束共享。
+                </span>
+              </div>
+              {message && (
+                <div className="rtMessage" role="status">
+                  {message}
+                </div>
+              )}
+            </div>
+          </section>,
+          slot,
+        )}
+    </>
+  );
+}

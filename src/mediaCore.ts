@@ -69,6 +69,24 @@ export function segmentError(
     return "区间重叠，请先调整已有区间的结束时间";
 }
 
+export function linkError(m: Media, candidate: Link, index = -1) {
+  const others = m.links.filter((_, i) => i !== index);
+  if (m.kind !== "video")
+    return others.length ? "截图和回放码仅支持关联一局" : undefined;
+  const invalid = segmentError(candidate, others, m.duration);
+  if (invalid) return invalid;
+  if (
+    m.marks.some((x) => {
+      const span = { start: x.time, end: x.end };
+      return (
+        !clipError(span, m.links, m.duration) &&
+        clipError(span, [...others, candidate], m.duration)
+      );
+    })
+  )
+    return "新边界会截断已有片段，请先调整片段";
+}
+
 export function clipError(m: Span, links: Link[], duration?: number) {
   const invalid = spanError(m, duration);
   if (invalid) return invalid;

@@ -1,3 +1,5 @@
+import { ReviewList } from "./ReviewList";
+import { removeReviews, reviewsFor } from "./reviews";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Film,
@@ -23,7 +25,7 @@ import {
   parseClock,
   gameTimeAt,
   videoTimes,
-  segmentError,
+  linkError,
   clipError,
   clipList,
   createMark,
@@ -44,7 +46,8 @@ import { day, clock as localTime, modeName } from "./labels";
 import { hasDemoFilms, loadDemoFilms } from "./localFilm";
 import { ReplayPlayer, Timeline } from "./ReplayPlayer";
 import { collectCues } from "./reelTimeline";
-import { VideoScan, type Scan } from "./VideoScan";
+import { VideoScan, useScan } from "./VideoScan";
+import { analysisFor, createAnalysisCache } from "./videoAnalysis";
 import "./media.css";
 
 function shiftLabel(shift: CoopShift) {
@@ -117,8 +120,9 @@ function Library(props: Props) {
   const [busy, setBusy] = useState(false);
   const [loadingFilms, setLoadingFilms] = useState(() => hasDemoFilms(p));
   const [credits, setCredits] = useState(() => new Map<string, string>());
-  // Only completed detections survive an editor switch in this library.
-  const [scans] = useState(() => new WeakMap<File, Scan>());
+  const [resolveAnalysis] = useState(() =>
+    import.meta.env.RUNTIME_MCP ? analysisFor : createAnalysisCache(),
+  );
   const [revision, refresh] = useState(0);
   const active = useRef(true);
   const picker = useRef<HTMLInputElement>(null);
@@ -566,7 +570,7 @@ function Library(props: Props) {
             media={media}
             source={credits.get(media.fingerprint ?? "")}
             file={localFiles.get(key)}
-            scans={scans}
+            resolveAnalysis={resolveAnalysis}
             byId={byId}
             shifts={shifts}
             choose={() => choose(media)}
@@ -604,6 +608,7 @@ function Library(props: Props) {
               update(
                 (d) => {
                   detachRecording(d, media.id);
+                  removeReviews(d, "media", media.id);
                   d.media = d.media.filter((x) => x.id !== media.id);
                 },
                 () =>
@@ -623,11 +628,11 @@ function Library(props: Props) {
 }
 
 type EditorProps = Props & {
+  resolveAnalysis: typeof analysisFor;
   shifts: CoopShift[];
   media: Media;
   source?: string;
   file?: File;
-  scans: WeakMap<File, Scan>;
   byId: Map<string, Battle>;
   choose: () => void;
   authorize?: () => void;
@@ -644,7 +649,7 @@ function Editor({
   source,
   target,
   file,
-  scans,
+  resolveAnalysis,
   byId,
   choose,
   authorize,
@@ -657,12 +662,13 @@ function Editor({
   const [opened, setOpened] = useState<{
     file: File;
     url: string;
-    scan?: Scan;
   }>();
   const url = opened?.file === file ? opened?.url : undefined;
   const [broken, setBroken] = useState(false);
   const [pos, position] = useState(m.position ?? 0);
-  const scan = url ? opened?.scan : undefined;
+  const analysis =
+    url && file && isVideo ? resolveAnalysis(file, !p.game) : undefined;
+  const scan = useScan(analysis)?.result;
   const cues = useMemo(
     () =>
       collectCues(
@@ -676,8 +682,9 @@ function Editor({
           const time = shift.recording?.time;
           return time == null ? [] : [{ time, label: shiftLabel(shift) }];
         }),
+        reviewsFor(p, "media", m.id),
       ),
-    [m.duration, m.links, m.marks, scan, byId, p.game, shifts],
+    [m.duration, m.links, m.marks, m.id, scan, byId, p.game, p.aiReviews, shifts],
   );
   const [mark, setMark] = useState<typeof blankMark>();
   const [link, setLink] = useState<typeof blankLink>();
@@ -710,11 +717,11 @@ function Editor({
       return;
     }
     const src = URL.createObjectURL(file);
-    setOpened({ file, url: src, scan: scans.get(file) });
+    setOpened({ file, url: src });
     return () => {
       URL.revokeObjectURL(src);
     };
-  }, [file, scans]);
+  }, [file]);
   useEffect(() => {
     if (target?.id === m.id && target.time != null) {
       jumpTo(target.time);
@@ -864,29 +871,9 @@ function Editor({
       end: link.end.trim() ? parseClock(link.end) : undefined,
       offset: link.offset.trim() ? parseClock(link.offset) : undefined,
     };
-    const others = m.links.filter((_, i) => i !== index);
-    if (isVideo) {
-      const invalid = segmentError(candidate, others, m.duration);
-      if (invalid) {
-        notify(invalid);
-        return;
-      }
-      if (
-        m.marks.some(
-          (x) =>
-            !clipError({ start: x.time, end: x.end }, m.links, m.duration) &&
-            clipError(
-              { start: x.time, end: x.end },
-              [...others, candidate],
-              m.duration,
-            ),
-        )
-      ) {
-        notify("新边界会截断已有片段，请先调整片段");
-        return;
-      }
-    } else if (others.length) {
-      notify("截图和回放码仅支持关联一局");
+    const invalid = linkError(m, candidate, index);
+    if (invalid) {
+      notify(invalid);
       return;
     }
     if (battleId && !byId.has(battleId)) {
@@ -1083,18 +1070,8 @@ function Editor({
             scene={scene}
             cues={cues}
             scanner={
-              file &&
-              m.duration != null &&
-              !p.game && (
-                <VideoScan
-                  file={file}
-                  autoStart={!!source}
-                  scan={scan}
-                  setScan={(result) => {
-                    scans.set(file, result);
-                    setOpened({ file, url, scan: result });
-                  }}
-                />
+              analysis && m.duration != null && (
+                <VideoScan analysis={analysis} autoStart={!!source} />
               )
             }
             jump={jumpTo}
@@ -1181,6 +1158,13 @@ function Editor({
           />
         )}
         {m.notes && !meta && <p className="ml-text">{m.notes}</p>}
+        <ReviewList
+          profile={p}
+          update={update}
+          target="media"
+          id={m.id}
+          jump={time => url ? jumpTo(time) : notify("请先重新连接原文件")}
+        />
       </div>
 
       <div className="panel">

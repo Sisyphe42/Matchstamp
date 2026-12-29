@@ -65,6 +65,7 @@ export async function sampleVideo(
   file: File,
   signal: AbortSignal,
   progress: (done: number, total: number) => void,
+  readOverlay = true,
 ): Promise<Scan> {
   signal.throwIfAborted();
   // A separate decoder keeps playback, audio and the user's playhead untouched.
@@ -87,7 +88,7 @@ export async function sampleVideo(
     const total = Math.min(1200, Math.ceil(duration / step));
     const hud: HudFrame[] = [];
     const overlay =
-      Math.abs(width / height - 16 / 9) < 0.035
+      readOverlay && Math.abs(width / height - 16 / 9) < 0.035
         ? canvas(hudWidth, hudHeight)
         : null;
     const small = canvas(96, 54);
@@ -118,6 +119,67 @@ export async function sampleVideo(
     }
     signal.throwIfAborted();
     return { duration, width, height, step, samples, hud };
+  } finally {
+    video.removeAttribute("src");
+    video.load();
+    URL.revokeObjectURL(src);
+  }
+}
+
+function preview(source: CanvasImageSource, width: number, height: number) {
+  const scale = Math.min(1, 1280 / Math.max(width, height));
+  const out = canvas(
+    Math.max(1, Math.round(width * scale)),
+    Math.max(1, Math.round(height * scale)),
+  );
+  out.drawImage(source, 0, 0, out.canvas.width, out.canvas.height);
+  const encoded = out.canvas.toDataURL("image/jpeg", 0.82);
+  if (!encoded.startsWith("data:image/jpeg;base64,"))
+    throw new Error("无法编码预览。");
+  return encoded.slice(encoded.indexOf(",") + 1);
+}
+
+export async function imagePreview(file: File, signal: AbortSignal) {
+  signal.throwIfAborted();
+  const bitmap = await createImageBitmap(file);
+  try {
+    signal.throwIfAborted();
+    return preview(bitmap, bitmap.width, bitmap.height);
+  } finally {
+    bitmap.close();
+  }
+}
+
+export async function videoPreviews(
+  file: File,
+  times: number[],
+  signal: AbortSignal,
+) {
+  signal.throwIfAborted();
+  const video = document.createElement("video");
+  video.muted = true;
+  video.preload = "auto";
+  const src = URL.createObjectURL(file);
+  try {
+    await ready(video, signal, "loadeddata", () => {
+      video.src = src;
+    });
+    if (
+      !Number.isFinite(video.duration) ||
+      times.some((t) => !Number.isFinite(t) || t < 0 || t >= video.duration)
+    ) {
+      throw new Error("请指定在录像时长内的时间点。");
+    }
+    const frames: string[] = [];
+    for (const time of times) {
+      signal.throwIfAborted();
+      if (video.currentTime !== time)
+        await ready(video, signal, "seeked", () => {
+          video.currentTime = time;
+        });
+      frames.push(preview(video, video.videoWidth, video.videoHeight));
+    }
+    return frames;
   } finally {
     video.removeAttribute("src");
     video.load();

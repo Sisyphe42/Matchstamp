@@ -1,0 +1,157 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import {
+  Client,
+  StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
+import { WebSocket } from "ws";
+import { createRuntimeServer, host, originFor } from "../mcp/server";
+import { actions, runtimePath } from "../src/runtime/protocol";
+
+test("one loopback port serves the UI and isolates MCP sessions by browser grant", async (t) => {
+  const { server, stop } = createRuntimeServer(Buffer.from("<p>回场</p>"));
+  t.after(stop);
+  server.listen(0, host);
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const origin = originFor(address.port);
+  const url = new URL("/mcp", origin);
+  const endpoint = new URL(runtimePath, origin);
+  endpoint.protocol = "ws:";
+  const home = await fetch(origin);
+  assert.equal(await home.text(), "<p>回场</p>");
+  assert.equal(home.headers.get("x-frame-options"), "DENY");
+  for (const path of [
+    "/.env",
+    "/package.json",
+    "/video-lab/",
+    "/mcp?token=hidden",
+  ])
+    assert.equal((await fetch(origin + path)).status, 404);
+  assert.equal((await fetch(url)).status, 401);
+  assert.equal((await fetch(url, { headers: { origin: "null" } })).status, 403);
+  for (const bad of [undefined, "null", originFor(address.port + 1)]) {
+    const denied = new WebSocket(endpoint, { origin: bad });
+    await assert.rejects(once(denied, "open"));
+  }
+
+  async function pair(label: string) {
+    const ws = new WebSocket(endpoint, { origin });
+    const [raw] = await once(ws, "message");
+    const ready = JSON.parse(raw.toString());
+    assert.equal(ready.kind, "ready");
+    const headers = { authorization: "Bearer " + ready.token };
+    const client = new Client({ name: "matchreel-test", version: "1.0.0" });
+    const transport = new StreamableHTTPClientTransport(url, {
+      requestInit: { headers },
+    });
+    let requests = 0;
+    ws.on("message", (message) => {
+      const { id, action, args } = JSON.parse(message.toString());
+      requests++;
+      ws.send(
+        JSON.stringify(
+          action === "open"
+            ? { id, error: "缺少页面权限" }
+            : { id, data: { label, action, args } },
+        ),
+      );
+    });
+    await client.connect(transport);
+    t.after(() => client.close());
+    return { headers, client, ws, count: () => requests };
+  }
+  const a = await pair("one");
+  const b = await pair("two");
+  const listing = await a.client.listTools();
+  assert.deepEqual(
+    listing.tools.map((x) => x.name).sort(),
+    actions.map((x) => "matchreel_" + x).sort(),
+  );
+  const request = { name: "matchreel_list_records", arguments: {} };
+  const sample = (label: string) => ({
+    label,
+    action: "list_records",
+    args: { kind: "battle", limit: 20, offset: 0 },
+  });
+  const first = await a.client.callTool(request);
+  assert.deepEqual(first.structuredContent, sample("one"));
+  assert.deepEqual(
+    (await b.client.callTool(request)).structuredContent,
+    sample("two"),
+  );
+  assert.equal(
+    (await a.client.callTool({ ...request, arguments: { limit: 0 } })).isError,
+    true,
+  );
+  assert.equal(a.count(), 1);
+  const error = await a.client.callTool({
+    name: "matchreel_open",
+    arguments: { target: "home" },
+  });
+  assert.equal(error.isError, true);
+  assert.equal(
+    (
+      await fetch(url, {
+        headers: { ...a.headers, origin: originFor(address.port + 1) },
+      })
+    ).status,
+    403,
+  );
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      ...a.headers,
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-11-25",
+        capabilities: {},
+        clientInfo: { name: "legacy", version: "1.0" },
+      },
+    }),
+  });
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /matchreel-mcp-server/);
+  const legacyHeaders = {
+    ...a.headers,
+    "Content-Type": "application/json",
+    Accept: "application/json, text/event-stream",
+    "MCP-Protocol-Version": "2025-11-25",
+  };
+  const legacy = async (method: string, params: object) => {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: legacyHeaders,
+      body: JSON.stringify({ jsonrpc: "2.0", id: 2, method, params }),
+    });
+    assert.equal(res.status, 200);
+    return res.text();
+  };
+  assert.match(await legacy("tools/list", {}), /matchreel_list_records/);
+  assert.match(await legacy("tools/call", request), /"label":"one"/);
+  assert.equal(
+    (
+      await fetch(url, {
+        method: "POST",
+        headers: legacyHeaders,
+        body: "x".repeat(400 * 1024),
+      })
+    ).status,
+    413,
+  );
+  a.ws.close();
+  await once(a.ws, "close");
+  assert.equal((await fetch(url, { headers: a.headers })).status, 401);
+  assert.deepEqual(
+    (await b.client.callTool(request)).structuredContent,
+    sample("two"),
+  );
+});

@@ -1,6 +1,8 @@
+import { ReviewList } from "./ReviewList";
 import { initialStages, stageLabel, StagePhoto } from "./StageGallery";
 import { ArtCredits } from "./InkArt";
-import { useState, useMemo, useRef, useCallback, useEffect } from "react";
+import { lazy, Suspense, useState, useMemo, useRef, useCallback, useEffect } from "react";
+import type { RuntimeHost } from "./runtime/session";
 import type { Actions, Profile, Page, Battle } from "./model";
 import type { Scope } from "./core";
 import {
@@ -115,6 +117,10 @@ const icons = {
 };
 
 type Workspace = Page | TabRoute;
+const Runtime = import.meta.env.RUNTIME_MCP
+  ? lazy(() => import("./runtime/Runtime"))
+  : null;
+
 function navigationItems(tabs: PluginTab[] = []) {
   const items: {
     page: Workspace;
@@ -244,7 +250,11 @@ function App({ initial }: { initial: Vault }) {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [writer]);
-  function mutate(f: (draft: Vault) => void, afterSave?: () => void) {
+  function mutate(
+    f: (draft: Vault) => void,
+    afterSave?: () => void,
+    onFailure?: () => void,
+  ) {
     if (practice) {
       setPractice((previous) => previous && produce(previous, f));
       return;
@@ -267,6 +277,7 @@ function App({ initial }: { initial: Vault }) {
         afterSave?.();
       },
       (e) => {
+        onFailure?.();
         fail(e.message);
         saving("写入失败");
       },
@@ -332,6 +343,7 @@ function App({ initial }: { initial: Vault }) {
   }>();
   const [recordKind, setRecordKind] = useState<"vs" | "coop">("vs");
   const [coopTarget, setCoopTarget] = useState<string>();
+  const [runtimeSlot, setRuntimeSlot] = useState<HTMLDivElement | null>(null);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("profile");
   const online =
     Boolean(import.meta.env.LOCAL_SYNC) &&
@@ -726,6 +738,68 @@ function App({ initial }: { initial: Vault }) {
     }
   }
   const openTab = (tab: PluginTab) => go(tabRoute(tab));
+  const runtimeHost: RuntimeHost | undefined =
+    Runtime && !practice && !error
+      ? {
+          current() {
+            const v = current.current;
+            if (writer.stopped || v.current !== p.id) return;
+            return v.profiles.find((profile) => profile.id === v.current);
+          },
+          tabs: () =>
+            plugin?.tabs?.map(({ id, label }) => ({ id, label })) ?? [],
+          save: (edit) =>
+            new Promise<void>((resolve, reject) => {
+              if (writer.stopped || current.current.current !== p.id) {
+                reject();
+                return;
+              }
+              mutate(
+                (draft) => {
+                  const selected = draft.profiles.find(
+                    (x) => x.id === draft.current,
+                  );
+                  if (!selected || selected.id !== p.id) throw new Error();
+                  edit(selected);
+                },
+                resolve,
+                reject,
+              );
+            }),
+          open(to) {
+            if (
+              document.querySelector(
+                "dialog[open], .ml-form, [aria-modal=true]",
+              ) ||
+              document.activeElement?.matches(
+                "input, textarea, [contenteditable=true]",
+              )
+            ) {
+              return false;
+            }
+            switch (to.target) {
+              case "record":
+                if (to.coop) openCoopShift(to.id!);
+                else detail(to.id!);
+                break;
+              case "coop":
+                go("battles");
+                setRecordKind("coop");
+                break;
+              case "media":
+                openMedia(to.id, to.time);
+                break;
+              case "plugin": {
+                const tab = plugin?.tabs?.find((t) => t.id === to.id);
+                if (tab) openTab(tab);
+                break;
+              }
+              default:
+                go(to.target);
+            }
+          },
+        }
+      : undefined;
   const isData =
     (!p.game || !!drilled) && ["home", "analysis", "battles"].includes(page);
   const f = scope.fields || {};
@@ -988,6 +1062,23 @@ function App({ initial }: { initial: Vault }) {
             档案
           </button>
         </header>
+        {Runtime && runtimeHost && (
+          <Suspense fallback={null}>
+            <Runtime
+              key={JSON.stringify([p.id, gameId(p)])}
+              host={runtimeHost}
+              slot={runtimeSlot}
+              profile={p.name}
+              manage={() => {
+                go("settings");
+                setSettingsTab("app");
+                requestAnimationFrame(() =>
+                  document.getElementById("runtime-mcp")?.scrollIntoView(),
+                );
+              }}
+            />
+          </Suspense>
+        )}
 
         {page === "home" &&
           (p.demo ||
@@ -1357,6 +1448,18 @@ function App({ initial }: { initial: Vault }) {
           {page === "home" && !!shortcuts?.length && (
             <PluginShortcuts tabs={shortcuts} open={openTab} />
           )}
+          {page === "notes" && (
+            <ReviewList
+              {...a}
+              open={review => {
+                if (review.target === "media")
+                  openMedia(review.targetId, review.time);
+                else if (review.target === "coop")
+                  openCoopShift(review.targetId);
+                else detail(review.targetId);
+              }}
+            />
+          )}
           {p.game &&
             page !== "media" &&
             page !== "settings" &&
@@ -1634,6 +1737,7 @@ function App({ initial }: { initial: Vault }) {
                   online={online}
                   themeSwitch={<ThemeSwitch rich={rich} toggle={toggle} />}
                   artCredits={<ArtCredits />}
+                  runtime={runtimeHost && <div ref={setRuntimeSlot} />}
                 />
               ) : settingsTab === "plugin" && showPlugins ? (
                 <PluginSettings

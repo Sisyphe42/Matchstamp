@@ -1,3 +1,4 @@
+import { validReviewTargets } from "./reviews";
 import type { Profile } from "./model";
 import { kingNames } from "./coopRecording";
 import { isCustomGame } from "./games";
@@ -345,6 +346,17 @@ const media = shape({
   marks: list(mark),
 });
 
+const review = shape({
+  id,
+  target: oneOf("battle", "coop", "media"),
+  targetId: id,
+  source: oneOf("external"),
+  createdAt: time,
+  time: maybe(number),
+  end: maybe(number),
+  title: (v) => string(v) && !!v.trim() && v.length <= 100,
+  text: (v) => string(v) && !!v.trim() && v.length <= 4000,
+});
 function validProfile(value: unknown): value is Profile {
   const battles = new Set<string>(),
     batches = new Set<string>(),
@@ -358,6 +370,7 @@ function validProfile(value: unknown): value is Profile {
       demo: maybe(flag),
       game: maybe(isCustomGame),
       prefs: preferences,
+      aiReviews: maybe(unique(review)),
       battles: unique(battle, battles),
       coops: maybe(unique(coopShift)),
       media: unique(media),
@@ -367,7 +380,7 @@ function validProfile(value: unknown): value is Profile {
   )
     return false;
   const p = value as Profile;
-  if (!p.name.trim()) return false;
+  if (!p.name.trim() || !validReviewTargets(p)) return false;
   for (const b of p.battles) if (b.batch && !batches.has(b.batch)) return false;
   const videos = new Set(
     p.media.filter((m) => m.kind === "video").map((m) => m.id),

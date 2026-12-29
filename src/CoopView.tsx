@@ -1,3 +1,5 @@
+import { ReviewList } from "./ReviewList";
+import { removeReviews } from "./reviews";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
@@ -393,6 +395,7 @@ function CoopDetail({
           shift={shift}
           leave={leave}
         />
+        <ReviewList {...a} target="coop" id={shift.id} />
         {editor}
         <DetailSource record={shift}>
           {shift.version && <p>游戏版本　{shift.version}</p>}
@@ -410,6 +413,7 @@ function CoopDetail({
             onClick={() => {
               if (!confirm("确认移除这条打工记录吗？")) return;
               a.update((p) => {
+                removeReviews(p, "coop", shift.id);
                 if (p.coops) p.coops = p.coops.filter((x) => x.id !== shift.id);
               });
               a.notify("已移除打工记录");

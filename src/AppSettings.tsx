@@ -414,6 +414,7 @@ export type AppSettingsProps = {
   online: boolean;
   themeSwitch: ReactNode;
   artCredits: ReactNode;
+  runtime?: ReactNode;
 };
 
 const COLOR_OPTIONS = [
@@ -447,6 +448,7 @@ export function AppSettings({
   online,
   themeSwitch,
   artCredits,
+  runtime,
 }: AppSettingsProps) {
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
     prefersReducedMotion(),
@@ -623,6 +625,7 @@ export function AppSettings({
         </div>
       </section>
 
+      {runtime}
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
           <Info size={15} aria-hidden="true" />

@@ -1,0 +1,76 @@
+.aiReviews {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reviewFeed {
+  margin-bottom: 16px;
+}
+.aiReviews h3,
+.reviewHead,
+.reviewMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.aiReviews h3 svg,
+.aiReviews .reviewMeta button {
+  color: var(--accent);
+}
+.aiReviews h3 span,
+.reviewMeta,
+.reviewRemove {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.aiReviews article {
+  padding: 12px 0;
+}
+.aiReviews article + article {
+  border-top: 1px solid var(--line);
+}
+.aiReviews article:last-child {
+  padding-bottom: 0;
+}
+.aiReviews .reviewHead b {
+  flex: 1;
+  min-width: min(9em, 100%);
+  line-height: 1.45;
+}
+.aiReviews .reviewRemove {
+  margin-left: auto;
+  min-width: 32px;
+  min-height: 32px;
+}
+.aiReviews .reviewHead .reviewTime {
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 5px 9px;
+}
+.aiReviews .reviewMeta button {
+  min-width: 0;
+  padding-inline: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+  justify-content: start;
+}
+.aiReviews .reviewMeta svg {
+  flex: none;
+}
+.aiReviews article p {
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 3px 0 8px;
+  color: var(--ink);
+}
+.aiReviews .reviewMeta {
+  gap: 4px 16px;
+}
+.ml-screen .reel-event[data-kind="review"] {
+  color: var(--accent);
+}

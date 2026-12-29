@@ -1,0 +1,172 @@
+#runtime-mcp {
+  scroll-margin-top: 92px;
+}
+.rtCard .settingInfo b,
+.rtProfile,
+.rtCard small {
+  overflow-wrap: anywhere;
+}
+.rtCard fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.rtOption,
+.rtExpand,
+.rtNotice,
+.rtMessage,
+.rtConnected {
+  border-top: 1px solid var(--line);
+  padding: 13px 20px;
+}
+.rtOption,
+.rtExpand,
+.rtEndpoint,
+.rtActions,
+.rtBanner,
+.rtBanner span,
+.rtActivity li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rtOption,
+.rtExpand,
+.rtEndpoint {
+  justify-content: space-between;
+}
+.rtOption,
+.rtExpand {
+  cursor: pointer;
+  text-align: left;
+  border-radius: 0;
+}
+.rtOption:hover,
+.rtExpand:hover,
+.rtOption.nested {
+  background: var(--tint);
+}
+.rtOption.nested {
+  padding-left: 40px;
+}
+.rtOption > .settingInfo {
+  flex: 1 1 0;
+}
+.rtOption small {
+  white-space: normal;
+}
+.rtExpand span {
+  flex: none;
+  font-weight: 600;
+}
+.rtExpand small {
+  margin-left: auto;
+  text-align: right;
+}
+.rtExpand svg,
+.rtNotice svg {
+  flex: none;
+  color: var(--accent);
+}
+.rtExpand[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.rtConnected {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rtActions,
+.rtEndpoint {
+  flex-wrap: wrap;
+}
+.rtEndpoint code {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.rtNotice,
+.rtMessage,
+.rtCard small,
+.rtConnected p,
+.rtActivity,
+.rtBanner {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.rtNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.rtNotice svg {
+  margin-top: 2px;
+}
+.rtActivity {
+  display: flex;
+  align-items: start;
+  gap: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.rtActivity ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rtActivity li {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.rtActivity time {
+  color: var(--muted);
+}
+.rtBanner {
+  background: var(--tint);
+  padding: 6px 12px;
+  margin: 0 0 14px;
+  border-radius: 10px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.rtBanner span:first-child,
+.rtBanner button {
+  color: var(--ink);
+  font-weight: 600;
+}
+.rtBanner button {
+  padding-inline: 8px;
+}
+.rtBanner button:first-of-type {
+  margin-left: auto;
+}
+.rtBanner button:hover {
+  background: var(--surface);
+}
+.rtDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+@media (max-width: 650px) {
+  .rtBanner .rtProfile {
+    order: 1;
+    width: 100%;
+  }
+  .rtCard .settingRow > .settingInfo {
+    flex-basis: auto;
+  }
+  .rtOption,
+  .rtNotice,
+  .rtExpand,
+  .rtMessage,
+  .rtConnected {
+    padding: 12px 15px;
+  }
+  .rtOption.nested {
+    padding-left: 28px;
+  }
+}

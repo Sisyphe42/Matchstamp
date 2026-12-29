@@ -2,21 +2,9 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
-import { communityServer, statSettings } from "./communityServer";
+import { communityServer, localStatSettings } from "./communityServer";
 import { loadPlugins } from "./scripts/plugin-catalog";
 import http from "node:http";
-
-// Read only for loopback requests. Never pass server credentials to Vite define.
-function localStatSettings() {
-  try {
-    return statSettings(
-      readFileSync(".env", "utf8"),
-      process.env.STAT_INK_USERNAME,
-    );
-  } catch {
-    return statSettings("");
-  }
-}
 
 function notices(id: string, packages: string[]) {
   const text = packages
@@ -41,13 +29,18 @@ export default defineConfig(({ mode, command, isPreview }) => {
   // Only the explicit local demo build may include the two known recordings.
   // Never expose the working directory or copy other footage and analysis files.
   const demo = mode === "demo";
+  const runtime = mode === "runtime";
   if (
     command === "serve" &&
     (!isPreview || demo) &&
     (process.env.HTTPS_PROXY || process.env.https_proxy)
   )
     http.setGlobalProxyFromEnv?.();
-  const outDir = demo ? "video-lab/web" : "dist";
+  const outDir = runtime
+    ? "test-results/runtime"
+    : demo
+      ? "video-lab/web"
+      : "dist";
   const films =
     demo || (command === "serve" && !isPreview)
       ? [
@@ -67,7 +60,10 @@ export default defineConfig(({ mode, command, isPreview }) => {
   return {
     define: {
       "import.meta.env.GAME_PLUGINS": JSON.stringify(loadPlugins()),
-      "import.meta.env.LOCAL_SYNC": JSON.stringify(demo || command === "serve"),
+      "import.meta.env.RUNTIME_MCP": JSON.stringify(runtime),
+      "import.meta.env.LOCAL_SYNC": JSON.stringify(
+        runtime || demo || command === "serve",
+      ),
       "import.meta.env.DEMO_FILMS": JSON.stringify(films),
       "import.meta.env.DEMO_SAMPLES": JSON.stringify(samples),
     },
@@ -94,7 +90,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
         transformIndexHtml: {
           order: "post",
           handler(html) {
-            const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; base-uri 'none'; form-action 'none'; connect-src ${demo ? "'self'" : "'none'"}`;
+            const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; base-uri 'none'; form-action 'none'; connect-src ${demo || runtime ? "'self'" : "'none'"}`;
             return html
               .replace(
                 "<head>",
@@ -113,6 +109,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
                     "immer",
                     "pako",
                     "idb-keyval",
+                    ...(runtime ? ["zod"] : []),
                     "@fontsource/archivo-black",
                   ]) +
                   notices("splatoon-licenses", ["@hacceuee/s3-pixel-icons"]) +

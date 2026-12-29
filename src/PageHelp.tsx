@@ -17,6 +17,21 @@ const intro: Record<Page, string> = {
 };
 const descriptions: [string, string, string][] = [
   [
+    ".rtExpand",
+    "设置额外权限",
+    "只开放这次复盘需要的内容。要添加新素材，先选择素材与解析结果和允许写入，再单独开启添加新素材。",
+  ],
+  [
+    ".rtConnected,.rtBanner",
+    "当前档案正在共享",
+    "只把连接配置交给可信的 MCP 客户端。关闭共享会使令牌失效，已保存的记录仍在当前档案中。",
+  ],
+  [
+    ".aiReviews article,.aiReviews",
+    "AI 建议",
+    "外部助手的复盘建议与手写笔记分开保存。点时间跳到录像，移除建议会保留原来的笔记和解析结果。",
+  ],
+  [
     ".gameButton",
     "切换游戏",
     "每款游戏独立保存战绩和素材。还可以添加自己的游戏、更换封面和主题。",
@@ -237,7 +252,7 @@ type HelpPage = Page | "plugin";
 const navigation =
   ".rail nav button,.recordTabs button,.ia-sections nav button,.settingsNav button";
 const activeControls =
-  navigation + ",.pageHelpToggle,.pageHelpExit,.guideEntry";
+  navigation + ",.pageHelpToggle,.pageHelpExit,.guideEntry,.rtBanner button";
 function topic(el: Element, page: HelpPage, generic: boolean): Topic {
   const extension = el.closest<HTMLElement>("[data-plugin-help]");
   if (extension)
@@ -279,7 +294,7 @@ function topic(el: Element, page: HelpPage, generic: boolean): Topic {
         ? "切换本游戏的档案，或修改这些档案共用的游戏名称、封面和主题。"
         : "切换本游戏的档案，继续斯普拉遁 3 入门，或管理 stat.ink 战绩检查。",
     };
-  const setting = el.closest<HTMLElement>(".settingRow");
+  const setting = el.closest<HTMLElement>(".settingRow,.rtOption");
   if (setting && !el.closest("[data-guide=backup],.guideEntry")) {
     const name = setting.querySelector(".settingInfo b")?.textContent;
     const detail = setting.querySelector(".settingInfo small")?.textContent;

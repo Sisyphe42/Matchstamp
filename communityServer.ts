@@ -6,6 +6,18 @@ import { isStatDetailPath } from "./src/statPath";
 import { isLoopback } from "./src/communityHost";
 import type { Connect } from "vite";
 
+// Read only for loopback requests. Never pass server credentials to Vite define.
+export function localStatSettings() {
+  try {
+    return statSettings(
+      readFileSync(".env", "utf8"),
+      process.env.STAT_INK_USERNAME,
+    );
+  } catch {
+    return statSettings("");
+  }
+}
+
 // A local, read-only bridge. Never accept a URL, forward cookies or follow redirects.
 export function destination(site: string, path: string, auth: string) {
   if (

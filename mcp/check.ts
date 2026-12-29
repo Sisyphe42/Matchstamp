@@ -1,0 +1,429 @@
+import { strict as assert } from "node:assert";
+import { execFileSync } from "node:child_process";
+import { once } from "node:events";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { chromium, expect, type Browser } from "@playwright/test";
+import {
+  Client,
+  StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
+import { buildRuntime } from "./build";
+import { createRuntimeServer, host, originFor } from "./server";
+import { actions, type Action } from "../src/runtime/protocol";
+
+const html = await buildRuntime();
+const { server, stop } = createRuntimeServer(html);
+const work = await mkdtemp(join(tmpdir(), "matchreel-mcp-"));
+const output = "test-results/mcp";
+const video = join(work, "sample.mp4");
+const image = join(work, "sample.png");
+const clients: Client[] = [];
+let browser: Browser | undefined;
+try {
+  await mkdir(output, { recursive: true });
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc2=size=320x180:rate=12",
+    "-t",
+    "18",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "ultrafast",
+    "-g",
+    "6",
+    "-pix_fmt",
+    "yuv420p",
+    "-movflags",
+    "+faststart",
+    video,
+  ]);
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-i",
+    video,
+    "-frames:v",
+    "1",
+    image,
+  ]);
+
+  server.listen(0, host);
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const origin = originFor(address.port);
+  const url = new URL("/mcp", origin);
+  browser = await chromium.launch({
+    channel: process.env.BROWSER_CHANNEL ?? "msedge",
+  });
+  const page = await browser.newPage({
+    viewport: { width: 1320, height: 920 },
+    reducedMotion: "reduce",
+  });
+  const errors: string[] = [];
+  page.setDefaultTimeout(8500);
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("request", (req) => {
+    if (/^https?:/.test(req.url()) && new URL(req.url()).origin !== origin)
+      errors.push("意外的外部请求");
+  });
+  let copied = "";
+  await page.exposeFunction("captureTestCopy", (value: string) => {
+    copied = value;
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showOpenFilePicker", { value: undefined });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: (
+          window as unknown as { captureTestCopy: (s: string) => Promise<void> }
+        ).captureTestCopy,
+      },
+    });
+  });
+  await page.goto(origin);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first();
+  const panel = page.getByRole("region", { name: "外部 AI" });
+  const dialog = page.getByRole("dialog");
+  const check = (name: string) =>
+    panel.getByRole("checkbox", { name, exact: true });
+  async function settings() {
+    await button("资料与设置").click();
+    await button("软件设置").click();
+    await expect(panel).toBeVisible();
+  }
+  async function fits() {
+    await page.evaluate(() => document.fonts.ready);
+    const overflow = await page.evaluate(() =>
+      Math.max(
+        ...[
+          document.documentElement,
+          ...document.querySelectorAll(
+            "#runtime-mcp,#runtime-mcp .settingsCard,#runtime-mcp fieldset,.rtOption,.rtNotice,.rtConnected,.aiReviews,dialog[open]",
+          ),
+        ].map((e) => e.scrollWidth - e.clientWidth),
+      ),
+    );
+    assert.ok(overflow <= 1, "页面发生横向溢出 " + overflow);
+  }
+  async function share() {
+    copied = "";
+    await button("开启共享").click();
+    await button("复制客户端配置").click();
+    await expect.poll(() => copied.length > 0).toBe(true);
+    const { matchreel } = JSON.parse(copied).mcpServers;
+    assert.equal(matchreel.url, url.href);
+    const headers = matchreel.headers;
+    assert.ok(
+      !(await page.locator("body").innerText()).includes(
+        headers.Authorization.slice(7),
+      ),
+    );
+    const client = new Client({ name: "matchreel-check", version: "1.0.0" });
+    clients.push(client);
+    await client.connect(
+      new StreamableHTTPClientTransport(url, { requestInit: { headers } }),
+    );
+    const tools = await client.listTools();
+    assert.equal(tools.tools.length, actions.length);
+    async function request(action: Action, args: object = {}) {
+      return client.callTool({
+        name: "matchreel_" + action,
+        arguments: { ...args },
+      });
+    }
+    async function invoke(action: Action, args: object = {}) {
+      const result = await request(action, args);
+      if (result.isError || !result.structuredContent)
+        throw new Error(
+          action + " " + JSON.stringify(result.content).slice(0, 300),
+        );
+      return result.structuredContent as Record<string, unknown>;
+    }
+    async function first(action: "list_records" | "list_media", kind: string) {
+      const { items } = await invoke(action, { kind, limit: 1 });
+      assert.ok(Array.isArray(items) && items.length);
+      return items[0] as {
+        handle: string;
+        name?: string;
+        outcome: string;
+        time: number;
+        stage: string;
+        mode: string;
+        loaded?: boolean;
+        duration?: number;
+      };
+    }
+    const revoked = () =>
+      expect.poll(async () => (await fetch(url, { headers })).status).toBe(401);
+    return { request, invoke, first, revoked };
+  }
+  await settings();
+  const initial = await share();
+  const context = await initial.invoke("get_context");
+  assert.equal(context.battles, 60);
+  assert.equal(context.coops, 12);
+  assert.equal(context.profile, undefined);
+  assert.equal((await initial.request("list_media")).isError, true);
+  const first = await initial.first("list_records", "battle");
+  assert.equal(
+    (
+      await initial.request("update_record", {
+        handle: first.handle,
+        favorite: true,
+      })
+    ).isError,
+    true,
+  );
+  await button("停止共享").click();
+  await initial.revoked();
+  console.log("通过同端口连接、默认最小权限和停止共享。");
+
+  await button("媒体").click();
+  for (const file of [image, video]) {
+    const picker = page.waitForEvent("filechooser");
+    await button("打开录像或截图").click();
+    await (await picker).setFiles(file);
+    await expect(page.locator(".ml-list")).toContainText(
+      file === image ? "sample.png" : "sample.mp4",
+    );
+  }
+  await expect
+    .poll(() =>
+      page.locator(".ml video").evaluate((v: HTMLVideoElement) => v.duration),
+    )
+    .toBe(18);
+  await settings();
+  await panel.getByRole("button", { name: /额外权限/ }).click();
+  for (const label of [
+    "名称与笔记",
+    "素材与解析结果",
+    "图片预览",
+    "录像静帧",
+    "启动录像解析",
+    "允许写入",
+    "操作当前窗口",
+  ])
+    await check(label).check();
+  await fits();
+  const toast = page.locator("button.toast");
+  if (await toast.isVisible()) await toast.click();
+  await panel.screenshot({ path: output + "/permissions.png" });
+  await page.setViewportSize({ width: 360, height: 820 });
+  await fits();
+  const contained = await panel.evaluate((el) => {
+    const card = el.getBoundingClientRect();
+    return Array.from(el.querySelectorAll("input")).every((input) => {
+      const box = input.getBoundingClientRect();
+      return box.left > card.left && box.right < card.right && box.width > 20;
+    });
+  });
+  assert.ok(contained, "窄屏权限开关被裁切");
+  await panel.screenshot({ path: output + "/narrow.png" });
+  const session = await share();
+  const { request, invoke, first: lookup } = session;
+  await fits();
+  await panel.screenshot({ path: output + "/connected.png" });
+  await page.setViewportSize({ width: 1320, height: 920 });
+  const battle = await lookup("list_records", "battle");
+  const coop = await lookup("list_records", "coop");
+  const photo = await lookup("list_media", "image");
+  const film = await lookup("list_media", "video");
+  assert.equal(film.duration, 18);
+  assert.ok(film.loaded && photo.loaded);
+  assert.equal(
+    (await request("get_record", { handle: first.handle })).isError,
+    true,
+  );
+  const stats = await invoke("analyze", {
+    recent: 8,
+    groupBy: "stage",
+    limit: 2,
+  });
+  assert.equal((stats.totals as { count: number }).count, 8);
+  const waves = await invoke("get_record", { handle: coop.handle });
+  assert.equal(waves.kind, "coop");
+  for (const [handle, times] of [
+    [photo.handle, undefined],
+    [film.handle, [0, 3, 10]],
+  ] as const) {
+    const result = await request("read_frames", { handle, times });
+    const blocks = result.content;
+    assert.ok(Array.isArray(blocks));
+    const frames = blocks.filter((b) => b.type === "image");
+    assert.equal(frames.length, times?.length ?? 1);
+    for (const frame of frames) {
+      assert.equal(frame.mimeType, "image/jpeg");
+      assert.equal(Buffer.from(frame.data, "base64").readUInt16BE(), 65496);
+    }
+    if (times) assert.notEqual(frames[0].data, frames[1].data);
+  }
+  const handle = film.handle;
+  assert.equal(
+    (await request("read_frames", { handle, times: [19] })).isError,
+    true,
+  );
+  assert.equal((await invoke("get_video_analysis", { handle })).status, "idle");
+  assert.equal(
+    (await invoke("start_video_analysis", { handle })).status,
+    "running",
+  );
+  await expect
+    .poll(async () => (await invoke("get_video_analysis", { handle })).status, {
+      timeout: 30000,
+    })
+    .toBe("ready");
+  const hud = await invoke("get_video_analysis", {
+    handle,
+    section: "hud",
+    limit: 2,
+  });
+  assert.equal(hud.duration, 18);
+  assert.equal(hud.total, 36);
+  assert.equal(hud.nextOffset, 2);
+  assert.equal(
+    (
+      await invoke("get_video_analysis", {
+        handle,
+        section: "hud",
+        from: 3,
+        to: 4,
+      })
+    ).total,
+    3,
+  );
+  console.log("通过实际图片、录像抽帧、自动解析与区间分页。");
+
+  await invoke("link_media", {
+    handle,
+    record: battle.handle,
+    start: 0,
+    end: 16,
+  });
+  await invoke("link_media", { handle: photo.handle, record: battle.handle });
+  assert.equal(
+    (await invoke("list_media", { record: battle.handle })).total,
+    2,
+  );
+  await invoke("create_bookmark", {
+    handle,
+    key: crypto.randomUUID(),
+    time: 5,
+    title: "定格观察",
+  });
+  await invoke("update_record", { handle: coop.handle, addTags: ["复盘重点"] });
+  const review = {
+    handle,
+    key: crypto.randomUUID(),
+    time: 3,
+    end: 6,
+    title: "开局站位",
+    text: "<b>检查侧路</b>",
+  };
+  assert.equal((await invoke("write_review", review)).created, true);
+  assert.equal((await invoke("write_review", review)).created, false);
+  for (const [target, title] of [
+    [battle.handle, "对局复盘"],
+    [coop.handle, "打工复盘"],
+    [photo.handle, "截图复盘"],
+  ]) {
+    await invoke("write_review", {
+      handle: target,
+      key: crypto.randomUUID(),
+      title,
+      text: "确认下一次行动。",
+    });
+  }
+  await invoke("open", { target: "media", handle, time: 3 });
+  await expect(button("重新解析")).toBeVisible();
+  await expect(page.locator('.reel-event[data-kind="review"]')).toHaveCount(1);
+  await expect(page.locator(".aiReviews p")).toHaveText(review.text);
+  await expect(page.locator(".aiReviews p b")).toHaveCount(0);
+  await expect(page.locator(".ml")).toContainText("定格观察");
+  await page
+    .locator(".aiReviews")
+    .screenshot({ path: output + "/video-review.png" });
+  await invoke("open", { target: "record", handle: battle.handle });
+  await expect(dialog.locator(".aiReviews")).toContainText("对局复盘");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await invoke("open", { target: "record", handle: coop.handle });
+  await expect(dialog.locator(".aiReviews")).toContainText("打工复盘");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await invoke("open", { target: "notes" });
+  await expect(page.locator(".reviewFeed article")).toHaveCount(4);
+  await fits();
+  await page.setViewportSize({ width: 360, height: 810 });
+  await fits();
+  await page
+    .locator(".reviewFeed")
+    .screenshot({ path: output + "/reviews-narrow.png" });
+  await page.setViewportSize({ width: 1320, height: 920 });
+  await page
+    .locator(".reviewFeed")
+    .screenshot({ path: output + "/reviews.png" });
+  await page.reload();
+  await session.revoked();
+  await button("复盘").click();
+  await expect(page.locator(".reviewFeed article")).toHaveCount(4);
+  page.once("dialog", (d) => d.accept());
+  await button("移除 AI 建议 · 截图复盘").click();
+  await expect(page.locator(".reviewFeed article")).toHaveCount(3);
+  console.log("通过复盘、素材关联、书签、时间轴、撤销授权和刷新后回读。");
+
+  await settings();
+  const previous = await share();
+  await button("切换游戏").click();
+  await button("添加游戏").click();
+  await dialog.getByLabel("游戏名称", { exact: true }).fill("环岛挑战");
+  await button("创建并切换").click();
+  await previous.revoked();
+  await settings();
+  await expect(panel).not.toContainText("斯普拉遁");
+  await panel.getByRole("button", { name: /额外权限/ }).click();
+  await check("允许写入").check();
+  await check("操作当前窗口").check();
+  const custom = await share();
+  assert.equal((await custom.invoke("get_context")).battles, 0);
+  assert.equal(
+    (await custom.request("list_records", { kind: "coop" })).isError,
+    true,
+  );
+  const added = await custom.invoke("create_match", {
+    key: crypto.randomUUID(),
+    time: Date.now(),
+    mode: "竞速",
+    stage: "码头",
+    result: "win",
+  });
+  await custom.invoke("write_review", {
+    handle: added.handle,
+    key: crypto.randomUUID(),
+    title: "出弯时机",
+    text: "提前观察出口。",
+  });
+  await custom.invoke("open", { target: "record", handle: added.handle });
+  await expect(dialog.locator(".aiReviews")).toContainText("出弯时机");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await custom.revoked();
+  await button("复盘").click();
+  await expect(page.locator(".reviewFeed")).toContainText("出弯时机");
+  await expect(page.locator(".reviewFeed")).not.toContainText("打工");
+  assert.deepEqual(errors, []);
+  console.log("通过切换游戏、自建游戏写入、刷新持久化和离线数据隔离。");
+} finally {
+  await Promise.allSettled(clients.map((client) => client.close()));
+  await browser?.close();
+  stop();
+  await rm(work, { recursive: true, force: true });
+}
