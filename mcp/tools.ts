@@ -21,7 +21,7 @@ const descriptions: Record<Action, string> = {
   get_media:
     "读取素材、关联区间、书签句柄和版本，获准后附上文字与建议。各列表独立分页，时间单位为秒。",
   list_highlights:
-    "查询高光与建议，可按录像、对局、时段、来源、状态、收藏和标签筛选。解析产生的待确认推荐还需要 analysis。",
+    "查询高光与建议，可按录像、对局、时段、来源、状态、收藏和标签筛选。query 搜索名称、标签和手记，需 privateText。解析产生的待确认推荐还需要 analysis。",
   get_highlight:
     "按高光句柄读取原录像、对局、起止时间、版本及分页触发原因。名称、笔记与 AI 理由另需 privateText。",
   get_highlight_reel: "按当前播放顺序列出已加入集锦的片段及集锦版本。",
@@ -41,7 +41,7 @@ const descriptions: Record<Action, string> = {
   read_frames:
     "读取用户已在页面载入的一张图片或录像指定时刻的静帧，按请求顺序返回缩放后的 JPEG。不会打开磁盘路径。",
   get_video_analysis:
-    "查询录像解析状态、统计和原因，按对局或录像秒数筛选事件、趋势图、切镜、候选片段或 HUD。可用返回的句柄和时间定位。解析为估算，不能当作官方结算。",
+    "查询录像解析状态、统计和原因，按对局或录像秒数筛选事件、趋势图、切镜、候选片段或 HUD。section 为 saved 时可在原片未连接时查询已保存线索。可用返回的句柄和时间定位。解析为估算，不能当作官方结算。",
   start_video_analysis:
     "启动已载入录像的本机解析。已有结果时需 rerun 才重新扫描，随后用 get_video_analysis 轮询。",
   cancel_video_analysis:

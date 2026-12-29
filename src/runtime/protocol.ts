@@ -62,6 +62,16 @@ const range = {
   record: handle.optional(),
 };
 
+function orderedQuery(q: { from?: number; to?: number }) {
+  return (q.from ?? 0) <= (q.to ?? Infinity);
+}
+function validSpan(start?: number, end?: number | null) {
+  return end == null || start == null || start < end;
+}
+function changesMarker(q: object) {
+  return Object.keys(q).some((key) => key !== "handle" && key !== "version");
+}
+
 export const inputs = {
   get_context: z.strictObject({}),
   list_records: z.strictObject(selection),
@@ -86,15 +96,20 @@ export const inputs = {
       .optional()
       .describe("从已载入原件核对宽高和录像时长，不返回画面"),
   }),
-  list_highlights: z.strictObject({
-    ...page,
-    ...range,
-    media: handle.optional().describe("限定一份录像"),
-    state: z.enum(["pending", "accepted", "ignored"]).optional(),
-    source: z.enum(["local", "manual", "builtin", "external"]).optional(),
-    tag: label.optional().describe("精确匹配标签，需名称与笔记权限"),
-    favorite: z.boolean().optional(),
-  }),
+  list_highlights: z
+    .strictObject({
+      ...page,
+      ...range,
+      media: handle.optional().describe("限定一份录像"),
+      state: z.enum(["pending", "accepted", "ignored"]).optional(),
+      source: z.enum(["local", "manual", "builtin", "external"]).optional(),
+      query: label
+        .optional()
+        .describe("搜索片段名称、标签和手记，需名称与笔记权限"),
+      tag: label.optional().describe("精确匹配标签，需名称与笔记权限"),
+      favorite: z.boolean().optional(),
+    })
+    .refine(orderedQuery, "起始时间不能晚于结束时间。"),
   get_highlight: z.strictObject({ handle, ...page }),
   get_highlight_reel: z.strictObject(page),
   set_highlight_reel: z.strictObject({
@@ -102,28 +117,49 @@ export const inputs = {
     handles: z
       .array(handle)
       .max(500)
+      .refine(
+        (ids) => new Set(ids).size === ids.length,
+        "集锦不能重复添加同一片段。",
+      )
       .describe("按播放顺序提交已收录高光的句柄，不可重复，空数组清空集锦"),
   }),
-  suggest_highlight: z.strictObject({
-    handle: handle.describe("原录像句柄"),
-    key,
-    title: label,
-    reason: text,
-    start: seconds,
-    end: seconds,
-    time: seconds.optional().describe("区间中的触发时间，默认取起点"),
-  }),
-  update_bookmark: z.strictObject({
-    ...edit,
-    time: seconds.optional(),
-    end: seconds.nullable().optional().describe("设为 null 将区间改成时间点"),
-  }),
-  update_highlight: z.strictObject({
-    ...edit,
-    start: seconds.optional(),
-    end: seconds.optional(),
-    favorite: z.boolean().optional(),
-  }),
+  suggest_highlight: z
+    .strictObject({
+      handle: handle.describe("原录像句柄"),
+      key,
+      title: label,
+      reason: text,
+      start: seconds,
+      end: seconds,
+      time: seconds.optional().describe("区间中的触发时间，默认取起点"),
+    })
+    .refine(
+      ({ start, end, time = start }) => start <= time && time < end,
+      "请提供有效区间，触发点必须在片段内。",
+    ),
+  update_bookmark: z
+    .strictObject({
+      ...edit,
+      time: seconds.optional(),
+      end: seconds.nullable().optional().describe("设为 null 将区间改成时间点"),
+    })
+    .refine(changesMarker, "请指定要修改的标记字段。")
+    .refine(
+      ({ time, end }) => validSpan(time, end),
+      "请提供有效的书签时间范围。",
+    ),
+  update_highlight: z
+    .strictObject({
+      ...edit,
+      start: seconds.optional(),
+      end: seconds.optional(),
+      favorite: z.boolean().optional(),
+    })
+    .refine(changesMarker, "请指定要修改的高光字段。")
+    .refine(
+      ({ start, end }) => validSpan(start, end),
+      "请提供有效的高光时间范围。",
+    ),
   read_media_bytes: z.strictObject({
     handle,
     offset: z
@@ -173,19 +209,27 @@ export const inputs = {
       .optional()
       .describe("读录像时提供 1 到 4 个时间点，图片省略"),
   }),
-  get_video_analysis: z.strictObject({
-    handle,
-    ...page,
-    section: z
-      .enum(["events", "graphs", "cuts", "segments", "hud"])
-      .default("events")
-      .describe("事件、趋势图、切镜、候选片段或 HUD 识别结果"),
-    ...range,
-    eventKind: z
-      .enum(["kill", "death", "switch", "start", "finish", "result", "cut"])
-      .optional()
-      .describe("仅筛选 events"),
-  }),
+  get_video_analysis: z
+    .strictObject({
+      handle,
+      ...page,
+      section: z
+        .enum(["events", "graphs", "cuts", "segments", "hud", "saved"])
+        .default("events")
+        .describe(
+          "事件、趋势图、切镜、候选片段、HUD 或档案中保留的本机线索（saved）",
+        ),
+      ...range,
+      eventKind: z
+        .enum(["kill", "death", "switch", "start", "finish", "result", "cut"])
+        .optional()
+        .describe("仅筛选 events"),
+    })
+    .refine(orderedQuery, "起始时间不能晚于结束时间。")
+    .refine(
+      ({ section, eventKind }) => !eventKind || section === "events",
+      "事件类型仅适用于 events。",
+    ),
   start_video_analysis: z.strictObject({
     handle,
     rerun: z.boolean().optional(),
@@ -220,22 +264,32 @@ export const inputs = {
       .describe("只追加缺少的标签，不删除原有标签"),
   }),
   write_review: z.strictObject({ handle, key, title: label, text, ...span }),
-  create_bookmark: z.strictObject({
-    handle,
-    key,
-    time: seconds,
-    end: seconds.optional(),
-    title: label,
-    notes: text.optional(),
-    tags: tags.optional(),
-  }),
-  link_media: z.strictObject({
-    handle,
-    record: handle.describe("要关联的对局句柄"),
-    start: seconds.optional(),
-    end: seconds.optional(),
-    offset: seconds.optional().describe("片段起点对应的局内秒数"),
-  }),
+  create_bookmark: z
+    .strictObject({
+      handle,
+      key,
+      time: seconds,
+      end: seconds.optional(),
+      title: label,
+      notes: text.optional(),
+      tags: tags.optional(),
+    })
+    .refine(
+      ({ time, end }) => validSpan(time, end),
+      "请提供有效的书签时间范围。",
+    ),
+  link_media: z
+    .strictObject({
+      handle,
+      record: handle.describe("要关联的对局句柄"),
+      start: seconds.optional(),
+      end: seconds.optional(),
+      offset: seconds.optional().describe("片段起点对应的局内秒数"),
+    })
+    .refine(
+      ({ start, end }) => validSpan(start, end),
+      "请提供有效的关联时间范围。",
+    ),
   open: z.strictObject({
     target: z.enum([
       "home",
@@ -304,6 +358,8 @@ export const mediaRequirements = {
   write_media_chunk: ["media", "write", "upload"],
   cancel_media_upload: ["media", "write", "upload"],
   get_video_analysis: ["media", "analysis"],
+  saved_signals: ["media", "analysis"],
+  saved_signal_text: ["media", "analysis", "privateText"],
   start_video_analysis: ["media", "analysis", "scan"],
   cancel_video_analysis: ["media", "analysis", "scan"],
   list_highlights: ["media", "highlights"],
@@ -332,6 +388,8 @@ export const mediaRequirements = {
 } satisfies Record<string, Grant[]>;
 
 const operations: Partial<Record<keyof typeof mediaRequirements, Action>> = {
+  saved_signals: "get_video_analysis",
+  saved_signal_text: "get_video_analysis",
   image_preview: "read_frames",
   video_frames: "read_frames",
   open_highlight: "open",
@@ -354,6 +412,9 @@ export function mediaCapabilities(grants: Grants) {
         operation,
         {
           tool: "matchreel_" + action,
+          ...(operation === "saved_signals" || operation === "saved_signal_text"
+            ? { section: "saved" }
+            : {}),
           requires,
           missing,
           available: !missing.length,

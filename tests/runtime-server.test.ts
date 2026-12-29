@@ -120,7 +120,33 @@ test("one loopback port serves the UI and isolates MCP sessions by browser grant
     true,
   );
   assert.equal(a.count(), 1);
+  const marker = { handle: crypto.randomUUID(), version: crypto.randomUUID() };
   for (const [name, args] of [
+    ["update_highlight", marker],
+    ["update_bookmark", { ...marker, time: 8, end: 8 }],
+    ["update_highlight", { ...marker, start: 4, end: 2 }],
+    ["list_highlights", { from: 7, to: 5 }],
+    [
+      "get_video_analysis",
+      { handle: marker.handle, section: "saved", eventKind: "kill" },
+    ],
+    ["get_video_analysis", { handle: marker.handle, from: 7, to: 3 }],
+    [
+      "set_highlight_reel",
+      { version: marker.version, handles: [marker.handle, marker.handle] },
+    ],
+    [
+      "suggest_highlight",
+      {
+        handle: marker.handle,
+        key: crypto.randomUUID(),
+        title: "片段",
+        reason: "事件",
+        start: 2,
+        end: 4,
+        time: 4,
+      },
+    ],
     [
       "suggest_highlight",
       {

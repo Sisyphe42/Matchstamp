@@ -591,6 +591,10 @@ try {
     (await invoke("list_highlights", { tag: "行动", favorite: true })).total,
     1,
   );
+  assert.equal(
+    (await invoke("list_highlights", { query: proposal.title })).total,
+    1,
+  );
   const reel = await invoke("get_highlight_reel");
   await invoke("set_highlight_reel", {
     version: reel.version,
@@ -777,6 +781,22 @@ try {
     page.locator('.reel-event[data-kind="cut"]').first(),
   ).toBeVisible();
   await expect(page.locator('.reel-event[data-kind="kill"]')).toHaveCount(0);
+  assert.equal(
+    (await custom.request("list_highlights", { query: "画面" })).isError,
+    true,
+  );
+  assert.equal(
+    (await custom.invoke("get_video_analysis", { ...file, section: "saved" }))
+      .total,
+    0,
+  );
+  await button("重新解析").click();
+  await expect(button("重新解析")).toBeVisible({ timeout: 30000 });
+  const retained = await custom.invoke("get_video_analysis", {
+    ...file,
+    section: "saved",
+  });
+  assert.equal(retained.total, 1);
   const added = await custom.invoke("create_match", {
     key: crypto.randomUUID(),
     time: Date.now(),
@@ -799,7 +819,23 @@ try {
   await expect(page.locator(".reviewFeed")).toContainText("出弯时机");
   await expect(page.locator(".reviewFeed")).not.toContainText("打工");
   await settings();
+  await panel.getByRole("button", { name: /额外权限/ }).click();
+  await check("素材目录与关联").check();
+  await check("读取录像解析").check();
   const practice = await share();
+  const detached = await practice.first("list_media", "video");
+  const savedSignals = await practice.invoke("get_video_analysis", {
+    handle: detached.handle,
+    section: "saved",
+    from: 5,
+    to: 9,
+  });
+  assert.equal(savedSignals.status, "unavailable");
+  assert.equal(savedSignals.hasResult, false);
+  assert.equal(savedSignals.total, 1);
+  assert.deepEqual(savedSignals.items, [{ kind: "cut", time: event.time }]);
+  assert.equal((await practice.request("list_highlights")).isError, true);
+  console.log("通过刷新后无原片的本机检测线索查询与权限隔离。");
   await button("Matchstamp 入门").click();
   await expect(page.locator(".shell[data-practice]")).toHaveCount(1);
   await practice.revoked();

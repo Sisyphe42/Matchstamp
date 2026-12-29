@@ -233,18 +233,11 @@ export class ScanControl {
       !record || links.length || shifts.length,
       "该记录未关联这份录像。",
     );
-    if (q && !loaded(p, m))
-      return {
-        media,
-        loaded: false,
-        status: "unavailable",
-        duration: m.duration,
-        source: "local",
-        gameSpecific: !p.game,
-      };
-    const job = analysisFor(fileFor(p, m), !p.game);
+    const file = loaded(p, m);
+    const job = file ? analysisFor(file, !p.game) : undefined;
     if (cmd.action !== "get_video_analysis") {
       requireAccess(a.grants.scan, "未授权发起或取消解析。");
+      requireAccess(job, "请先在媒体页连接录像。");
       const { status, result } = job.snapshot();
       if (
         cmd.action === "start_video_analysis" &&
@@ -261,13 +254,18 @@ export class ScanControl {
       if (cmd.action === "cancel_video_analysis" && status === "running")
         requireAccess(job.cancel(this), "只能取消本次会话发起的解析。");
     }
-    const { status, progress, result } = job.snapshot();
+    const { status, progress, result } = job?.snapshot() ?? {
+      status: "unavailable" as const,
+      progress: undefined,
+      result: undefined,
+    };
     const base = {
       media,
-      loaded: true,
+      loaded: !!file,
+      savedSignalCount: m.highlightSignals?.length,
       duration: m.duration,
       hasResult: !!result,
-      canCancel: a.grants.scan && job.ownedBy(this),
+      canCancel: a.grants.scan && !!job?.ownedBy(this),
       status,
       progress,
       source: "local",
@@ -277,7 +275,44 @@ export class ScanControl {
           ? "本机解析失败，请在 Matchstamp 检查文件。"
           : undefined,
     };
-    if (!result || !q) return base;
+    if (!q) return base;
+    const { section, from = 0, to = result?.duration ?? m.duration } = q;
+    const until = to ?? Infinity;
+    requireAccess(from <= until, "起始时间不能晚于结束时间。");
+    const point = (time: number) =>
+      time >= from &&
+      time <= until &&
+      (!record ||
+        (record.kind === "battle"
+          ? !!segmentAt(links, time)
+          : record.row.recording?.time === time));
+    function locate(time: number) {
+      const link = segmentAt(m.links, time);
+      return {
+        time,
+        record: link ? a.handle("battle", link.battleId) : undefined,
+        matchTime: gameTimeAt(m.links, time),
+      };
+    }
+    if (section === "saved") {
+      const selected = (m.highlightSignals ?? [])
+        .filter((signal) => point(signal.time))
+        .sort((a, b) => a.time - b.time);
+      const { items, ...page } = paginate(selected, q);
+      return {
+        ...base,
+        section,
+        range: { from, to, record: q.record },
+        ...page,
+        items: items.map(({ kind, title, evidence, time }) => ({
+          ...locate(time),
+          kind,
+          title: a.grants.privateText ? short(title) : undefined,
+          evidence: a.grants.privateText ? evidence.slice(0, 4000) : undefined,
+        })),
+      };
+    }
+    if (!result) return base;
     const {
       width,
       height,
@@ -290,35 +325,18 @@ export class ScanControl {
       segments,
       events,
     } = result;
-    const { section, from = 0, to = duration } = q;
-    requireAccess(from <= to, "起始时间不能晚于结束时间。");
-    const point = (time: number) =>
-      time >= from &&
-      time <= to &&
-      (!record ||
-        (record.kind === "battle"
-          ? !!segmentAt(links, time)
-          : record.row.recording?.time === time));
     const span = ({ start, end }: { start: number; end: number }) => {
       const left = Math.max(start, from);
-      if (end <= left || left > to) return false;
+      if (end <= left || left > until) return false;
       if (!record) return true;
       if (record.kind === "coop") {
         const t = record.row.recording?.time;
-        return t != null && t >= left && t <= to && t < end;
+        return t != null && t >= left && t <= until && t < end;
       }
       return links.some(
-        (l) => l.start <= to && l.start < end && (l.end ?? Infinity) > left,
+        (l) => l.start <= until && l.start < end && (l.end ?? Infinity) > left,
       );
     };
-    function locate(time: number) {
-      const link = segmentAt(m.links, time);
-      return {
-        time,
-        record: link ? a.handle("battle", link.battleId) : undefined,
-        matchTime: gameTimeAt(m.links, time),
-      };
-    }
     const selectedEvents = events.filter(
       (e) => point(e.time) && (!q.eventKind || e.kind === q.eventKind),
     );
@@ -328,7 +346,7 @@ export class ScanControl {
     const selectedHud = hud.filter((h) => point(h.time));
     const byKind: Record<string, number> = {};
     for (const e of selectedEvents) byKind[e.kind] = (byKind[e.kind] ?? 0) + 1;
-    function rows() {
+    const rows = () => {
       switch (section) {
         case "events":
           return selectedEvents.map(({ time, kind, title, evidence }) => ({
@@ -374,7 +392,7 @@ export class ScanControl {
             ],
           }));
       }
-    }
+    };
     return {
       ...base,
       width,
@@ -386,7 +404,7 @@ export class ScanControl {
       range: { from, to, record: q.record, eventKind: q.eventKind },
       links: paginate(
         links
-          .filter((l) => l.start <= to && (l.end ?? Infinity) > from)
+          .filter((l) => l.start <= until && (l.end ?? Infinity) > from)
           .map(({ battleId, start, end, offset }) => ({
             record: a.handle("battle", battleId),
             start,

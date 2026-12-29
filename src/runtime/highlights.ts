@@ -1,6 +1,7 @@
 import {
   clipsFor,
   highlightError,
+  matchesHighlight,
   recordFor,
   reelFor,
   saveHighlight,
@@ -132,13 +133,14 @@ export function readHighlights(p: Profile, cmd: Read, a: Access) {
   }
   const q = cmd.args;
   requireAccess(
-    !q.tag || a.grants.privateText,
-    "未授权名称与笔记，不能筛选标签。",
+    (!q.tag && !q.query) || a.grants.privateText,
+    "未授权名称与笔记，不能筛选标签或搜索文字。",
   );
   requireAccess(
     (q.from ?? 0) <= (q.to ?? Infinity),
     "起始时间不能晚于结束时间。",
   );
+  const query = q.query?.toLowerCase();
   const item = q.record ? a.lookup(p, q.record) : undefined;
   requireAccess(item?.kind !== "media", "请指定记录句柄。");
   const rows = (q.media ? [a.media(p, q.media)] : p.media)
@@ -149,6 +151,7 @@ export function readHighlights(p: Profile, cmd: Read, a: Access) {
     )
     .filter((clip) => {
       const { highlight: h, media: m } = clip;
+      if (query && !matchesHighlight(privateFields(h), query)) return false;
       if (
         item?.kind === "battle" &&
         recordFor(clip) !== item.row.id &&

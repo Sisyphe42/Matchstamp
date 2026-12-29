@@ -478,6 +478,10 @@ test("discover capabilities without leaking names, high points or analysis", asy
     minimal.call("get_video_analysis", { handle }),
     /analysis/,
   );
+  await assert.rejects(
+    minimal.call("get_video_analysis", { handle, section: "saved" }),
+    /analysis/,
+  );
   await assert.rejects(minimal.call("list_highlights"), /highlights/);
   await assert.rejects(minimal.call("list_highlights", { gameId: "other" }));
   const limited = setup(
@@ -497,6 +501,18 @@ test("discover capabilities without leaking names, high points or analysis", asy
   assert.equal(
     (await limited.call("get_video_analysis", { handle: film })).status,
     "unavailable",
+  );
+  const saved = await limited.call("get_video_analysis", {
+    handle: film,
+    section: "saved",
+  });
+  assert.equal(saved.savedSignalCount, 1);
+  assert.equal(saved.total, 1);
+  assert.equal(saved.hasResult, false);
+  assert.doesNotMatch(JSON.stringify(saved), /secret|private|fingerprint/);
+  await assert.rejects(
+    limited.call("list_highlights", { query: "private" }),
+    /授权/,
   );
   await assert.rejects(
     limited.call("get_video_analysis", { handle: film, from: 8, to: 4 }),
@@ -529,6 +545,48 @@ test("discover capabilities without leaking names, high points or analysis", asy
   assert.equal(minimal.saves() + limited.saves(), 0);
   minimal.runtime.close();
   limited.runtime.close();
+});
+
+test("locate saved detector signals without media bytes or access to personal highlights", async () => {
+  const seed = samples();
+  const media = seed.media[0];
+  media.links = [{ battleId: seed.battles[0].id, start: 3, end: 6, offset: 8 }];
+  media.highlightSignals = [6, 4, 3, 1].map((time) => ({
+    time,
+    kind: "kill",
+    title: "击倒",
+    evidence: "连续提示行",
+  }));
+  const { call, first, runtime } = setup(
+    { ...readOnly, media: true, analysis: true, privateText: true },
+    seed,
+  );
+  const handle = await first("list_media", "video");
+  const data = await call("get_media", { handle });
+  const record = (data.links as { items: { record: string }[] }).items[0]
+    .record;
+  const query = { handle, section: "saved", record, from: 3, to: 6, limit: 1 };
+  const firstPage = await call("get_video_analysis", query);
+  assert.equal(firstPage.savedSignalCount, 4);
+  assert.equal(firstPage.total, 2);
+  assert.equal(firstPage.nextOffset, 1);
+  assert.equal(firstPage.status, "unavailable");
+  assert.deepEqual(firstPage.items, [
+    {
+      time: 3,
+      record,
+      matchTime: 8,
+      kind: "kill",
+      title: "击倒",
+      evidence: "连续提示行",
+    },
+  ]);
+  const lastPage = await call("get_video_analysis", { ...query, offset: 1 });
+  assert.equal(lastPage.nextOffset, null);
+  assert.equal((lastPage.items as { time: number }[])[0].time, 4);
+  await assert.rejects(call("list_highlights"), /highlights/);
+  await assert.rejects(call("read_media_bytes", { handle }), /原文件/);
+  runtime.close();
 });
 
 test("external suggestions stay pending, enforce bounds and cannot promote or edit private data", async () => {
