@@ -335,11 +335,6 @@
   }
   .rail .logo {
     padding: 0;
-    gap: 4px;
-    font-size: 16px;
-  }
-  .logo .brandMark {
-    width: 30px;
   }
   .compactSwitch {
     top: 18px;

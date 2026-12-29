@@ -144,6 +144,11 @@ try {
     await expect(region).toContainText("离线单文件模式");
   }
   await show("软件设置");
+  const englishLogo = page.getByRole("heading", { name: "Matchstamp", exact: true });
+  await expect(englishLogo).toBeVisible();
+  await expect(englishLogo).toHaveCSS("background-image", /(?:data:image\/svg\+xml|lockup-en)/);
+  const box = await englishLogo.boundingBox();
+  expect(box.width / box.height).toBeCloseTo(715 / 148, 2);
   await expect(button("局刻入门")).toBeVisible();
   const mcp = page.getByRole("region", { name: "外部 AI" });
   await expect(mcp).toBeVisible();

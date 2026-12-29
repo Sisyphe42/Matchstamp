@@ -111,8 +111,10 @@
   width: 25px;
 }
 .guideWelcome .guideEntry:first-child .brandMark {
-  background: currentColor;
-  mask: url("../brand/matchstamp-mono.svg") center / contain no-repeat;
+  background-image: url("../brand/matchstamp.svg");
+}
+:root[data-color="light"] .guideWelcome .guideEntry:first-child .brandMark {
+  background-image: url("../brand/matchstamp-inverse.svg");
 }
 .guideEntry > svg:first-child {
   color: var(--accent);

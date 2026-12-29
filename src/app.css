@@ -244,10 +244,6 @@ details[open] summary {
 .logo {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 950;
-  letter-spacing: -1px;
-  font-size: 21px;
   padding-left: 8px;
 }
 .rail nav {
@@ -806,7 +802,6 @@ details[open] summary {
   }
   .logo {
     flex-shrink: 0;
-    font-size: 18px;
   }
   .railBottom {
     display: none;

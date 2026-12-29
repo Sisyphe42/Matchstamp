@@ -50,7 +50,6 @@
   .rail > * {
     flex: none;
   }
-  .rail .logo,
   .rail .gameButton,
   .rail .profile,
   .rail .local,
@@ -67,10 +66,13 @@
     overflow: hidden;
   }
   .rail .logo {
-    grid-template-columns: var(--column) auto auto;
-    gap: 7px;
+    padding-left: 11px;
+    height: 40px;
+    overflow: hidden;
   }
-  .rail .logo > .brandMark,
+  .rail .logo .brandMark {
+    width: 174px;
+  }
   .rail .local svg,
   .rail nav button svg,
   .rail button i {
@@ -175,7 +177,7 @@
     background: var(--tint);
     color: var(--accent);
   }
-  .rail :is(.logo, nav button, .gameButton, .local, .profile) > span,
+  .rail :is(nav button, .gameButton, .local, .profile) > span,
   .rail :is(.gameButton, .profile) > svg {
     opacity: 1;
     transform: translateX(0);
@@ -200,7 +202,15 @@
   }
   [data-rail="compact"] .rail,
   [data-rail="floating"] .rail:not(:hover):not(:has(:focus-visible)) {
-    & :is(.logo, nav button, .gameButton, .local, .profile) > span,
+    & .logo {
+      padding-left: 4px;
+    }
+    & .logo .brandMark {
+      width: 40px;
+      aspect-ratio: 1;
+      background-image: var(--brand-mark);
+    }
+    & :is(nav button, .gameButton, .local, .profile) > span,
     & :is(.gameButton, .profile) > svg,
     & .railControls .railAux {
       opacity: 0;
@@ -259,11 +269,11 @@
   }
 }
 :root[data-motion="off"] .shell .rail,
-:root[data-motion="off"] .rail :is(.logo, nav button, .gameButton, .local, .profile) > span,
+:root[data-motion="off"] .rail :is(nav button, .gameButton, .local, .profile) > span,
 :root[data-motion="off"] .rail :is(.gameButton, .profile) > svg,
 :root[data-motion="off"] .railControls .railAux,
 .shell[data-motion="off"] .rail,
-.shell[data-motion="off"] .rail :is(.logo, nav button, .gameButton, .local, .profile) > span,
+.shell[data-motion="off"] .rail :is(nav button, .gameButton, .local, .profile) > span,
 .shell[data-motion="off"] .rail :is(.gameButton, .profile) > svg,
 .shell[data-motion="off"] .railControls .railAux {
   transition-duration: 0.001ms;
@@ -271,11 +281,11 @@
 }
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="on"]) .shell .rail,
-  :root:not([data-motion="on"]) .rail :is(.logo, nav button, .gameButton, .local, .profile) > span,
+  :root:not([data-motion="on"]) .rail :is(nav button, .gameButton, .local, .profile) > span,
   :root:not([data-motion="on"]) .rail :is(.gameButton, .profile) > svg,
   :root:not([data-motion="on"]) .railControls .railAux,
   .shell:not([data-motion="on"]) .rail,
-  .shell:not([data-motion="on"]) .rail :is(.logo, nav button, .gameButton, .local, .profile) > span,
+  .shell:not([data-motion="on"]) .rail :is(nav button, .gameButton, .local, .profile) > span,
   .shell:not([data-motion="on"]) .rail :is(.gameButton, .profile) > svg,
   .shell:not([data-motion="on"]) .railControls .railAux {
     transition-duration: 0.001ms;

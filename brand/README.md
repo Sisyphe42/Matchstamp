@@ -1,21 +1,19 @@
-# 局刻 Matchstamp
+# 局刻 Matchstamp 标志
 
-局指一场对局，刻指值得回看的时刻，也呼应时间轴上的刻度。Match 指对局，stamp 取自 timestamp（时间戳），合起来就是给对局打上时间标记。图标中的 M 也是播放器的打点快捷键。橙色标记可以单独放到播放器时间轴上。
+![Mlogo 和 Matchstamp 英文标志的浅底与深底用法](Matchstamp-Identity.png)
 
-## 选用
+| 版本 | 组成 | 浅底 | 深底 | 单色 |
+| --- | --- | --- | --- | --- |
+| Mlogo | M 与上方的橙色标记 | [SVG](matchstamp.svg) · [PNG](png/matchstamp.png) | [SVG](matchstamp-inverse.svg) · [PNG](png/matchstamp-inverse.png) | [SVG](matchstamp-mono.svg) |
+| 中文标志 | Mlogo ＋ 局刻 | [SVG](lockup-zh.svg) · [PNG](png/lockup-zh.png) | [SVG](lockup-zh-inverse.svg) · [PNG](png/lockup-zh-inverse.png) | [SVG](lockup-zh-mono.svg) |
+| 英文标志 | Mlogo ＋ atchstamp | [SVG](lockup-en.svg) · [PNG](png/lockup-en.png) | [SVG](lockup-en-inverse.svg) · [PNG](png/lockup-en-inverse.png) | [SVG](lockup-en-mono.svg) |
 
-| 场景 | 文件 |
-| --- | --- |
-| 软件侧栏、仓库头像 | matchstamp.svg |
-| 中文、英文、双语组合 | lockup-zh.svg、lockup-en.svg、lockup-zh-en.svg |
-| 英文字标 | wordmark.svg |
-| 录像打点 | playhead.svg |
-| 浏览器标签页 | favicon.svg，可随系统深浅色切换。fallback 为 favicon.ico（16、32、48 px） |
-| 桌面与移动端 | app-icon.svg 或 png/ 下的 180、192、512 px 图标 |
-| 效果预览 | Matchstamp-Identity.png |
+界面与项目首页统一使用英文标志。Mlogo 就是 Matchstamp 的首字母。中文标志作为备用资源保留，暂不展示。正文中照常写「局刻」或「Matchstamp」，不加标语。
 
-标准版用在浅色背景，-inverse 为深底反白，-mono 为单色。SVG 标志与字标均已转为路径。浅底推荐 #F7F5EF，墨黑 #121214，标记橙 #FF401A。小于 24 px 时优先用 favicon 版本，组合标志周围建议至少留出半个橙色标记的宽度。
+## 在界面中使用
 
-## 接入
-
-保留原有存储键、插件接口与 MCP 工具名，确保既有档案和接入仍可使用。移动单文件版或更改文件名之前，请先从原入口备份档案。
+- 侧栏展开、移动端页头和软件设置均使用英文标志。侧栏收起后只显示 Mlogo。
+- 浅底用墨黑 `#121214`，深底用白色 `#FFFFFF`。两种底色都保留标记橙 `#FF401A`。只有单色输出时使用 `-mono`。
+- 标志已转为路径。保持原有宽高比，四周至少留出半个橙色标记的宽度。
+- 浏览器标签使用[自适应图标](favicon.svg)和 [ICO](favicon.ico)。桌面和移动端使用[应用图标](app-icon.svg)或 [180](png/app-icon-180.png)、[192](png/app-icon-192.png)、[512](png/app-icon-512.png) 像素的 PNG。
+- 播放器的[时间指针](playhead.svg)可独立使用橙色标记。它表示当前播放位置。

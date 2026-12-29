@@ -1,7 +1,4 @@
 /* Shared workspace. Keep game-specific ink and photography in the content. */
-.logo {
-  letter-spacing: -0.035em;
-}
 .rail nav button {
   gap: 13px;
   position: relative;
@@ -457,26 +454,31 @@ body:has(dialog[open]) {
   }
 }
 
+:root {
+  --brand-mark: url("../brand/matchstamp-inverse.svg");
+  --brand-en: url("../brand/lockup-en-inverse.svg");
+}
+:root[data-color="light"] {
+  --brand-mark: url("../brand/matchstamp.svg");
+  --brand-en: url("../brand/lockup-en.svg");
+}
 .brandMark {
   flex: none;
   width: 39px;
   aspect-ratio: 1;
-  background: url("../brand/matchstamp-inverse.svg") center / contain no-repeat;
+  background: var(--brand-mark) center / contain no-repeat;
 }
-:root[data-color="light"] .brandMark {
-  background-image: url("../brand/matchstamp.svg");
+.logo .brandMark,
+.settingsHeroMain .brandEn {
+  width: 160px;
+  aspect-ratio: 715 / 148;
+  background: var(--brand-en) left center / contain no-repeat;
 }
-.logo .brandEn {
-  width: 88px;
-  aspect-ratio: 701 / 124;
-  background: url("../brand/wordmark-inverse.svg") center / contain no-repeat;
-  font-size: 0;
-}
-:root[data-color="light"] .brandEn {
-  background-image: url("../brand/wordmark.svg");
+.settingsHeroMain .brandEn {
+  max-width: 100%;
 }
 @media (max-width: 580px) {
-  .logo .brandEn {
-    display: none;
+  .logo .brandMark {
+    width: clamp(96px, 32vw, 144px);
   }
 }

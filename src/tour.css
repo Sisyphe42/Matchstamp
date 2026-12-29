@@ -235,8 +235,6 @@
 }
 .tourChapter .brandMark {
   width: 16px;
-  background: currentColor;
-  mask: url("../brand/matchstamp-mono.svg") center / contain no-repeat;
 }
 .tourChapter span {
   margin-left: auto;

@@ -917,10 +917,8 @@ function App({ initial }: { initial: Vault }) {
       data-practice={practice ? "" : undefined}
     >
       <aside className="rail">
-        <div className="logo" role="img" aria-label="局刻 Matchstamp">
+        <div className="logo" role="img" aria-label="Matchstamp">
           <i className="brandMark" aria-hidden="true" />
-          <span>局刻</span>
-          <span className="brandEn">Matchstamp</span>
         </div>
         <GameButton p={p} show={() => setGameOpen(true)} />
         <nav ref={navigation} aria-label="工作区">

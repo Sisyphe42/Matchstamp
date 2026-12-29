@@ -10,7 +10,7 @@
 
 ## 局刻标志
 
-[品牌包](brand/README.md)来自项目提供的 `Matchstamp-Brand.zip`。[侧栏标志与字标](src/workspace.css)随应用配色切换，浏览器标签使用包内独立的自适应图标。[播放器](src/replayPlayer.css)用橙色指针标出当前时间。组合标志及其深浅色用法见[品牌预览](brand/Matchstamp-Identity.png)。
+标志取自项目提供的 `Matchstamp-Brand.zip`。基础 Mlogo 由 M 和上方的橙色标记组成。界面统一使用英文标志，用 Mlogo 替换 Matchstamp 的首字母。中文标志由 Mlogo 和「局刻」组成，暂作备用。[侧栏和设置](src/workspace.css)随应用配色切换深浅色版本。[播放器](src/replayPlayer.css)用独立橙色指针标出当前时间。见[标志文件与使用说明](brand/README.md)和[深浅色预览](brand/Matchstamp-Identity.png)。
 
 ## 按界面查找
 

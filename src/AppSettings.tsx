@@ -489,9 +489,8 @@ export function AppSettings({
     <div className="settingsShell appSettings">
       <section className="settingsHero">
         <div className="settingsHeroMain">
-          <i className="brandMark" aria-hidden="true" />
           <div className="settingInfo">
-            <h2>局刻 · Matchstamp</h2>
+            <h2 className="brandEn" aria-label="Matchstamp" />
             <small>应用于本机的所有游戏和档案</small>
           </div>
         </div>

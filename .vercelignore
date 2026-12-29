@@ -47,9 +47,8 @@ brand/**
 !brand/favicon.svg
 !brand/matchstamp.svg
 !brand/matchstamp-inverse.svg
-!brand/matchstamp-mono.svg
-!brand/wordmark.svg
-!brand/wordmark-inverse.svg
+!brand/lockup-en.svg
+!brand/lockup-en-inverse.svg
 !brand/playhead.svg
 !brand/png
 !brand/png/app-icon-180.png
