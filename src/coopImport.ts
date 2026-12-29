@@ -1131,6 +1131,13 @@ export function undoCoopBatch(profile: Profile, batchId: string): number {
   return removed;
 }
 
+export function coopWaveWeapons(shift: CoopShift): string[] {
+  const weapons = shift.players?.find((player) => player.me)?.weapons;
+  return Array.from({ length: shift.waves?.length || 3 }, (_, i) =>
+    text(weapons?.[i]),
+  );
+}
+
 export function coopSummary(
   shifts: CoopShift[],
   privateOnly = false,

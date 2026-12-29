@@ -108,6 +108,29 @@ async function fits(page, detail = false) {
           .filter(([, delta]) => delta > 1),
       );
     expect(overflow, `${width}px 横向溢出`).toEqual([]);
+    if (!detail) {
+      const invalid = await page
+        .locator(".coopWeaponRack")
+        .evaluateAll((racks) =>
+          racks.flatMap((rack, index) => {
+            const row = rack.closest(".coopRowOpen").getBoundingClientRect();
+            const slots = [...rack.children].map((el) =>
+              el.getBoundingClientRect(),
+            );
+            return slots.some(
+              (s) =>
+                !s.width ||
+                s.width !== s.height ||
+                s.top !== slots[0].top ||
+                s.left < row.left ||
+                s.right > row.right,
+            )
+              ? [index + 1]
+              : [];
+          }),
+        );
+      expect(invalid, `${width}px 武器槽变形、换行或越界的行号`).toEqual([]);
+    }
   }
   await page.setViewportSize(desktop);
 }
@@ -222,6 +245,10 @@ async function checkNoForbiddenTerms(scope, label) {
 async function checkRows(board) {
   const rows = board.locator(".coopList > .coopRow");
   await expect(rows).toHaveCount(12);
+  await expect(
+    rows.first().locator(".coopWeaponSlot:nth-child(4):empty"),
+  ).toBeVisible();
+  await expect(rows.locator(".coopWeaponSlot:nth-child(5)")).toHaveCount(2);
   const names = new Set();
   for (const row of await rows.all()) {
     const open = row.locator(".coopRowOpen");

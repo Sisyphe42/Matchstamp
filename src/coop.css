@@ -498,11 +498,18 @@
   white-space: nowrap;
 }
 .coopWeaponRack {
-  display: grid;
-  grid-template-columns: repeat(4, 28px);
+  display: flex;
+  align-items: center;
   gap: 4px;
-  width: 124px;
+  width: 132px;
   justify-self: center;
+}
+.coopWeaponRack:has(> :nth-child(5)) {
+  gap: 3px;
+}
+.coopWeaponRack:has(> :nth-child(5)) .coopWeaponSlot {
+  width: 24px;
+  height: 24px;
 }
 .coopWeaponSlot,
 .coopHeroWeaponSlot,
@@ -515,7 +522,7 @@
   background: var(--well);
   flex: none;
 }
-.coopWeaponSlot.empty,
+.coopWeaponSlot:empty,
 .coopHeroWeaponSlot.empty {
   opacity: 0.35;
 }
@@ -594,7 +601,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .coopRowOpen {
-    grid-template-columns: 92px minmax(0, 1fr) 128px;
+    grid-template-columns: 132px minmax(0, 1fr) 128px;
     gap: 8px 10px;
   }
   .coopRowGrade,
@@ -642,6 +649,12 @@
   }
   .coopRowStageCol {
     grid-column: 1 / -1;
+  }
+  .coopWeaponRack {
+    grid-column: 1 / -1;
+  }
+  .coopRowHazard {
+    grid-area: 3 / 2;
   }
   .coopRowEggPod {
     grid-column: 1 / -1;

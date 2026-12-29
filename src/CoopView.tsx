@@ -19,6 +19,7 @@ import {
   coopRuleName,
   coopStageCanonicalName,
   coopSummary,
+  coopWaveWeapons,
 } from "./coopImport";
 import { clock, day } from "./labels";
 import { Modal } from "./Home";
@@ -111,24 +112,14 @@ function gradeText(shift: CoopShift) {
   return [shift.grade, shift.gradePoint].filter((v) => v != null).join(" ");
 }
 
-function suppliedWeaponList(shift: CoopShift): string[] {
-  if (shift.suppliedWeapons?.length) return shift.suppliedWeapons.slice(0, 4);
-  const player = shift.players?.find((p) => p.me) ?? shift.players?.[0];
-  return [...new Set(player?.weapons?.filter(Boolean))].slice(0, 4);
-}
-
 function WeaponRack({ shift }: { shift: CoopShift }) {
-  const weapons = suppliedWeaponList(shift);
   return (
     <span className="coopWeaponRack" aria-hidden="true">
-      {[0, 1, 2, 3].map((idx) => {
-        const name = weapons[idx];
-        return (
-          <span key={idx} className={"coopWeaponSlot" + (name ? "" : " empty")}>
-            {name && <WeaponSticker name={name} inline />}
-          </span>
-        );
-      })}
+      {coopWaveWeapons(shift).map((name, idx) => (
+        <span key={idx} className="coopWeaponSlot">
+          {name && <WeaponSticker name={name} inline />}
+        </span>
+      ))}
     </span>
   );
 }

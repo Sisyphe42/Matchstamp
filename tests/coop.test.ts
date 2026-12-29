@@ -7,6 +7,7 @@ import {
   coopRuleName,
   coopSummary,
   coopTideName,
+  coopWaveWeapons,
   isSplatNetCoop,
   isStatInkCoop,
   parseSplatNetCoop,
@@ -215,6 +216,32 @@ function s3siCoopSample(overrides: Record<string, unknown> = {}) {
     },
   };
 }
+
+test("打工列表按波次保留本人的重复武器和空位", () => {
+  const mate = { name: "队友", weapons: ["滚筒"] };
+  const me = { name: "我", me: true, weapons: ["射击枪", "", "射击枪", "弓"] };
+  const shift = {
+    id: "shift",
+    source: "test",
+    stage: "新卷堡",
+    rule: "regular" as const,
+    suppliedWeapons: ["滚筒", "水桶"],
+    players: [mate, me],
+  };
+  const waves = [1, 2, 3, 4, 5].map((num) => ({ num }));
+  const three = ["射击枪", "", "射击枪"];
+  assert.deepEqual(coopWaveWeapons(shift), three);
+  assert.deepEqual(coopWaveWeapons({ ...shift, waves: [] }), three);
+  assert.deepEqual(coopWaveWeapons({ ...shift, waves: waves.slice(0, 1) }), [
+    "射击枪",
+  ]);
+  assert.deepEqual(coopWaveWeapons({ ...shift, waves }), [...me.weapons, ""]);
+  assert.deepEqual(coopWaveWeapons({ ...shift, players: [mate] }), [
+    "",
+    "",
+    "",
+  ]);
+});
 
 test("format detectors and rule/tide helpers distinguish coop from VS", () => {
   assert.equal(coopRuleName("regular"), "平时的打工");
