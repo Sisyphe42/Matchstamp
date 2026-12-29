@@ -19,8 +19,9 @@
 - 增加工具时同步[输入协议](src/runtime/protocol.ts)、[工具注册](mcp/tools.ts)、[浏览器分发](src/runtime/session.ts)、权限界面和开发文档。参数在服务端和浏览器分别校验。只操作当前窗口授权的档案，逐字段构造响应。使用浏览器现有保存队列，收到持久化确认再返回成功。
 - 录像事件和统计仍由本机确定性规则生成。AI 建议单独标明来源，不覆盖手记、原始检测和结算。图片预览、录像静帧、原文件、添加素材和写入各自检查授权。使用临时端口、合成素材和隔离浏览器执行 `npm run mcp:test`，验收切换档案、进入练习、撤销权限和写入冲突。
 - 改动启动入口时，按需用 `npm run mcp:test -- --dev` 和 `npm run mcp:test -- --preview` 验证本机页面。Windows 本机版用 `npm run build:app` 打包，再运行 `npm run mcp:test -- --app`。离线页面用 `node e2e/settings.mjs` 检查断网限制。
-- [内置 AI](docs/builtin-ai.md)与 MCP 共用端口，连接、授权和凭证相互独立。打开 `#ai` 只进入设置。模型地址和密钥只在[服务端](mcp/model.ts)读取。浏览器逐字段准备[复盘资料](src/ai/evidence.ts)，生成前可核对。笔记与画面默认关闭，不发送原件、音轨、既有建议或档案标识。模型只返回草稿，用户确认后复用[建议写入](src/runtime/write.ts)和档案保存队列。
-- 更改内置 AI 时同步[双端协议](src/ai/protocol.ts)、资料预览和测试。`npm run ai:test` 使用隔离浏览器、模拟模型和合成素材，支持 `-- --dev`、`-- --preview`、`-- --app`。验证页面和请求时避免向真实外部模型发送数据。
+- [内置 AI](docs/builtin-ai.md)与 MCP 共用端口，连接、授权和凭证相互独立。打开 `#ai` 只进入设置。浏览器逐字段准备[复盘资料](src/ai/evidence.ts)，生成前可核对。笔记与画面默认关闭，不发送原件、音轨、既有建议或档案标识。模型只返回草稿，用户确认后复用[建议写入](src/runtime/write.ts)和档案保存队列。
+- [模型设置](src/ai/ModelSettings.tsx)由本机所有档案共用。只有显式获取列表、测试或保存时才提交接口和新密钥。遵循[设置协议](src/ai/settings.ts)，已保存密钥留在[本机服务](mcp/preferences.ts)，禁止回传、写入前端存储、档案或备份。只对完整 API 根地址一致的接口沿用密钥。测试只发固定文字。保存或重置配置使旧连接失效，连接和复盘请求不得覆盖接口、模型或密钥。
+- 更改内置 AI 时同步[双端协议](src/ai/protocol.ts)、配置界面、资料预览和测试。`npm run ai:test` 使用隔离浏览器、临时配置目录、模拟模型和合成素材，支持 `-- --dev`、`-- --preview`、`-- --app`。验证页面和请求时避免向真实外部模型发送数据。
 
 ## 修改 SDK
 
