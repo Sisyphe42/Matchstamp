@@ -1,12 +1,12 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRuntimeServer, host, originFor } from "../mcp/server";
-import { canRemember } from "../mcp/credentials";
+import { canRemember, protectKey } from "../mcp/credentials";
 import { aiPath, connection, request } from "../src/ai/protocol";
 import { preferences } from "../src/ai/settings";
 import { previewSettings, settingsFile } from "../src/ai/transfer";
@@ -19,6 +19,89 @@ async function listen(server: Server) {
   assert.ok(address && typeof address !== "string");
   return originFor(address.port);
 }
+
+test(
+  "a legacy compatible configuration keeps its DPAPI credential after a mode change",
+  { skip: !canRemember },
+  async (t) => {
+    const { post, dir, base, keys, calls } = await fixture(t);
+    const revision = crypto.randomUUID();
+    const sealed = await protectKey("Protect", keys[1], base);
+    await writeFile(
+      join(dir, "ai.json"),
+      JSON.stringify({
+        revision,
+        kind: "compatible",
+        ollama: { base: originFor(11434), model: "" },
+        compatible: {
+          base,
+          model: "legacy",
+          vision: true,
+          credential: { kind: "protected", sealed },
+        },
+      }),
+    );
+    const read = preferences.parse(await post({ action: "get_settings" }));
+    assert.equal(read.compatible.key, "protected");
+    assert.equal(read.responses.key, "none");
+    assert.equal(read.anthropic.key, "none");
+    const selected = preferences.parse(
+      await post({
+        action: "save_settings",
+        revision,
+        choice: {
+          kind: "responses",
+          base,
+          model: "another",
+          vision: false,
+          key: { action: "clear" },
+        },
+      }),
+    );
+    await post({
+      action: "list_models",
+      revision: selected.revision,
+      choice: { kind: "compatible", base, key: { action: "keep" } },
+    });
+    assert.equal(calls[0].key, "Bearer " + keys[1]);
+    await post(
+      {
+        action: "list_models",
+        revision: selected.revision,
+        choice: { kind: "responses", base, key: { action: "keep" } },
+      },
+      400,
+    );
+    assert.equal(calls.length, 1);
+    assert.equal(
+      JSON.parse(await readFile(join(dir, "ai.json"), "utf8")).compatible
+        .credential.sealed,
+      sealed,
+    );
+  },
+);
+
+test("environment credentials follow only the explicitly selected API protocol", async (t) => {
+  const { post, keys, base, calls } = await fixture(t);
+  for (const kind of ["responses", "anthropic"] as const) {
+    process.env.MATCHSTAMP_AI_MODE = kind;
+    const view = preferences.parse(await post({ action: "get_settings" }));
+    assert.equal(view.kind, kind);
+    assert.equal(view[kind].key, "environment");
+    assert.equal(view.compatible.key, "none");
+    await post({
+      action: "list_models",
+      revision: null,
+      choice: { kind, base, key: { action: "keep" } },
+    });
+    const call = calls.at(-1)!;
+    assert.equal(
+      call.key,
+      kind === "responses" ? "Bearer " + keys[0] : undefined,
+    );
+    assert.equal(call.apiKey, kind === "anthropic" ? keys[0] : undefined);
+  }
+});
 
 test("plain settings exports omit secrets and imports respect complete API roots", async (t) => {
   const { post, base, keys, dir, calls } = await fixture(t);
