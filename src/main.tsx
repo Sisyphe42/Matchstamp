@@ -37,6 +37,7 @@ import {
 } from "./autoSync";
 import { MediaLibrary } from "./MediaLibrary";
 import { HighlightNotes } from "./HighlightLibrary";
+import { matchesHighlight, savedClips } from "./highlights";
 import { forgetMedia } from "./mediaCore";
 import { produce } from "immer";
 import { get } from "idb-keyval";
@@ -66,6 +67,7 @@ import {
   RotateCcw,
   ArrowRight,
   Bookmark,
+  Clapperboard,
   CircleHelp,
   FlaskConical,
   Database,
@@ -850,6 +852,10 @@ function App({ initial }: { initial: Vault }) {
         [m.name, m.notes, m.code].join(" ").toLowerCase().includes(term),
       )
     : [];
+  const clipHits =
+    find && term
+      ? savedClips(p).filter(({ highlight }) => matchesHighlight(highlight, term))
+      : [];
   const markHits = find
     ? p.media.flatMap((m) =>
         m.marks
@@ -1980,13 +1986,24 @@ function App({ initial }: { initial: Vault }) {
                 value={search}
                 placeholder={
                   p.game
-                    ? "日期、角色、场地、笔记或回放码"
-                    : "日期、武器、地图、笔记或回放码"
+                    ? "日期、角色、场地、笔记、高光或回放码"
+                    : "日期、武器、地图、笔记、高光或回放码"
                 }
                 onChange={(e) => searching(e.target.value)}
               />
             </label>
             <div className="findHits">
+              {!!clipHits.length && <h3>高光片段 · {clipHits.length}</h3>}
+              {clipHits.slice(0, 20).map(({ media, highlight }) => (
+                <button
+                  key={highlight.id}
+                  className="item"
+                  onClick={() => a.openHighlight(media.id, highlight.id)}
+                >
+                  <Clapperboard size={16} />
+                  {highlight.title}　{duration(highlight.start)} – {duration(highlight.end)}　{media.name}
+                </button>
+              ))}
               <h3>素材与书签 · {mediaHits.length + markHits.length}</h3>
               {mediaHits.slice(0, 20).map((m) => (
                 <button
@@ -2056,6 +2073,7 @@ function App({ initial }: { initial: Vault }) {
               {!searched.length &&
                 !shiftHits.length &&
                 !mediaHits.length &&
+                !clipHits.length &&
                 !markHits.length && (
                   <p className="findEmpty">
                     <CircleHelp size={24} />

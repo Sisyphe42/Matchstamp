@@ -136,6 +136,15 @@ export function clipsFor(p: Profile, m: Media, scan?: Scan): Clip[] {
   );
 }
 
+export function matchesHighlight(
+  h: { title?: string; notes?: string; tags?: (string | undefined)[] },
+  term: string,
+) {
+  return [h.title, h.notes, ...(h.tags ?? [])].some((text) =>
+    text?.toLowerCase().includes(term),
+  );
+}
+
 export function savedClips(p: Profile): Clip[] {
   return p.media.flatMap((media) =>
     (media.highlights ?? [])

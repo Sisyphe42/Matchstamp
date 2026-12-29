@@ -287,6 +287,15 @@ try {
   await click("复盘");
   await page.locator(".hl-notes button").first().click();
   await expect(field("片段名称")).toHaveValue("红色推进");
+  await page.keyboard.press("Control+k");
+  const search = dialog.getByRole("textbox", { name: "搜索当前档案" });
+  await search.fill("回防");
+  await dialog.getByRole("button", { name: /蓝色回防/ }).click();
+  await expect(field("片段名称")).toHaveValue("蓝色回防");
+  await page.keyboard.press("Control+k");
+  await search.fill("第一段手记");
+  await dialog.getByRole("button", { name: /红色推进/ }).click();
+  await expect(field("片段名称")).toHaveValue("红色推进");
   await click("资料与设置");
   const file = page.waitForEvent("download");
   await click("备份当前档案");
