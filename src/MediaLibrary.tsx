@@ -479,6 +479,20 @@ function Library(props: Props) {
               <span>记回放码</span>
             </button>
           </div>
+          {import.meta.env.MODE === "web" && !props.practice && (
+            <details className="ml-web-help">
+              <summary>视频在本机解析，原片不会上传</summary>
+              <p>
+                点「打开素材」选择录像，或直接拖入文件。浏览器需要文件授权，不能只填磁盘路径。
+              </p>
+              <p>
+                在播放器中点「解析视频」。离开媒体页或刷新后需重新解析。书签和对局关联会保留，备份不含原片。
+              </p>
+              <p>
+                浏览器保留授权时会尝试自动连接。若显示「未连接」，请重新授权或点「重连原文件」。
+              </p>
+            </details>
+          )}
           {code !== null && (
             <form
               className="ml-actions ml-code-input"
@@ -568,7 +582,11 @@ function Library(props: Props) {
           <div className="panel ml-empty">
             <Film size={38} />
             <h3>把录像或截图拖到这里</h3>
-            <p>打开素材后，可在时间轴上打书签、截取片段或关联对局。</p>
+            <p>
+              {import.meta.env.MODE === "web"
+                ? "选好录像后，点播放器里的「解析视频」查看时间轴事件。"
+                : "打开素材后，可在时间轴上打书签、截取片段或关联对局。"}
+            </p>
             <p className="muted">仅在本机引用原文件，推荐 MP4 / H.264。</p>
           </div>
         ) : media && key && visible.some((m) => m.id === selected) ? (

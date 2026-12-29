@@ -36,19 +36,29 @@ try {
   browser = await chromium.launch({
     channel: process.env.BROWSER_CHANNEL || "msedge",
   });
-  const page = await browser.newPage({ offline: true });
+  const target = process.argv[2] || "dist/index.html";
+  const hosted = target.startsWith("https:");
+  const app = hosted ? new URL(target).href : pathToFileURL(resolve(target)).href;
+  const page = await browser.newPage({ offline: !hosted });
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  page.on("request", (r) => {
-    if (/^https?:/.test(r.url())) errors.push(r.url());
+  await page.route(/^https?:/, (route) => {
+    const request = route.request();
+    if (
+      request.resourceType() === "document" &&
+      request.method() === "GET" &&
+      request.url() === app
+    )
+      return route.continue();
+    errors.push(request.resourceType() + " " + new URL(request.url()).pathname);
+    return route.abort();
   });
   await page.addInitScript(() =>
     Object.defineProperty(window, "showOpenFilePicker", { value: undefined }),
   );
-  await page.goto(
-    pathToFileURL(resolve(process.argv[2] || "dist/index.html")).href,
-  );
+  await page.goto(app, { timeout: 60000 });
+  await page.context().setOffline(true);
   const button = (name, root = page) =>
     root.getByRole("button", { name, exact: true });
   const scan = page.locator(".videoScan");
@@ -62,6 +72,7 @@ try {
     await button(name).click();
     await (await chooser).setFiles(clip);
     await expect.poll(() => player.evaluate((v) => v.duration)).toBe(32);
+    await expect(player).toHaveAttribute("src", /^blob:/);
     await expect(button("解析视频", scan)).toBeEnabled();
   }
   async function expectUnlinked() {
@@ -96,12 +107,16 @@ try {
   ).toBeLessThanOrEqual(391);
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page.locator(".local")).toContainText("已保存到本地");
-  await page.reload();
+  if (hosted) await page.context().setOffline(false);
+  await page.reload({ timeout: 60000 });
+  await page.context().setOffline(true);
   if (!(await page.locator(".ml").count()))
     await button("媒体").first().click();
   await expect(page.getByText("未连接本地文件", { exact: true })).toBeVisible();
   await pick("重连原文件");
   await expect(results).toHaveCount(0);
+  await button("解析视频", scan).click();
+  await expect(button("重新解析", scan)).toBeEnabled({ timeout: 30000 });
 
   await expectUnlinked();
   expect(errors).toEqual([]);

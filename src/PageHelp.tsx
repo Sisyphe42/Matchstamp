@@ -33,8 +33,10 @@ const descriptions: [string, string, string][] = [
   ],
   [
     "#runtime-mcp",
-    "本机版支持 MCP",
-    "先启动 Matchstamp 本机版，再前往本机版的软件设置。当前页面不会自行启动服务或传出档案。",
+    import.meta.env.MODE === "web" ? "网页版功能与限制" : "本机版支持 MCP",
+    import.meta.env.MODE === "web"
+      ? "网页版可直接解析本地录像。需要 AI、MCP 或本机插件时，先备份档案，再到本机版恢复。"
+      : "先启动 Matchstamp 本机版，再前往本机版的软件设置。当前页面不会自行启动服务或传出档案。",
   ],
   [
     ".aiReviews article,.aiReviews",

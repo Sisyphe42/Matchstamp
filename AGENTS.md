@@ -36,7 +36,7 @@
 ## 公开网页版
 
 - [Vercel 发布](docs/vercel.md)使用 `npm run build:web`，只发布 `dist-web/index.html`。各版本共用仓库[内置图片](src/previewImages.ts)与[纹理](src/previewTextures.css)。本机扩展包 `splat-assets/`、个人录像和本地构建产物不得上传。新增素材时同步[署名与范围](ASSETS.md#公开网页版)、[产物校验](scripts/check-web.mjs)和 [CLI 上传清单](.vercelignore)。
-- 网页版不读取本机插件、密钥、录像或运行时配置。仅允许用户主动从 stat.ink 和 Splashcat 匿名读取公开战绩。同步修改页面与 Vercel 的连接白名单，避免把未知路径重写为首页。普通离线版保持断网。改动公开入口时执行 `node e2e/web.mjs`，发布后带正式地址复测。跨版本共用界面仍按本机流程回归。
+- 网页版不读取本机插件、密钥、演示录像或运行时配置。用户选择的本地录像可在浏览器内播放和解析，原件不上传。联网仅允许用户主动从 stat.ink 和 Splashcat 匿名读取公开战绩。同步修改页面与 Vercel 的连接白名单，避免把未知路径重写为首页。普通离线版保持断网。改动公开入口时执行 `node e2e/web.mjs`，发布后带正式地址复测。跨版本共用界面仍按本机流程回归。
 
 ## 修改 SDK
 

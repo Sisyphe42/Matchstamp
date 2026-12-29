@@ -119,6 +119,7 @@ function SplatoonSync({
     keys.forEach(clearBackfill);
     notify(progress().length ? "部分断点未清空，请重试" : "已清空补录断点");
   }
+  const publicSync = webSyncAvailable();
   const status = !online
     ? import.meta.env.MODE === "web"
       ? "网页版"
@@ -143,12 +144,12 @@ function SplatoonSync({
       <div className="settingsCard">
         <div className="settingRow">
           <div className="settingInfo">
-            <b>本机服务</b>
+            <b>{publicSync ? "公开战绩导入" : "本机服务"}</b>
             <small>
               {online
                 ? "本机服务从 .env 读取密钥，仅在个人档案检查新对战与打工记录。"
-                : webSyncAvailable()
-                  ? "在「导入」中手动同步公开战绩。自动检查需要本机服务。"
+                : publicSync
+                  ? "在「导入」中手动读取 stat.ink 对战和打工、Splashcat 对战。密钥核对、自动检查、Sendou 查询和 Splatoon3.ink 资料查询需要本机版。"
                   : "自动检查需要本机服务。当前可从文件导入战绩。"}
             </small>
           </div>

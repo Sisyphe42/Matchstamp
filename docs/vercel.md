@@ -13,6 +13,8 @@
 | 内置 AI 和外部 AI | 可查看已保存建议 | 可配置模型、发起复盘及启停 MCP |
 | 游戏插件 | 不收录本机安装的插件 | 按构建时清单载入 |
 
+[网页版功能与限制](../README.md#网页版功能与限制)说明了选取本地文件、重连和备份的区别。个人录像由浏览器直接读取，解析时无需向站点请求或上传媒体文件。
+
 ## 构建与验证
 
 从仓库根目录运行，当前验证环境为 Node.js 26。浏览器测试使用 Playwright 与 Edge，可用 `BROWSER_CHANNEL` 指定已安装的浏览器通道。
@@ -21,8 +23,11 @@
 npm ci
 npm run build:web
 node e2e/web.mjs
+node e2e/video.mjs dist-web/index.html
 node e2e/demoUx.mjs dist-web/index.html
 ```
+
+发布后，给 `node e2e/web.mjs` 和 `node e2e/video.mjs` 传入正式站点地址复测。视频测试用 FFmpeg 临时生成素材，加载页面后断网，检查解析、取消、刷新及重连原文件。
 
 [Vercel 配置](../vercel.json)使用 `npm ci --include=dev` 和 `npm run build:web`，仅托管 `dist-web/index.html`。页面用片段导航，不需要通配重写。本机接口、仓库源文件和缺失路径应返回 404。页面与响应头的连接策略只允许 stat.ink 和 Splashcat 的 GraphQL 入口。页面通过 HTTPS 打开时，点击「同步预览」后由浏览器直接请求相应站点，不经过 Vercel 转发。请求不携带 Cookie、密钥、档案或来源页地址。直接打开下载的 HTML 仍可离线导入文件。
 

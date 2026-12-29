@@ -94,11 +94,23 @@ try {
   await page.locator(".coopRowOpen").first().click();
   await expect(page.locator(".coopWaveBar").first()).toBeVisible();
   await page.keyboard.press("Escape");
+  await button("媒体").click();
+  const help = page.locator(".ml-web-help");
+  await help.getByText("视频在本机解析，原片不会上传").click();
+  await expect(help.getByText(/不能只填磁盘路径/)).toBeVisible();
+  await expect(help).toContainText("重连原文件");
+  await expect(help).toContainText("刷新后需重新解析");
   await button("资料与设置").click();
   await button("游戏设置").click();
   await expect(page.getByText("网页版", { exact: true })).toBeVisible();
+  if (hosted)
+    await expect(page.getByText(/密钥核对、自动检查/)).toBeVisible();
   await expect(page.getByLabel("自动检查新局")).toHaveCount(0);
   await button("软件设置").click();
+  const limits = page.getByRole("region", { name: "网页版功能与限制" });
+  await expect(limits).toContainText("本地视频解析");
+  await expect(limits).toContainText("档案只保存在当前浏览器和站点");
+  await expect(limits).toContainText("本机游戏插件");
   await expect(page.getByText("需要 Matchstamp 本机版")).toBeVisible();
   for (const name of ["开启 MCP", "连接内置 AI", "模型设置"])
     await expect(button(name)).toHaveCount(0);

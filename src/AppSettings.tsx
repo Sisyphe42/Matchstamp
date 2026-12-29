@@ -487,6 +487,8 @@ export function AppSettings({
         : reducedMotion
           ? "当前设备已开启减弱动态效果"
           : "跟随系统减弱动态效果偏好";
+  const web = import.meta.env.MODE === "web";
+  const FeatureIcon = web ? Monitor : Cable;
 
   return (
     <div className="settingsShell appSettings">
@@ -494,7 +496,9 @@ export function AppSettings({
         <div className="settingsHeroMain">
           <div className="settingInfo">
             <h2 className="brandEn" aria-label="Matchstamp" />
-            <small>应用于本机的所有游戏和档案</small>
+            <small>
+              {web ? "应用于本站的所有游戏和档案" : "应用于本机的所有游戏和档案"}
+            </small>
           </div>
         </div>
         <div data-guide="courses">{guides}</div>
@@ -504,20 +508,40 @@ export function AppSettings({
         <section
           className="settingsGroup"
           id="runtime-mcp"
-          aria-label="外部 AI"
+          aria-label={web ? "网页版功能与限制" : "外部 AI"}
         >
           <h2 className="settingsGroupTitle">
-            <Cable size={15} aria-hidden="true" />
-            内置 AI 与外部 AI · MCP
+            <FeatureIcon size={15} aria-hidden="true" />
+            {web ? "网页版功能与限制" : "内置 AI 与外部 AI · MCP"}
           </h2>
           <div className="settingsCard">
+            {web && (
+              <>
+                <div className="settingRow">
+                  <div className="settingInfo">
+                    <b>本地视频解析</b>
+                    <small>
+                      在「媒体」选择录像即可播放和解析，无需 AI，原片不会上传。浏览器无法解码的录像请先转为 H.264 编码的 MP4。
+                    </small>
+                  </div>
+                </div>
+                <div className="settingRow">
+                  <div className="settingInfo">
+                    <b>档案只保存在当前浏览器和站点</b>
+                    <small>
+                      更换浏览器、切换到本机版或清除网站数据前，请先备份档案。原片和截图需另存，恢复后请重新连接。
+                    </small>
+                  </div>
+                </div>
+              </>
+            )}
             <div className="settingRow">
               <div className="settingInfo">
                 <b>需要 Matchstamp 本机版</b>
                 <small>
-                  双击「Matchstamp.exe」，在软件设置中连接内置 AI 或开启 MCP。
-                  {import.meta.env.MODE === "web" ? "网页版" : "离线版"}
-                  和本机版分开保存数据，迁移前请先备份档案。
+                  {web
+                    ? "使用内置 AI 生成复盘、开启 MCP 或加载本机游戏插件，请先启动本机版。网页版可以查看已保存的 AI 建议。"
+                    : "双击「Matchstamp.exe」，在软件设置中连接内置 AI 或开启 MCP。离线版和本机版分开保存数据，迁移前请先备份档案。"}
                 </small>
               </div>
               <a
@@ -681,7 +705,7 @@ export function AppSettings({
                 <i className="statusDot" aria-hidden="true" />
                 {online
                   ? "本机服务模式"
-                  : import.meta.env.MODE === "web"
+                  : web
                     ? "网页版"
                     : "离线单文件模式"}
               </span>
