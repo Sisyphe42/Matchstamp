@@ -6,7 +6,7 @@
 
 [网页版](docs/vercel.md)用于非商业个人复盘。它保留 Matchstamp 品牌、下文列出的 Lucide、Archivo Black、Game-icons.net 图形和署名的 s3-pixel-icons 社区图标。保留界面署名与依赖许可，图标按布局调整尺寸、投影及裁切。商用前须重新核对授权范围，尤其是 CC BY-NC 4.0。
 
-网页版和本机版共用[内置图片](src/previewImages.ts)与[主题纹理](src/previewTextures.css)，确保导入的战绩在两个入口都能显示对应场地、配装和打工图标。[构建校验](scripts/check-web.mjs)逐一比对 `src/art` 的 27 张图、`src/stages` 的 33 张场地图、`src/splatAssets` 的 204 张图和 `src/fonts/BlitzMain.woff2`。个人录像、单独下载的 `splat-assets/` 扩展包及未列入构建范围的本机文件不随网页发布。
+网页版和本机版共用[内置图片](src/previewImages.ts)与[主题纹理](src/previewTextures.css)，确保导入的战绩在两个入口都能显示对应场地、配装和打工图标。[构建校验](scripts/check-web.mjs)逐一比对 `src/art` 的 27 张图、`src/stages` 的 33 张场地图、`src/splatAssets` 的 362 张图和 `src/fonts/BlitzMain.woff2`。个人录像、单独下载的 `splat-assets/` 扩展包及未列入构建范围的本机文件不随网页发布。
 
 ## Matchstamp 标志
 
@@ -19,7 +19,7 @@
 | 游戏切换、总览、复盘与武器专题 | [任天堂日本官网](https://www.nintendo.com/jp/switch/av5ja/index.html)，逐图链接见下表 | [拼贴组件](src/InkArt.tsx)、[游戏主题](src/themes.css) |
 | 地图卡、搜索缩略图、逐局预览、单局结算与地图矩阵 | [26 张场地图及多语言对照](STAGES.md) | [场地匹配](src/stageArt.ts)、[场景组件](src/StageGallery.tsx)、[对局卡片](src/BattleCards.tsx) |
 | 选手卡片装备图、铭牌底图与徽章 | [Leanny/splat3](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189)（© Nintendo，Data provided by Lean） | [本地素材解析](src/splatAssets.ts)、[选手卡片](src/PlayerCardModal.tsx)、[本地同步脚本](scripts/sync-splat-assets.mjs) |
-| 游戏徽章、武器、规则、技能词条、队列、徽章、打工与统计图标 | [s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons) | [武器与统计](src/Stickers.tsx)、[规则](src/RuleIcon.tsx)、[游戏图标库](src/GameIcons.tsx) |
+| 游戏徽章、规则、技能词条、队列、徽章、打工与统计图标 | [s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons) | [统计](src/Stickers.tsx)、[规则](src/RuleIcon.tsx)、[游戏图标库](src/GameIcons.tsx) |
 | 打工模式、救援、场地与特殊武器 | [打工图标与纹理](#打工图标与纹理) | [模式图标](src/GameIcons.tsx)、[打工主题](src/coopTheme.css) |
 | 自建游戏的四款预设主题 | [Game-icons.net](https://game-icons.net/)，作者和原始图形链接见下方社区资源 | [预设主题](src/community.tsx) |
 | 导航、操作图标与计分/标题字体 | [Lucide](https://lucide.dev/)、[Archivo Black](https://fontsource.org/fonts/archivo-black)、[splatoon3-fonts (`BlitzMain.woff2`)](https://github.com/North-West-Wind/splatoon3-fonts) | [主界面](src/main.tsx)、[字体声明](src/themes.css)、[依赖版本](package-lock.json) |
@@ -75,14 +75,14 @@
 
 ## 装备、铭牌、徽章、表彰章与高精图素材
 
-下表随仓库保留的精选演示用图 © Nintendo，Data provided by Lean（取自同一固定提交 [Leanny/splat3 @ `b669d55e0eef`](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189) 的 `images/gear`、`images/npl`、`images/badge`、`images/brand`、`images/medal`、`images/skill`、`images/subspe`、`images/weapon_flat`、`images/zakka`），未获得任天堂对外再分发或商业使用许可。运行 `npm run sync:assets` 可将完整本地素材包同步到已被 Git 忽略的 `splat-assets/` 目录，由本机开发/演示服务通过 `/__matchstamp/splat-assets/` 只读加载，不随源码或公开产物分发。
+下表随仓库保留的内置用图 © Nintendo，Data provided by Lean（取自同一固定提交 [Leanny/splat3 @ `b669d55e0eef`](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189) 的 `images/gear`、`images/npl`、`images/badge`、`images/brand`、`images/medal`、`images/skill`、`images/subspe`、`images/weapon_flat`、`images/zakka`），未获得任天堂对外再分发或商业使用许可。运行 `npm run sync:assets` 可将完整本地素材包同步到已被 Git 忽略的 `splat-assets/` 目录，由本机开发/演示服务通过 `/__matchstamp/splat-assets/` 只读加载，不随源码或公开产物分发。
 
 - **表彰章（`src/splatAssets/medal/`，2 张）**：`IconMedal_00.png`（金章，SHA-256 `5ca1bef5ecb8`）、`IconMedal_01.png`（银章，SHA-256 `7e24ba8124d7`）。
 - **技能词条（`src/splatAssets/skill/`，27 张）**：全部 26 项装备技能 + `Unknown.png` 官方高精图（用于选手详情卡片）。
 - **副武器与特殊武器（`src/splatAssets/subspe/`，33 张）**：全部 14 种对战副武器（`Wsb_*00.png`）与 19 种特殊武器（`Wsp_*00.png`）官方高精图（用于选手详情卡片）。
 - **装备品牌（`src/splatAssets/brand/`，21 张）**：全部 21 个游戏内品牌 Logo（`B00.png`–`B99.png`）。
-- **演示高精武器（`src/splatAssets/weapon/`，12 张）**：演示数据涉及的全部 12 把主武器 `weapon_flat` 渲染图（`Charger_Normal_00`、`Maneuver_Normal_00`、`Roller_Compact_00`、`Roller_Heavy_00`、`Roller_Normal_00`、`Shooter_First_00`、`Shooter_Long_00`、`Shooter_Normal_00`、`Shooter_Precision_00`、`Slosher_Strong_00`、`Spinner_Standard_00`、`Stringer_Normal_00`）。
-- **鲑鱼跑（打工模式）官方高清素材（47 张）**：`src/stages/Cop_*.png` 7 张打工场地横幅、`src/splatAssets/coop/UrocoIcon_00..02.png` 3 枚鳞片、`src/splatAssets/coopEnemy/*.png` 18 张巨大鲑鱼与头目鲑鱼、`src/splatAssets/coopSkin/*.png` 7 套打工连身工作服以及 `src/splatAssets/weapon/*_Bear.png` 等 12 把打工与熊先生印章武器；由于 `s3-pixel-icons` 像素图自带 `1–2px` 纯白（`#ffffff`）贴纸描边，缩小渲染时在深浅双底色下均会产生白边锯齿，故打工模式改用该固定提交下的官方原生 Alpha 通道高清图配合无描边矢量 SVG。
+- **主武器（`src/splatAssets/weapon/`）** 收录 174 把对战武器及 8 把熊先生印章武器的原生透明图。按 [Leanny/splat3 武器图](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/weapon_flat)的文件名匹配各语言名称和来源键。各版本使用相同原图，避免缩小像素贴纸后产生白边，也能区分同一武器的不同套装。
+- **鲑鱼跑（打工模式）官方高清素材（35 张）**：`src/stages/Cop_*.png` 7 张打工场地横幅、`src/splatAssets/coop/UrocoIcon_00..02.png` 3 枚鳞片、`src/splatAssets/coopEnemy/*.png` 18 张巨大鲑鱼与头目鲑鱼、`src/splatAssets/coopSkin/*.png` 7 套打工连身工作服。
 - **新增 X 徽章与涂鸦贴纸**：`Badge_XRank_Lv02.png`（`713dc7d81ca2`）、`Badge_Fest10xBattle_Win_Lv02.png`（`5bf1985dcdbf`）、`Badge_XPower_Atlantic_Lv00.png`（`120fede77873`）以及 4 张 `src/art/Emi_Sti_Decoration_{18,19,20,31}.png`（`42202afe2a9b`、`28e220e69bb9`、`fd972733faaf`、`6fec8353926b`）。
 
 | 类型 | 文件名 | 游戏内名称 / ID | SHA-256 前 12 位 |
@@ -129,8 +129,9 @@
 
 ## 社区资源
 
-- © 2023 hacceuee，[s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons)，依赖锁定为 @hacceuee/s3-pixel-icons 3.2.1。[stat.ink](https://stat.ink/index?_lang_=en-US) 也使用这套像素图。原始图像按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 署名，限非商业使用。使用了游戏徽章、174 张武器图、5 张统计配图和 6 种规则图标，界面做了尺寸和投影调整。指标以文字为准，助攻使用 Inkling 作提示，特殊武器使用 Special Charge Up，涂地量使用 Turf War。
-- src/weaponNames.json 对照 [stat.ink 武器目录](https://stat.ink/api/v3/weapon)与 [Leanny/splat3 语言文件](https://github.com/Leanny/splat3/tree/main/data/language) 的 USen、CNzh 武器名。仅做显示匹配，不改原始战绩。四种文件名差异已显式对照，包括两个双重清洁枪套装、秩序射击枪和竹筒枪甲。
+- © 2023 hacceuee，[s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons)，依赖锁定为 @hacceuee/s3-pixel-icons 3.2.1。[stat.ink](https://stat.ink/index?_lang_=en-US) 也使用这套像素图。原始图像按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 署名，限非商业使用。使用了游戏徽章、5 张统计配图和 6 种规则图标，界面做了尺寸和投影调整。指标以文字为准，助攻使用 Inkling 作提示，特殊武器使用 Special Charge Up，涂地量使用 Turf War。
+- [名牌称号词表](src/byname.json)根据 [Leanny/splat3 游戏语言文件](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language)的 USen 与 CNzh 对齐称号前后两部分。完整匹配后才翻译，避免改写未知组合。
+- src/weaponNames.json 对照 [stat.ink 武器目录](https://stat.ink/api/v3/weapon)与 [Leanny/splat3 语言文件](https://github.com/Leanny/splat3/tree/main/data/language) 的 USen、CNzh 武器名。每组别名最后一项为原图文件名（不含扩展名）。四种文件名差异已显式对照，包括两个双重清洁枪套装、秩序射击枪和竹筒枪甲。
 - 通用主题采用 [Game-icons.net](https://game-icons.net/) 的 [Joystick](https://game-icons.net/1x1/delapouite/joystick.html)（Delapouite）、[Race car](https://game-icons.net/1x1/skoll/race-car.html) 与 [Chess knight](https://game-icons.net/1x1/skoll/chess-knight.html)（Skoll）、[Trophy](https://game-icons.net/1x1/lorc/trophy.html)（Lorc），采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。保留路径，调整颜色、比例、旋转、描边、阴影并配上几何背景。
 - 播放器时间轴使用上述 s3-pixel-icons 的 Splats、Splatted、Inkling、Octoling、Gold Medal 和 Turf War，调整颜色、尺寸与投影，并组合视角切换图标和连杀数字。软件侧的通用操作图标来自 Lucide，数字字体为 Archivo Black。应用在「资料与设置」保留简要署名，构建时将依赖许可证内嵌进 third-party-licenses。浏览器无须在线取图。
 

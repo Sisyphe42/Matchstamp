@@ -3,7 +3,7 @@ import { defaultGameId, gameId } from "./games";
 import type { Battle, CoopShift, Profile } from "./model";
 import gearNames from "./gearNames.json";
 import medalNames from "./medalNames.json";
-import weaponNames from "./weaponNames.json";
+import byname from "./byname.json";
 import { stageName } from "./stageNames";
 import {
   BUNDLED_BRAND_ALIASES,
@@ -37,15 +37,23 @@ function terms(
   return (name: string) => map.get(norm(name)) ?? name.trim();
 }
 
-export const weaponName = terms(
-  [
-    ...BUNDLED_WEAPON_ALIASES,
-    ...Object.entries(weaponNames).map(
-      ([stem, aliases]): [string, string[]] => [stem, [aliases[2], ...aliases]],
-    ),
-  ],
-  { Random: "随机武器", "Random (Rare)": "随机武器（稀有）" },
-);
+export const weaponName = terms(BUNDLED_WEAPON_ALIASES, {
+  Random: "随机武器",
+  "Random (Rare)": "随机武器（稀有）",
+});
+
+const adjectives = new Map(Object.entries(byname.adjective));
+const subjects = new Map(Object.entries(byname.subject));
+function playerTitle(title: string) {
+  if (title.length > 160) return title;
+  const words = title.trim().replace(/\s+/gu, " ").replace(/’/gu, "'");
+  for (let i = words.indexOf(" "); i > 0; i = words.indexOf(" ", i + 1)) {
+    const first = adjectives.get(words.slice(0, i));
+    const last = subjects.get(words.slice(i + 1));
+    if (first && last) return first + last;
+  }
+  return title;
+}
 const sub = terms(BUNDLED_SUB_ALIASES);
 const special = terms(BUNDLED_SPECIAL_ALIASES);
 const brand = terms(BUNDLED_BRAND_ALIASES);
@@ -137,6 +145,7 @@ export function localizeBattle(b: Battle) {
   for (const team of b.players ?? []) {
     for (const p of team) {
       if (splatNet && p.weaponKey === p.weapon) delete p.weaponKey;
+      if (p.title) p.title = playerTitle(p.title);
       p.weapon = weaponName(p.weapon);
       if (p.sub) p.sub = sub(p.sub);
       if (p.special) p.special = special(p.special);
@@ -175,6 +184,7 @@ export function localizeCoop(c: CoopShift) {
     if (w.specialUses) w.specialUses = w.specialUses.map(special);
   }
   for (const p of c.players ?? []) {
+    if (p.title) p.title = playerTitle(p.title);
     if (p.weapons) p.weapons = p.weapons.map(weaponName);
     if (p.special) p.special = special(p.special);
     if (p.uniform) p.uniform = uniform(p.uniform);

@@ -1,3 +1,5 @@
+import weaponNames from "./weaponNames.json";
+
 export const BUNDLED_BRAND_ALIASES: [string, string[]][] = [
   ["B00", ["战斗鱿鱼", "SquidForce", "バトロイカ"]],
   ["B01", ["钢铁先锋", "Zink", "アイロニック"]],
@@ -23,22 +25,16 @@ export const BUNDLED_BRAND_ALIASES: [string, string[]][] = [
 ];
 
 export const BUNDLED_WEAPON_ALIASES: [string, string[]][] = [
-  ["Shooter_Normal_00", ["斯普拉射击枪", "Splattershot", "スプラシューター"]],
-  ["Shooter_First_00", ["新叶射击枪", "Splattershot Jr.", "わかばシューター"]],
-  ["Shooter_Precision_00", ["窄域标记枪", "Splash-o-matic", "シャープマーカー"]],
-  ["Shooter_Long_00", ["喷射清洁枪", "Jet Squelcher", "ジェットスイーパー"]],
-  ["Shooter_Heavy_01", [".96加仑", ".96 Gal", ".96ガロン", "九六加仑"]],
-  ["Roller_Normal_00", ["斯普拉滚筒", "Splat Roller", "スプラローラー"]],
-  ["Roller_Heavy_00", ["电动马达滚筒", "Dynamo Roller", "ダイナモローラー"]],
-  ["Roller_Compact_00", ["碳纤维滚筒", "Carbon Roller", "カーボンローラー"]],
-  ["Charger_Normal_00", ["斯普拉蓄力狙击枪", "Splat Charger", "スプラチャージャー"]],
-  ["Slosher_Strong_00", ["飞溅泼桶", "Slosher", "バケットスロッシャー", "斯普拉泼桶"]],
-  ["Slosher_Launcher_00", ["回旋泼桶", "Sloshing Machine", "スクリュースロッシャー", "洗洁精"]],
-  ["Blaster_Long_00", ["远距爆破枪", "Range Blaster", "ロングブラスター", "长热泡枪"]],
-  ["Spinner_Standard_00", ["桶装旋转枪", "Heavy Splatling", "バレルスピナー", "重桶旋转枪"]],
-  ["Maneuver_Normal_00", ["斯普拉机动枪", "Splat Dualies", "スプラマニューバー"]],
-  ["Maneuver_Dual_00", ["双重清洁枪", "Dualie Squelchers", "デュアルスイーパー", "双枪杜宾"]],
-  ["Stringer_Normal_00", ["三发猎鱼弓", "Tri-Stringer", "トライストリンガー"]],
+  ...Object.entries(weaponNames).map(([name, aliases]): [string, string[]] => [
+    aliases.at(-1)!,
+    [aliases[2], name, ...aliases.slice(0, -1)],
+  ]),
+  ["Shooter_Heavy_00", [".96加仑", "九六加仑"]],
+  ["Slosher_Strong_00", ["飞溅泼桶", "斯普拉泼桶"]],
+  ["Slosher_Launcher_00", ["回旋泼桶", "洗洁精"]],
+  ["Blaster_Long_00", ["远距爆破枪", "长热泡枪"]],
+  ["Spinner_Standard_00", ["桶装旋转枪", "重桶旋转枪"]],
+  ["Maneuver_Dual_00", ["双重清洁枪", "双枪杜宾"]],
   ["Blaster_Bear", ["熊先生印章爆破枪", "Grizzco Blaster", "クマサン印のブラスター", "熊泡", "kuma_blaster"]],
   ["Charger_Bear", ["熊先生印章狙击枪", "Grizzco Charger", "クマサン印のチャージャー", "熊狙", "kuma_charger"]],
   ["Maneuver_Bear", ["熊先生印章机动枪", "Grizzco Dualies", "クマサン印のマニューバー", "熊双", "kuma_maneuver"]],

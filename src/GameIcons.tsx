@@ -421,7 +421,6 @@ export function GradeDeltaArrow({
   size?: number;
 }) {
   const dir = delta == null || delta === 0 ? "flat" : delta > 0 ? "up" : "down";
-  const color = dir === "up" ? "#e9f22b" : "#9c9a92";
   const rot = dir === "down" ? 180 : dir === "flat" ? 90 : 0;
   return (
     <svg
@@ -432,7 +431,7 @@ export function GradeDeltaArrow({
       aria-hidden="true"
       style={{ width: size, height: size, transform: `rotate(${rot}deg)`, flexShrink: 0 }}
     >
-      <path d="M12 2 21 11.5h-4.5V21H14v-3.5h-4V21H7.5v-9.5H3L12 2Z" fill={color} />
+      <path d="M12 2 21 11.5h-4.5V21H14v-3.5h-4V21H7.5v-9.5H3L12 2Z" fill="currentColor" />
     </svg>
   );
 }

@@ -390,6 +390,19 @@ async function verify(color, theme) {
   await expect(board.locator(".coopFilters input")).toHaveAccessibleName(/\S/);
   await checkNoForbiddenTerms(board, `${color}/${theme} 列表`);
   await checkListAlignment(board);
+  if (color === "light") {
+    const colors = await board.evaluate((el) => {
+      const rgb = (color) => color.match(/\d+/g).slice(0, 3).map(Number);
+      const background = (selector) => rgb(getComputedStyle(el.querySelector(selector)).backgroundColor);
+      return {
+        slots: background(".coopWeaponSlot"),
+        eggs: background(".coopRowEggPod"),
+        arrow: rgb(getComputedStyle(el.querySelector(".gradeDeltaArrow.up path")).fill),
+      };
+    });
+    expect(Math.min(...colors.slots, ...colors.eggs)).toBeGreaterThan(150);
+    expect(Math.max(...colors.arrow)).toBeLessThan(130);
+  }
 
   const firstStage = board.locator(".coopStageCard").first();
   await firstStage.click();

@@ -218,6 +218,18 @@ test("demo coop weapons and bosses resolve to icons", async (t) => {
   );
 
   await t.test("all weapons", () => {
+    const images = new Set();
+    for (const [stem, aliases] of Object.entries(weaponNames)) {
+      const file = aliases.at(-1);
+      for (const name of [stem, ...aliases]) {
+        const src = WeaponSticker({ name })?.props.src;
+        assert.ok(src?.endsWith("/weapon/" + file + ".png"), name);
+        images.add(src);
+      }
+    }
+    assert.equal(images.size, 174);
+    assert.match(WeaponSticker({ name: "九六加仑" }).props.src, /Shooter_Heavy_00/);
+    assert.equal(WeaponSticker({ name: "未知武器" }), null);
     const specials = new Set(shifts.flatMap(s => s.players!.map(p => p.special!)));
     assert.equal(specials.size, 9);
     for (const name of specials) {

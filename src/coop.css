@@ -497,6 +497,15 @@
   color: var(--ink);
   white-space: nowrap;
 }
+.gradeDeltaArrow {
+  color: var(--muted);
+}
+.gradeDeltaArrow.up {
+  color: #e9f22b;
+}
+:root[data-color="light"] .gradeDeltaArrow.up {
+  color: var(--coop-clear, #006440);
+}
 .coopWeaponRack {
   display: flex;
   align-items: center;
@@ -526,7 +535,7 @@
 .coopHeroWeaponSlot.empty {
   opacity: 0.35;
 }
-.simple .coopWeaponSlot,
+:root[data-color="dark"] .simple .coopWeaponSlot,
 .simple .coopCrewWeaponOrb {
   background: #252220;
 }
@@ -832,8 +841,10 @@
   color: #f9f6ee;
   border: 1.5px solid var(--edge-ink);
 }
-.ink-mode .coopRowEggPod .coopEggPodLine {
-  color: #f9f6ee;
+:root[data-color="light"] .ink-mode :is(.coopWeaponSlot, .coopRowEggPod) {
+  background: var(--coop-tray);
+  color: var(--coop-type);
+  border-color: #d9c19c;
 }
 
 .coopDetailBody {

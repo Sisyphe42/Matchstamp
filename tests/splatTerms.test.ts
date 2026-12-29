@@ -188,3 +188,20 @@ test("existing stat.ink data, undo snapshots, filters and recorded health upgrad
   localizeImportedProfile(p);
   assert.equal(b.stage, "Wahoo World");
 });
+
+test("名牌称号按前后两部分翻译，未知组合与玩家名字原样保留", () => {
+  const [c] = parseStatInkCoop([{
+    ...shift,
+    players: [
+      { name: "Legendary Youth", me: true, splashtag_title: "Legendary Salmon Runner" },
+      { name: "B", splashtag_title: "Splatlandian Youth" },
+      { name: "C", splashtag_title: "Legendary Future Title" },
+    ],
+  }]).rows;
+  assert.equal(c.players![0].name, "Legendary Youth");
+  assert.deepEqual(c.players!.map(p => p.title), ["传说的鲑鱼跑爱好者", "蛮颓的年轻人", "Legendary Future Title"]);
+  const p = blank("test");
+  p.coops = [{ ...c, source: "SplatNet 3", players: [{ name: "D", title: "Splatsville’s Youth" }] }];
+  localizeImportedProfile(p);
+  assert.equal(p.coops[0].players![0].title, "蛮颓镇的年轻人");
+});

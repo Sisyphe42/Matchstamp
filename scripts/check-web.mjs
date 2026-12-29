@@ -43,7 +43,7 @@ const game = ["src/fonts/BlitzMain.woff2"];
 for (const [dir, count] of Object.entries({
   "src/art": 27,
   "src/stages": 33,
-  "src/splatAssets": 204,
+  "src/splatAssets": 362,
 })) {
   const files = readdirSync(dir, { recursive: true }).filter((name) =>
     name.endsWith(".png"),
@@ -60,7 +60,7 @@ const approved = new Set(
     "brand/png/app-icon-180.png",
     "node_modules/@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2",
     ...readdirSync(icons, { recursive: true })
-      .filter((name) => name.endsWith(".png"))
+      .filter((name) => name.endsWith(".png") && !/^Weapons[\\/]/.test(name))
       .map((name) => join(icons, name)),
   ].map((file) => readFileSync(file, "base64")),
 );
