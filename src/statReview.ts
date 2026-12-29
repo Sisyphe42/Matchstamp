@@ -71,8 +71,8 @@ export async function auditHistory(
         } as const);
   const plan =
     scan.kind === "vs"
-      ? planImport(local.battles, scan.parsed.rows)
-      : planCoopImport(local.coops, scan.parsed.rows);
+      ? planImport(local.battles, scan.parsed.rows, "preview")
+      : planCoopImport(local.coops, scan.parsed.rows, "preview");
   const count = (type: string) => plan.filter((i) => i.type === type).length;
   const complete =
     scan.reachedEnd &&

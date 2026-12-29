@@ -1,3 +1,10 @@
+import {
+  checkAccounts,
+  linked,
+  verifyImport,
+  type ImportDecision,
+} from "./importIdentity";
+export { checkAccounts, linked } from "./importIdentity";
 import { localizeBattle } from "./splatTerms";
 import type {
   Battle,
@@ -803,52 +810,12 @@ function combine(old: Battle, row: Battle, merge: boolean) {
   }
   return { next, fields, conflicts };
 }
-export function linked(b: Pick<Battle, "extra">): string[] {
-  try {
-    const v = JSON.parse(b.extra?.["关联来源"] || "[]");
-    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-// Battles from either provider may have been merged into manual records.
-// Their linked identities must constrain subsequent imports in exactly the
-// same way as primary source IDs.
-type Identity = Pick<Battle, "source" | "account" | "extra">;
-export function checkAccounts(existing: Identity[], rows: Identity[]) {
-  for (const source of ["stat.ink", "SplatNet 3", "Splashcat"]) {
-    const incoming = new Set(
-      rows.filter((b) => b.source === source).map((b) => b.account),
-    );
-    if (!incoming.size) continue;
-    if (incoming.size > 1)
-      throw Error(
-        "文件包含多个 " + source + " 账号，请按账号拆分并分别导入独立档案。",
-      );
-    const check = (id: unknown) => {
-      if (typeof id !== "string" || !incoming.has(id))
-        throw Error(
-          source +
-            " 账号与当前档案不一致。请先切换或创建独立档案，未写入任何记录。",
-        );
-    };
-    for (const b of existing) {
-      if (b.source === source) check(b.account);
-      for (const key of linked(b)) {
-        let identity: unknown;
-        try {
-          identity = JSON.parse(key);
-        } catch {
-          continue;
-        }
-        if (Array.isArray(identity) && identity[0] === source)
-          check(identity[1]);
-      }
-    }
-  }
-}
-export function planImport(existing: Battle[], rows: Battle[]): PlanItem[] {
-  checkAccounts(existing, rows);
+export function planImport(
+  existing: Battle[],
+  rows: Battle[],
+  mode?: "preview",
+): PlanItem[] {
+  checkAccounts(existing, rows, mode);
   const byId = new Map<string, Battle>(),
     byMatch = new Map<string, Battle[]>(),
     byUpload = new Map<string, Battle[]>(),
@@ -1016,10 +983,12 @@ export function commitImport(
   name: string,
   choices: Record<number, Choice>,
   message: string,
+  decision?: ImportDecision,
 ) {
-  checkAccounts(
-    [...p.battles, ...(p.coops ?? [])],
+  const renameTo = verifyImport(
+    p,
     plan.map((i) => i.row),
+    decision,
   );
   const batch = uid();
   const index = new Map(p.battles.map((b, i) => [b.id, i]));
@@ -1044,6 +1013,7 @@ export function commitImport(
     }
   }
   const count = writes.size;
+  if (count && renameTo) p.name = renameTo;
   p.batches.unshift({ id: batch, time: Date.now(), name, count, message });
   return batch;
 }

@@ -1,3 +1,4 @@
+import { verifyImport, type ImportDecision } from "./importIdentity";
 import { coopGradeName, localizeCoop } from "./splatTerms";
 export {
   coopStageCanonicalName,
@@ -976,8 +977,9 @@ function enrichShift(old: CoopShift, row: CoopShift): CoopPlanItem {
 export function planCoopImport(
   existing: CoopShift[],
   rows: CoopShift[],
+  mode?: "preview",
 ): CoopPlanItem[] {
-  checkAccounts(existing, rows);
+  checkAccounts(existing, rows, mode);
   const byKey = new Map<string, CoopShift>();
   const byUpload = new Map<string, CoopShift | null>();
   const index = (c: CoopShift) => {
@@ -1001,6 +1003,8 @@ export function planCoopImport(
     if (!direct && matches.some((v) => !v || v.id !== match?.id))
       return { type: "conflict", row, reason: "上传编号对应多条记录" };
     if (match) {
+      if (match.source === row.source && match.account !== row.account)
+        return { type: "conflict", row, match, reason: "上传编号属于不同账号" };
       const item = enrichShift(match, row);
       if (seen.has(match.id) && item.type !== "conflict")
         return { type: "repeat", row, match };
@@ -1022,10 +1026,11 @@ export function commitCoopImport(
   profile: Profile,
   plan: CoopPlanItem[],
   name: string,
+  decision?: ImportDecision,
 ) {
   const rows = plan.map((i) => i.row);
-  checkAccounts(profile.battles, rows);
-  const current = planCoopImport(profile.coops ?? [], rows);
+  const renameTo = verifyImport(profile, rows, decision);
+  const current = planCoopImport(profile.coops ?? [], rows, "preview");
   if (
     current.some(
       (item, i) =>
@@ -1038,6 +1043,7 @@ export function commitCoopImport(
   if (!fresh.length && !updates.length)
     return { batch: "", added: 0, updated: 0 };
   const batch = uid();
+  if (renameTo) profile.name = renameTo;
   const coops = (profile.coops ??= []);
   const positions = new Map(coops.map((c, i) => [c.id, i]));
   const changes = updates.map((item) => {

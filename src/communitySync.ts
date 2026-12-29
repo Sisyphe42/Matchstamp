@@ -645,7 +645,7 @@ export async function readStatInkIncremental(
     ? parseStatInk(rows)
     : { rows: [], errors: [] };
   if (options?.enrichKnown && parsed.rows.length) {
-    const plan = planImport(battles, parsed.rows);
+    const plan = planImport(battles, parsed.rows, "preview");
     parsed.rows = plan.filter((p) => p.type !== "repeat").map((p) => p.row);
   }
   const reasonLabel: Record<IncrementalStopReason, string> = {

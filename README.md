@@ -84,7 +84,7 @@ npm run mcp
 
 ## 个人战绩导入与同步
 
-在《斯普拉遁 3》的个人档案里点 **导入**。对战与打工分批处理。Matchstamp 读取你已经保存或上传的战绩，无需提供 Nintendo 登录凭证。
+在《斯普拉遁 3》的个人档案里点 **导入**。对战与打工分批处理。首次导入可选择用本人名牌为默认档案改名。遇到[账号或名牌不一致](docs/import-coverage.md#导入前核对玩家)的提醒时，可以切换档案，或继续核对后强行导入。Matchstamp 读取你已经保存或上传的战绩，无需提供 Nintendo 登录凭证。
 
 | 已有数据 | 导入方式 |
 | --- | --- |
@@ -139,6 +139,8 @@ node e2e/settings.mjs
 node e2e/games.mjs
 node e2e/onboarding.mjs
 node e2e/demoUx.mjs
+node e2e/importIdentity.mjs
+node e2e/coopA11y.mjs
 ```
 
 **扩展游戏**　[游戏插件 SDK](docs/game-plugins.md) 支持自定义侧栏页面、手记默认值、设置和入门路线。可以从[联赛手记示例](examples/game-plugin/plugin.json)开始。插件读取对局摘要需要当前档案授权。《斯普拉遁 3》由宿主直接实现。

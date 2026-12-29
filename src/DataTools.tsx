@@ -1,6 +1,7 @@
 import { leap } from "./previewImages";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeft,
   Check,
   CheckCircle2,
@@ -14,7 +15,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  checkAccounts,
   commitImport,
   parseInput,
   planImport,
@@ -60,6 +60,7 @@ import {
   type SplashProgress,
 } from "./SplashcatPanel";
 import { MatchReview } from "./MatchReview";
+import { reviewImport, type ImportReview } from "./importIdentity";
 import { practiceImport } from "./guidePractice";
 
 export type ImportSite = "file" | "splashcat.ink" | Site;
@@ -87,7 +88,76 @@ function downloadTemplate() {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
 }
+function IdentityAlert({
+  warning,
+  cancel,
+  review,
+}: {
+  warning: NonNullable<ImportReview["warning"]>;
+  cancel: () => void;
+  review: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      className="dt-identity-alert"
+      role="alertdialog"
+      ref={dialog}
+      aria-labelledby="identity-title"
+      aria-describedby="identity-detail"
+      onCancel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        cancel();
+      }}
+    >
+      <h3 id="identity-title">
+        <AlertTriangle size={22} aria-hidden />
+        {warning.title}
+      </h3>
+      <div id="identity-detail">
+        <dl>
+          <dt>档案中</dt>
+          <dd>
+            <bdi>{warning.previous}</bdi>
+          </dd>
+          <dt>本次导入</dt>
+          <dd>
+            <bdi>{warning.incoming}</bdi>
+          </dd>
+        </dl>
+        <p>
+          {warning.kind === "tag" &&
+            "跨平台无法核对账号，改名也可能导致名牌不同。"}
+          不同玩家的记录会合并统计。建议切换档案，或继续核对后选择「强行导入」。
+        </p>
+      </div>
+      <div className="dt-identity-actions">
+        <button className="btn primary" onClick={cancel}>
+          取消导入
+        </button>
+        <button className="btn" onClick={review}>
+          继续核对
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 function ImportPanel(props: Props) {
+  const [identity, setIdentity] = useState<ImportReview>({});
+  const [reviewed, setReviewed] = useState(false);
+  const [rename, setRename] = useState(false);
+  const { warning, suggestedName } = identity;
+  const decision = {
+    approvedMismatch: reviewed ? warning?.key : undefined,
+    renameTo: rename ? suggestedName : undefined,
+  };
   const [name, setName] = useState("");
   const [plan, setPlan] = useState<PlanItem[]>([]);
   const [coopPlan, setCoopPlan] = useState<CoopPlanItem[]>([]);
@@ -145,6 +215,9 @@ function ImportPanel(props: Props) {
   }, [reviewing, site]);
   function reset() {
     generation.current++;
+    setIdentity({});
+    setReviewed(false);
+    setRename(false);
     setInterrupted(false);
     setReadStatus("");
     setFileProgress("");
@@ -169,8 +242,10 @@ function ImportPanel(props: Props) {
     setName(name);
     setErrors(errors);
     try {
-      checkAccounts(props.profile.coops ?? [], rows);
-      const result = planImport(props.profile.battles, rows);
+      const result = planImport(props.profile.battles, rows, "preview");
+      setIdentity(props.practice ? {} : reviewImport(props.profile, rows));
+      setReviewed(false);
+      setRename(false);
       setPlan(result);
       if (
         result.some((i) => i.type === "repeat") &&
@@ -199,8 +274,10 @@ function ImportPanel(props: Props) {
     setErrors(nextErrors);
     let result: CoopPlanItem[];
     try {
-      checkAccounts(props.profile.battles, rows);
-      result = planCoopImport(props.profile.coops ?? [], rows);
+      result = planCoopImport(props.profile.coops ?? [], rows, "preview");
+      setIdentity(props.practice ? {} : reviewImport(props.profile, rows));
+      setReviewed(false);
+      setRename(false);
     } catch (error) {
       setCoopPlan([]);
       sessionStorage.removeItem(marker);
@@ -413,7 +490,7 @@ function ImportPanel(props: Props) {
     try {
       props.update(
         (p) => {
-          batch = commitImport(p, plan, name, choices, message);
+          batch = commitImport(p, plan, name, choices, message, decision);
         },
         () => {
           sessionStorage.removeItem(marker);
@@ -441,7 +518,7 @@ function ImportPanel(props: Props) {
     try {
       props.update(
         (p) => {
-          result = commitCoopImport(p, coopPlan, name);
+          result = commitCoopImport(p, coopPlan, name, decision);
         },
         () => {
           sessionStorage.removeItem(marker);
@@ -661,6 +738,30 @@ function ImportPanel(props: Props) {
         ref={body}
         className={"dt-body dt-import" + (reviewing ? " dt-review" : "")}
       >
+        {reviewing && warning && (
+          <div className="dt-identity-warning">
+            <AlertTriangle size={18} aria-hidden />
+            <div>
+              <strong>{warning.title}</strong>
+              <div>
+                档案中为 <bdi>{warning.previous}</bdi>，本次为{" "}
+                <bdi>{warning.incoming}</bdi>。强行导入会合并统计。
+              </div>
+            </div>
+          </div>
+        )}
+        {reviewing && suggestedName && (
+          <label className="dt-rename">
+            <input
+              type="checkbox"
+              checked={rename}
+              onChange={(e) => setRename(e.target.checked)}
+            />
+            <span>
+              导入时将「我的档案」改为「<bdi>{suggestedName}</bdi>」
+            </span>
+          </label>
+        )}
         {interrupted && (
           <p className="dt-warning">上次导入可能中断。请先检查已保存的批次。</p>
         )}
@@ -1034,15 +1135,28 @@ function ImportPanel(props: Props) {
             取消
           </button>
           <button
-            className="btn primary"
+            className={warning ? "btn dt-force" : "btn primary"}
             onClick={reviewingCoop ? saveCoop : save}
             disabled={
-              busy || (reviewingCoop ? !coopWrites : !writes.size) || !!blocked
+              busy ||
+              (!!warning && !reviewed) ||
+              (reviewingCoop ? !coopWrites : !writes.size) ||
+              !!blocked
             }
           >
-            确认导入
+            {warning ? "强行导入" : "确认导入"}
           </button>
         </footer>
+      )}
+      {reviewing && warning && !reviewed && (
+        <IdentityAlert
+          warning={warning}
+          cancel={reset}
+          review={() => {
+            setReviewed(true);
+            requestAnimationFrame(() => heading.current?.focus());
+          }}
+        />
       )}
     </>
   );

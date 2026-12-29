@@ -95,6 +95,84 @@
   color: var(--warning);
   padding: 10px 14px;
 }
+.dt-identity-alert {
+  margin: auto;
+  padding: 22px;
+  width: min(440px, calc(100vw - 28px));
+  max-height: 85dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--danger);
+  border-radius: 16px;
+  box-shadow: 0 12px 60px var(--shade);
+}
+.dt-identity-alert::backdrop {
+  background: var(--scrim);
+}
+.dt-identity-alert h3,
+.dt-identity-actions,
+.dt-identity-warning,
+.dt-rename {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dt-identity-alert h3 {
+  font-size: 17px;
+  color: var(--danger);
+  margin: 0;
+}
+.dt-identity-alert dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  padding: 12px;
+  background: var(--well);
+  border-radius: 9px;
+}
+.dt-identity-alert dt {
+  color: var(--muted);
+}
+.dt-identity-alert dd {
+  margin: 0;
+  font-weight: 700;
+}
+.dt-identity-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.dt-identity-warning,
+.dt-rename {
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.dt-identity-warning {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.dt-identity-warning svg,
+.dt-identity-alert svg {
+  flex: none;
+}
+.dt-rename {
+  cursor: pointer;
+  background: var(--tint);
+}
+.dt-rename input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+}
+.dt-importer .dt-force {
+  color: var(--danger-bg);
+  background: var(--danger);
+  border-color: var(--danger);
+}
 .dt-risk {
   color: var(--warning);
   font-size: 13px;
