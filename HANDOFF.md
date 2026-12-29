@@ -1,10 +1,18 @@
 # 回场 · MatchReel 0.5 开发交接
 
+## 内置游戏与插件
+
+《斯普拉遁 3》未使用游戏插件 SDK。先看[仓库开发约定](AGENTS.md)和[游戏接入方式](docs/game-plugins.md#游戏接入方式)。排查页面或数据串到其他游戏时，按以下顺序核对。
+
+1. [档案归属](src/games.ts)按 `Profile.game` 判断。没有该字段的档案归入内置游戏。`gameId()` 返回的 `splatoon3` 是游戏标识，[插件绑定](src/plugins/settings.ts)只接受自建游戏。
+2. [页面装配](src/main.tsx)为内置游戏直接渲染 `Battles`、`CoopView`、`Analysis` 和 `Detail` 等组件。自建游戏使用 `Generic` 和 `GenericEditor`，启用的插件另用 `PluginPage` 加载清单声明的页面。
+3. [入门选择](src/Onboarding.tsx)为内置游戏返回 `gameCourse` 对应的课程。自建游戏只有在启用的插件提供 `guide` 时，才通过 `compileSteps()` 生成游戏入门。两条路径共用 `GuideCoach` 和临时练习档案机制。
+
 ## 自建游戏插件（2026-12-29）
 
 从[插件开发指南](docs/game-plugins.md)、[页面 API](sdk/matchreel.d.ts)和[联赛手记示例](examples/game-plugin/plugin.json)开始。v2 支持多个侧栏页面、总览快捷入口、插件偏好和实操入门。保留 v1 路径校验和原有步骤 ID。
 
-- `src/plugins/api.ts` 校验清单和引导步骤。`scripts/plugin-catalog.ts` 给开发服务和构建提供同一份页面包。调整接口后运行 `npm run plugin:schema`。
+- `src/plugins/api.ts` 校验清单和引导步骤。`scripts/plugin-catalog.ts` 给开发服务和构建提供同一份页面包。变更清单、页面 API 或引导目标时，按[维护 SDK](docs/game-plugins.md#维护-sdk)同步对应文件和测试。
 - `src/plugins/PluginPage.tsx` 启动隔离页面，`sdk/runtime.js` 提供浏览器 API。`src/plugins/bridge.ts` 按授权提供对局摘要，检查导航和写入命令。`src/plugins/settings.ts` 保存当前游戏与档案的本地数据。删除游戏或档案时清理对应的设置、权限和页面数据。
 - `npm run plugin:verify` 在本机核对清单并逐个验收项目插件。`npm run plugin:test` 单独测试示例，传入 `-- <id>` 可验证某一插件。`npm run plugin:preview` 打开最后一次测试构建的本机服务。`npm run plugin:advice` 的建议单独显示。
 
@@ -20,7 +28,7 @@
 
 演示档案和空档案的总览提供可选入口，自建游戏默认显示回场入门，也可以启用插件提供的游戏入门。已有战绩时在「资料与设置」下从「软件设置」打开回场入门，从「游戏设置」打开斯普拉遁 3 入门，从「插件设置」打开自建游戏的插件入门。操作说明见[第一次使用](README.md#第一次使用)。
 
-- `src/Onboarding.tsx` 管理两个入口。回场 19 步与斯普拉遁 3 的 24 步定义在 `src/tourSteps.ts`。浏览器分别用 `matchreel-onboarding:app` 和 `matchreel-onboarding:splatoon3` 记住步骤 ID 和显示状态，兼容旧版数字进度。禁用偏好存储时，进度仅在当前页面有效。
+- `src/Onboarding.tsx` 管理内置和插件课程。回场 19 步与斯普拉遁 3 的 24 步定义在 `src/tourSteps.ts`。浏览器分别用 `matchreel-onboarding:app` 和 `matchreel-onboarding:splatoon3` 记住步骤 ID 和显示状态，兼容旧版数字进度。插件课程按[插件 ID 与游戏 ID](docs/game-plugins.md#升级和存储)保存进度。禁用偏好存储时，进度仅在当前页面有效。
 - `src/GuideCoach.tsx` 把提示放在当前页面或最上层弹窗。调整控件时一起检查 `data-guide`、`src/tourTargets.ts` 中的定位和重开规则。跳步只重开界面，不能重放保存动作。`src/tourLayout.ts` 跟踪滚动、尺寸和光标，`src/useTourInput.ts` 处理操作校验、焦点与快捷键。
 - `src/guidePractice.ts` 提供临时档案和查重样本。`src/main.tsx` 在内存里应用练习修改，退出时恢复工作区。继续练习只恢复步骤。结束页的手记、导入和备份入口先退出练习，再交给原有流程。
 - `src/PageHelp.tsx` 提供内置工作区和插件页面的随页讲解。允许切页、切换分类和进入练习，拦截写入和导入等操作。新增控件时核对鼠标、触摸和键盘焦点下的说明。

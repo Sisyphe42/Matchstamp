@@ -1,5 +1,7 @@
 # MatchReel 游戏插件
 
+这里存放自建游戏的可选插件。内置《斯普拉遁 3》由宿主直接加载，`splatoon3` 是保留 ID。开发前可先查看[游戏接入方式](../docs/game-plugins.md#游戏接入方式)。
+
 从项目根目录运行 `npm run plugin:new -- club "俱乐部手记"`。编辑 `plugins/club/plugin.json` 和相邻页面，或将自有工具生成的单文件页面放进目录，再在 `tabs` 声明入口。
 
 ```powershell

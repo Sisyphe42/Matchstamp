@@ -5,6 +5,20 @@ SDK v2 支持在自建游戏的侧栏添加多个页面。页面可自行编写 
 - [清单类型与校验](../src/plugins/api.ts)、[编辑器 Schema](game-plugin.schema.json)和[页面 API 类型](../sdk/matchreel.d.ts)定义接口。
 - 本文「强制要求」说明回场会拒绝什么、在哪里拒绝。[可选设计建议](game-plugin-guidance.md)和[联赛手记示例](../examples/game-plugin/plugin.json)可按需选用。
 
+## 游戏接入方式
+
+**《斯普拉遁 3》目前没有使用游戏插件 SDK。** 它随回场内置，无需安装或启用插件。内置游戏和插件页面共用侧栏、主题、随页讲解和引导组件。插件可调用的能力以清单和 `window.matchreel` 为准。
+
+| 开发目标 | 从哪里开始 | 可以做什么 |
+|---|---|---|
+| 维护内置《斯普拉遁 3》 | [宿主页面](../src/main.tsx)和[内置引导](../src/tourSteps.ts) | 直接使用对战、打工和导入数据。`splatoon3` 是保留 ID，不能注册为插件或自建游戏。 |
+| 改进所有自建游戏的基础体验 | [通用页面与手记](../src/Generic.tsx) | 修改未启用插件时也能使用的记录、分析和复盘功能。 |
+| 为自建游戏提供可选功能 | [联赛手记清单](../examples/game-plugin/plugin.json)和[页面 SDK](../sdk/matchreel.d.ts) | 声明独立侧栏页、总览入口、偏好和入门步骤。在隔离页面内自定布局与交互。 |
+
+例如，战报页可用授权后的 `context.records` 计算胜率，用 `matchreel.openMatch(id)` 打开当前自建游戏的手记。它不能读取内置游戏的打工波次、队员配装或同步凭据。`matchreel.navigate("analysis")` 只负责切到当前游戏的分析页，不会授予该页的数据访问权。
+
+回场入门使用 `appCourse`，《斯普拉遁 3》入门使用 `gameCourse`。插件入门由 [`compileSteps()`](../src/plugins/api.ts) 将清单里的 `guide.steps` 转成步骤，再交给[同一套引导组件](../src/Onboarding.tsx)。例如 `tab.report` 定位「赛季战报」的侧栏按钮，插件页内部的操作由页面脚本处理。
+
 ## 运行示例
 
 在项目根目录安装依赖后执行以下命令。浏览器验收默认使用本机 Edge，可通过 `BROWSER_CHANNEL` 指定其他已安装的 Playwright 浏览器通道。
@@ -15,6 +29,8 @@ npm run plugin:preview
 ```
 
 打开终端显示的预览地址，点 **切换游戏 → 添加游戏** 创建「周末联赛」。进入 **资料与设置 → 插件设置**，选择「联赛手记」。侧栏会新增「赛季战报」和「训练清单」。勾选训练任务后切回战报能看到剩余任务数。允许读取摘要后，手记一局就能从战报打开这条记录。
+
+要确认页面使用的 SDK 版本，在浏览器开发者工具里选中「赛季战报」的 iframe，读取 `window.matchreel.apiVersion`，示例返回 `2`。宿主顶层窗口没有这个对象。切回《斯普拉遁 3》后，两项插件导航和「插件设置」都应消失，内置入门仍可从「游戏设置」打开。
 
 ## 创建和验证
 
@@ -34,7 +50,7 @@ npm run plugin:preview
 | `plugin:test [-- <id>]` | 测试指定插件，省略 ID 测示例。构建写到 `test-results/plugin-preview`，独立于普通版和演示版。 |
 | `plugin:preview` | 用本机 4174 端口展示最后一次测试构建。重测后刷新页面。 |
 | `plugin:advice [-- <id>]` | 对合法插件给出可选建议。省略 ID 查看示例。 |
-| `plugin:schema` | 宿主接口改变后，重新生成仓库中的 JSON Schema。 |
+| `plugin:schema` | 清单结构或字段约束改变后，重新生成编辑器使用的 JSON Schema。 |
 
 插件随回场构建。普通版只收录 `plugins/` 下非隐藏的插件目录，示例目录独立。新增或修改清单、页面后，请重启 `npm run dev` 或重新构建。每款自建游戏一次启用一个插件，可添加多个页面。内置《斯普拉遁 3》、未启用插件的其他游戏都不会加载这些页面。
 
@@ -154,3 +170,15 @@ v1 清单可保留原有 `settings` 和 `guide`。回场按旧的作用域验证
 [本机存储](../src/plugins/settings.ts)分别保存启用选择、设置、权限和页面数据。停用、换插件或临时移除文件时保留设置。清单删掉的选项不会继续预填。用户可单独清除当前档案的页面数据。删除档案会清除个人选项、授权和页面数据，删除游戏会清除该游戏的插件绑定和保存值。档案备份保留已保存的对局字段，插件本机数据需要在新设备上重新设置。
 
 进度按 `matchreel-onboarding:plugin:<插件 ID>:<游戏 ID>` 保存在当前浏览器。回场给步骤 ID 加 `plugin-` 前缀。已删除的步骤会回到起点。
+
+## 维护 SDK
+
+清单适合声明宿主需要识别的入口、字段和权限。页面内的图表、筛选或交互通常只需改插件自身。确实需要宿主提供新数据或操作时，先定义所需的最少字段、授权范围和拒绝后的行为，再按[仓库约定](../AGENTS.md)更新涉及的接口。
+
+| 改动 | 同步位置 | 本地验证 |
+|---|---|---|
+| 清单字段或权限 | [类型与解析](../src/plugins/api.ts)、[Schema 生成器](../scripts/plugin-schema.ts)、[脚手架示例](../examples/game-plugin/plugin.json) | 运行 `npm run plugin:schema`，检查生成差异，再运行 `npm run plugin:check`。 |
+| 页面上下文或命令 | [公开类型](../sdk/matchreel.d.ts)、[页面运行时](../sdk/runtime.js)、[宿主消息处理](../src/plugins/PluginPage.tsx)、[授权与参数校验](../src/plugins/bridge.ts) | 用 [SDK 测试](../tests/plugins.test.ts)覆盖允许和拒绝两条路径，按需更新[示例交互测试](../scripts/plugin-example-test.ts)。 |
+| 侧栏或引导目标 | [步骤编译](../src/plugins/api.ts)、[页面切换与恢复](../src/main.tsx)、[随页讲解](../src/PageHelp.tsx)、[插件验收](../scripts/test-plugin.ts) | 核对桌面与窄屏、键盘焦点、暂停和续练。切换到内置游戏后，插件入口应消失。 |
+
+运行 `npm test` 和 `npm run plugin:verify`。项目已有插件时，额外运行 `npm run plugin:test` 可单独验收仓库示例。若改动影响宿主共用界面，再按[开发和验证](../README.md#开发和验证)构建并复测游戏切换、设置和内置引导。

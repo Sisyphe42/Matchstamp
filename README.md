@@ -26,6 +26,8 @@
 
 ## 自建游戏插件
 
+《斯普拉遁 3》由回场内置，未使用游戏插件 SDK。它的专属功能随软件提供。插件只能为自建游戏添加功能。
+
 进入自建游戏的 **资料与设置 → 插件设置**，选择一个插件。插件可以添加侧栏页面、总览入口、手记默认值和实操入门。游戏共用的选项和当前档案的个人选项分别保存，停用后插件页面会从工作区消失。
 
 对局摘要的读取权限默认关闭，可在当前档案单独开启。插件选择、权限、偏好和页面数据只保存在本机，不随档案备份迁移。已保存的对局仍会备份。
@@ -125,16 +127,17 @@
 
 ## 开发和验证
 
+先看[仓库开发约定](AGENTS.md)和[游戏接入方式](docs/game-plugins.md#游戏接入方式)。维护内置游戏或通用页面时，从宿主代码入手。开发可选插件时，从[联赛手记](examples/game-plugin/plugin.json)入手。
+
 本地样片的验收需先在一个终端运行 `npm run demo`，另一个终端运行 `node e2e/localFilm.mjs`。该用例需要上述两份文件并阻断外部请求。同一演示服务下运行 `node e2e/communitySync.mjs`、`node e2e/nextStageSync.mjs` 与 `node e2e/splashcat.mjs` 可模拟社区响应，验证密钥隔离、自动检查提醒、增量同步、历史补录断点重试、丰富化详情、打工导入与撤销、多文件导入和账号隔离。
 
-本次使用 Node 26 和 npm，在项目目录运行以下命令。开发时使用 Vite 本地服务，其存储空间与直接打开交付文件的空间分开。
+本次使用 Node 26 和 npm。首次在项目目录运行 `npm ci` 安装依赖。开发时运行 `npm run dev` 启动 Vite 本地服务，其存储空间与直接打开交付文件的空间分开。另开终端执行构建和验收命令。
 
 ```powershell
-npm ci
-npm run dev
 npm run build
 npm test
 npm run plugin:verify
+node e2e/navigation.mjs
 node e2e/settings.mjs
 node e2e/onboarding.mjs
 node e2e/games.mjs
