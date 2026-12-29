@@ -6,6 +6,10 @@
 
 - 界面和项目首页统一使用[英文标志](brand/README.md)。Mlogo 包含 M 和上方橙色标记。英文标志为 Mlogo 加 `atchstamp`，首字母只出现一次。仅在方形图标、收起的侧栏等紧凑位置使用 Mlogo。中文标志保留在品牌包中，暂不展示。界面与文档不加标语。
 
+## 版本
+
+- 应用版本统一取自根目录 [package.json](package.json) 的 `version`。[前端构建](vite.config.ts)只注入版本字符串，[软件设置](src/AppSettings.tsx)显示时添加 `v` 前缀。[MCP 服务](mcp/tools.ts)握手使用原始版本号。修改后重新构建各版本，保持档案、模型配置和插件协议各自的版本标识。
+
 ## 游戏接入
 
 - 《斯普拉遁 3》由宿主直接实现，未通过游戏插件清单加载。内置游戏、自建游戏、插件摘要和外部助手按需复用[分析函数](sdk/analysis.ts)。档案未设置 `Profile.game` 时，[`gameId()`](src/games.ts) 返回 `splatoon3`。保留该标识和旧档案的读取方式，不能用游戏名、皮肤或插件 ID 判断档案归属。

@@ -1,4 +1,5 @@
 import { McpServer, type ServerContext } from "@modelcontextprotocol/server";
+import packageInfo from "../package.json" with { type: "json" };
 import {
   actions,
   inputs,
@@ -53,7 +54,7 @@ export type Forward = (
 export function createTools(forward: Forward) {
   const server = new McpServer({
     name: "matchstamp-mcp-server",
-    version: "0.5.0",
+    version: packageInfo.version,
   });
   for (const action of actions) {
     const readOnlyHint =

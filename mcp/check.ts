@@ -129,6 +129,9 @@ try {
     await client.connect(
       new StreamableHTTPClientTransport(url, { requestInit: { headers } }),
     );
+    await expect(page.locator(".settingsVersionBadge")).toHaveText(
+      "v" + client.getServerVersion()?.version,
+    );
     const tools = await client.listTools();
     assert.equal(tools.tools.length, actions.length);
     async function request(action: Action, args: object = {}) {

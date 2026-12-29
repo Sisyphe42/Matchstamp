@@ -1,6 +1,7 @@
 import { chromium, expect } from "@playwright/test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import packageInfo from "../package.json" with { type: "json" };
 
 const preview = process.env.MATCHSTAMP_PREVIEW ?? process.env.MATCHREEL_PREVIEW;
 const url =
@@ -153,6 +154,9 @@ try {
   await expect(englishLogo).toHaveCSS("background-image", /(?:data:image\/svg\+xml|lockup-en)/);
   const box = await englishLogo.boundingBox();
   expect(box.width / box.height).toBeCloseTo(715 / 148, 2);
+  await expect(region.locator(".settingsVersionBadge")).toHaveText(
+    "v" + packageInfo.version,
+  );
   await expect(repoLink).toBeVisible();
   await expect(repoLink.locator("svg.lucide-github")).toBeVisible();
   const repo = new URL(await repoLink.getAttribute("href"));

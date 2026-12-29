@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import packageInfo from "./package.json" with { type: "json" };
 import { communityServer, localStatSettings } from "./communityServer";
 import { loadPlugins } from "./scripts/plugin-catalog";
 import http from "node:http";
@@ -93,6 +94,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
       },
     },
     define: {
+      "import.meta.env.APP_VERSION": JSON.stringify(packageInfo.version),
       "import.meta.env.GAME_PLUGINS": JSON.stringify(web ? [] : loadPlugins()),
       "import.meta.env.RUNTIME_MCP": JSON.stringify(mcp),
       "import.meta.env.LOCAL_SYNC": JSON.stringify(

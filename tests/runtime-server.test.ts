@@ -7,6 +7,7 @@ import {
 } from "@modelcontextprotocol/client";
 import { WebSocket } from "ws";
 import type { IncomingMessage } from "node:http";
+import packageInfo from "../package.json" with { type: "json" };
 import { localRequest } from "../mcp/endpoint";
 import { createRuntimeServer, host, originFor } from "../mcp/server";
 import { actions } from "../src/runtime/protocol";
@@ -89,6 +90,7 @@ test("one loopback port serves the UI and isolates MCP sessions by browser grant
     });
     await client.connect(transport);
     t.after(() => client.close());
+    assert.equal(client.getServerVersion()?.version, packageInfo.version);
     return { headers, client, ws, count: () => requests };
   }
   const a = await pair("one");

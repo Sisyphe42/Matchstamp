@@ -34,7 +34,6 @@ if (typeof document !== "undefined") {
 
 export type RailMode = "pinned" | "compact" | "floating";
 
-const APP_VERSION = "0.5.0";
 const REPO_OWNER = "Sisyphe42";
 const REPO_NAME = "Matchstamp";
 const REPO_URL = ["https:", "", "github.com", REPO_OWNER, REPO_NAME].join("/");
@@ -686,7 +685,9 @@ export function AppSettings({
                     ? "网页版"
                     : "离线单文件模式"}
               </span>
-              <span className="settingsVersionBadge">v{APP_VERSION}</span>
+              <span className="settingsVersionBadge">
+                v{import.meta.env.APP_VERSION}
+              </span>
             </div>
           </div>
 
