@@ -1,14 +1,16 @@
 import type { IncomingMessage, Server } from "node:http";
 import type { Connect } from "vite";
 import { WebSocketServer } from "ws";
+import { aiPath } from "../src/ai/protocol";
 import { isLoopback } from "../src/communityHost";
 import { host, mcpPath, runtimePath } from "../src/runtime/address";
 import { pair, type Sessions } from "./bridge";
+import { createAi } from "./ai";
 
 export function localRequest(
   req: IncomingMessage,
   vite = false,
-  upgrade = false,
+  requireOrigin = false,
 ) {
   const { localPort, remoteAddress } = req.socket;
   const authority = req.headers.host;
@@ -25,10 +27,10 @@ export function localRequest(
     return false;
   const { origin } = req.headers;
   const expected = ["http:", "", authority].join("/");
-  if (origin !== undefined ? origin !== expected : upgrade) return false;
+  if (origin !== undefined ? origin !== expected : requireOrigin) return false;
   const site = req.headers["sec-fetch-site"];
   if (
-    !upgrade &&
+    !requireOrigin &&
     req.method === "GET" &&
     req.url === "/" &&
     req.headers["sec-fetch-mode"] === "navigate" &&
@@ -38,7 +40,8 @@ export function localRequest(
   return !site || site === "same-origin" || site === "none";
 }
 
-export function attachMcp(server: Server, vite = false) {
+export function attachRuntime(server: Server, vite = false) {
+  const ai = createAi();
   const sessions: Sessions = new Map();
   const sockets = new WebSocketServer({
     noServer: true,
@@ -57,20 +60,23 @@ export function attachMcp(server: Server, vite = false) {
     sockets.handleUpgrade(req, socket, head, (ws) => pair(ws, sessions));
   });
   server.once("close", () => {
+    ai.close();
     for (const socket of sockets.clients) socket.terminate();
     sockets.close();
   });
 
   const middleware: Connect.NextHandleFunction = async (req, res, next) => {
     const path = req.url?.split("?")[0];
-    if (path !== mcpPath && path !== runtimePath) return next();
+    if (path !== mcpPath && path !== runtimePath && path !== aiPath)
+      return next();
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     const end = (code: number) => {
       res.writeHead(code);
       res.end();
     };
-    if (!localRequest(req, vite)) return end(403);
+    if (!localRequest(req, vite, path === aiPath)) return end(403);
+    if (req.url === aiPath) return ai.handle(req, res);
     if (req.url !== mcpPath || !sessions.size) return end(404);
     const token = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(
       req.headers.authorization ?? "",
@@ -90,6 +96,7 @@ export function attachMcp(server: Server, vite = false) {
   return {
     middleware,
     disconnect() {
+      ai.close();
       for (const socket of sockets.clients) socket.terminate();
     },
   };

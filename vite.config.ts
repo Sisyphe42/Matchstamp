@@ -6,13 +6,13 @@ import { communityServer, localStatSettings } from "./communityServer";
 import { loadPlugins } from "./scripts/plugin-catalog";
 import http from "node:http";
 
-async function localMcp({
+async function localRuntime({
   httpServer,
   middlewares,
 }: ViteDevServer | PreviewServer) {
   if (!(httpServer instanceof http.Server)) return;
-  const { attachMcp } = await import("./mcp/endpoint");
-  middlewares.use(attachMcp(httpServer, true).middleware);
+  const { attachRuntime } = await import("./mcp/endpoint");
+  middlewares.use(attachRuntime(httpServer, true).middleware);
 }
 
 function notices(id: string, packages: string[]) {
@@ -88,9 +88,9 @@ export default defineConfig(({ mode, command, isPreview }) => {
     },
     plugins: [
       {
-        name: "local-mcp",
-        configureServer: localMcp,
-        configurePreviewServer: mcp ? localMcp : undefined,
+        name: "local-runtime",
+        configureServer: localRuntime,
+        configurePreviewServer: mcp ? localRuntime : undefined,
       },
       {
         name: "local-community-reader",

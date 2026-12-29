@@ -1,12 +1,12 @@
 import { createServer } from "node:http";
 import { communityServer, localStatSettings } from "../communityServer";
-import { attachMcp, localRequest } from "./endpoint";
+import { attachRuntime, localRequest } from "./endpoint";
 export { host, originFor } from "../src/runtime/address";
 
 export function createRuntimeServer(html: Buffer) {
   const community = communityServer(fetch, localStatSettings);
   const server = createServer();
-  const { middleware, disconnect } = attachMcp(server);
+  const { middleware, disconnect } = attachRuntime(server);
   server.on("request", (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
