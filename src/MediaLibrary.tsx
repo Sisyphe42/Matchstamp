@@ -1172,6 +1172,10 @@ function Editor({
           update={update}
           target="media"
           id={m.id}
+          pause={isVideo ? () => {
+            video.current?.pause();
+            return video.current?.currentTime ?? pos;
+          } : undefined}
           jump={time => url ? jumpTo(time) : notify("请先重新连接原文件")}
         />
       </div>

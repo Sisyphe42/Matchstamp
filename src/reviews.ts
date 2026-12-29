@@ -56,6 +56,8 @@ export function addReview(p: Profile, review: AiReview) {
   const prior = all.find((r) => r.id === review.id);
   if (prior) {
     if (
+      prior.source !== review.source ||
+      prior.model !== review.model ||
       prior.target !== review.target ||
       prior.targetId !== review.targetId ||
       prior.title !== review.title ||

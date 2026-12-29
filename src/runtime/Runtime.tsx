@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { BuiltinAi } from "../ai/BuiltinAi";
 import {
   Cable,
   Check,
@@ -10,21 +11,15 @@ import {
 } from "lucide-react";
 import { connect, type Connection } from "./connect";
 import { mcpPath } from "./address";
-import type { Action, Grant, Grants } from "./protocol";
+import {
+  noGrants as initial,
+  type Action,
+  type Grant,
+  type Grants,
+} from "./protocol";
 import type { RuntimeHost } from "./session";
 import "./runtime.css";
 
-const initial: Grants = {
-  privateText: false,
-  media: false,
-  images: false,
-  frames: false,
-  originals: false,
-  upload: false,
-  scan: false,
-  write: false,
-  navigate: false,
-};
 const permissions: Record<Grant, [string, string]> = {
   privateText: [
     "名称与笔记",
@@ -80,10 +75,11 @@ type Props = {
   host: RuntimeHost;
   slot: HTMLDivElement | null;
   manage: () => void;
+  saved: () => void;
   profile: string;
 };
 
-export default function Runtime({ host, slot, manage, profile }: Props) {
+export default function Runtime({ host, slot, manage, saved, profile }: Props) {
   const current = useRef(host);
   const disconnect = useRef<(() => void) | undefined>(undefined);
   const [grants, setGrants] = useState(initial);
@@ -209,6 +205,7 @@ export default function Runtime({ host, slot, manage, profile }: Props) {
 
   return (
     <>
+      <BuiltinAi host={host} slot={slot} saved={saved} />
       {info && (
         <div className="rtBanner">
           <span>

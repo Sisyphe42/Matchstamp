@@ -1,0 +1,180 @@
+.runtimeSettings {
+  display: contents;
+}
+#runtime-ai {
+  scroll-margin-top: 92px;
+}
+#runtime-ai .settingInfo,
+.aiForm,
+.aiConfig {
+  overflow-wrap: anywhere;
+}
+.aiLaunch {
+  font-size: 13px;
+}
+.aiReviews .aiLaunch {
+  margin-left: auto;
+}
+.aiConfig,
+.aiForm small,
+.aiMessage {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+#runtime-ai .aiConfig {
+  border-top: 1px solid var(--line);
+  padding: 10px 20px;
+}
+.aiMessage {
+  color: var(--warning);
+  margin: 0;
+}
+#runtime-ai .aiMessage {
+  padding: 0 20px 12px;
+}
+.aiConfig p,
+.aiData p {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+}
+.aiData:has(.aiImages) {
+  max-height: 36dvh;
+}
+.aiImages {
+  margin-top: 10px;
+}
+.aiConfig summary,
+.aiData summary {
+  cursor: pointer;
+}
+.aiConfig summary:hover,
+.aiData summary:hover {
+  color: var(--accent);
+}
+.aiForm,
+.aiField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.aiField,
+.aiOptions legend {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  gap: 7px;
+}
+.aiField :is(input, select, textarea) {
+  min-width: 0;
+  width: 100%;
+  padding: 10px 12px;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.aiSelect {
+  margin-bottom: 15px;
+}
+.aiModel,
+.aiButtons,
+.aiOptions,
+.aiOptions label,
+.aiImages,
+.aiFacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.aiModel,
+.aiData,
+.aiOptions,
+.aiButtons span {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.aiModel svg,
+.aiOptions :checked {
+  color: var(--accent);
+}
+.aiModel span {
+  color: var(--muted);
+  margin-left: auto;
+}
+.aiOptions {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  gap: 5px 18px;
+}
+.aiOptions legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.aiOptions label {
+  min-height: 30px;
+  cursor: pointer;
+}
+.aiOptions input[type="checkbox"] {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.aiData {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--well);
+  max-height: 25dvh;
+  overflow: auto;
+}
+.aiData summary {
+  font-weight: 600;
+}
+.aiFacts {
+  color: var(--muted);
+  gap: 4px 16px;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.aiFacts span {
+  display: inline-flex;
+  gap: 6px;
+  min-width: 0;
+}
+.aiFacts b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.aiImages figure {
+  margin: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.aiImages img {
+  width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+}
+.aiButtons {
+  justify-content: flex-end;
+}
+@media (max-width: 650px) {
+  #runtime-ai .settingRow {
+    flex-wrap: wrap;
+  }
+  #runtime-ai .settingInfo {
+    flex-basis: 100%;
+  }
+  #runtime-ai .aiConfig {
+    padding-inline: 15px;
+  }
+  .aiModel span {
+    width: 100%;
+  }
+}

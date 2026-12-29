@@ -1,0 +1,274 @@
+import { useContext, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Sparkles, Unplug } from "lucide-react";
+import { Modal } from "../Home";
+import type { Profile } from "../model";
+import type { RuntimeHost } from "../runtime/session";
+import { AiLauncher, type Subject } from "./context";
+import { connection, type Connection } from "./protocol";
+import { failure, send } from "./client";
+import { Composer } from "./Composer";
+import "./ai.css";
+
+function recent(p: Profile) {
+  const records = [
+    ...p.battles.map((b) => ({
+      subject: { kind: "battle", id: b.id } as Subject,
+      label: "对局 · " + (b.title || b.stage || b.mode || "手记"),
+      time: b.time,
+    })),
+    ...(p.game ? [] : (p.coops ?? [])).map((c) => ({
+      subject: { kind: "coop", id: c.id } as Subject,
+      label: "打工 · " + c.stage,
+      time: c.time,
+    })),
+  ]
+    .sort((a, b) => (b.time ?? 0) - (a.time ?? 0))
+    .slice(0, 30);
+  return [
+    ...records.map(({ subject, label, time }) => ({
+      subject,
+      label:
+        label + (time ? " · " + new Date(time).toLocaleString("zh-CN") : ""),
+    })),
+    ...p.media
+      .filter((m) => m.kind !== "code")
+      .slice(0, 20)
+      .map((m) => ({
+        subject: { kind: "media", id: m.id } as Subject,
+        label: (m.kind === "image" ? "图片" : "录像") + " · " + m.name,
+      })),
+  ];
+}
+
+function release(session: string) {
+  void send({ action: "disconnect", session }).catch(() => {});
+}
+
+type Props = {
+  host: RuntimeHost;
+  slot: HTMLDivElement | null;
+  saved: () => void;
+};
+export function BuiltinAi({ host, slot, saved }: Props) {
+  const launcher = useContext(AiLauncher);
+  const [info, setInfo] = useState<Connection>();
+  const [connecting, setConnecting] = useState(false);
+  const [message, tell] = useState("");
+  const active = useRef<AbortController | null>(null);
+  const [dialog, show] = useState<{
+    profile: Profile;
+    subject: Subject;
+    choices?: ReturnType<typeof recent>;
+  }>();
+  function open(subject?: Subject) {
+    const profile = host.current();
+    if (!profile) return;
+    const choices = subject ? undefined : recent(profile);
+    const selected = subject ?? choices?.[0]?.subject;
+    if (selected) show({ profile, subject: selected, choices });
+    else tell("请先添加对局、录像或图片。");
+  }
+  useLayoutEffect(() => {
+    if (!launcher) return;
+    launcher.current = open;
+    return () => {
+      launcher.current = null;
+    };
+  });
+  function stop(reason = "") {
+    active.current?.abort();
+    active.current = null;
+    setInfo(undefined);
+    setConnecting(false);
+    tell(reason);
+  }
+  useLayoutEffect(() => {
+    function leave() {
+      stop();
+      show(undefined);
+    }
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      active.current?.abort();
+    };
+  }, []);
+  async function connect() {
+    if (active.current || !host.current()) return;
+    const controller = new AbortController();
+    active.current = controller;
+    tell("");
+    setConnecting(true);
+    try {
+      const data = connection.parse(
+        await send({ action: "connect" }, controller.signal),
+      );
+      if (controller.signal.aborted) return release(data.session);
+      const timer = window.setTimeout(
+        () => stop("连接已到期，请重新连接。"),
+        data.expiresAt - Date.now(),
+      );
+      controller.signal.addEventListener(
+        "abort",
+        () => {
+          clearTimeout(timer);
+          release(data.session);
+        },
+        { once: true },
+      );
+      setInfo(data);
+      setConnecting(false);
+    } catch (e) {
+      if (!controller.signal.aborted) stop(failure(e));
+    }
+  }
+  const connectButton = (
+    <button
+      type="button"
+      className="btn primary settingBtn"
+      disabled={connecting}
+      onClick={connect}
+    >
+      {connecting ? "正在连接…" : "连接内置 AI"}
+    </button>
+  );
+  const config = (
+    <details className="aiConfig">
+      <summary>如何配置模型</summary>
+      <p>
+        启动本机 Ollama 后连接，局刻将检测已下载的模型。可在局刻程序旁的 .env
+        文件中用 MATCHSTAMP_AI_MODEL 指定模型。
+      </p>
+      <p>
+        兼容接口需同时设置 MATCHSTAMP_AI_BASE_URL 和
+        MATCHSTAMP_AI_MODEL。密钥写入 MATCHSTAMP_AI_API_KEY。支持图片时设置
+        MATCHSTAMP_AI_VISION=1。修改后请重新连接。
+      </p>
+    </details>
+  );
+  const notice = message && (
+    <p className="aiMessage" role="status">
+      {message}
+    </p>
+  );
+  return (
+    <>
+      {slot &&
+        createPortal(
+          <section
+            className="settingsGroup"
+            id="runtime-ai"
+            aria-label="内置 AI"
+          >
+            <h2 className="settingsGroupTitle">
+              <Sparkles size={15} aria-hidden />
+              内置 AI
+            </h2>
+            <div className="settingsCard">
+              <div className="settingRow">
+                <div className="settingInfo">
+                  <b>{info ? info.model : "AI 复盘"}</b>
+                  <small>
+                    {info
+                      ? [
+                          info.local ? "本机接口" : "外部接口",
+                          info.host,
+                          info.vision ? "文字与画面" : "仅文字",
+                          new Date(info.expiresAt).toLocaleTimeString("zh-CN", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          }) + " 到期",
+                        ].join(" · ")
+                      : "从对局、媒体或「复盘」页发起。只发送你确认的资料，建议可编辑后保存。"}
+                  </small>
+                </div>
+                {info ? (
+                  <div className="aiButtons">
+                    <button
+                      type="button"
+                      className="btn settingBtn"
+                      onClick={() => stop()}
+                    >
+                      <Unplug size={14} />
+                      断开连接
+                    </button>
+                    <button
+                      type="button"
+                      className="btn primary settingBtn"
+                      onClick={() => open()}
+                    >
+                      发起复盘
+                    </button>
+                  </div>
+                ) : (
+                  connectButton
+                )}
+              </div>
+              {notice}
+              {config}
+            </div>
+          </section>,
+          slot,
+        )}
+      {dialog && (
+        <Modal
+          title="AI 复盘"
+          close={() => {
+            if (connecting) stop();
+            show(undefined);
+          }}
+        >
+          {dialog.choices && (
+            <label className="aiField aiSelect">
+              复盘对象
+              <select
+                value={dialog.choices.findIndex(
+                  (c) => c.subject === dialog.subject,
+                )}
+                onChange={(e) =>
+                  show({
+                    ...dialog,
+                    subject: dialog.choices![Number(e.target.value)].subject,
+                  })
+                }
+              >
+                {dialog.choices.map(({ label }, i) => (
+                  <option key={i} value={i}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {info ? (
+            <Composer
+              key={JSON.stringify([info.session, dialog.subject])}
+              profile={dialog.profile}
+              subject={dialog.subject}
+              info={info}
+              host={host}
+              expired={stop}
+              done={() => {
+                show(undefined);
+                saved();
+              }}
+            />
+          ) : (
+            <div className="aiForm">
+              <div className="settingInfo">
+                <b>连接模型后选择复盘资料</b>
+                <small>
+                  仅当前档案可用，连接持续 30 分钟。点击生成前不会发送记录。
+                </small>
+              </div>
+              {connectButton}
+              {notice}
+              {config}
+            </div>
+          )}
+        </Modal>
+      )}
+    </>
+  );
+}

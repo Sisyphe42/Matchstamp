@@ -43,7 +43,7 @@ export function launch(html: Buffer, desktop: boolean) {
   });
   server.listen(port, host, () => {
     console.log("局刻 · Matchstamp", url);
-    console.log("在资料与设置 → 软件设置 → 外部 AI 中开启 MCP。");
+    console.log("在资料与设置 → 软件设置中连接内置 AI 或开启 MCP。");
     console.log("保持本窗口打开，按 Ctrl+C 退出。");
     if (values.open) openBrowser(url);
   });

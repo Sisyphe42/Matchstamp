@@ -506,15 +506,15 @@ export function AppSettings({
         >
           <h2 className="settingsGroupTitle">
             <Cable size={15} aria-hidden="true" />
-            外部 AI · MCP
+            内置 AI 与外部 AI · MCP
           </h2>
           <div className="settingsCard">
             <div className="settingRow">
               <div className="settingInfo">
                 <b>需要局刻本机版</b>
                 <small>
-                  双击「局刻.exe」，在软件设置中开启
-                  MCP。离线版和本机版分开保存数据，迁移前请先备份档案。
+                  双击「局刻.exe」，在软件设置中连接内置 AI 或开启 MCP。
+                  离线版和本机版分开保存数据，迁移前请先备份档案。
                 </small>
               </div>
               <a

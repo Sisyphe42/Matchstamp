@@ -1,5 +1,6 @@
 import { localizeImportedProfile } from "./splatTerms";
 import { ReviewList } from "./ReviewList";
+import { AiLauncher, type LaunchReview } from "./ai/context";
 import { initialStages, stageLabel, StagePhoto } from "./StageGallery";
 import { ArtCredits } from "./InkArt";
 import { lazy, Suspense, useState, useMemo, useRef, useCallback, useEffect } from "react";
@@ -349,6 +350,7 @@ function App({ initial }: { initial: Vault }) {
   const [recordKind, setRecordKind] = useState<"vs" | "coop">("vs");
   const [coopTarget, setCoopTarget] = useState<string>();
   const [runtimeSlot, setRuntimeSlot] = useState<HTMLDivElement | null>(null);
+  const launchReview = useRef<LaunchReview>(null);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("profile");
   const online =
     Boolean(import.meta.env.LOCAL_SYNC) &&
@@ -377,18 +379,19 @@ function App({ initial }: { initial: Vault }) {
       token: number;
     }>();
   const [stageView, setStageView] = useState(initialStages);
-  function manageMcp() {
+  function manageAi(panel: "mcp" | "ai" = "mcp") {
     go("settings");
     setSettingsTab("app");
     requestAnimationFrame(() =>
-      document.getElementById("runtime-mcp")?.scrollIntoView(),
+      document.getElementById("runtime-" + panel)?.scrollIntoView(),
     );
   }
   useEffect(() => {
     const enter = () => {
-      if (location.hash === "#mcp") {
+      if (location.hash === "#mcp" || location.hash === "#ai") {
+        const panel = location.hash === "#mcp" ? "mcp" : "ai";
         history.replaceState(history.state, "", location.href.split("#")[0]);
-        if (!practice) manageMcp();
+        if (!practice) manageAi(panel);
         return;
       }
       if (!["#watch", "#demo-media"].includes(location.hash)) return;
@@ -902,7 +905,7 @@ function App({ initial }: { initial: Vault }) {
         </div>
       </main>
     );
-  return (
+  const shell = (
     <div
       className={
         "shell " + (rich ? (p.game ? "game-mode" : "ink-mode") : "simple")
@@ -1067,7 +1070,8 @@ function App({ initial }: { initial: Vault }) {
               host={runtimeHost}
               slot={runtimeSlot}
               profile={p.name}
-              manage={manageMcp}
+              manage={() => manageAi()}
+              saved={() => notify("AI 建议已保存到「复盘」")}
             />
           </Suspense>
         )}
@@ -1730,7 +1734,7 @@ function App({ initial }: { initial: Vault }) {
                   themeSwitch={<ThemeSwitch rich={rich} toggle={toggle} />}
                   artCredits={<ArtCredits />}
                   runtime={
-                    !practice && !error && runtimeHost && <div ref={setRuntimeSlot} />
+                    !practice && !error && runtimeHost && <div className="runtimeSettings" ref={setRuntimeSlot} />
                   }
                 />
               ) : settingsTab === "plugin" && showPlugins ? (
@@ -2148,6 +2152,11 @@ function App({ initial }: { initial: Vault }) {
           </button>
         ))}
     </div>
+  );
+  return (
+    <AiLauncher.Provider value={runtimeHost ? launchReview : null}>
+      {shell}
+    </AiLauncher.Provider>
   );
 }
 get<Vault>(storeKey)

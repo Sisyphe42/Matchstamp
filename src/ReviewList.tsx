@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { AiLauncher } from "./ai/context";
 import { ArrowUpRight, Play, Sparkles, Trash2 } from "lucide-react";
 import type { Actions, AiReview, ReviewTarget } from "./model";
 import { reviewsFor, reviewTimeAvailable } from "./reviews";
@@ -10,13 +11,50 @@ type Props = Pick<Actions, "profile" | "update"> & {
   id?: string;
   open?: (review: AiReview) => void;
   jump?: (time: number) => void;
+  pause?: () => number;
 };
 
-export function ReviewList({ profile, update, target, id, open, jump }: Props) {
+export function ReviewList({
+  profile,
+  update,
+  target,
+  id,
+  open,
+  jump,
+  pause,
+}: Props) {
   const [limit, show] = useState(4);
+  const launch = useContext(AiLauncher);
   const rows =
     target && id ? reviewsFor(profile, target, id) : profile.aiReviews;
-  if (!rows?.length) return null;
+  const available =
+    launch &&
+    (target === "media"
+      ? profile.media.some((m) => m.id === id && m.kind !== "code")
+      : target ||
+        profile.battles.length ||
+        profile.coops?.length ||
+        profile.media.some((m) => m.kind !== "code"));
+  const action = available ? (
+    <button
+      type="button"
+      className="btn aiLaunch"
+      onClick={() =>
+        launch.current?.(
+          target && id ? { kind: target, id, time: pause?.() } : undefined,
+        )
+      }
+    >
+      <Sparkles size={15} aria-hidden />
+      AI 复盘
+    </button>
+  ) : null;
+  if (!rows?.length)
+    return (
+      action && (
+        <div className={!target ? "reviewFeed" : undefined}>{action}</div>
+      )
+    );
   function label(row: AiReview) {
     const key = row.targetId;
     if (row.target === "media")
@@ -40,6 +78,7 @@ export function ReviewList({ profile, update, target, id, open, jump }: Props) {
       <h3>
         <Sparkles size={16} aria-hidden />
         AI 建议 <span>{rows.length}</span>
+        {action}
       </h3>
       {rows.slice(0, limit).map((row) => (
         <article key={row.id}>
@@ -89,7 +128,10 @@ export function ReviewList({ profile, update, target, id, open, jump }: Props) {
               </button>
             )}
             <span>
-              外部 AI ·{" "}
+              {row.source === "builtin"
+                ? ["内置 AI", row.model].filter(Boolean).join(" · ")
+                : "外部 AI"}{" "}
+              ·{" "}
               {new Date(row.createdAt).toLocaleString("zh-CN", {
                 year: "numeric",
                 month: "numeric",

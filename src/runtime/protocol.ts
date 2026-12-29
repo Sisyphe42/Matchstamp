@@ -206,6 +206,17 @@ export type Grant =
   | "write"
   | "navigate";
 export type Grants = Record<Grant, boolean>;
+export const noGrants: Readonly<Grants> = {
+  privateText: false,
+  media: false,
+  images: false,
+  frames: false,
+  originals: false,
+  upload: false,
+  scan: false,
+  write: false,
+  navigate: false,
+};
 export const actions = Object.keys(inputs) as Action[];
 
 const envelope = z.strictObject({

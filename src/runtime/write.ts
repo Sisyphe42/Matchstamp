@@ -26,6 +26,46 @@ function sameFields<T extends object>(stored: T, requested: T) {
     );
 }
 
+export function writeReview(
+  p: Profile,
+  args: Extract<WriteCommand, { action: "write_review" }>["args"],
+  a: Access,
+  origin: { source: "external" } | { source: "builtin"; model: string },
+) {
+  requireAccess(a.grants.write, "未授权写入。");
+  const { handle, key, title, text, time, end } = args;
+  const item = a.lookup(p, handle);
+  requireAccess(
+    item.kind !== "media" || item.row.kind !== "code",
+    "回放码请关联对局后在对局上写入建议。",
+  );
+  if (time !== undefined || end !== undefined) {
+    requireAccess(
+      item.kind === "media" && item.row.kind === "video" && time !== undefined,
+      "只有录像可指定时间段，须提供开始时间。",
+    );
+    requireAccess(item.row.duration != null, "请在局刻载入录像以验证时长。");
+    const error = spanError({ start: time, end }, item.row.duration);
+    if (error) throw new OperationError(error);
+  }
+  try {
+    const created = addReview(p, {
+      id: key,
+      target: item.kind,
+      targetId: item.row.id,
+      ...origin,
+      createdAt: Date.now(),
+      title,
+      text,
+      time,
+      end,
+    });
+    return { handle, created };
+  } catch {
+    throw new OperationError("该 key 已用于其他建议，请核对输入。");
+  }
+}
+
 export function applyWrite(
   p: Profile,
   cmd: WriteCommand,
@@ -95,44 +135,8 @@ export function applyWrite(
       }
       return { handle, saved: true };
     }
-    case "write_review": {
-      const { handle, key, title, text, time, end } = cmd.args;
-      const item = a.lookup(p, handle);
-      requireAccess(
-        item.kind !== "media" || item.row.kind !== "code",
-        "回放码请关联对局后在对局上写入建议。",
-      );
-      if (time !== undefined || end !== undefined) {
-        requireAccess(
-          item.kind === "media" &&
-            item.row.kind === "video" &&
-            time !== undefined,
-          "只有录像可指定时间段，须提供开始时间。",
-        );
-        requireAccess(
-          item.row.duration != null,
-          "请在局刻载入录像以验证时长。",
-        );
-        const error = spanError({ start: time, end }, item.row.duration);
-        if (error) throw new OperationError(error);
-      }
-      try {
-        const created = addReview(p, {
-          id: key,
-          target: item.kind,
-          targetId: item.row.id,
-          source: "external",
-          createdAt: Date.now(),
-          title,
-          text,
-          time,
-          end,
-        });
-        return { handle, created };
-      } catch {
-        throw new OperationError("该 key 已用于其他建议，请核对输入。");
-      }
-    }
+    case "write_review":
+      return writeReview(p, cmd.args, a, { source: "external" });
     case "create_bookmark": {
       const { handle, key, time, end, title, tags, notes } = cmd.args;
       const m = a.media(p, handle);

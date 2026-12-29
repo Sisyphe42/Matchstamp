@@ -261,7 +261,8 @@ export type AiReview = {
   id: string;
   target: ReviewTarget;
   targetId: string;
-  source: "external";
+  source: "external" | "builtin";
+  model?: string;
   createdAt: number;
   title: string;
   text: string;
