@@ -1,0 +1,48 @@
+# 发布局刻网页版
+
+[打开局刻](https://matchstamp.vercel.app/) · [数据迁移](../README.md#备份与迁移) · [素材范围](../ASSETS.md#公开网页版)
+
+网页版只向浏览器分发应用。档案和偏好保存在当前浏览器、当前站点下。固定使用正式域名，预览地址、其他域名、离线 HTML 和本机端口各自保存记录。发布新版本不需要迁移档案，换站点或清理缓存和网站数据前应先备份。
+
+| 功能 | 网页版 | 本机服务 |
+| --- | --- | --- |
+| 演示档案、互动入门、自建游戏、手记与分析 | 支持 | 支持 |
+| 导入战绩文件、查看图片、录像回看与本地解析 | 支持 | 支持 |
+| 备份与恢复 | 支持，素材原件另存 | 同左 |
+| stat.ink、Splashcat 在线同步 | 仅文件导入 | 可直接同步 |
+| 内置 AI 和外部 AI | 可查看已保存建议 | 可配置模型、发起复盘及启停 MCP |
+| 游戏插件 | 不收录本机安装的插件 | 按构建时清单载入 |
+
+## 构建与验证
+
+从仓库根目录运行，当前验证环境为 Node.js 26。浏览器测试使用 Playwright 与 Edge，可用 `BROWSER_CHANNEL` 指定已安装的浏览器通道。
+
+```sh
+npm ci
+npm run build:web
+node e2e/web.mjs
+node e2e/demoUx.mjs dist-web/index.html
+```
+
+[Vercel 配置](../vercel.json)使用 `npm ci --include=dev` 和 `npm run build:web`，仅托管 `dist-web/index.html`。页面用片段导航，不需要通配重写。本机接口、仓库源文件和缺失路径应返回 404。服务端限制嵌入和联网，页面内的内容安全策略也会阻止连接。
+
+- [构建入口](../vite.config.ts)的 `web` 模式跳过环境文件、`public/`、演示录像和本地插件目录，替换本地预览素材模块。新增素材时同时核对[网页图标](../src/webImages.ts)、[网页样式](../src/webTextures.css)和署名。
+- [产物检查](../scripts/check-web.mjs)要求输出目录里只有 HTML，检查断网策略与许可，并逐个核对内嵌的 Base64 资源。新增二进制资源应先核实授权并扩展准许范围。检查失败会终止构建。
+- [CLI 上传清单](../.vercelignore)只放行构建输入。新增源码目录时同步清单。不要上传 `.env*`、`.vercel/` 中的凭证、档案备份、模型配置、录像、插件目录或本地素材。无需在 Vercel 配置模型或社区密钥。
+- 普通 `npm run build`、`npm run preview`、`npm run build:app` 和演示版用于本地。它们的产物不可作为公开网页上传。
+
+## 发布与回退
+
+使用已登录的 Vercel CLI，在干净的已合并版本上操作。第一次从新的工作目录发布时，运行 `vercel link --project matchstamp`，核对团队、项目和域名。项目关联文件只保留在本机。当前项目通过 CLI 发布，合并本地分支不会触发部署。
+
+1. 运行 `vercel deploy --prod --skip-domain`，记录本次部署地址。等待构建通过，核对输出目录与资源检查结果。首次部署也应保留此参数，避免提前切换正式域名。
+2. 用 `vercel curl / --deployment <部署地址> -- --output test-results/site.html` 获取待发布页面，先创建 `test-results/`。检查标题、内容安全策略、设置与对局详情，并检查 `/mcp` 和 `/__matchstamp/ai` 不可用。验证受保护部署时沿用 CLI 登录。
+3. 运行 `vercel promote <部署地址>` 后，用 `node e2e/web.mjs https://matchstamp.vercel.app/` 检查正式域名的响应头、隔离存储、对局与打工，以及本机接口和源码路径的 404。
+4. 如需回退站点，在 Vercel 中找到上一份通过验收的生产部署并重新推广，复跑正式域名检查。回退应用不会回滚浏览器里的档案。
+
+## 参考
+
+- [Static Configuration with vercel.json](https://vercel.com/docs/project-configuration/vercel-json) 定义安装、构建、输出目录和响应头。把设置纳入版本控制可避免控制台与本地构建入口不一致。
+- [Exclude Files from Deployments with .vercelignore](https://vercel.com/docs/deployments/vercel-ignore) 说明 CLI 上传清单的排除与放行规则。默认排除仓库根目录中的内容可减少误传本机数据的风险。
+- [Supported Node.js Versions on Vercel](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) 列出可选运行时，项目使用与本地验证一致的 Node.js 26。
+- [vercel deploy](https://vercel.com/docs/cli/deploy)、[vercel curl](https://vercel.com/docs/cli/curl) 和 [vercel promote](https://vercel.com/docs/cli/promote) 说明首次部署、暂缓分配域名、受保护页面检查与正式切换。先验收同一份生产产物再分配域名，可避免二次构建引入差异。

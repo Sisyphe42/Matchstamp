@@ -24,6 +24,11 @@
 - 密钥由[本机服务](mcp/preferences.ts)加密保存，禁止回传明文、写入前端存储或档案备份。只有用户明确选择包含密钥且提供独立口令时，[配置导出](src/ai/transfer.ts)才可包含已持久化的密钥，整个文件内容必须[加密并验证完整性](mcp/settings-file.ts)。不导出环境密钥和临时密钥。导入先预览，确认后重新加密并一次写入。保存、导入或重置配置使旧连接失效。
 - 更改内置 AI 时同步[双端协议](src/ai/protocol.ts)、配置界面、资料预览和测试。`npm run ai:test` 使用隔离浏览器、临时配置目录、模拟模型和合成素材，支持 `-- --dev`、`-- --preview`、`-- --app`。验证页面和请求时避免向真实外部模型发送数据。
 
+## 公开网页版
+
+- [Vercel 发布](docs/vercel.md)使用 `npm run build:web`，只发布 `dist-web/index.html`。本机版与普通离线构建含个人预览素材，勿直接上传。新增图片和纹理时分清[本机预览](src/previewImages.ts)与[公开素材](src/webImages.ts)，同步[署名与范围](ASSETS.md#公开网页版)、[产物校验](scripts/check-web.mjs)和 [CLI 上传清单](.vercelignore)。
+- 网页版不读取本机插件、密钥、录像或运行时配置。保留断网策略，避免把未知路径重写为首页。改动公开入口时执行 `node e2e/web.mjs`，发布后带正式地址复测。跨版本共用界面仍按本机流程回归。
+
 ## 修改 SDK
 
 - 清单变更同步类型、校验、Schema 和脚手架示例。页面 API 变更同步[类型声明](sdk/matchreel.d.ts)、[页面运行时](sdk/runtime.js)和[宿主校验](src/plugins/bridge.ts)。同时更新开发指南和相关测试，检查 v1 清单与已有引导进度的兼容性。

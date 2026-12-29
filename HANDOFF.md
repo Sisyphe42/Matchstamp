@@ -1,5 +1,11 @@
 # 局刻 · Matchstamp 0.5 开发交接
 
+## 网页版与本机版（2026-12-29）
+
+- [正式站点](https://matchstamp.vercel.app/)由 Vercel 的 `matchstamp` 项目托管。[发布与回退](docs/vercel.md)记录构建命令、上传清单和域名检查。网页端保留本地文件导入、录像解析、游戏和手记，使用独立的[公开素材](ASSETS.md#公开网页版)。
+- [内置 AI](docs/builtin-ai.md)与[外部 AI · MCP](docs/runtime-mcp.md)在本机版共用端口，分别连接和授权。模型设置支持 OpenAI、Responses、Anthropic，模型配置另行导入导出。网页需要这些能力时，先备份当前档案并另存原始素材，再到本机版恢复。
+- 区分 `npm run build:web` 的 `dist-web/`、`npm run build` 的 `dist/` 和 `npm run build:app` 的 `dist-app/`。通用界面改动要验证网页版与本地预览的素材切换，避免把游戏原图或插件内容带入公开产物。
+
 ## 内置游戏与插件
 
 《斯普拉遁 3》未使用游戏插件 SDK。先看[仓库开发约定](AGENTS.md)和[游戏接入方式](docs/game-plugins.md#游戏接入方式)。排查页面或数据串到其他游戏时，按以下顺序核对。
