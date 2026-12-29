@@ -8,6 +8,7 @@ import {
   planCoopImport,
 } from "../src/coopImport";
 import { backup, blank, restore } from "../src/core";
+import { parseSchedule } from "../src/rotations/schedule";
 import { publicLines } from "../src/PublicData";
 import { destination } from "../communityServer";
 
@@ -60,7 +61,7 @@ test("public lookup never forwards credentials and cannot access arbitrary paths
     }),
     ["hat"],
   );
-  assert.throws(() => publicLines("schedules", {}));
+  assert.throws(() => parseSchedule({}));
 });
 
 test("s3si.ts, s3s and nxapi share localized shift details with restored SplatNet records", async () => {
@@ -132,10 +133,15 @@ test("s3si.ts, s3s and nxapi share localized shift details with restored SplatNe
 
 test("public schedules, rewards and leaderboard weapons use the same labels", () => {
   const name = (name: string) => ({ name });
+  const period = {
+    startTime: "2026-12-30T00:00:00Z",
+    endTime: "2026-12-30T02:00:00Z",
+  };
   const data = {
     regularSchedules: {
       nodes: [
         {
+          ...period,
           regularMatchSetting: {
             vsStages: [name("Wahoo World")],
             vsRule: name("Turf War"),
@@ -147,9 +153,10 @@ test("public schedules, rewards and leaderboard weapons use the same labels", ()
       regularSchedules: {
         nodes: [
           {
+            ...period,
             setting: {
               coopStage: name("Sockeye Station"),
-              weapons: [name("Splat Roller")],
+              weapons: Array(4).fill(name("Splat Roller")),
             },
           },
         ],
@@ -164,10 +171,11 @@ test("public schedules, rewards and leaderboard weapons use the same labels", ()
       },
     },
   };
-  assert.deepEqual(publicLines("schedules", { data }), [
-    "一般 · 涂地对战 · 醋饭海洋世界",
-    "打工 · 新卷堡 · 斯普拉滚筒",
-  ]);
+  const [vs, shift] = parseSchedule({ data }).slots;
+  assert.equal(vs.rule, "nawabari");
+  assert.deepEqual(vs.stages, ["醋饭海洋世界"]);
+  assert.deepEqual(shift.stages, ["新卷堡"]);
+  assert.ok(shift.kind === "coop" && shift.weapons[0] === "斯普拉滚筒");
   assert.deepEqual(publicLines("coop", { data }), ["飞行员护目镜"]);
   assert.deepEqual(publicLines("xrank/xrank.tentatek", { data }), [
     "区域 #1 · Inkjet · 斯普拉滚筒",

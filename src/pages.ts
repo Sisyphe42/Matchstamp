@@ -8,3 +8,6 @@ export const pages: Record<Page, string> = {
   notes: "复盘",
   settings: "资料与设置",
 };
+
+export const workspacePages = { ...pages, rotations: "轮换" };
+export type WorkspacePage = keyof typeof workspacePages;

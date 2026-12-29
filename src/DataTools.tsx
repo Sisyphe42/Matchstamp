@@ -74,6 +74,7 @@ type Props = Actions & {
   onImported: (batch: string, count: number, note?: string) => void;
   onCoopImported?: (batch: string, count: number) => void;
   openBatch: (batch: string) => void;
+  openRotations: () => void;
   autoSyncPrefs?: AutoSyncPrefs;
   onAutoSyncPrefsChange?: (next: AutoSyncPrefs) => void;
   onCheckAutoSync?: () => void;
@@ -832,7 +833,7 @@ function ImportPanel(props: Props) {
                         : "选择文件"}
                   </b>
                 </button>
-                {local && <PublicData />}
+                {local && <PublicData openRotations={props.openRotations} />}
                 <div className="dt-between dt-file-tools">
                   <button onClick={downloadTemplate}>
                     <Download size={16} />

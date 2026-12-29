@@ -27,6 +27,8 @@ const name = (value: unknown) =>
 function validSlot(s: Slot) {
   if (
     !s ||
+    typeof s.group !== "string" ||
+    typeof s.rule !== "string" ||
     !Object.hasOwn(groups, s.group) ||
     !validTime(s.start) ||
     !validTime(s.end) ||
@@ -63,14 +65,44 @@ export function readSnapshot(input: unknown, now: number): Snapshot {
     !validTime(s.updated) ||
     s.updated > now + 60_000 ||
     !Array.isArray(s.known) ||
-    !s.known.every((k) => Object.hasOwn(groups, k)) ||
+    s.known.length > Object.keys(groups).length ||
+    !s.known.every((k) => typeof k === "string" && Object.hasOwn(groups, k)) ||
+    (s.festival !== undefined &&
+      (!validTime(s.festival.start) ||
+        !validTime(s.festival.end) ||
+        s.festival.start >= s.festival.end)) ||
     !Array.isArray(s.slots) ||
     !s.slots.length ||
     s.slots.length > 500 ||
     !s.slots.every((slot) => validSlot(slot) && s.known.includes(slot.group))
   )
     throw Error();
-  return s;
+  const slots = s.slots.map((slot): Slot => {
+    const { start, end, stages } = slot;
+    const period = { start, end, stages };
+    return slot.kind === "battle"
+      ? {
+          ...period,
+          kind: "battle",
+          group: slot.group,
+          rule: slot.rule,
+          event: slot.event,
+        }
+      : {
+          ...period,
+          kind: "coop",
+          group: slot.group,
+          rule: slot.rule,
+          weapons: slot.weapons,
+          boss: slot.boss,
+        };
+  });
+  return {
+    known: s.known,
+    updated: s.updated,
+    festival: s.festival && { start: s.festival.start, end: s.festival.end },
+    slots: slots.sort((a, b) => a.start - b.start),
+  };
 }
 export function fresh(s: Snapshot, now: number) {
   return (
@@ -116,11 +148,16 @@ export async function readResponse(
       retryAfter(response.headers.get("retry-after"), now),
     );
   }
+  const modified = Date.parse(response.headers.get("last-modified") ?? "");
   if (
     !response.body ||
-    !response.headers.get("content-type")?.includes("application/json")
-  )
+    !response.headers.get("content-type")?.includes("application/json") ||
+    Number(response.headers.get("age")) * 1000 >= hour ||
+    modified <= now - 2 * hour
+  ) {
+    await response.body?.cancel();
     throw new ReadFailure("invalid");
+  }
   const reader = response.body.getReader(),
     decoder = new TextDecoder();
   let bytes = 0,
@@ -138,7 +175,16 @@ export async function readResponse(
   try {
     const data: unknown = JSON.parse(body + decoder.decode());
     if (local) return readSnapshot(data, Date.now());
-    return { ...parseSchedule(data), updated: now };
+    const schedule = parseSchedule(data);
+    const regular = schedule.slots.filter(
+      (slot) =>
+        slot.kind === "battle" &&
+        slot.group !== "event" &&
+        slot.group !== "tricolor",
+    );
+    if (regular.length && regular.every((slot) => slot.end <= now))
+      throw Error();
+    return { ...schedule, updated: now };
   } catch {
     throw new ReadFailure("invalid");
   }
@@ -205,7 +251,8 @@ export function createScheduleCache(
       const text = storage?.getItem(cacheKey);
       if (text && text.length < 1024 * 1024) {
         const state: State = JSON.parse(text);
-        if (state.snapshot) readSnapshot(state.snapshot, now());
+        if (state.snapshot)
+          state.snapshot = readSnapshot(state.snapshot, now());
         if (
           validTime(state.retry) &&
           (state.error ||
@@ -277,5 +324,10 @@ export function createScheduleCache(
     });
     return pending;
   }
-  return { current, refresh, persistent: () => persistent };
+  function restore(input: unknown) {
+    const snapshot = readSnapshot(input, now());
+    if (snapshot.updated < (current().snapshot?.updated ?? 0)) throw Error();
+    return save({ snapshot, retry: snapshot.updated + hour, failures: 0 });
+  }
+  return { current, refresh, restore, persistent: () => persistent };
 }

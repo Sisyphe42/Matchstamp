@@ -50,7 +50,7 @@ export type Slot = Period & { stages: string[] } & (
         boss?: string;
       }
   );
-export type Schedule = { slots: Slot[]; known: Group[] };
+export type Schedule = { slots: Slot[]; known: Group[]; festival?: Period };
 
 const ruleKeys = new Map<string, Mode>([
   ["TURF_WAR", "nawabari"],
@@ -172,6 +172,7 @@ export function parseSchedule(input: unknown): Schedule {
   const data = fields(root.data);
   const known: Group[] = [];
   const slots: Slot[] = [];
+  let festival: Period | undefined;
   function nodes(source: Fields, key: string, ...names: Group[]) {
     if (source[key] === undefined) return [];
     const rows = list(fields(source[key]).nodes);
@@ -227,6 +228,7 @@ export function parseSchedule(input: unknown): Schedule {
   if (data.currentFest !== undefined) known.push("tricolor");
   if (data.currentFest != null) {
     const fest = fields(data.currentFest);
+    if (fest.startTime != null) festival = period(fest);
     const stages = list(fest.tricolorStages ?? []).map(stage);
     if (!stages.length && fest.tricolorStage)
       stages.push(stage(fields(fest.tricolorStage)));
@@ -248,7 +250,7 @@ export function parseSchedule(input: unknown): Schedule {
     for (const node of nodes(coop, key, group)) slots.push(shift(rule, node));
   if (!slots.length || slots.length > 500) throw Error();
   slots.sort((a, b) => a.start - b.start);
-  return { slots, known };
+  return { slots, known, festival };
 }
 
 export function phase(slot: Period, now: number) {

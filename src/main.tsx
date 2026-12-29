@@ -6,6 +6,8 @@ import { ArtCredits } from "./InkArt";
 import { lazy, Suspense, useState, useMemo, useRef, useCallback, useEffect } from "react";
 import type { RuntimeHost } from "./runtime/session";
 import type { Actions, Profile, Page, Battle } from "./model";
+import { workspacePages, type WorkspacePage } from "./pages";
+import { Rotations } from "./rotations/Rotations";
 import type { Scope } from "./core";
 import {
   filterRows,
@@ -98,7 +100,7 @@ import { practiceVault } from "./guidePractice";
 import type { Guide, Lesson } from "./tourSteps";
 import { loadMotionPref, saveMotionPref, type MotionPref } from "./motion";
 import { useColorMode } from "./colorMode";
-import { activate, gameId, profilesFor, recordCount, renameGame } from "./games";
+import { activate, defaultGameId, gameId, profilesFor, recordCount, renameGame } from "./games";
 import "./app.css";
 import "./themes.css";
 import "./previewTextures.css";
@@ -110,6 +112,7 @@ import "./appearance.css";
 import "./paper.css";
 import "./coopTheme.css";
 import "./onboarding.css";
+import "./rotations/rotations.css";
 
 const icons = {
   home: LayoutDashboard,
@@ -120,7 +123,13 @@ const icons = {
   settings: Settings2,
 };
 
-type Workspace = Page | TabRoute;
+type Workspace = WorkspacePage | TabRoute;
+function startPage(profile: Profile): Page {
+  const start = profile.prefs.start;
+  return typeof start === "string" && Object.hasOwn(pages, start)
+    ? (start as Page)
+    : "home";
+}
 const Runtime =
   import.meta.env.RUNTIME_MCP &&
   location.protocol === "http:" &&
@@ -129,7 +138,7 @@ const Runtime =
     ? lazy(() => import("./runtime/Runtime"))
     : null;
 
-function navigationItems(tabs: PluginTab[] = []) {
+function navigationItems(showRotations: boolean, tabs: PluginTab[] = []) {
   const items: {
     page: Workspace;
     guide: string;
@@ -138,6 +147,13 @@ function navigationItems(tabs: PluginTab[] = []) {
     hint?: string;
   }[] = [];
   for (const page of Object.keys(pages) as Page[]) {
+    if (page === "analysis" && showRotations)
+      items.push({
+        page: "rotations",
+        guide: "nav-rotations",
+        label: workspacePages.rotations,
+        Icon: CalendarDays,
+      });
     if (page === "settings")
       for (const tab of tabs) {
         items.push({
@@ -299,15 +315,16 @@ function App({ initial }: { initial: Vault }) {
       }, afterSave),
     [p.id],
   );
-  const [workspace, setPage] = useState<Workspace>(
-    (p.prefs.start as Page) || "home",
-  );
+  const [workspace, setPage] = useState<Workspace>(() => startPage(p));
   const activeTab = plugin?.tabs?.find((tab) => tabRoute(tab) === workspace);
-  const page: Page | "plugin" = activeTab
+  const showRotations = !practice && gameId(p) === defaultGameId;
+  const page: WorkspacePage | "plugin" = activeTab
     ? "plugin"
-    : Object.hasOwn(pages, workspace)
-      ? (workspace as Page)
-      : "home";
+    : showRotations && workspace === "rotations"
+      ? workspace
+      : Object.hasOwn(pages, workspace)
+        ? (workspace as Page)
+        : "home";
   const showPlugins = !!p.game && (installed.length > 0 || !!binding(db, p));
   const shortcuts = plugin?.tabs?.filter((tab) => tab.showOnHome);
   const [scope, scopeSet] = useState<Scope>(
@@ -318,7 +335,7 @@ function App({ initial }: { initial: Vault }) {
     list: Set<string>;
     label: string;
     scroll: number;
-    page: Page;
+    page: WorkspacePage;
   }>();
   const [focus, focusSet] = useState<string>(),
     [filter, filters] = useState(false),
@@ -675,7 +692,7 @@ function App({ initial }: { initial: Vault }) {
     });
     setRecordKind("vs");
     setCoopTarget(undefined);
-    go((next.prefs.start as Page) || "home");
+    go(startPage(next));
     scopeSet(
       (next.prefs.scope as Scope) ||
         (next.prefs.start === "battles" ? { kind: "archive" } : def),
@@ -923,7 +940,7 @@ function App({ initial }: { initial: Vault }) {
         </div>
         <GameButton p={p} show={() => setGameOpen(true)} />
         <nav ref={navigation} aria-label="工作区">
-          {navigationItems(plugin?.tabs).map(
+          {navigationItems(showRotations, plugin?.tabs).map(
             ({ page: pg, guide, label, Icon, hint }) => {
               return (
                 <button
@@ -1005,7 +1022,7 @@ function App({ initial }: { initial: Vault }) {
       <main className="desk">
         <header className="row toolbar" data-page={page}>
           <h1 tabIndex={-1}>
-            {page === "plugin" ? activeTab?.label : pages[page]}
+            {page === "plugin" ? activeTab?.label : workspacePages[page]}
           </h1>
           {!practice && (
             <PageHelp page={page} generic={!!p.game} tabId={activeTab?.id} />
@@ -1167,7 +1184,7 @@ function App({ initial }: { initial: Vault }) {
                 }}
               >
                 <ArrowLeft size={16} />
-                返回{pages[drilled.page]}
+                返回{workspacePages[drilled.page]}
               </button>
               <b>
                 {drilled.label} · {rows.length} 局
@@ -1441,6 +1458,9 @@ function App({ initial }: { initial: Vault }) {
               onAction={runPluginAction}
             />
           )}
+          {page === "rotations" && (
+            <Rotations key={p.id} profile={p} detail={detail} openCoop={openCoopShift} />
+          )}
           {page === "home" && !!shortcuts?.length && (
             <PluginShortcuts tabs={shortcuts} open={openTab} />
           )}
@@ -1457,6 +1477,7 @@ function App({ initial }: { initial: Vault }) {
             />
           )}
           {p.game &&
+            page !== "rotations" &&
             page !== "media" &&
             page !== "settings" &&
             page !== "plugin" && (
@@ -1897,6 +1918,7 @@ function App({ initial }: { initial: Vault }) {
           {...a}
           {...tool}
           close={() => open(undefined)}
+          openRotations={() => go("rotations")}
           openBatch={openBatch}
           autoSyncPrefs={autoSyncPrefs}
           onAutoSyncPrefsChange={updateAutoSyncPrefs}

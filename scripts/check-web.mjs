@@ -13,7 +13,7 @@ for (const value of [
   assert(!html.includes(value), "网页版包含本机同步入口 " + value);
 }
 const connections =
-  "connect-src 'self' stat.ink splashcat.ink/graphql sendou.ink/api/";
+  "connect-src 'self' stat.ink splashcat.ink/graphql sendou.ink/api/ splatoon3.ink/data/schedules.json";
 assert.equal(
   html.match(
     /<meta http-equiv="Content-Security-Policy" content="[^"]*(connect-src [^"]+)"/,

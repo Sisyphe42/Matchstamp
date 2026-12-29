@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { CircleHelp, MousePointer2, X } from "lucide-react";
-import { pages } from "./core";
-import type { Page } from "./model";
+import { workspacePages as pages, type WorkspacePage as Page } from "./pages";
 import { placeCoach } from "./tourPosition";
 import { targetBox, viewport } from "./tourTargets";
 import "./pageHelp.css";
@@ -9,6 +8,7 @@ import "./pageHelp.css";
 const intro: Record<Page, string> = {
   home: "先选时间和样本范围，再从逐局结果回看当天表现。",
   battles: "这里按局保存记录。打开详情可以看结算、记笔记和关联录像。",
+  rotations: "查看本地时间的比赛和打工排班。点一个时段即可对照当前档案的实际记录。",
   analysis: "先确定样本范围，再按日期、地图或武器比较。点局数可以回看原局。",
   media: "把本机素材和对局放在一起，用时间轴和书签标出关键片段。",
   notes: "集中回看收藏、笔记和书签。点一条记录可以回到对应对局或素材。",
@@ -16,6 +16,16 @@ const intro: Record<Page, string> = {
     "档案资料管理个人记录，游戏设置只管当前游戏，软件设置在所有游戏中生效。",
 };
 const descriptions: [string, string, string][] = [
+  [
+    ".rotationSlot",
+    "个人历史",
+    "按场地、规则或打工班次回看当前档案的记录。公开排班不会写入战绩。",
+  ],
+  [
+    ".rotationSource",
+    "排班更新时间",
+    "联网时每小时更新。过期缓存只供查阅，不能确认哪些比赛正在进行。",
+  ],
   [
     ".rtExpand",
     "设置额外权限",

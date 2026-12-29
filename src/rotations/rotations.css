@@ -1,0 +1,411 @@
+.rotations {
+  container: rotations / inline-size;
+  --signal: var(--accent);
+  --soft: var(--tint);
+}
+.rotations[data-kind="coop"] {
+  --signal: var(--salmon);
+  --soft: var(--salmon-bg);
+}
+.rotationTools,
+.rotationTools > span,
+.rotationFilters,
+.rotationGroup header,
+.rotationWhen,
+.rotationOpen,
+.rotationKing {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rotationTools {
+  gap: 12px;
+}
+.rotationTools > span,
+.rotationSource,
+.rotationGroup small,
+.rotationGroup p,
+.rotationRecord small,
+.rotationBlank p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.rotationFilters {
+  gap: 4px;
+}
+.rotationFilters button {
+  min-height: 38px;
+  padding: 7px 16px;
+  font-weight: 700;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.rotationFilters [aria-pressed="true"] {
+  color: var(--on-solid);
+  background: var(--solid);
+  border-color: var(--solid);
+}
+.rotations[data-kind="coop"] .rotationTools [aria-pressed="true"] {
+  background: var(--salmon);
+  color: var(--canvas);
+  border-color: var(--salmon);
+}
+.rotationTools select {
+  min-height: 38px;
+}
+.rotationSource {
+  margin: 8px 0 16px;
+  line-height: 1.65;
+}
+.rotationSource .row {
+  gap: 3px 12px;
+}
+.rotationSource p {
+  margin-top: 5px;
+}
+.rotationWarning {
+  color: var(--warning);
+}
+.rotationBlank {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 52px 16px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.rotationBlank svg {
+  color: var(--muted);
+}
+.rotationGrid {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rotationGroup {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--panel-shadow);
+  container: group / inline-size;
+}
+.ink-mode .rotationGroup:not(.unscheduled) {
+  border: 2px solid var(--edge-ink);
+  box-shadow: 3px 3px 0 var(--edge-ink);
+}
+.rotationGroup header {
+  padding: 9px 14px;
+  min-height: 50px;
+  border-bottom: 1px solid var(--line);
+  background: var(--raised);
+}
+.ink-mode .rotationGroup:not(.unscheduled) header {
+  background:
+    radial-gradient(
+        color-mix(in srgb, var(--signal) 18%, transparent) 0.8px,
+        transparent 1px
+      )
+      right / 5px 5px,
+    linear-gradient(115deg, var(--raised) 55%, var(--soft));
+}
+.rotationGroup header button {
+  margin-left: auto;
+  color: var(--signal);
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 32px;
+}
+.rotationGroup header [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.rotationGroup.unscheduled {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  background: var(--well);
+  box-shadow: none;
+}
+.rotationGroup.unscheduled header {
+  background: none;
+  border: none;
+}
+.rotationGroup.unscheduled h2 {
+  font-size: 15px;
+}
+.rotationGroup p {
+  padding: 10px 14px;
+}
+.rotationSlot {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px 10px;
+  padding: 12px 14px;
+  text-align: left;
+  border-radius: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.rotationSlot + .rotationSlot {
+  border-top: 1px dashed var(--border);
+}
+.rotationSlot:focus-visible {
+  outline-offset: -4px;
+}
+.rotationSlot:not(:disabled):hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.rotationSlot:is(:hover, :focus-visible) .rotationOpen {
+  color: var(--signal);
+  text-decoration: underline;
+}
+.rotationWhen {
+  font-size: 13px;
+  grid-column: 1/-1;
+  color: var(--muted);
+  gap: 4px 9px;
+}
+.rotationWhen strong {
+  white-space: nowrap;
+}
+.rotationWhen b {
+  margin-left: auto;
+}
+.rotationSlot[data-phase="now"] .rotationWhen :is(strong, b) {
+  color: var(--signal);
+}
+.rotationSlot[data-phase="now"] .rotationWhen strong::before {
+  content: "";
+  display: inline-block;
+  margin: 0 6px 2px 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.rotationRule {
+  font-size: 16px;
+  font-weight: 700;
+}
+.rotationOpen {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: 13px;
+  color: var(--muted);
+  gap: 4px;
+  justify-self: end;
+}
+.rotationStages {
+  display: grid;
+  grid-column: 1/-1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.rotationMap {
+  display: grid;
+  align-items: end;
+  background: var(--illustration);
+  min-height: 90px;
+  border-radius: 10px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.rotationMap:only-child {
+  grid-column: 1/-1;
+}
+.rotationMap > * {
+  grid-area: 1/1;
+  min-width: 0;
+}
+.rotationMap img {
+  width: 100%;
+  height: clamp(96px, 23cqw, 160px);
+  object-fit: cover;
+  z-index: -1;
+}
+.rotationMap b {
+  padding: 26px 10px 7px;
+  color: #fff;
+  background: linear-gradient(transparent, #101014c9 61%, #101014ed);
+  text-shadow: 0 1px 2px #000;
+}
+.compact .rotationMap {
+  display: block;
+  min-height: 0;
+  background: none;
+}
+.compact .rotationMap b {
+  font-weight: 500;
+  background: none;
+  padding: 0;
+  color: var(--ink);
+  text-shadow: none;
+}
+.compact .rotationMap img {
+  display: none;
+}
+.compact .rotationStages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.compact .rotationRule {
+  font-size: 14px;
+}
+.compact .rotationMap + .rotationMap:before {
+  content: "/";
+  margin-right: 12px;
+  color: var(--muted);
+}
+.compact.rotationSlot {
+  gap: 3px 10px;
+  background-color: var(--well);
+}
+.compact.rotationSlot:hover {
+  background-color: var(--hover);
+}
+.rotationGrid:has(> :only-child),
+[data-kind="coop"] .rotationGrid {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-kind="coop"] .rotationSlot {
+  grid-template-columns: minmax(120px, 30%) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 20px;
+  padding: 16px;
+}
+[data-kind="coop"] .rotationStages {
+  grid-column: 1;
+  grid-row: 2;
+}
+[data-kind="coop"] .rotationOpen {
+  grid-column: 2;
+  grid-row: 3;
+}
+[data-kind="coop"] .rotationMap img {
+  height: clamp(110px, 16cqw, 185px);
+}
+.rotationSupply {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  gap: 12px;
+}
+.rotationWeapons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.rotationWeapons:has(> :nth-child(5)) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.rotationWeapons > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.rotationWeapons img.hiWeapon {
+  display: block;
+  object-fit: contain;
+  width: clamp(38px, 6cqw, 62px);
+  height: clamp(38px, 6cqw, 62px);
+  margin: 0;
+  max-width: 100%;
+}
+.rotationKing {
+  justify-content: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.rotationKing strong {
+  color: var(--signal);
+}
+.rotationHistory {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+.rotationHistory .rotationFilters button {
+  font-size: 13px;
+  padding: 5px 10px;
+}
+.rotationRecord {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  padding: 8px;
+}
+.rotationRecord small {
+  display: block;
+}
+@container rotations (width < 810px) {
+  .rotationGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container rotations (width < 600px) {
+  .rotationTools > span {
+    width: 100%;
+  }
+  .rotationTools {
+    gap: 8px;
+  }
+  .rotationTools .spacer,
+  .rotationSource .spacer {
+    display: none;
+  }
+  .rotationTools select {
+    flex: 1;
+  }
+}
+@container group (width < 650px) {
+  [data-kind="coop"] .rotationSlot {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  [data-kind="coop"] .rotationStages {
+    grid-column: 1/-1;
+  }
+  .rotationSupply {
+    grid-row: 3;
+    grid-column: 1/-1;
+  }
+  [data-kind="coop"] .rotationOpen {
+    grid-row: 4;
+  }
+}
+@container group (width < 386px) {
+  .rotationGroup header {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .rotationGroup h2 {
+    font-size: 15px;
+  }
+  .rotationSlot {
+    padding: 10px;
+  }
+  .rotationWhen {
+    font-size: 12px;
+  }
+  .rotationMap b {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  .rotationWeapons {
+    font-size: 12px;
+    gap: 4px;
+  }
+}

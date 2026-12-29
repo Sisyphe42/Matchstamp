@@ -1,3 +1,9 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { communityServer } from "../communityServer";
+import { history, sameShift } from "../src/rotations/history";
+import { blank } from "../src/core";
+import type { CoopShift } from "../src/model";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { groups, parseSchedule, phase, rules } from "../src/rotations/schedule";
@@ -341,4 +347,201 @@ test("存储禁用时仍可复用内存，来源失效后保留最近一次更�
   assert.equal(failed.snapshot?.updated, start);
   assert.equal(failed.error, "network");
   assert.equal(fresh(failed.snapshot!, now), false);
+});
+
+test("只查个人历史，同班次排除私人、错场、错时间及冲突编号", () => {
+  const p = blank("空档案");
+  const slot = snapshot().slots.find((s) => s.group === "coop")!;
+  assert.ok(slot.kind === "coop");
+  assert.deepEqual(history(p, slot, "shift"), []);
+  const c: CoopShift = {
+    id: "one",
+    source: "test",
+    stage: "Spawning Grounds",
+    time: slot.start,
+    rule: "regular",
+  };
+  const exact = { ...c, shiftStart: slot.start, shiftEnd: slot.end };
+  assert.ok(sameShift(slot, c));
+  assert.ok(sameShift(slot, { ...exact, time: undefined, stage: "未知场地" }));
+  for (const mismatch of [
+    { private: true },
+    { stage: "新卷堡" },
+    { time: slot.end },
+    { time: slot.start - 1 },
+    { shiftStart: slot.start - 1 },
+    { shiftEnd: slot.end + 1 },
+    { rule: "big_run" as const },
+  ])
+    assert.ok(!sameShift(slot, { ...exact, ...mismatch }));
+  p.coops = [
+    c,
+    { ...c, id: "two", time: slot.end },
+    { ...c, id: "private", private: true },
+  ];
+  const base = {
+    source: "test",
+    mode: "area",
+    lobby: "bankara_open",
+    stage: "Wahoo World",
+    weapon: "",
+    version: "",
+    result: "win" as const,
+  };
+  p.battles = [
+    { ...base, id: "vs" },
+    { ...base, id: "other", mode: "nawabari", stage: "竹蛏疏洪道" },
+  ];
+  const vs = snapshot().slots.find((s) => s.group === "regular")!;
+  const before = structuredClone(p);
+  assert.deepEqual(history(p, slot, "shift"), [c]);
+  assert.deepEqual(
+    history(p, slot, 0).map((x) => x.id),
+    ["two", "one"],
+  );
+  assert.deepEqual(history(p, vs, 0), [p.battles[0]]);
+  assert.deepEqual(history(p, vs, "rule"), [p.battles[1]]);
+  assert.deepEqual(p, before);
+});
+
+test("离线文件保留时间、剔除无关字段并拒绝回退到旧文件", () => {
+  const cache = createScheduleCache(
+    async () => {
+      throw Error();
+    },
+    storage(),
+    () => start + hour,
+  );
+  const raw = snapshot();
+  const restored = cache.restore({
+    ...raw,
+    extra: "removed",
+    slots: raw.slots.map((s) => ({ ...s, unused: "removed" })),
+  });
+  assert.ok(!fresh(restored.snapshot!, start + hour));
+  assert.ok(!JSON.stringify(restored).includes("removed"));
+  assert.throws(() => cache.restore(snapshot(start - 1)));
+  assert.throws(() => cache.restore({ ...raw, slots: [{}] }));
+  assert.equal(cache.current().snapshot?.updated, start);
+});
+
+test("本机合并匿名请求，拒绝密钥，不回传上游个人字段", async (t) => {
+  let requests = 0;
+  const handler = communityServer(
+    async (url, options) => {
+      requests++;
+      const target = new URL(String(url));
+      assert.equal(target.hostname, "splatoon3.ink");
+      assert.equal(target.pathname, "/data/schedules.json");
+      assert.equal(options?.credentials, "omit");
+      assert.equal(options?.redirect, "error");
+      assert.equal(options?.body, undefined);
+      assert.ok(options?.signal);
+      const headers = new Headers(options?.headers);
+      assert.match(headers.get("user-agent")!, /Matchstamp/);
+      assert.ok(!headers.has("cookie") && !headers.has("authorization"));
+      await new Promise((r) => setTimeout(r, 30));
+      const now = Date.now();
+      return Response.json({
+        data: {
+          regularSchedules: {
+            nodes: [
+              {
+                startTime: new Date(now).toISOString(),
+                endTime: new Date(now + hour).toISOString(),
+                regularMatchSetting: match("TURF_WAR"),
+              },
+            ],
+          },
+          currentPlayer: sample.currentPlayer,
+        },
+      });
+    },
+    () => {
+      throw Error("不应读取本机设置");
+    },
+  );
+  const server = createServer((req, res) =>
+    handler(req, res, () => assert.fail()),
+  );
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => {
+    server.close();
+  });
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const origin = ["http:", "", "127.0.0.1:" + address.port].join("/");
+  const post = (headers: Record<string, string> = {}) =>
+    fetch(origin + "/__matchstamp/read", {
+      method: "POST",
+      headers: {
+        origin,
+        "X-Matchstamp-Site": "splatoon3.ink",
+        "X-Matchstamp-Path": "/data/schedules.json",
+        ...headers,
+      },
+    });
+  assert.equal(
+    (await post({ Authorization: "Bearer placeholder" })).status,
+    400,
+  );
+  assert.equal(
+    (await post({ "X-Matchstamp-Local-Key": "stat.ink" })).status,
+    400,
+  );
+  assert.equal(requests, 0);
+  const [a, b] = await Promise.all([post(), post()]);
+  assert.equal(a.status, 200);
+  const data = await a.json();
+  assert.deepEqual(data, await b.json());
+  assert.deepEqual(data, await (await post()).json());
+  assert.ok(!JSON.stringify(data).includes("ignored"));
+  assert.equal(requests, 1);
+});
+
+test("已公告祭典保留起止，未公布的场地不能从相邻轮换补造", () => {
+  const data = {
+    ...sample,
+    festSchedules: { nodes: [{ ...time(), festMatchSettings: null }] },
+    currentFest: {
+      ...time(),
+      midtermTime: time(1).startTime,
+      tricolorStage: null,
+    },
+  };
+  const parsed = parseSchedule({ data });
+  assert.deepEqual(parsed.festival, { start, end: start + 2 * hour });
+  assert.ok(!parsed.slots.some((s) => s.group.startsWith("splatfest_")));
+  assert.deepEqual(
+    parsed.slots.find((s) => s.group === "tricolor")?.stages,
+    [],
+  );
+});
+
+test("即使仍有远期打工也拒绝陈旧的对战响应，HTTP 限流保留重试时间", async () => {
+  const old = {
+    startTime: "2020-01-01T00:00:00Z",
+    endTime: "2020-01-01T02:00:00Z",
+    regularMatchSetting: match("TURF_WAR"),
+  };
+  const data = {
+    regularSchedules: { nodes: [old] },
+    coopGroupingSchedule: sample.coopGroupingSchedule,
+  };
+  await assert.rejects(readResponse(Response.json({ data })), ReadFailure);
+  await assert.rejects(
+    readResponse(Response.json({ data: sample }, { headers: { Age: "3601" } })),
+    ReadFailure,
+  );
+  const now = Date.now();
+  await assert.rejects(
+    readResponse(
+      new Response(null, { status: 429, headers: { "Retry-After": "7200" } }),
+    ),
+    (e: unknown) =>
+      e instanceof ReadFailure &&
+      e.reason === "limit" &&
+      e.after >= now + 2 * hour,
+  );
 });

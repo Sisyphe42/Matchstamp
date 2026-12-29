@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { readCommunity } from "./communitySync";
-import { modes } from "./labels";
-import { coopStageCanonicalName, gearName, weaponName } from "./splatTerms";
-import { stageName } from "./stageNames";
+import { gearName, weaponName } from "./splatTerms";
 
 const resources = {
-  schedules: "轮换与打工排班",
   coop: "本月打工奖励",
   festivals: "近期祭典",
   "xrank/xrank.tentatek": "X 排名 · Tentatek",
@@ -19,14 +16,6 @@ const list = (v: unknown) => (Array.isArray(v) ? v.map(obj) : []);
 const nodes = (v: unknown) => list(obj(v).nodes);
 const label = (v: unknown) => (typeof v === "string" ? v : "");
 const name = (v: unknown) => label(obj(v).name);
-const ruleNames = new Map([
-  ["Turf War", modes.nawabari],
-  ["Tricolor Turf War", modes.tricolor],
-  ["Splat Zones", modes.area],
-  ["Tower Control", modes.yagura],
-  ["Rainmaker", modes.hoko],
-  ["Clam Blitz", modes.asari],
-]);
 function start(v: unknown) {
   const time = Date.parse(label(v));
   return Number.isFinite(time)
@@ -42,59 +31,7 @@ function start(v: unknown) {
 export function publicLines(key: Resource, input: unknown) {
   const d = obj(obj(input).data);
   const lines: string[] = [];
-  if (key === "schedules") {
-    for (const [kind, title, field] of [
-      ["regularSchedules", "一般", "regularMatchSetting"],
-      ["bankaraSchedules", "蛮颓", "bankaraMatchSettings"],
-      ["xSchedules", "X", "xMatchSetting"],
-      ["eventSchedules", "活动", "leagueMatchSetting"],
-      ["festSchedules", "祭典", "festMatchSettings"],
-    ]) {
-      for (const slot of nodes(d[kind]).slice(0, 2)) {
-        const settings = slot[field];
-        for (const item of Array.isArray(settings)
-          ? list(settings)
-          : [obj(settings)]) {
-          const stages = list(item.vsStages)
-            .map((s) => stageName(name(s)))
-            .filter(Boolean);
-          const rule = name(item.vsRule).replace(/\s+/g, " ").trim();
-          if (stages.length)
-            lines.push(
-              [
-                title,
-                start(slot.startTime),
-                ruleNames.get(rule) ?? rule,
-                stages.join(" / "),
-              ]
-                .filter(Boolean)
-                .join(" · "),
-            );
-        }
-      }
-    }
-    for (const group of Object.values(obj(d.coopGroupingSchedule))) {
-      for (const shift of nodes(group).slice(0, 2)) {
-        const setting = obj(shift.setting);
-        const stage = coopStageCanonicalName(name(setting.coopStage));
-        if (stage)
-          lines.push(
-            [
-              "打工",
-              start(shift.startTime),
-              stage,
-              list(setting.weapons)
-                .map(name)
-                .filter(Boolean)
-                .map(weaponName)
-                .join(" / "),
-            ]
-              .filter(Boolean)
-              .join(" · "),
-          );
-      }
-    }
-  } else if (key === "coop") {
+  if (key === "coop") {
     const gear = name(obj(d.coopResult).monthlyGear);
     if (gear) lines.push(gearName(gear));
   } else if (key === "festivals") {
@@ -137,8 +74,8 @@ export function publicLines(key: Resource, input: unknown) {
   return lines;
 }
 
-export function PublicData() {
-  const [key, choose] = useState<Resource>("schedules");
+export function PublicData({ openRotations }: { openRotations: () => void }) {
+  const [key, choose] = useState<Resource>("coop");
   const [lines, show] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const pending = useRef<AbortController | null>(null);
@@ -165,6 +102,9 @@ export function PublicData() {
   return (
     <details className="publicLookup">
       <summary>Splatoon3.ink 公开资料</summary>
+      <button className="btn" type="button" onClick={openRotations}>
+        查看轮换与打工排班
+      </button>
       <div className="dt-fields">
         <label>
           查询内容

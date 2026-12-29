@@ -11,6 +11,7 @@
 | 备份与恢复 | 支持，素材原件另存 | 同左 |
 | stat.ink、Splashcat 在线同步 | 手动同步公开战绩，可按 stat.ink 密钥核对上传编号 | 另支持本机密钥与自动检查 |
 | Sendou 查询 | 选手、当前比赛、SendouQ 和赛事单场 | 同左 |
+| [比赛轮换和打工排班](rotations.md) | HTTPS 页面直接匿名读取 | 本机只读服务合并请求 |
 | 内置 AI 和外部 AI | 可查看已保存建议 | 可配置模型、发起复盘及启停 MCP |
 | 游戏插件 | 不收录本机安装的插件 | 按构建时清单载入 |
 
@@ -23,6 +24,7 @@
 | 用户操作 | 请求去向 | 凭证范围 |
 | --- | --- | --- |
 | 同步公开战绩、按链接补录 | 浏览器直连 stat.ink 或 Splashcat | 匿名，不带 Cookie、密钥或来源页 |
+| 打开轮换页 | 浏览器只向 Splatoon3.ink 的 `/data/schedules.json` 发送 GET | 不带凭证、来源页或个人数据，不跟随重定向 |
 | 查询选手或比赛 | 浏览器直连 Sendou 的四类只读接口 | 只发送当前档案手填或解锁的 Sendou 读取令牌，查询结果不入库 |
 | 选择「使用密钥核对」，再检查或同步 | 同站 `POST /api/stat-uploads` 转发为 stat.ink 的 GET 请求 | 仅传本次 stat.ink 密钥和对战或打工类别，解锁口令、用户名和档案均不发送 |
 
@@ -42,7 +44,7 @@ node e2e/demoUx.mjs dist-web/index.html
 
 发布后，给 `node e2e/web.mjs` 和 `node e2e/video.mjs` 传入正式站点地址复测。视频测试用 FFmpeg 临时生成素材，加载页面后断网，检查解析、取消、刷新及重连原文件。
 
-[Vercel 配置](../vercel.json)使用 `npm ci --include=dev` 和 `npm run build:web`，静态文件只有 `dist-web/index.html`，另部署上面的单个函数。页面用片段导航，不需要通配重写。本机接口、仓库源文件和缺失路径应返回 404。页面与响应头的连接策略只允许同源、stat.ink、Sendou 的 API 路径和 Splashcat 的 GraphQL 入口。直接打开下载的 HTML 仍可离线导入文件。
+[Vercel 配置](../vercel.json)使用 `npm ci --include=dev` 和 `npm run build:web`，静态文件只有 `dist-web/index.html`，另部署上面的单个函数。页面用片段导航，不需要通配重写。本机接口、仓库源文件和缺失路径应返回 404。页面与响应头的连接策略只允许同源、stat.ink、Sendou 的 API 路径、Splashcat 的 GraphQL 入口和 Splatoon3.ink 的排班文件。直接打开下载的 HTML 仍可离线导入文件。
 
 - [构建入口](../vite.config.ts)的 `web` 模式跳过环境文件、`public/`、演示录像和本地插件目录，保留仓库[内置图片](../src/previewImages.ts)和[主题纹理](../src/previewTextures.css)。新增素材时同步核对署名、目录清单和产物校验。
 - [产物检查](../scripts/check-web.mjs)要求输出目录里只有 HTML，检查连接范围、本机接口隔离与许可，并逐个核对内嵌的 Base64 资源。新增二进制资源应先核实授权并扩展准许范围。检查失败会终止构建。
