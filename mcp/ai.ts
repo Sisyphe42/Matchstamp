@@ -106,7 +106,7 @@ export function createAi() {
             const key = await preferences.key(current, body.choice);
             const models = await listModels(
               body.choice.base,
-              body.choice.kind === "ollama",
+              body.choice.kind,
               signal,
               key,
             );
@@ -132,6 +132,7 @@ export function createAi() {
           const expiresAt = Date.now() + sessionMs;
           const { endpoint, model, vision } = config;
           const info = connection.parse({
+            mode: config.kind,
             session,
             expiresAt,
             host: endpoint.host,

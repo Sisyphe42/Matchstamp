@@ -80,6 +80,7 @@ test("same-origin AI sessions constrain destination, input, output and cancellat
   t.after(() => rm(dir, { recursive: true, force: true }));
   const env = {
     MATCHSTAMP_AI_SETTINGS_DIR: dir,
+    MATCHSTAMP_AI_MODE: "openai",
     MATCHSTAMP_AI_BASE_URL: base + "/v1",
     MATCHSTAMP_AI_MODEL: "fake-local",
     MATCHSTAMP_AI_API_KEY: secret,

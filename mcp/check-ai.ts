@@ -55,6 +55,7 @@ try {
   assert.ok(addr && typeof addr !== "string");
   Object.assign(process.env, {
     MATCHSTAMP_AI_SETTINGS_DIR: work,
+    MATCHSTAMP_AI_MODE: "openai",
     MATCHSTAMP_AI_MODEL: "test-vision",
     MATCHSTAMP_AI_VISION: "1",
     MATCHSTAMP_AI_BASE_URL: originFor(addr.port) + "/v1",

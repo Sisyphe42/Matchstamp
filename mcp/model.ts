@@ -9,6 +9,8 @@ import {
   defaultOllama,
   modelName,
   normalizeBase,
+  operationPath,
+  type ApiKind,
 } from "../src/ai/settings";
 import { isLoopback } from "../src/communityHost";
 
@@ -22,6 +24,7 @@ export class ModelError extends Error {
 }
 
 export type Provider = {
+  kind: ApiKind;
   endpoint: URL;
   model: string;
   key?: string;
@@ -45,6 +48,7 @@ async function json(
   signal: AbortSignal,
   body?: unknown,
   key?: string,
+  kind: ApiKind = "compatible",
 ) {
   const local = isLoopback(url.host);
   const transport = url.protocol === "http:" ? http : https;
@@ -63,7 +67,12 @@ async function json(
             "Content-Type": "application/json",
             "Content-Length": bytes.length,
           }),
-          ...(key && { Authorization: "Bearer " + key }),
+          ...(kind === "anthropic"
+            ? {
+                "anthropic-version": "2023-06-01",
+                ...(key && { "x-api-key": key }),
+              }
+            : key && { Authorization: "Bearer " + key }),
         },
       },
       (res) => {
@@ -126,10 +135,11 @@ const compatibleModels = z.object({
 
 export async function listModels(
   base: string,
-  local: boolean,
+  kind: ApiKind | "ollama",
   signal: AbortSignal,
   key?: string,
 ) {
+  const local = kind === "ollama";
   let ids: string[];
   try {
     if (local) {
@@ -147,7 +157,7 @@ export async function listModels(
         .map(({ name }) => name);
     } else {
       const list = compatibleModels.parse(
-        await json(new URL(base + "/models"), signal, undefined, key),
+        await json(new URL(base + "/models"), signal, undefined, key, kind),
       );
       ids = list.data.map(({ id }) => id);
     }
@@ -170,7 +180,7 @@ export async function ollama(
   name?: string,
   origin = defaultOllama,
 ): Promise<Provider> {
-  const models = await listModels(origin, true, signal);
+  const models = await listModels(origin, "ollama", signal);
   const model = models.find(
     (id) => !name || id === name || id === name + ":latest",
   );
@@ -186,6 +196,7 @@ export async function ollama(
   )
     throw new ModelError("请在模型设置中选择支持文本生成的本地 Ollama 模型。");
   return {
+    kind: "compatible",
     endpoint: new URL("/v1/chat/completions", origin),
     model,
     vision: info.capabilities.includes("vision"),
@@ -197,6 +208,7 @@ export function compatible(
   model: string,
   vision: boolean,
   key?: string,
+  kind: ApiKind = "compatible",
 ): Provider {
   const url = normalizeBase(base);
   if (
@@ -208,7 +220,20 @@ export function compatible(
       "请检查接口地址、模型 ID 和密钥，外部接口须使用 HTTPS。",
       400,
     );
-  return { endpoint: new URL(url + "/chat/completions"), key, model, vision };
+  return {
+    kind,
+    endpoint: new URL(url + operationPath[kind]),
+    key,
+    model,
+    vision,
+  };
+}
+
+export function environmentKind(env: NodeJS.ProcessEnv): ApiKind {
+  const mode = env.MATCHSTAMP_AI_MODE?.trim().toLowerCase();
+  if (mode === "responses" || mode === "anthropic") return mode;
+  if (!mode || mode === "openai") return "compatible";
+  throw new ModelError("接口模式无效，请检查 MATCHSTAMP_AI_MODE。", 400);
 }
 
 export async function provider(
@@ -218,10 +243,11 @@ export async function provider(
   const base = env.MATCHSTAMP_AI_BASE_URL?.trim();
   const key = env.MATCHSTAMP_AI_API_KEY?.trim();
   const model = env.MATCHSTAMP_AI_MODEL?.trim();
-  if (!base && !key) return ollama(signal, model);
+  const kind = environmentKind(env);
+  if (!base && !key && kind === "compatible") return ollama(signal, model);
   if (!base || !model)
     throw new ModelError("请在模型设置中填写接口地址和模型 ID。");
-  return compatible(base, model, env.MATCHSTAMP_AI_VISION === "1", key);
+  return compatible(base, model, env.MATCHSTAMP_AI_VISION === "1", key, kind);
 }
 
 const instruction = [
@@ -241,35 +267,140 @@ const completion = z.object({
     )
     .min(1),
 });
+const block = z.object({ type: z.string(), text: z.string().optional() });
+const messagesResponse = z.object({
+  stop_reason: z.enum(["end_turn", "stop_sequence"]),
+  content: z.array(block),
+});
+const response = z.object({
+  status: z.literal("completed"),
+  output: z.array(
+    z.object({
+      type: z.string(),
+      role: z.string().optional(),
+      status: z.string().optional(),
+      content: z.unknown().optional(),
+    }),
+  ),
+});
+
+function output(kind: ApiKind, data: unknown) {
+  if (kind === "anthropic") {
+    const message = messagesResponse.safeParse(data);
+    if (!message.success) return;
+    return message.data.content
+      .filter((b) => b.type === "text")
+      .map((b) => b.text)
+      .join("\n");
+  }
+  if (kind === "responses") {
+    const result = response.safeParse(data);
+    if (!result.success) return;
+    const parts: string[] = [];
+    for (const item of result.data.output) {
+      if (item.type !== "message" || (item.role && item.role !== "assistant"))
+        continue;
+      if (item.status && item.status !== "completed") return;
+      const content = z.array(block).safeParse(item.content);
+      if (!content.success) return;
+      for (const part of content.data) {
+        if (part.type === "refusal") return;
+        if (part.type === "output_text" && part.text) parts.push(part.text);
+      }
+    }
+    return parts.join("\n");
+  }
+  const parsed = completion.safeParse(data);
+  if (!parsed.success) return;
+  const first = parsed.data.choices[0];
+  if (!first.finish_reason || first.finish_reason === "stop")
+    return first.message.content;
+}
+
+function payload(
+  config: Provider,
+  text: string,
+  images: string[],
+  probe: boolean,
+) {
+  const { kind, endpoint, model } = config;
+  const common = { model, stream: false };
+  const system = probe ? undefined : instruction;
+  const limit = probe ? 128 : 2048;
+  const jpeg = (value: string) => "data:image/jpeg;base64," + value;
+  if (kind === "responses")
+    return {
+      ...common,
+      store: false,
+      instructions: system,
+      max_output_tokens: limit,
+      input: [
+        {
+          role: "user",
+          content: [
+            { type: "input_text", text },
+            ...images.map((data) => ({
+              type: "input_image",
+              image_url: jpeg(data),
+            })),
+          ],
+        },
+      ],
+    };
+  if (kind === "anthropic")
+    return {
+      ...common,
+      system,
+      max_tokens: limit,
+      messages: [
+        {
+          role: "user",
+          content: [
+            ...images.map((data) => ({
+              type: "image",
+              source: { type: "base64", media_type: "image/jpeg", data },
+            })),
+            { type: "text", text },
+          ],
+        },
+      ],
+    };
+  const content = images.length
+    ? [
+        { type: "text", text },
+        ...images.map((data) => ({
+          type: "image_url",
+          image_url: { url: jpeg(data) },
+        })),
+      ]
+    : text;
+  return {
+    ...common,
+    messages: [
+      ...(system ? [{ role: "system", content: system }] : []),
+      { role: "user", content },
+    ],
+    ...(endpoint.hostname === "api.openai.com"
+      ? { store: false, max_completion_tokens: limit }
+      : { max_tokens: probe ? 128 : 1024 }),
+  };
+}
+
 async function chat(
   config: Provider,
-  messages: unknown[],
   signal: AbortSignal,
-  limit?: number,
+  text: string,
+  images?: string[],
 ) {
-  const { endpoint, model, key } = config;
-  const payload = {
-    model,
-    messages,
-    stream: false,
-    ...(endpoint.hostname === "api.openai.com"
-      ? { store: false, max_completion_tokens: limit ?? 2048 }
-      : { max_tokens: limit ?? 1024 }),
-  };
-  const parsed = completion.safeParse(
-    await json(endpoint, signal, payload, key),
-  );
-  return parsed.success ? parsed.data.choices[0] : undefined;
+  const { endpoint, key, kind } = config;
+  const body = payload(config, text, images ?? [], images === undefined);
+  const data = await json(endpoint, signal, body, key, kind);
+  return output(kind, data)?.trim();
 }
 
 export async function testModel(config: Provider, signal: AbortSignal) {
-  const reply = await chat(
-    config,
-    [{ role: "user", content: "请只回复 OK。" }],
-    signal,
-    128,
-  );
-  if (!reply?.message.content.trim())
+  const reply = await chat(config, signal, "请只回复 OK。");
+  if (!reply)
     throw new ModelError("模型没有返回文字，请核对所选模型是否支持对话。");
   return { model: config.model, vision: config.vision };
 }
@@ -292,26 +423,10 @@ export async function generate(
     笔记: data.notes,
     玩家问题: data.focus,
   });
-  const content = images.length
-    ? [
-        { type: "text", text },
-        ...images.map((jpeg) => ({
-          type: "image_url",
-          image_url: { url: "data:image/jpeg;base64," + jpeg },
-        })),
-      ]
-    : text;
-  const choice = await chat(
-    config,
-    [
-      { role: "system", content: instruction },
-      { role: "user", content },
-    ],
-    signal,
-  );
-  if (!choice || (choice.finish_reason && choice.finish_reason !== "stop"))
+  const reply = await chat(config, signal, text, images);
+  if (!reply)
     throw new ModelError("模型未返回完整建议，请缩短问题或更换模型后重试。");
-  const result = draft.safeParse({ text: choice.message.content });
+  const result = draft.safeParse({ text: reply });
   if (!result.success || (key && result.data.text.includes(key)))
     throw new ModelError("模型返回的建议不可用，请重新生成。");
   return result.data;

@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  CircleCheck,
-  Cloud,
-  Monitor,
-  RefreshCw,
-  RotateCcw,
-} from "lucide-react";
+import { CircleCheck, Monitor, RefreshCw, RotateCcw } from "lucide-react";
 import { Modal } from "../Home";
 import { Ended, failure, send } from "./client";
 import {
   apiKey,
+  apiKind,
+  modeLabel,
+  operationPath,
+  type ApiKind,
   modelList,
   modelName,
   modelTest,
@@ -24,7 +22,8 @@ type Props = {
   saved: (config: Preferences) => void;
 };
 type Action = "list_models" | "test_model" | "save_settings" | "reset_settings";
-type Key = Extract<ModelChoice, { kind: "compatible" }>["key"];
+type Key = Exclude<ModelChoice, { kind: "ollama" }>["key"];
+type KeyDraft = { secret: string; remove: boolean; keep: boolean };
 const keyHint = {
   none: "免密服务可留空",
   environment: "留空沿用环境配置中的密钥",
@@ -78,16 +77,16 @@ function SettingsForm({
   close,
   saved,
 }: Props & { initial: Preferences }) {
-  const [source, setSource] = useState(initial.kind);
+  const [source, setSource] = useState<Preferences["kind"]>(initial.kind);
   const [fields, setFields] = useState({
     ollama: initial.ollama,
     compatible: initial.compatible,
+    responses: initial.responses,
+    anthropic: initial.anthropic,
   });
   const [models, setModels] = useState<string[]>([]);
   const [manual, setManual] = useState(false);
-  const [secret, setSecret] = useState("");
-  const [remove, setRemove] = useState(false);
-  const [keep, setRemember] = useState(initial.canRemember);
+  const [keys, setKeys] = useState<Partial<Record<ApiKind, KeyDraft>>>({});
   const [error, setError] = useState("");
   const [result, setResult] = useState("");
   const [stale, setStale] = useState(false);
@@ -98,7 +97,16 @@ function SettingsForm({
 
   const local = source === "ollama";
   const { base: address, model: id } = fields[source];
-  const api = initial.compatible;
+  const mode = local ? "compatible" : source;
+  const api = initial[mode];
+  const { secret, remove, keep } = keys[mode] ?? {
+    secret: "",
+    remove: false,
+    keep: initial.canRemember,
+  };
+  function updateKey(changes: Partial<KeyDraft>) {
+    setKeys({ ...keys, [mode]: { secret, remove, keep, ...changes } });
+  }
   const sameBase = normalizeBase(address) === api.base;
   const hasKey = sameBase && api.key !== "none";
   const showList = models.length > 0 && !manual;
@@ -106,8 +114,7 @@ function SettingsForm({
   function update(field: "base" | "model", value: string) {
     setFields({ ...fields, [source]: { ...fields[source], [field]: value } });
     if (field === "base" && !local) {
-      setSecret("");
-      setRemove(false);
+      updateKey({ secret: "", remove: false });
     }
     clearStatus(field === "base");
   }
@@ -134,7 +141,7 @@ function SettingsForm({
     if (action === "reset_settings") {
       if (
         !confirm(
-          "清除两种接口的本机设置和已保存的密钥，恢复环境配置或默认 Ollama？",
+          "清除所有接口的本机设置和已保存的密钥，恢复环境配置或默认 Ollama？",
         )
       )
         return;
@@ -145,9 +152,12 @@ function SettingsForm({
             ? "请填写本机 Ollama 地址，只需协议、主机和端口。"
             : "请填写完整的 API 根地址。外部接口需用 HTTPS，不能包含用户名、密码或查询参数。",
         );
-      if (!local && /\/(?:chat\/completions|models)$/i.test(root))
+      if (
+        !local &&
+        /\/(?:chat\/completions|responses|messages|models)$/i.test(root)
+      )
         return setError(
-          "请填 API 根地址，去掉末尾的 /chat/completions 或 /models。",
+          "请填写 API 根地址，局刻会自动添加 " + operationPath[mode] + "。",
         );
       if (!local && value && !apiKey.safeParse(value).success)
         return setError("请检查密钥，不要包含空格或 Bearer 前缀。");
@@ -175,7 +185,7 @@ function SettingsForm({
         : { action: hasKey && !remove ? "keep" : "clear" };
       const target = local
         ? { kind: "ollama" as const, base: root! }
-        : { kind: "compatible" as const, base: root!, key };
+        : { kind: mode, base: root!, key };
       if (action === "list_models") {
         const data = await send({ action, revision, choice: target }, signal);
         if (signal.aborted) return;
@@ -193,7 +203,7 @@ function SettingsForm({
       const choice: ModelChoice =
         target.kind === "ollama"
           ? { ...target, model: name }
-          : { ...target, model: name, vision: fields.compatible.vision };
+          : { ...target, model: name, vision: fields[mode].vision };
       const data = await send({ action, revision, choice }, signal);
       if (signal.aborted) return;
       if (action === "save_settings") saved(preferences.parse(data));
@@ -229,21 +239,32 @@ function SettingsForm({
               : ""}
             所有档案共用，保存后需要重新连接。
           </small>
-          <div className="aiProviders" role="group" aria-label="接口类型">
-            <button aria-pressed={local} onClick={() => switchTo("ollama")}>
-              <Monitor size={16} aria-hidden />
-              本机 Ollama
-            </button>
-            <button
-              aria-pressed={!local}
-              onClick={() => switchTo("compatible")}
-            >
-              <Cloud size={16} aria-hidden />
-              OpenAI 兼容
-            </button>
+          <div className="aiProviders" role="group" aria-label="接口模式">
+            {apiKind.options.map((kind) => (
+              <button
+                key={kind}
+                aria-pressed={kind === mode}
+                onClick={() => switchTo(kind)}
+              >
+                {modeLabel[kind]}
+              </button>
+            ))}
           </div>
           <div className="aiField">
-            <label htmlFor="ai-base">{local ? "服务地址" : "接口地址"}</label>
+            <div className="row between">
+              <label htmlFor="ai-base">
+                {local ? "Ollama 服务地址" : "接口地址"}
+              </label>
+              {mode === "compatible" && (
+                <button
+                  className="aiLink"
+                  onClick={() => switchTo(local ? "compatible" : "ollama")}
+                >
+                  <Monitor size={14} aria-hidden />
+                  {local ? "填写 API 地址" : "本机 Ollama"}
+                </button>
+              )}
+            </div>
             <input
               id="ai-base"
               type="url"
@@ -252,7 +273,14 @@ function SettingsForm({
               placeholder={
                 local
                   ? undefined
-                  : ["https:", "", "api.openai.com", "v1"].join("/")
+                  : [
+                      "https:",
+                      "",
+                      mode === "anthropic"
+                        ? "api.anthropic.com"
+                        : "api.openai.com",
+                      "v1",
+                    ].join("/")
               }
               value={address}
               maxLength={1024}
@@ -260,7 +288,8 @@ function SettingsForm({
             />
             {!local && (
               <small>
-                填写 API 根地址，保留版本路径，省略 /chat/completions。
+                保留版本路径，局刻会自动添加 <code>{operationPath[mode]}</code>
+                。
               </small>
             )}
           </div>
@@ -272,7 +301,7 @@ function SettingsForm({
                   <button
                     className="aiLink"
                     onClick={() => {
-                      setRemove(!remove);
+                      updateKey({ remove: !remove });
                       clearStatus(true);
                     }}
                   >
@@ -290,8 +319,7 @@ function SettingsForm({
                 }
                 value={secret}
                 onChange={(e) => {
-                  setSecret(e.target.value);
-                  setRemove(false);
+                  updateKey({ secret: e.target.value, remove: false });
                   clearStatus(true);
                 }}
               />
@@ -301,7 +329,7 @@ function SettingsForm({
                     <input
                       type="checkbox"
                       checked={keep}
-                      onChange={() => setRemember(!keep)}
+                      onChange={() => updateKey({ keep: !keep })}
                     />
                     记住密钥
                     {keep
@@ -371,12 +399,12 @@ function SettingsForm({
               <label className="aiCheck">
                 <input
                   type="checkbox"
-                  checked={fields.compatible.vision}
+                  checked={fields[mode].vision}
                   onChange={(e) => {
                     setFields({
                       ...fields,
-                      compatible: {
-                        ...fields.compatible,
+                      [mode]: {
+                        ...fields[mode],
                         vision: e.target.checked,
                       },
                     });

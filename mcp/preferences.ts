@@ -6,6 +6,8 @@ import { z } from "zod";
 import type { RequestBody } from "../src/ai/protocol";
 import {
   apiConfig,
+  sourceKind,
+  type ApiKind,
   defaultOllama,
   localConfig,
   modelName,
@@ -15,7 +17,14 @@ import {
   type Preferences,
 } from "../src/ai/settings";
 import { canRemember, protectKey } from "./credentials";
-import { compatible, ModelError, ollama, provider, settings } from "./model";
+import {
+  compatible,
+  environmentKind,
+  ModelError,
+  ollama,
+  provider,
+  settings,
+} from "./model";
 
 const credential = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -25,16 +34,21 @@ const credential = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("temporary"), id: z.uuid() }),
   z.strictObject({ kind: z.literal("environment") }),
 ]);
+const storedApi = apiConfig.extend({ credential: credential.optional() });
 const saved = z
   .strictObject({
     revision: z.uuid(),
-    kind: z.enum(["ollama", "compatible"]),
+    kind: sourceKind,
     ollama: localConfig,
-    compatible: apiConfig
-      .extend({ credential: credential.optional() })
-      .optional(),
+    compatible: storedApi.optional(),
+    responses: storedApi.optional(),
+    anthropic: storedApi.optional(),
   })
-  .refine((s) => s.kind === "ollama" || s.compatible);
+  .refine((s) => !!s[s.kind]);
+
+function scope(kind: ApiKind, base: string) {
+  return kind === "compatible" ? base : kind + "\n" + base;
+}
 type Saved = z.infer<typeof saved>;
 type Choice =
   ModelChoice | Extract<RequestBody, { action: "list_models" }>["choice"];
@@ -63,7 +77,8 @@ const missing = () =>
 export class ModelPreferences {
   private dir = directory();
   private file = join(this.dir, "ai.json");
-  private temporary?: { id: string; value: string };
+  private temporary: Partial<Record<ApiKind, { id: string; value: string }>> =
+    {};
   private writing = false;
 
   private async read() {
@@ -92,68 +107,83 @@ export class ModelPreferences {
       candidate.success && (!secret || !candidate.data.includes(secret))
         ? candidate.data
         : "";
-    const configured = stored?.compatible;
-    const token = configured?.credential;
-    const fromEnv = !!(address && secret);
-    let key: Preferences["compatible"]["key"] = "none";
-    if (token?.kind === "protected") key = "protected";
-    if (token?.kind === "temporary")
-      key = token.id === this.temporary?.id ? "temporary" : "missing";
-    if (token?.kind === "environment")
-      key = fromEnv && configured?.base === address ? "environment" : "missing";
-    if (!configured && fromEnv) key = "environment";
+    const envKind = environmentKind(env);
+    const apiView = (kind: ApiKind): Preferences[ApiKind] => {
+      const configured = stored?.[kind];
+      const token = configured?.credential;
+      const useEnvironment = kind === envKind && !!raw;
+      const fromEnv = useEnvironment && !!address && !!secret;
+      let key: Preferences[ApiKind]["key"] = "none";
+      if (token?.kind === "protected") key = "protected";
+      if (token?.kind === "temporary")
+        key = token.id === this.temporary[kind]?.id ? "temporary" : "missing";
+      if (token?.kind === "environment")
+        key =
+          fromEnv && configured?.base === address ? "environment" : "missing";
+      if (!configured && fromEnv) key = "environment";
+      return {
+        base: configured?.base ?? (useEnvironment ? (address ?? "") : ""),
+        model: configured?.model ?? (useEnvironment ? name : ""),
+        vision:
+          configured?.vision ??
+          (useEnvironment && env.MATCHSTAMP_AI_VISION === "1"),
+        key,
+      };
+    };
     const view = preferences.parse({
       revision,
       environment: !!(raw || secret || name),
       canRemember,
-      kind: stored?.kind ?? (raw || secret ? "compatible" : "ollama"),
+      kind:
+        stored?.kind ??
+        (!raw && !secret && name && envKind === "compatible"
+          ? "ollama"
+          : envKind),
       ollama: stored?.ollama ?? { base: defaultOllama, model: raw ? "" : name },
-      compatible: {
-        base: configured?.base ?? address ?? "",
-        model: configured?.model ?? (raw ? name : ""),
-        vision: configured?.vision ?? env.MATCHSTAMP_AI_VISION === "1",
-        key,
-      },
+      compatible: apiView("compatible"),
+      responses: apiView("responses"),
+      anthropic: apiView("anthropic"),
     });
     return { stored, env, view };
   }
   async key(state: Snapshot, choice: Choice) {
     if (choice.kind === "ollama" || choice.key.action === "clear") return;
     if (choice.key.action === "replace") return choice.key.value;
-    const prior = state.view.compatible;
+    const prior = state.view[choice.kind];
     if (choice.base !== prior.base)
       throw new ModelError("接口地址已变化，请重新填写密钥。", 400);
-    const token = state.stored?.compatible?.credential;
+    const token = state.stored?.[choice.kind]?.credential;
     if (prior.key === "environment")
       return state.env.MATCHSTAMP_AI_API_KEY!.trim();
     if (token?.kind === "protected")
-      return protectKey("Unprotect", token.sealed, choice.base);
-    if (token?.kind === "temporary" && this.temporary?.id === token.id)
-      return this.temporary.value;
+      return protectKey(
+        "Unprotect",
+        token.sealed,
+        scope(choice.kind, choice.base),
+      );
+    const temporary = this.temporary[choice.kind];
+    if (token?.kind === "temporary" && temporary?.id === token.id)
+      return temporary.value;
     throw missing();
   }
   async resolve(state: Snapshot, signal: AbortSignal, choice?: ModelChoice) {
     if (!choice && !state.stored) return provider(state.env, signal);
-    if (
-      choice?.kind === "ollama" ||
-      (!choice && state.view.kind === "ollama")
-    ) {
-      const { base, model } = choice ?? state.view.ollama;
-      return ollama(signal, model, base);
-    }
-    const api = choice ?? {
-      ...state.view.compatible,
-      kind: "compatible" as const,
-      key: {
-        action:
-          state.view.compatible.key === "none"
-            ? ("clear" as const)
-            : ("keep" as const),
-      },
-    };
+    if (choice?.kind === "ollama")
+      return ollama(signal, choice.model, choice.base);
+    const { kind, ollama: local } = state.view;
+    if (!choice && kind === "ollama")
+      return ollama(signal, local.model, local.base);
+    const api = choice ?? this.activeApi(state.view);
     const key = await this.key(state, api);
     signal.throwIfAborted();
-    return compatible(api.base, api.model, api.vision, key);
+    return compatible(api.base, api.model, api.vision, key, api.kind);
+  }
+  private activeApi(view: Preferences) {
+    const { kind } = view;
+    if (kind === "ollama") throw new ModelError("请选择 API 接口。", 400);
+    const { base, model, vision, key } = view[kind];
+    const action = key === "none" ? ("clear" as const) : ("keep" as const);
+    return { kind, base, model, vision, key: { action } };
   }
   async change(body: Change, signal: AbortSignal) {
     if (this.writing) throw stale();
@@ -163,7 +193,7 @@ export class ModelPreferences {
       if (body.action === "reset_settings") {
         signal.throwIfAborted();
         await rm(this.file, { force: true });
-        this.temporary = undefined;
+        this.temporary = {};
       } else {
         const { choice } = body;
         const next: Saved = {
@@ -171,26 +201,29 @@ export class ModelPreferences {
           kind: choice.kind,
           ollama: state.view.ollama,
           compatible: state.stored?.compatible,
+          responses: state.stored?.responses,
+          anthropic: state.stored?.anthropic,
         };
-        let temporary = this.temporary;
+        const temporary = { ...this.temporary };
         if (choice.kind === "ollama") {
           next.ollama = { base: choice.base, model: choice.model };
         } else {
-          const { base, model, vision, key } = choice;
+          const { kind, base, model, vision, key } = choice;
           let token: z.infer<typeof credential> | undefined;
-          temporary = undefined;
+          delete temporary[kind];
           if (key.action === "keep") {
-            const previous = state.view.compatible;
+            const previous = state.view[kind];
             if (
               base !== previous.base ||
               previous.key === "missing" ||
               previous.key === "none"
             )
               throw missing();
-            token = state.stored?.compatible?.credential ?? {
+            token = state.stored?.[kind]?.credential ?? {
               kind: "environment",
             };
-            if (token.kind === "temporary") temporary = this.temporary;
+            if (token.kind === "temporary")
+              temporary[kind] = this.temporary[kind];
           } else if (key.action === "replace") {
             if (base.includes(key.value) || model.includes(key.value))
               throw new ModelError(
@@ -200,14 +233,19 @@ export class ModelPreferences {
             if (key.remember)
               token = {
                 kind: "protected",
-                sealed: await protectKey("Protect", key.value, base),
+                sealed: await protectKey(
+                  "Protect",
+                  key.value,
+                  scope(kind, base),
+                ),
               };
             else {
-              temporary = { id: randomUUID(), value: key.value };
-              token = { kind: "temporary", id: temporary.id };
+              const id = randomUUID();
+              temporary[kind] = { id, value: key.value };
+              token = { kind: "temporary", id };
             }
           }
-          next.compatible = { base, model, vision, credential: token };
+          next[kind] = { base, model, vision, credential: token };
         }
         if ((await this.revision()) !== body.revision) throw stale();
         await this.store(saved.parse(next), signal);

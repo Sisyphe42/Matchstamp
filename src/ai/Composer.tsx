@@ -1,3 +1,4 @@
+import { modeLabel } from "./settings";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, Globe, Monitor, Sparkles, Square } from "lucide-react";
 import { clock } from "../mediaCore";
@@ -193,7 +194,8 @@ export function Composer({
         {info.local ? <Monitor size={16} /> : <Globe size={16} />}
         <b>{info.model}</b>
         <span>
-          {info.local ? "本机接口" : "外部接口"} · {info.host}
+          {modeLabel[info.mode]} · {info.local ? "本机接口" : "外部接口"} ·{" "}
+          {info.host}
         </span>
       </div>
       {suggestion ? (

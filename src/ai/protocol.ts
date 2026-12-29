@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { modelName, settingsRequests } from "./settings";
+import { apiKind, modelName, settingsRequests } from "./settings";
 
 export const aiPath = "/__matchstamp/ai";
 export const connection = z.strictObject({
+  mode: apiKind,
   session: z.uuid(),
   expiresAt: z.int().positive(),
   model: modelName,

@@ -3,6 +3,21 @@ import { isLoopback } from "../communityHost";
 import { originFor } from "../runtime/address";
 
 export const defaultOllama = originFor(11434);
+// Preserve the on-disk identifier used for Chat Completions.
+export const apiKind = z.enum(["compatible", "responses", "anthropic"]);
+export type ApiKind = z.infer<typeof apiKind>;
+export const sourceKind = z.enum(["ollama", ...apiKind.options]);
+export const modeLabel = {
+  compatible: "OpenAI",
+  responses: "Responses",
+  anthropic: "Anthropic",
+  ollama: "OpenAI · Ollama",
+} as const;
+export const operationPath = {
+  compatible: "/chat/completions",
+  responses: "/responses",
+  anthropic: "/messages",
+} as const;
 export const modelName = z
   .string()
   .trim()
@@ -61,21 +76,24 @@ const keyAction = z.discriminatedUnion("action", [
 ]);
 export const modelChoice = z.discriminatedUnion("kind", [
   localConfig.extend({ kind: z.literal("ollama") }),
-  apiConfig.extend({ kind: z.literal("compatible"), key: keyAction }),
+  apiConfig.extend({ kind: apiKind, key: keyAction }),
 ]);
 export type ModelChoice = z.infer<typeof modelChoice>;
 const revision = z.uuid().nullable();
+const apiView = apiConfig.extend({
+  base: z.union([apiBase, z.literal("")]),
+  model: optionalModel,
+  key: z.enum(["none", "environment", "protected", "temporary", "missing"]),
+});
 export const preferences = z.strictObject({
   revision,
-  kind: z.enum(["ollama", "compatible"]),
+  kind: sourceKind,
   environment: z.boolean(),
   canRemember: z.boolean(),
   ollama: localConfig,
-  compatible: apiConfig.extend({
-    base: z.union([apiBase, z.literal("")]),
-    model: optionalModel,
-    key: z.enum(["none", "environment", "protected", "temporary", "missing"]),
-  }),
+  compatible: apiView,
+  responses: apiView,
+  anthropic: apiView,
 });
 export type Preferences = z.infer<typeof preferences>;
 export const modelList = z.strictObject({
@@ -104,7 +122,7 @@ export const settingsRequests = [
     choice: z.discriminatedUnion("kind", [
       z.strictObject({ kind: z.literal("ollama"), base: localBase }),
       z.strictObject({
-        kind: z.literal("compatible"),
+        kind: apiKind,
         base: apiBase,
         key: keyAction,
       }),

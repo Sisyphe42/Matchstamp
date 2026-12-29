@@ -152,7 +152,7 @@ export async function checkModelSettings(
     await button("放弃草稿").click();
     await page.keyboard.press("Escape");
     await open();
-    await button("OpenAI 兼容").click();
+    await button("OpenAI").click();
     await expect(base).toHaveValue(root);
     await expect(model).toHaveValue("vision-b");
     assert.ok(!(await page.content()).includes(token));

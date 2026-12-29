@@ -21,12 +21,24 @@ async function listen(server: Server) {
 async function fixture(t: TestContext) {
   const dir = await mkdtemp(join(tmpdir(), "matchstamp-models-"));
   const keys = [crypto.randomUUID(), crypto.randomUUID()];
-  const calls: { path: string; key?: string; body: string }[] = [];
+  const calls: {
+    path: string;
+    key?: string;
+    apiKey?: string | string[];
+    version?: string | string[];
+    body: string;
+  }[] = [];
   const upstream = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk);
     const body = Buffer.concat(chunks).toString();
-    calls.push({ path: req.url!, key: req.headers.authorization, body });
+    calls.push({
+      path: req.url!,
+      key: req.headers.authorization,
+      apiKey: req.headers["x-api-key"],
+      version: req.headers["anthropic-version"],
+      body,
+    });
     function json(value: unknown) {
       res.end(JSON.stringify(value));
     }
@@ -61,6 +73,34 @@ async function fixture(t: TestContext) {
         });
       case "/v1/chat/completions":
         return json({ choices: [{ message: { content: "OK" } }] });
+      case "/v1/responses":
+        return json({
+          status: body.includes("truncated") ? "incomplete" : "completed",
+          output: [
+            {
+              type: "reasoning",
+              content: [{ type: "output_text", text: "hidden" }],
+            },
+            {
+              type: "message",
+              role: "assistant",
+              status: "completed",
+              content: [
+                { type: "output_text", text: "one" },
+                { type: "output_text", text: "two" },
+              ],
+            },
+          ],
+        });
+      case "/v1/messages":
+        return json({
+          stop_reason: body.includes("truncated") ? "max_tokens" : "end_turn",
+          content: [
+            { type: "thinking", thinking: "hidden" },
+            { type: "text", text: "one" },
+            { type: "text", text: "two" },
+          ],
+        });
       default:
         res.writeHead(404);
         res.end();
@@ -69,6 +109,7 @@ async function fixture(t: TestContext) {
   const origin = await listen(upstream);
   const base = origin + "/v1";
   const env = {
+    MATCHSTAMP_AI_MODE: "openai",
     MATCHSTAMP_AI_SETTINGS_DIR: dir,
     MATCHSTAMP_AI_BASE_URL: base,
     MATCHSTAMP_AI_MODEL: "a",
@@ -291,4 +332,98 @@ test("Ollama lists local names, validates capabilities and never inherits the AP
   assert.equal(result.model, "text");
   assert.equal(result.vision, false);
   assert.ok(calls.every((c) => c.key === undefined));
+});
+
+test("three protocols on one gateway isolate credentials, text and images", async (t) => {
+  const { base, calls, keys, post } = await fixture(t);
+  const activeKeys = {
+    compatible: keys[0],
+    responses: keys[1],
+    anthropic: crypto.randomUUID(),
+  };
+  keys.push(activeKeys.anthropic);
+  let revision: string | null = null;
+  for (const kind of [
+    "responses",
+    "anthropic",
+    "compatible",
+    "responses",
+    "anthropic",
+  ] as const) {
+    const useStored = calls.some((c) =>
+      c.path.endsWith(kind === "responses" ? "/responses" : "/messages"),
+    );
+    const key =
+      kind === "compatible" || useStored
+        ? { action: "keep" }
+        : { action: "replace", value: activeKeys[kind], remember: false };
+    const target = { base, kind, key };
+    const list = { action: "list_models", choice: target, revision };
+    if (key.action === "replace")
+      await post(
+        { ...list, choice: { ...target, key: { action: "keep" } } },
+        400,
+      );
+    await post(list);
+    const choice = { ...target, model: kind, vision: true };
+    await post({ action: "test_model", choice, revision });
+    const test = JSON.parse(calls.at(-1)!.body);
+    assert.ok(!test.system && !test.instructions);
+    assert.ok(JSON.stringify(test).includes("请只回复 OK。"));
+    const saved = preferences.parse(
+      await post({ action: "save_settings", choice, revision }),
+    );
+    revision = saved.revision;
+    const info = connection.parse(await post({ action: "connect" }));
+    assert.equal(info.mode, kind);
+    const evidence = {
+      game: "demo",
+      kind: "image",
+      facts: ["fixture"],
+      focus: "question",
+      images: ["/9j/2Q=="],
+    };
+    const data = { action: "draft", session: info.session, evidence };
+    const draft = await post(data);
+    const call = calls.at(-1)!;
+    const body = JSON.parse(call.body);
+    const anthropic = kind === "anthropic";
+    for (const c of calls.slice(-3)) {
+      assert.equal(c.key, anthropic ? undefined : "Bearer " + activeKeys[kind]);
+      assert.equal(c.apiKey, anthropic ? activeKeys[kind] : undefined);
+      assert.equal(c.version, anthropic ? "2023-06-01" : undefined);
+      assert.ok(!c.body.includes(activeKeys[kind]));
+    }
+    assert.equal(body.model, kind);
+    if (kind === "compatible") {
+      assert.equal(call.path, "/v1/chat/completions");
+      assert.equal(draft.text, "OK");
+      continue;
+    }
+    assert.equal(draft.text, "one\ntwo");
+    if (anthropic) {
+      assert.equal(call.path, "/v1/messages");
+      assert.ok(body.system && body.max_tokens);
+      const [image, text] = body.messages[0].content;
+      assert.deepEqual(image, {
+        type: "image",
+        source: {
+          type: "base64",
+          media_type: "image/jpeg",
+          data: evidence.images[0],
+        },
+      });
+      assert.ok(text.text.includes("question"));
+    } else {
+      assert.equal(call.path, "/v1/responses");
+      assert.ok(body.instructions && body.max_output_tokens);
+      assert.equal(body.store, false);
+      assert.equal(body.input[0].content[0].type, "input_text");
+      assert.deepEqual(body.input[0].content[1], {
+        type: "input_image",
+        image_url: "data:image/jpeg;base64," + evidence.images[0],
+      });
+    }
+    await post({ ...data, evidence: { ...evidence, focus: "truncated" } }, 502);
+  }
 });

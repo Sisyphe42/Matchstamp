@@ -1,3 +1,4 @@
+import { modeLabel } from "./settings";
 import { useContext, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SlidersHorizontal, Sparkles, Unplug } from "lucide-react";
@@ -173,6 +174,7 @@ export function BuiltinAi({ host, slot, saved }: Props) {
                   <small>
                     {info
                       ? [
+                          modeLabel[info.mode],
                           info.local ? "本机接口" : "外部接口",
                           info.host,
                           info.vision ? "文字与画面" : "仅文字",

@@ -83,6 +83,9 @@
 
 ## 参考
 
+- [OpenAI · Create a model response](https://developers.openai.com/api/reference/resources/responses/methods/create) 用于核对 Responses 请求的 `input`、`instructions`、`store` 和 `output`。局刻关闭结果存储，只读取已完成消息中的文字，避免把推理过程或工具调用当成复盘。
+- [Claude · API overview](https://platform.claude.com/docs/en/api/overview)、[API versions](https://platform.claude.com/docs/en/api/versioning) 和 [List Models](https://platform.claude.com/docs/en/api/models/list) 用于核对密钥头、版本头和模型列表。Anthropic 模式使用 `2023-06-01` 版本头以兼容沿用这一版本的网关。
+- [Claude · Create a Message](https://platform.claude.com/docs/en/api/messages/create) 和 [Vision](https://platform.claude.com/docs/en/build-with-claude/vision) 用于核对顶层系统指令、图片块和停止原因。按内容块提取文字并检查停止原因，可以拒绝截断结果和工具调用。
 - [OpenAI · List models](https://developers.openai.com/api/reference/resources/models/methods/list/) 用于核对兼容服务的模型列表路径和 ID 字段。部分服务未开放列表接口，因此保留手动输入。
 - [Microsoft · ProtectedData.Protect](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.protecteddata.protect?view=netframework-4.8.1) 和 [DataProtectionScope](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope?view=netframework-4.8.1) 用于核对 Windows 数据保护的附加参数和用户范围。选择当前用户范围并绑定接口地址，避免在配置文件中保存明文密钥。
 
