@@ -1,3 +1,4 @@
+import { evaluateDemo } from "./evaluate";
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { once } from "node:events";
@@ -63,10 +64,11 @@ try {
   browser = await chromium.launch({
     channel: process.env.BROWSER_CHANNEL ?? "msedge",
   });
-  const page = await browser.newPage({
+  const browserScope = await browser.newContext({
     viewport: { width: 1320, height: 920 },
     reducedMotion: "reduce",
   });
+  const page = await browserScope.newPage();
   const errors: string[] = [];
   page.setDefaultTimeout(8500);
   page.on("pageerror", (e) => errors.push(e.message));
@@ -99,6 +101,7 @@ try {
     await button("资料与设置").click();
     await button("软件设置").click();
     await expect(panel).toBeVisible();
+    await expect(panel).not.toContainText("斯普拉遁");
   }
   async function fits() {
     await page.evaluate(() => document.fonts.ready);
@@ -185,6 +188,10 @@ try {
   );
   await button("停止共享").click();
   await initial.revoked();
+  await page.keyboard.press("?");
+  await panel.locator(".rtExpand").hover();
+  await expect(page.locator(".lensTip")).toContainText("设置额外权限");
+  await page.keyboard.press("Escape");
   console.log("通过同端口连接、默认最小权限和停止共享。");
 
   await button("媒体").click();
@@ -235,6 +242,7 @@ try {
   await fits();
   await panel.screenshot({ path: output + "/connected.png" });
   await page.setViewportSize({ width: 1320, height: 920 });
+  await evaluateDemo(invoke);
   const battle = await lookup("list_records", "battle");
   const coop = await lookup("list_records", "coop");
   const photo = await lookup("list_media", "image");
@@ -444,6 +452,8 @@ try {
     .screenshot({ path: output + "/video-review.png" });
   await invoke("open", { target: "record", handle: battle.handle });
   await expect(dialog.locator(".aiReviews")).toContainText("对局复盘");
+  assert.equal((await request("open", { target: "home" })).isError, true);
+  await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await invoke("open", { target: "record", handle: coop.handle });
@@ -483,12 +493,49 @@ try {
   await panel.getByRole("button", { name: /额外权限/ }).click();
   await check("允许写入").check();
   await check("操作当前窗口").check();
+  await check("素材与解析结果").check();
+  await check("启动录像解析").check();
   const custom = await share();
   assert.equal((await custom.invoke("get_context")).battles, 0);
   assert.equal(
     (await custom.request("list_records", { kind: "coop" })).isError,
     true,
   );
+  const transitions = join(work, "transitions.mp4");
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=red:s=320x180:r=12:d=5[a];color=black:s=320x180:r=12:d=2[b];color=blue:s=320x180:r=12:d=6[c];[a][b][c]concat=n=3:v=1:a=0",
+    "-c:v",
+    "libx264",
+    "-g",
+    "6",
+    transitions,
+  ]);
+  await custom.invoke("open", { target: "media" });
+  const picker = page.waitForEvent("filechooser");
+  await button("打开录像或截图").click();
+  await (await picker).setFiles(transitions);
+  await expect(button("解析视频")).toBeEnabled();
+  const customVideo = await custom.first("list_media", "video");
+  const file = { handle: customVideo.handle };
+  assert.equal((await custom.request("read_media_bytes", file)).isError, true);
+  assert.equal(
+    (await custom.request("read_frames", { ...file, times: [2] })).isError,
+    true,
+  );
+  await custom.invoke("start_video_analysis", file);
+  await expect(button("重新解析")).toBeVisible({ timeout: 30000 });
+  const signal = await custom.invoke("get_video_analysis", file);
+  assert.equal(signal.gameSpecific, false);
+  assert.equal((signal.counts as { hud: number }).hud, 0);
+  await expect(
+    page.locator('.reel-event[data-kind="cut"]').first(),
+  ).toBeVisible();
+  await expect(page.locator('.reel-event[data-kind="kill"]')).toHaveCount(0);
   const added = await custom.invoke("create_match", {
     key: crypto.randomUUID(),
     time: Date.now(),
@@ -510,6 +557,45 @@ try {
   await button("复盘").click();
   await expect(page.locator(".reviewFeed")).toContainText("出弯时机");
   await expect(page.locator(".reviewFeed")).not.toContainText("打工");
+  await settings();
+  const practice = await share();
+  await button("回场入门").click();
+  await expect(page.locator(".shell[data-practice]")).toHaveCount(1);
+  await practice.revoked();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".shell[data-practice]")).toHaveCount(0);
+  await settings();
+  await panel.getByRole("button", { name: /额外权限/ }).click();
+  await check("允许写入").check();
+  const stale = await share();
+  const other = await page.context().newPage();
+  await other.goto(origin);
+  await other
+    .getByRole("button", { name: "手记一局", exact: true })
+    .first()
+    .click();
+  const form = other.getByRole("dialog");
+  await form.getByLabel("标题", { exact: true }).fill("另一窗口的修改");
+  await form.getByRole("button", { name: "保存对局", exact: true }).click();
+  await expect(other.locator(".local")).toHaveText("已保存到本地");
+  await other.close();
+  const result = await stale
+    .request("create_match", {
+      key: crypto.randomUUID(),
+      time: Date.now(),
+      mode: "竞速",
+      stage: "冲突",
+      result: "lose",
+    })
+    .catch(() => undefined);
+  assert.ok(!result || result.isError, "保存发生冲突时不应返回成功");
+  await expect(page.getByRole("alert")).toContainText("本次变更未保存");
+  await stale.revoked();
+  await page.reload();
+  await button("对局").click();
+  await expect(page.locator("main")).toContainText("另一窗口的修改");
+  await expect(page.locator("main")).not.toContainText("冲突");
+  console.log("通过练习撤权与多窗口写入冲突保护。");
   assert.deepEqual(errors, []);
   console.log("通过切换游戏、自建游戏写入、刷新持久化和离线数据隔离。");
 } finally {
