@@ -1,0 +1,294 @@
+import { test, type TestContext } from "node:test";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { createServer, type Server } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createRuntimeServer, host, originFor } from "../mcp/server";
+import { canRemember } from "../mcp/credentials";
+import { aiPath, connection, request } from "../src/ai/protocol";
+import { preferences } from "../src/ai/settings";
+
+async function listen(server: Server) {
+  server.listen(0, host);
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  return originFor(address.port);
+}
+
+async function fixture(t: TestContext) {
+  const dir = await mkdtemp(join(tmpdir(), "matchstamp-models-"));
+  const keys = [crypto.randomUUID(), crypto.randomUUID()];
+  const calls: { path: string; key?: string; body: string }[] = [];
+  const upstream = createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const body = Buffer.concat(chunks).toString();
+    calls.push({ path: req.url!, key: req.headers.authorization, body });
+    function json(value: unknown) {
+      res.end(JSON.stringify(value));
+    }
+    switch (req.url) {
+      case "/api/tags":
+        return json({
+          models: ["local", "text", "test:cloud", "remote", "embedding"].map(
+            (name) => ({ name, size: 3000000 }),
+          ),
+        });
+      case "/api/show": {
+        const { model } = JSON.parse(body);
+        return json({
+          remote_model: model === "remote" ? "remote" : undefined,
+          capabilities:
+            model === "embedding"
+              ? ["embedding"]
+              : model === "text"
+                ? ["completion"]
+                : ["completion", "vision"],
+        });
+      }
+      case "/v1/models":
+        return json({
+          data: [
+            "a",
+            "b",
+            "a",
+            req.headers.authorization?.slice(7) ?? "",
+            "invalid model",
+          ].map((id) => ({ id })),
+        });
+      case "/v1/chat/completions":
+        return json({ choices: [{ message: { content: "OK" } }] });
+      default:
+        res.writeHead(404);
+        res.end();
+    }
+  });
+  const origin = await listen(upstream);
+  const base = origin + "/v1";
+  const env = {
+    MATCHSTAMP_AI_SETTINGS_DIR: dir,
+    MATCHSTAMP_AI_BASE_URL: base,
+    MATCHSTAMP_AI_MODEL: "a",
+    MATCHSTAMP_AI_API_KEY: keys[0],
+    MATCHSTAMP_AI_VISION: "0",
+  };
+  const original = { ...process.env };
+  Object.assign(process.env, env);
+  t.after(async () => {
+    upstream.closeAllConnections();
+    upstream.close();
+    for (const k of Object.keys(env)) {
+      if (original[k] === undefined) delete process.env[k];
+      else process.env[k] = original[k];
+    }
+    await rm(dir, { recursive: true, force: true });
+  });
+  async function start() {
+    const { server, stop } = createRuntimeServer(Buffer.from("app"));
+    t.after(stop);
+    const app = await listen(server);
+    return async (body: object, status = 200) => {
+      const response = await fetch(app + aiPath, {
+        method: "POST",
+        headers: {
+          origin: app,
+          "Content-Type": "application/json",
+          "X-Matchstamp-AI": "1",
+        },
+        body: JSON.stringify(body),
+      });
+      const raw = await response.text();
+      for (const key of keys)
+        assert.ok(!raw.includes(key), "response contained a credential");
+      assert.equal(response.status, status, raw);
+      return JSON.parse(raw);
+    };
+  }
+  return { dir, keys, calls, origin, base, start, post: await start() };
+}
+
+test("only explicit settings actions accept provider addresses and scoped keys", () => {
+  const origin = originFor(8100);
+  const choice = { kind: "compatible", base: origin, key: { action: "clear" } };
+  const list = { action: "list_models", revision: null, choice };
+  assert.ok(request.safeParse(list).success);
+  for (const base of [
+    origin.replace(host, "example.invalid"),
+    origin + "/?token=a",
+    origin + "#part",
+    origin.replace(host, "bad@" + host),
+  ]) {
+    assert.ok(
+      !request.safeParse({ ...list, choice: { ...choice, base } }).success,
+    );
+  }
+  assert.ok(
+    !request.safeParse({
+      ...list,
+      choice: { kind: "ollama", base: origin + "/v1" },
+    }).success,
+  );
+  assert.ok(!request.safeParse({ action: "connect", choice }).success);
+  assert.ok(
+    !request.safeParse({ ...list, choice: { ...choice, headers: {} } }).success,
+  );
+});
+
+test("server defaults, destination binding, revision checks and revocation", async (t) => {
+  const { post, calls, base, keys, dir } = await fixture(t);
+  const first = preferences.parse(await post({ action: "get_settings" }));
+  assert.equal(first.compatible.key, "environment");
+  assert.equal(first.revision, null);
+  assert.equal(calls.length, 0);
+  const { session } = connection.parse(await post({ action: "connect" }));
+  const api = { kind: "compatible", base: base + "/", key: { action: "keep" } };
+  const list = { action: "list_models", revision: null, choice: api };
+  assert.deepEqual(await post(list), { models: ["a", "b"] });
+  assert.equal(calls[0].key, "Bearer " + keys[0]);
+  assert.equal(calls[0].body, "");
+  await post({ ...list, choice: { ...api, base: base + "/other" } }, 400);
+  assert.equal(calls.length, 1);
+  const choice = { ...api, vision: true, model: "b" };
+  const draft = { action: "save_settings", revision: null, choice };
+  const saved = preferences.parse(await post(draft));
+  await post(draft, 409);
+  assert.equal(saved.compatible.key, "environment");
+  assert.equal(saved.compatible.model, "b");
+  assert.ok(saved.revision);
+  await post(
+    {
+      action: "draft",
+      session,
+      evidence: {
+        kind: "battle",
+        game: "x",
+        facts: ["x"],
+        focus: "x",
+        images: [],
+      },
+    },
+    409,
+  );
+  assert.equal(calls.length, 1);
+  assert.deepEqual(
+    await post({ ...draft, action: "test_model", revision: saved.revision }),
+    { model: "b", vision: true },
+  );
+  assert.equal(calls.at(-1)?.key, "Bearer " + keys[0]);
+  assert.deepEqual(JSON.parse(calls.at(-1)!.body).messages, [
+    { role: "user", content: "请只回复 OK。" },
+  ]);
+  const clear = preferences.parse(
+    await post({
+      ...draft,
+      revision: saved.revision,
+      choice: { ...choice, key: { action: "clear" } },
+    }),
+  );
+  assert.equal(clear.compatible.key, "none");
+  await post({ ...list, revision: clear.revision }, 400);
+  const reset = preferences.parse(
+    await post({ action: "reset_settings", revision: clear.revision }),
+  );
+  assert.deepEqual(reset, first);
+  assert.deepEqual(await readdir(dir), []);
+});
+
+for (const remember of canRemember ? [false, true] : [false]) {
+  test(
+    remember
+      ? "Windows protects saved keys across restarts"
+      : "session-only keys expire without falling back to environment keys",
+    async (t) => {
+      const { post, base, dir, keys, start, calls, origin } = await fixture(t);
+      const choice = {
+        kind: "compatible",
+        base,
+        model: "b",
+        vision: false,
+        key: { action: "replace", value: keys[1], remember },
+      };
+      const save = { action: "save_settings", choice, revision: null };
+      const first = preferences.parse(await post(save));
+      assert.equal(first.compatible.key, remember ? "protected" : "temporary");
+      const file = await readFile(join(dir, "ai.json"), "utf8");
+      for (const secret of keys) {
+        assert.ok(!file.includes(secret));
+        assert.ok(!file.includes(Buffer.from(secret).toString("base64")));
+      }
+      const local = preferences.parse(
+        await post({
+          ...save,
+          revision: first.revision,
+          choice: { kind: "ollama", base: origin, model: "text" },
+        }),
+      );
+      assert.equal(local.compatible.model, "b");
+      const keep = { ...choice, key: { action: "keep" } };
+      const restored = preferences.parse(
+        await post({ ...save, revision: local.revision, choice: keep }),
+      );
+      const list = {
+        action: "list_models",
+        revision: restored.revision,
+        choice: { kind: "compatible", base, key: keep.key },
+      };
+      await post(list);
+      assert.equal(calls.at(-1)?.key, "Bearer " + keys[1]);
+      await post(
+        { ...list, choice: { ...list.choice, base: base + "/other" } },
+        400,
+      );
+      const restarted = await start();
+      const read = preferences.parse(
+        await restarted({ action: "get_settings" }),
+      );
+      assert.equal(read.compatible.key, remember ? "protected" : "missing");
+      await restarted(list, remember ? 200 : 400);
+      await restarted({ action: "connect" }, remember ? 200 : 400);
+      assert.equal(calls.length, remember ? 2 : 1);
+      const clean = preferences.parse(
+        await restarted({
+          ...save,
+          revision: restored.revision,
+          choice: { ...choice, key: { action: "clear" } },
+        }),
+      );
+      await restarted({
+        ...list,
+        revision: clean.revision,
+        choice: { ...list.choice, key: { action: "clear" } },
+      });
+      assert.equal(calls.at(-1)?.key, undefined);
+      assert.ok(
+        !(await readFile(join(dir, "ai.json"), "utf8")).includes("sealed"),
+      );
+    },
+  );
+}
+
+test("Ollama lists local names, validates capabilities and never inherits the API key", async (t) => {
+  const { post, origin, calls } = await fixture(t);
+  const choice = { kind: "ollama", base: origin };
+  const models = await post({ action: "list_models", choice, revision: null });
+  assert.deepEqual(models.models, ["local", "text", "remote", "embedding"]);
+  for (const model of ["remote", "embedding", "missing"]) {
+    await post(
+      { action: "test_model", revision: null, choice: { ...choice, model } },
+      502,
+    );
+  }
+  assert.ok(!calls.some((c) => c.path.endsWith("completions")));
+  await post({
+    action: "save_settings",
+    revision: null,
+    choice: { ...choice, model: "text" },
+  });
+  const result = connection.parse(await post({ action: "connect" }));
+  assert.equal(result.model, "text");
+  assert.equal(result.vision, false);
+  assert.ok(calls.every((c) => c.key === undefined));
+});

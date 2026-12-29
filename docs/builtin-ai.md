@@ -42,9 +42,13 @@
 
 ## 接入约定
 
-`POST /__matchstamp/ai` 仅接受本机同源、`application/json`、带 `X-Matchstamp-AI: 1` 的页面请求。浏览器不传接口地址、凭证、模型标识或任意消息列表。服务端固定目标，不跟随重定向。外部 MCP 的 Bearer 凭证不能用于这里。
+`POST /__matchstamp/ai` 仅接受本机同源、`application/json`、带 `X-Matchstamp-AI: 1` 的页面请求。外部 MCP 的 Bearer 凭证不能用于这里。服务端不跟随重定向。
 
-1. `connect` 读取服务端配置，返回模型、主机、画面能力以及 30 分钟有效的临时会话。自定义服务在首次生成时才会收到请求。
+[模型设置协议](../src/ai/settings.ts)和[本机存储](../mcp/preferences.ts)负责模型选择。`get_settings` 只返回地址、模型、能力开关、密钥状态和配置版本等非机密字段。只有 `list_models`、`test_model` 和 `save_settings` 接收显式填写的接口和新密钥。沿用密钥要求规范化后的完整 API 根地址一致，包含路径。`test_model` 只发一条固定文字，丢弃回复内容。保存和 `reset_settings` 会使旧连接失效。操作携带读取时的配置版本，其他窗口已修改时返回 409。
+
+复盘请求不能更改接口、凭证和模型，也不接受任意消息列表。
+
+1. `connect` 读取服务端配置，返回模型、主机、画面能力以及 30 分钟有效的临时会话。连接自定义服务时不进行额外的模型调用。
 2. `draft` 校验会话与[资料结构](../src/ai/protocol.ts)，将本次资料组织为单次请求，仅返回最多 4000 字的纯文本建议。每个会话同时限一条，生成限时 120 秒，不自动重试。
 3. `disconnect` 立即撤销会话并中止上游请求。服务端仅在内存中维护连接，不写入复盘或档案文件。已经发送给服务商的数据无法撤回。
 
@@ -59,6 +63,9 @@
 - 离线版先运行 `npm run build`，再运行 `node e2e/settings.mjs`，确认网络策略和入口隔离。
 
 ## 参考
+
+- [OpenAI · List models](https://developers.openai.com/api/reference/resources/models/methods/list/) 用于核对兼容服务的模型列表路径和 ID 字段。部分服务未开放列表接口，因此保留手动输入。
+- [Microsoft · ProtectedData.Protect](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.protecteddata.protect?view=netframework-4.8.1) 和 [DataProtectionScope](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope?view=netframework-4.8.1) 用于核对 Windows 数据保护的附加参数和用户范围。选择当前用户范围并绑定接口地址，避免在配置文件中保存明文密钥。
 
 - [OpenAI · Create chat completion](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create/) 和 [Images and vision](https://developers.openai.com/api/docs/guides/images-vision) 用于核对单次消息、结果字段与 JPEG 数据格式。选择这套请求格式可以在多种兼容服务之间复用相同的复盘流程。
 - [Ollama · OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility)、[List models](https://docs.ollama.com/api/tags) 和 [Show model details](https://docs.ollama.com/api-reference/show-model-details) 用于确定本机生成接口、枚举范围和画面能力。先检查已安装模型的能力可减少无效的图片传输。

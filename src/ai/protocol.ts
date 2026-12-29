@@ -1,12 +1,7 @@
 import { z } from "zod";
+import { modelName, settingsRequests } from "./settings";
 
 export const aiPath = "/__matchstamp/ai";
-export const modelName = z
-  .string()
-  .trim()
-  .min(1)
-  .max(128)
-  .regex(/^[^\s\p{C}]+$/u);
 export const connection = z.strictObject({
   session: z.uuid(),
   expiresAt: z.int().positive(),
@@ -37,6 +32,7 @@ export const evidence = z
   );
 export type Evidence = z.infer<typeof evidence>;
 export const request = z.discriminatedUnion("action", [
+  ...settingsRequests,
   z.strictObject({ action: z.literal("connect") }),
   z.strictObject({ action: z.literal("disconnect"), session: z.uuid() }),
   z.strictObject({ action: z.literal("draft"), session: z.uuid(), evidence }),

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { EventEmitter, once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { provider } from "../mcp/model";
 import { createRuntimeServer, host, originFor } from "../mcp/server";
@@ -73,7 +76,10 @@ test("same-origin AI sessions constrain destination, input, output and cancellat
     model.close();
   });
   const base = await listen(model);
+  const dir = await mkdtemp(join(tmpdir(), "matchstamp-settings-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
   const env = {
+    MATCHSTAMP_AI_SETTINGS_DIR: dir,
     MATCHSTAMP_AI_BASE_URL: base + "/v1",
     MATCHSTAMP_AI_MODEL: "fake-local",
     MATCHSTAMP_AI_API_KEY: secret,
