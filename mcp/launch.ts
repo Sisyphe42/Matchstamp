@@ -1,0 +1,52 @@
+import { spawn } from "node:child_process";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { defaultPort, host, originFor } from "../src/runtime/address";
+import { createRuntimeServer } from "./server";
+
+function openBrowser(url: string) {
+  const opener =
+    process.platform === "win32"
+      ? join(process.env.SystemRoot ?? "C:\\Windows", "explorer.exe")
+      : process.platform === "darwin"
+        ? "open"
+        : "xdg-open";
+  const child = spawn(opener, [url], { windowsHide: true, stdio: "ignore" });
+  child.once("error", () => console.error("请在浏览器中打开", url));
+  child.unref();
+}
+
+export function launch(html: Buffer, desktop: boolean) {
+  const { values } = parseArgs({
+    allowNegative: true,
+    options: {
+      port: { type: "string", default: String(defaultPort) },
+      open: { type: "boolean", default: desktop },
+    },
+  });
+  const port = Number(values.port);
+  if (!Number.isSafeInteger(port) || port < 1 || port > 65535)
+    throw new Error("请使用 1 至 65535 之间的端口号。");
+  const { server, stop } = createRuntimeServer(html);
+  const url = originFor(port) + "/";
+  server.on("error", (error: NodeJS.ErrnoException) => {
+    console.error(
+      error.code === "EADDRINUSE"
+        ? "端口 " + port + " 已占用。若已启动局刻，请返回原来的窗口。"
+        : "无法启动局刻。" + error.message,
+    );
+    process.exitCode = 1;
+    if (desktop && process.stdin.isTTY) {
+      console.error("按回车退出。");
+      process.stdin.once("data", () => process.stdin.pause());
+    }
+  });
+  server.listen(port, host, () => {
+    console.log("局刻 · Matchstamp", url);
+    console.log("在资料与设置 → 软件设置 → 外部 AI 中开启 MCP。");
+    console.log("保持本窗口打开，按 Ctrl+C 退出。");
+    if (values.open) openBrowser(url);
+  });
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+}
