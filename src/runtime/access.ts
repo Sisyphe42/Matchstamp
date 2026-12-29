@@ -32,9 +32,47 @@ export const privateFields = (row: {
 });
 
 export class Access {
+  private children = new Map<
+    string,
+    { kind: "bookmark" | "highlight"; mediaId: string; id: string }
+  >();
+  private versions = new Map<string, { value: string; version: string }>();
   private byKey = new Map<string, string>();
   private targets = new Map<string, { kind: ReviewTarget; id: string }>();
   constructor(readonly grants: Readonly<Grants>) {}
+  childHandle(kind: "bookmark" | "highlight", media: Media, id: string) {
+    const key = JSON.stringify([kind, media.id, id]);
+    let handle = this.byKey.get(key);
+    if (!handle) {
+      handle = crypto.randomUUID();
+      this.byKey.set(key, handle);
+      this.children.set(handle, { kind, mediaId: media.id, id });
+    }
+    return handle;
+  }
+  child(p: Profile, handle: string, kind: "bookmark" | "highlight") {
+    const target = this.children.get(handle);
+    requireAccess(
+      this.grants.media &&
+        (kind === "bookmark" || this.grants.highlights) &&
+        target?.kind === kind,
+      "句柄不存在或已失效，请重新查询。",
+    );
+    const media = p.media.find((m) => m.id === target.mediaId);
+    requireAccess(media?.kind === "video", "录像已移除，请重新查询。");
+    return { media, id: target.id };
+  }
+  version(key: string, snapshot: unknown) {
+    const value = JSON.stringify(snapshot);
+    const previous = this.versions.get(key);
+    if (previous?.value === value) return previous.version;
+    const version = crypto.randomUUID();
+    this.versions.set(key, { value, version });
+    return version;
+  }
+  markerVersion(handle: string, m: Media, marker: object) {
+    return this.version(handle, [m.fingerprint, m.duration, m.links, marker]);
+  }
   handle(kind: ReviewTarget, id: string) {
     const key = kind + ":" + id;
     let handle = this.byKey.get(key);

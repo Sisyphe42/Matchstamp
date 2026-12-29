@@ -32,12 +32,15 @@
 | --- | --- | --- |
 | 默认开放 | 始终限当前档案 | 日期、模式、场地、武器、战绩、收藏和统计。内置游戏还可读取打工。玩家联系方式、玩家名称、回放码、同步密钥、文件路径、原始来源和整个档案均不作为返回字段。 |
 | 名称与笔记 | `privateText` | 档案名、对局标题、笔记、标签、AI 建议和获准访问的素材名称。 |
-| 素材与解析结果 | `media` | 目录、关联、书签时间、解析状态、采样信号和事件。其他素材开关依赖此项。 |
+| 素材目录与关联 | `media` | 目录、类型、字节数、时长、尺寸、关联和书签时间。其他素材开关依赖此项。 |
+| 读取录像解析 | `analysis` | 解析状态、采样信号、事件和证据。允许读取高光时可查本机推导出的推荐。 |
+| 读取高光片段 | `highlights` | 片段区间、来源、收录状态、收藏、对局和集锦顺序。文字另需 `privateText`。 |
 | 图片预览 | `images` | 一张已载入的图片，最长边 1280 像素，转换为 JPEG。 |
 | 录像静帧 | `frames` | 已载入录像的指定画面，单次最多四帧，不含音频，按请求顺序返回。 |
-| 启动录像解析 | `scan` | 发起本机解析，或取消同一会话启动的任务。不能取消用户在页面发起的任务。 |
+| 启动录像解析 | `scan` | 还需 `analysis`。发起本机解析，或取消同一会话启动的任务。不能取消用户在页面发起的任务。 |
 | 读取原文件 | `originals` | 分块读取完整原件。原件可以包含画面、声音、定位等元数据，独立于预览权限。 |
 | 允许写入 | `write` | 新增对局、修改收藏、追加标签和 AI 建议。另有素材权限时可添加书签及关联。 |
+| 修改书签与高光 | `editMarkers` | 还需 `write`。可修改已有书签。另选 `highlights` 可调整已收录高光和集锦顺序。标题、标签修改需 `privateText`。 |
 | 添加新素材 | `upload` | 同时需要 `media` 和 `write`。将新图片、录像分块传到当前页面，累计最多 256 MiB。 |
 | 操作当前窗口 | `navigate` | 切换工作区、打开记录或已启用的插件页。打开媒体仍需 `media`。 |
 
@@ -51,21 +54,46 @@ MCP 客户端及其模型服务商可能保存或转发收到的数据。请按�
 
 | 工具 | 用法 |
 | --- | --- |
-| `matchreel_get_context` | 无参数。获得 `grants`、游戏名、档案范围和时间单位。允许操作页面时附带插件入口。 |
+| `matchreel_get_context` | 无参数。获得 `grants`、`mediaCapabilities`、`mediaLimits`、游戏名、档案范围和时间单位。允许操作页面时附带插件入口。 |
 | `matchreel_list_records` | `kind` 默认为 `battle`，打工用 `coop`。可按 `from`、`to`、`mode`、`stage`、`weapon`、`outcome` 筛选。新到旧排序，先筛选再取 `recent` 条。打工没有单一武器筛选。 |
 | `matchreel_get_record` | 用记录句柄获取个人和队伍统计、波次与头目等详情。按授权附上笔记、建议和关联素材。 |
 | `matchreel_analyze` | 使用相同条件，`groupBy` 可选日期、模式、场地、武器或结果。合计覆盖完整筛选范围，分页只作用于分组。 |
 | `matchreel_list_media` | 按 `kind` 选 `video`、`image` 或 `code`，按 `record` 筛选关联的对局或打工。用 `loaded` 判断浏览器能否读取原件。 |
-| `matchreel_get_media` | 查看素材的关联区间、打工、书签时间和已授权的文字。回放码只提供记录和关联。 |
+| `matchreel_get_media` | 查看素材的关联区间、打工、书签句柄、时间和已授权的文字。`inspect: true` 可让浏览器解码已载入原件核对宽高与时长，响应不含画面。回放码只提供记录和关联。 |
 | `matchreel_read_frames` | 图片只传句柄，录像另传 `times` 数组。客户端从 `content` 的图片块读取 JPEG。使用独立解码器，播放位置不变。 |
 | `matchreel_get_video_analysis` | 查询进度或结果。按 `section` 选择 `events`、`graphs`、`cuts`、`segments` 或 `hud`。用 `from` 和 `to` 限定录像秒数，候选片段按区间相交筛选。 |
-| `matchreel_start_video_analysis` | 启动已载入录像的本机确定性解析。每个会话同时启动一项。已有结果或正在运行时返回当前状态。 |
+| `matchreel_start_video_analysis` | 启动已载入录像的本机确定性解析。每个会话同时启动一项。已有结果或正在运行时返回当前状态。主动重跑已完成的解析需传 `rerun: true`。 |
 | `matchreel_cancel_video_analysis` | 只停止本会话正在解析的那段录像。 |
-| `matchreel_open` | `target` 可选 `home`、`battles`、`analysis`、`coop`、`notes`、`media`、`record`、`plugin`。指定 `handle` 打开记录或素材，录像可附 `time`。插件页用 `tab`，必须来自当前的 `pluginTabs`。有未关闭的对话框或正在编辑时请先回到页面完成操作。 |
+| `matchreel_open` | `target` 可选 `home`、`battles`、`analysis`、`coop`、`notes`、`media`、`highlight`、`record`、`plugin`。指定对应的 `handle` 打开记录、高光或素材，录像可附 `time`。插件页用 `tab`，必须来自当前的 `pluginTabs`。有未关闭的对话框或正在编辑时请先回到页面完成操作。 |
 
 日期按浏览器本地日，形如 `2026-09-12`，含起止日。开局和创建时间使用 Unix 毫秒。局时、录像时间和区间使用秒。分页参数为 `offset` 和 `limit`，每页默认 20 条，最多 50 条，用返回的 `nextOffset` 继续，值为 `null` 时结束。详情中各列表独立分页。列表会随当前档案实时更新。
 
 胜率为百分比。内置游戏按[已有指标](../src/metrics.ts)排除异常、未结算和三色对局，缺少某一指标只影响该指标分母。自建游戏复用[通用统计](../sdk/analysis.ts)。打工通关率仅计已知结果。读取视频时先看 `status`，可取 `idle`、`running`、`ready`、`cancelled` 或 `error`。解析线索有误差，应保留时间点和证据，不能当作官方结算。
+
+### 从授权到录像证据
+
+1. 先读上下文。每项 `mediaCapabilities` 都会列出工具名 `tool`、需要的 `requires`、缺少的 `missing` 和当前是否授权 `available`。例如同一个 `read_frames` 工具分为 `image_preview` 和 `video_frames`。原件、添加、解析、标签与修改各自检查。授权与原件是否可读分别判断，后者看 `loaded`。不要请求用户把令牌发给模型。
+2. 从 `get_record` 取关联的 `media`。对局的 `ranges` 预览前 50 个区间，打工的 `time` 是用户标记的录像点。按素材句柄查 `get_media` 可翻完所有区间和书签。两个详情都按授权附带已收录的 `highlights`。
+3. 传录像句柄给 `get_video_analysis`。未连接时 `status` 为 `unavailable`。有 `scan` 才能发起解析，用 `progress` 查看进度。重跑、出错或取消时 `hasResult` 为真表示仍可查询上一次完成的结果。`canCancel` 只对本会话拥有的运行中任务生效。远程发起解析本身不会写档。
+4. 例如查一局内的击杀，传入 `section: "events"`、`eventKind: "kill"`、`record` 对局句柄及可选的 `from`、`to`。查询含起止点，录像的对局区间含起点不含终点。打工关联只有单个时间点，按打工筛选时只匹配这个点或包含该点的区间。没有打工关联时间时不会推测整局时段。
+5. `counts` 是全片五类线索数量，`selectedCounts` 在时间、记录筛选后统计，`byKind` 为事件分项，`eventKind` 仅作用于事件。两者均先于分页。响应还包括 `media`、`range`、`links`、`coops`、实际采样尺寸、时长、步长和样本数。时间点附对应对局句柄，校时后有 `matchTime`。事件含标题与证据，转场有分值，趋势图与分段有原因，分段附相交的对局句柄。HUD 提供采样时刻的提示行数、队色差、呼喊与赛果信号。自建游戏没有专属 HUD。
+6. 用返回的录像句柄和 `time` 请求静帧或打开原片。读取解析不附带画面和原件。只有用户手动启动的解析与演示页自动解析会在档案保存[高光线索](video-analysis.md#高光片段)，完整采样随缓存失效。
+
+### 高光与标记
+
+以下工具同样使用 `matchreel_` 前缀。启用素材和高光后，可读取已保存的片段、忽略记录与待确认的外部提案。另选解析可见由本机事件、书签和带时间建议实时推导的候选，列表用 `includesDerived` 表示此权限。标题、标签、笔记、AI 理由和手记引用需名称与笔记权限。
+
+| 工具 | 使用方式 |
+| --- | --- |
+| `list_highlights` | 可传 `media`、`record`、`from`、`to`、`tag`、`favorite`。`state` 取 `pending`、`accepted`、`ignored`，`source` 取 `local`、`manual`、`builtin`、`external`。对局筛选包含实际所属对局及获准读取的手记引用。 |
+| `get_highlight` | 传高光句柄。查看原录像句柄、`start`、`end`、`validRange`、关联、来源和分页的 `triggers`。本机推荐的触发点需要解析权限。仍存在的书签附 `bookmark` 句柄。 |
+| `suggest_highlight` | 另需写入。传录像句柄 `handle`、`key`、`title`、`reason`、`start`、`end`，可指定区间内触发点 `time`。始终创建待确认的外部 AI 建议。只有用户能在界面确认或忽略，确认后重新查询。 |
+| `update_bookmark` | 使用 `get_media.bookmarks.items` 或 `create_bookmark.bookmark` 中的书签句柄和版本。可改 `time`、`end`、`title`、`tags`。显式传 `end: null` 转成单点。无需高光权限。 |
+| `update_highlight` | 使用已收录高光的句柄和版本。可改 `start`、`end`、`favorite`、`title`、`tags`。不会改写触发证据、原始检测或手记。 |
+| `get_highlight_reel` | 按顺序分页取集锦，`reelIndex` 从零开始。 |
+| `set_highlight_reel` | 用集锦版本和完整的有序 `handles` 替换顺序，最多 500 个不同的已收录片段。空数组仅清空顺序。实际导出和原声确认在页面进行。 |
+
+后三类修改操作（更新书签、更新高光、设置集锦）均需写入和修改书签与高光权限。传查询时的 `version` 与要改的字段即可，不要把完整响应传回。传 `tags` 会替换标签。若版本过期、目标已删除或句柄失效，应先重新读取并核对。页面正在编辑时会保留本地草稿，提示冲突。助手无权删除原件、删除片段或代替用户收录。
 
 ### 写入
 

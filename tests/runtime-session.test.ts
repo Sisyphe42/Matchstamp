@@ -20,6 +20,9 @@ import {
 } from "../src/runtime/protocol";
 
 const readOnly: Grants = {
+  analysis: false,
+  highlights: false,
+  editMarkers: false,
   privateText: false,
   media: false,
   images: false,
@@ -31,6 +34,9 @@ const readOnly: Grants = {
   navigate: false,
 };
 const all: Grants = {
+  analysis: true,
+  highlights: true,
+  editMarkers: true,
   privateText: true,
   media: true,
   images: true,
@@ -104,7 +110,7 @@ test("only a media grant keeps the last analysis when returning to the library",
   const basic = setup();
   assert.notEqual(libraryCache()(file, true), previous);
   basic.runtime.close();
-  const grant = setup({ ...readOnly, media: true });
+  const grant = setup({ ...readOnly, media: true, analysis: true });
   assert.equal(analysisFor(file, true), previous);
   assert.equal(libraryCache()(file, true), previous);
   assert.notEqual(libraryCache()(file, false), previous);
@@ -435,4 +441,297 @@ test("a caller cannot cancel the browser's scan or consume another file's result
   job.cancel(owner);
   await running;
   assert.equal(job.snapshot().status, "cancelled");
+});
+
+test("discover capabilities without leaking names, high points or analysis", async () => {
+  const seed = samples();
+  const m = seed.media[0];
+  m.marks.push({
+    id: "secret-id",
+    time: 2,
+    title: "private mark",
+    notes: "private notes",
+  });
+  m.highlightSignals = [
+    {
+      kind: "kill",
+      time: 1,
+      title: "private title",
+      evidence: "private evidence",
+    },
+  ];
+  const minimal = setup({ ...readOnly, media: true }, seed);
+  const handle = await minimal.first("list_media", "video");
+  const caps = (await minimal.call("get_context")).mediaCapabilities as Record<
+    string,
+    { missing: string[]; available: boolean; tool: string }
+  >;
+  assert.deepEqual(caps.image_preview.missing, ["images"]);
+  assert.deepEqual(caps.video_frames.missing, ["frames"]);
+  assert.deepEqual(caps.write_media_chunk.missing, ["write", "upload"]);
+  assert.deepEqual(caps.start_video_analysis.missing, ["analysis", "scan"]);
+  assert.equal(caps.get_media.available, true);
+  assert.equal(caps.image_preview.tool, "matchreel_read_frames");
+  const meta = await minimal.call("get_media", { handle });
+  assert.doesNotMatch(JSON.stringify(meta), /private|secret-|kill|evidence/);
+  await assert.rejects(
+    minimal.call("get_video_analysis", { handle }),
+    /analysis/,
+  );
+  await assert.rejects(minimal.call("list_highlights"), /highlights/);
+  await assert.rejects(minimal.call("list_highlights", { gameId: "other" }));
+  const limited = setup(
+    { ...all, privateText: false, editMarkers: false },
+    seed,
+  );
+  const film = await limited.first("list_media", "video");
+  const data = await limited.call("list_highlights", { media: film });
+  const items = data.items as { handle: string }[];
+  assert.equal(items.length, 1);
+  const result = await limited.call("get_highlight", {
+    handle: items[0].handle,
+    limit: 1,
+  });
+  assert.equal((result.triggers as { total: number }).total, 2);
+  assert.doesNotMatch(JSON.stringify(result), /private|secret-|fingerprint/);
+  assert.equal(
+    (await limited.call("get_video_analysis", { handle: film })).status,
+    "unavailable",
+  );
+  await assert.rejects(
+    limited.call("get_video_analysis", { handle: film, from: 8, to: 4 }),
+    /起始/,
+  );
+  await assert.rejects(
+    limited.call("get_video_analysis", {
+      handle: film,
+      eventKind: "kill",
+      section: "graphs",
+    }),
+    /事件类型/,
+  );
+  await assert.rejects(
+    limited.call("update_bookmark", {
+      handle: film,
+      version: crypto.randomUUID(),
+      time: 1,
+    }),
+    /editMarkers/,
+  );
+  await assert.rejects(
+    limited.call("list_highlights", { tag: "secret" }),
+    /授权/,
+  );
+  await assert.rejects(
+    minimal.call("get_highlight", { handle: items[0].handle }),
+    /授权/,
+  );
+  assert.equal(minimal.saves() + limited.saves(), 0);
+  minimal.runtime.close();
+  limited.runtime.close();
+});
+
+test("external suggestions stay pending, enforce bounds and cannot promote or edit private data", async () => {
+  const { call, first, profile, runtime } = setup(
+    { ...all, privateText: false },
+    samples(),
+  );
+  const video = await first("list_media", "video");
+  const record = await first("list_records", "battle");
+  await call("link_media", {
+    handle: video,
+    record,
+    start: 3,
+    end: 10,
+    offset: 20,
+  });
+  const proposal = {
+    handle: video,
+    key: crypto.randomUUID(),
+    start: 4,
+    end: 8,
+    time: 5,
+    title: "private title",
+    reason: "private reason",
+  };
+  for (const patch of [
+    { start: 1 },
+    { time: 8 },
+    { end: 91 },
+    { start: -1 },
+    { state: "accepted" },
+    { source: "local" },
+    { reason: "" },
+  ])
+    await assert.rejects(call("suggest_highlight", { ...proposal, ...patch }));
+  const response = await call("suggest_highlight", proposal);
+  assert.equal(response.state, "pending");
+  assert.equal((await call("suggest_highlight", proposal)).created, false);
+  await assert.rejects(
+    call("suggest_highlight", { ...proposal, reason: "different" }),
+    /key/,
+  );
+  const clip = { handle: response.handle };
+  const only = await call("get_highlight", clip);
+  assert.equal(only.matchTime, 21);
+  assert.equal(only.record, record);
+  assert.doesNotMatch(JSON.stringify(only), /private|external:|secret/);
+  assert.equal(
+    (await call("list_highlights", { record, state: "accepted" })).total,
+    0,
+  );
+  await assert.rejects(
+    call("update_highlight", {
+      ...clip,
+      favorite: true,
+      version: crypto.randomUUID(),
+    }),
+    /已收录/,
+  );
+  const { version } = await call("get_highlight_reel");
+  await assert.rejects(
+    call("set_highlight_reel", { handles: [response.handle], version }),
+    /已收录/,
+  );
+  const saved = restore(backup(profile()));
+  assert.equal(saved.media[0].highlights?.[0].source, "external");
+  await assert.rejects(setup(all, saved).call("get_highlight", clip), /句柄/);
+  runtime.close();
+});
+
+test("versioned updates preserve notes and evidence, reject stale handles and bound reel writes", async () => {
+  const seed = samples();
+  const m = seed.media[0];
+  m.marks.push({
+    id: "secret",
+    title: "private",
+    time: 2,
+    end: 5,
+    notes: "untouched",
+  });
+  m.highlights = [
+    {
+      id: "accepted",
+      title: "accepted",
+      start: 0,
+      end: 5,
+      source: "local",
+      state: "accepted",
+      notes: "untouched",
+      triggers: [{ kind: "kill", time: 3, title: "kill", evidence: "signal" }],
+    },
+  ];
+  const { call, profile, first, change, runtime } = setup(all, seed);
+  const film = await first("list_media", "video");
+  const meta = await call("get_media", { handle: film });
+  const { handle, version } = (
+    meta.bookmarks as { items: { handle: string; version: string }[] }
+  ).items[0];
+  const patch = {
+    handle,
+    version,
+    time: 4,
+    end: null,
+    title: "marker",
+    tags: ["a", "a"],
+  };
+  await assert.rejects(call("update_bookmark", { ...patch, notes: "changed" }));
+  await call("update_bookmark", patch);
+  await assert.rejects(call("update_bookmark", patch), /冲突/);
+  const after = profile().media[0].marks[0];
+  assert.equal(after.notes, "untouched");
+  assert.equal(after.end, undefined);
+  assert.deepEqual(after.tags, ["a"]);
+  const found = (await call("list_highlights", { state: "accepted" }))
+    .items as { handle: string; version: string }[];
+  const clip = { handle: found[0].handle, version: found[0].version };
+  await assert.rejects(call("update_highlight", { ...clip, end: 91 }), /超出/);
+  await call("update_highlight", {
+    ...clip,
+    start: 1,
+    favorite: true,
+    title: "saved",
+  });
+  await assert.rejects(call("update_highlight", { ...clip, end: 6 }), /冲突/);
+  const updated = profile().media[0].highlights![0];
+  assert.equal(updated.notes, "untouched");
+  assert.deepEqual(updated.triggers, m.highlights[0].triggers);
+  const reel = await call("get_highlight_reel");
+  await assert.rejects(
+    call("set_highlight_reel", {
+      version: reel.version,
+      handles: [clip.handle, clip.handle],
+    }),
+    /重复/,
+  );
+  await call("set_highlight_reel", {
+    version: reel.version,
+    handles: [clip.handle],
+  });
+  await assert.rejects(
+    call("set_highlight_reel", { version: reel.version, handles: [] }),
+    /冲突/,
+  );
+  assert.equal(restore(backup(profile())).highlightReel?.length, 1);
+  change({ ...profile(), media: [] });
+  await assert.rejects(call("get_highlight", { handle: clip.handle }), /移除/);
+  await assert.rejects(call("update_bookmark", patch), /移除/);
+  runtime.close();
+});
+
+test("a media write waits for storage confirmation and rejects revoked or failed saves", async () => {
+  for (const reason of ["revoked", "conflict", "success"]) {
+    let p = samples();
+    let finish!: () => void, fail!: (err: Error) => void;
+    const pending = new Promise<void>((resolve, reject) => {
+      finish = resolve;
+      fail = reject;
+    });
+    const runtime = new RuntimeSession(
+      {
+        current: () => p,
+        tabs: () => [],
+        open: () => {},
+        save: async (edit) => {
+          p = produce(p, edit);
+          await pending;
+        },
+      },
+      all,
+      Date.now() + 60000,
+    );
+    const listing = await runtime.invoke(
+      parseRequest({ id: 1, action: "list_media", args: { kind: "video" } })
+        .command,
+    );
+    const handle = (listing.data.items as { handle: string }[])[0].handle;
+    let replied = false;
+    const result = runtime
+      .invoke(
+        parseRequest({
+          id: 2,
+          action: "suggest_highlight",
+          args: {
+            handle,
+            key: crypto.randomUUID(),
+            start: 3,
+            end: 4,
+            title: "检查",
+            reason: "原因",
+          },
+        }).command,
+      )
+      .then((r) => {
+        replied = true;
+        return r;
+      });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(replied, false);
+    if (reason === "revoked") runtime.close();
+    if (reason === "conflict") fail(new Error("conflict"));
+    else finish();
+    if (reason === "success") assert.equal((await result).data.created, true);
+    else await assert.rejects(result);
+    runtime.close();
+  }
 });

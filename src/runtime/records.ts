@@ -12,6 +12,7 @@ import {
   type Item,
 } from "./access";
 import type { Query } from "./protocol";
+import { readHighlights } from "./highlights";
 
 type Row = Battle | CoopShift;
 const isBattle = (r: Row): r is Battle => "result" in r;
@@ -194,11 +195,42 @@ export function getRecord(
     ...brief(p, r, access),
     ...(access.grants.privateText ? privateFields(r) : {}),
     reviews: access.reviews(p, item, q),
+    highlights:
+      access.grants.media && access.grants.highlights
+        ? readHighlights(
+            p,
+            {
+              action: "list_highlights",
+              args: {
+                record: q.handle,
+                state: "accepted",
+                limit: q.limit,
+                offset: q.offset,
+              },
+            },
+            access,
+          )
+        : undefined,
     media: access.grants.media
       ? paginate(
           linked(p, item).map((m) => ({
             handle: access.handle("media", m.id),
             kind: m.kind,
+            duration: m.duration,
+            time: item.kind === "coop" ? item.row.recording?.time : undefined,
+            ranges:
+              item.kind === "battle"
+                ? paginate(
+                    m.links
+                      .filter((l) => l.battleId === r.id)
+                      .map(({ start, end, offset }) => ({
+                        start,
+                        end,
+                        offset,
+                      })),
+                    { offset: 0, limit: 50 },
+                  )
+                : undefined,
           })),
           q,
         )

@@ -25,7 +25,16 @@ const permissions: Record<Grant, [string, string]> = {
     "名称与笔记",
     "档案名、记录标题、标签、手写笔记、AI 建议和已共享的素材名称",
   ],
-  media: ["素材与解析结果", "素材目录、关联、书签时间和本机解析结果"],
+  media: ["素材目录与关联", "文件类型、大小、时长、对局关联和书签时间"],
+  analysis: ["读取录像解析", "本机解析状态、采样信号、统计和事件证据"],
+  highlights: [
+    "读取高光片段",
+    "片段、建议区间、来源、收藏和集锦顺序。另选允许写入可提交待确认建议",
+  ],
+  editMarkers: [
+    "修改书签与高光",
+    "允许调整已有书签和已授权高光的范围、收藏与集锦。另选名称与笔记可修改标题和标签",
+  ],
   images: ["图片预览", "已载入的图片，按请求缩放后发送"],
   frames: ["录像静帧", "按时间点提取画面，不含音频"],
   originals: [
@@ -43,7 +52,14 @@ const permissions: Record<Grant, [string, string]> = {
   ],
   navigate: ["操作当前窗口", "打开页面、插件页、记录详情和已共享的素材"],
 };
-const mediaControls: Grant[] = ["images", "frames", "scan", "originals"];
+const mediaControls: Grant[] = [
+  "analysis",
+  "scan",
+  "highlights",
+  "images",
+  "frames",
+  "originals",
+];
 const actions: Record<Action, string> = {
   get_context: "查看共享范围",
   list_records: "查询记录",
@@ -51,6 +67,13 @@ const actions: Record<Action, string> = {
   analyze: "统计记录",
   list_media: "查询素材",
   get_media: "查看素材信息",
+  list_highlights: "查询高光",
+  get_highlight: "查看高光证据",
+  get_highlight_reel: "查看集锦",
+  set_highlight_reel: "调整集锦",
+  suggest_highlight: "提交高光建议",
+  update_highlight: "修改高光",
+  update_bookmark: "修改书签",
   read_frames: "读取画面",
   read_media_bytes: "读取原文件",
   write_media_chunk: "添加素材",
@@ -148,7 +171,8 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
   function toggle(key: Grant) {
     const next = { ...grants, [key]: !grants[key] };
     if (!next.media) for (const control of mediaControls) next[control] = false;
-    if (!next.media || !next.write) next.upload = false;
+    if (!next.analysis) next.scan = false;
+    if (!next.media || !next.write) next.upload = next.editMarkers = false;
     tell("");
     setGrants(next);
   }
@@ -162,7 +186,11 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
         key={key}
         className={
           "rtOption" +
-          (mediaControls.includes(key) || key === "upload" ? " nested" : "")
+          (mediaControls.includes(key) ||
+          key === "upload" ||
+          key === "editMarkers"
+            ? " nested"
+            : "")
         }
       >
         <span className="settingInfo">
@@ -352,8 +380,12 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
                   >
                     {option("privateText")}
                     {option("media")}
-                    {grants.media && mediaControls.map(option)}
+                    {grants.media &&
+                      mediaControls.map((k) =>
+                        k === "scan" && !grants.analysis ? null : option(k),
+                      )}
                     {option("write")}
+                    {grants.media && grants.write && option("editMarkers")}
                     {grants.media && grants.write && option("upload")}
                     {option("navigate")}
                   </fieldset>

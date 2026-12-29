@@ -109,6 +109,7 @@ const blankLink = {
 };
 const blankMark = {
   id: "",
+  revision: "",
   title: "",
   start: "00:00",
   end: "",
@@ -153,10 +154,14 @@ function Library(props: Props) {
       active.current = false;
     };
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (target) {
       select(target.id || p.media[0]?.id);
-      showHighlights(target.highlight != null ? {media: target.id, id: target.highlight} : undefined);
+      showHighlights(
+        target.highlight != null
+          ? { media: target.id, id: target.highlight, token: target.token }
+          : undefined,
+      );
       filter("");
       setKind("all");
     }
@@ -444,7 +449,7 @@ function Library(props: Props) {
       </div>
       {highlights ? <Highlights
         {...props}
-        key={target?.token}
+        key={highlights.token}
         view={highlights}
         resolveAnalysis={resolveAnalysis}
         back={() => showHighlights(undefined)}
@@ -872,6 +877,11 @@ function Editor({
   }
   function saveMark() {
     if (!mark) return;
+    const previous = m.marks.find(x => x.id === mark.id);
+    if (mark.id && (!previous || (previous.revision ?? "") !== mark.revision)) {
+      notify("标记已变化，请取消后重新打开核对");
+      return;
+    }
     const time = parseClock(mark.start),
       end = mark.end.trim() ? parseClock(mark.end) : undefined;
     const error = clipError(
@@ -885,6 +895,7 @@ function Editor({
     }
     const saved: Mark = {
       id: mark.id || uuid(),
+      revision: uuid(),
       title:
         mark.title.trim() ||
         (m.kind === "image"
@@ -1427,6 +1438,7 @@ function Editor({
                   onClick={() =>
                     setMark({
                       id: x.id,
+                      revision: x.revision ?? "",
                       title: x.title,
                       start: clock(x.time),
                       end: x.end != null ? clock(x.end) : "",

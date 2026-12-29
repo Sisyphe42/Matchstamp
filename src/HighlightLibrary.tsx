@@ -34,7 +34,12 @@ export type HighlightScope = {
   game: string;
   gameName: string;
 };
-export type HighlightView = { id?: string; media?: string; draft?: Highlight };
+export type HighlightView = {
+  id?: string;
+  media?: string;
+  draft?: Highlight;
+  token?: number;
+};
 type Props = Actions & {
   view: HighlightView;
   scopes: HighlightScope[];
@@ -56,7 +61,7 @@ const keyOf = ({ media, highlight }: Clip) =>
 const recordName = (b: Battle, generic: boolean) =>
   [
     b.title || b.stage,
-    generic ? b.mode : modeName(b.mode),
+    generic ? b.mode : b.mode && modeName(b.mode),
     b.time && new Date(b.time).toLocaleString("zh-CN"),
   ]
     .filter(Boolean)
@@ -77,7 +82,13 @@ export function Highlights(props: Props) {
   const [selected, select] = useState(
     view.id && JSON.stringify([view.media, view.id]),
   );
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState(() =>
+    p.media
+      .find((m) => m.id === view.media)
+      ?.highlights?.find((h) => h.id === view.id)?.state === "ignored"
+      ? "ignored"
+      : "all",
+  );
   const [mediaId, setMedia] = useState(view.id ? "" : (view.media ?? ""));
   const [tag, setTag] = useState("");
   const [record, setRecord] = useState("");
@@ -414,12 +425,24 @@ function ClipEditor({
     h.revision !== base.revision ||
     (h.id.startsWith("draft:") && JSON.stringify(h) !== JSON.stringify(base));
   const dirty =
-    title !== h.title ||
-    tags !== (h.tags?.join(" ") ?? "") ||
-    notes !== (h.notes ?? "") ||
-    start !== clock(h.start) ||
-    end !== clock(h.end) ||
-    noteBattleId !== (h.noteBattleId ?? "");
+    title !== base.title ||
+    tags !== (base.tags?.join(" ") ?? "") ||
+    notes !== (base.notes ?? "") ||
+    start !== clock(base.start) ||
+    end !== clock(base.end) ||
+    noteBattleId !== (base.noteBattleId ?? "");
+  function reset(item: Highlight) {
+    setBase(item);
+    setStart(clock(item.start));
+    setEnd(clock(item.end));
+    name(item.title);
+    tag(item.tags?.join(" ") ?? "");
+    note(item.notes ?? "");
+    reference(item.noteBattleId ?? "");
+  }
+  useEffect(() => {
+    if (stale && !dirty) reset(h);
+  }, [h, stale, dirty]);
   function commit(state: Highlight["state"]) {
     if (stale || (state === "accepted" && (error || !title.trim()))) return;
     const next: Highlight =
@@ -459,12 +482,7 @@ function ClipEditor({
         ),
     );
     if (result && state === "accepted") {
-      setBase(result);
-      setStart(clock(result.start));
-      setEnd(clock(result.end));
-      name(result.title);
-      tag(result.tags?.join(" ") ?? "");
-      note(result.notes ?? "");
+      reset(result);
       saved(result);
     }
   }
@@ -503,9 +521,7 @@ function ClipEditor({
                 const media = d.media.find((x) => x.id === m.id);
                 const item = media?.highlights?.find((x) => x.id === h.id);
                 if (media && item && item.revision === h.revision)
-                  setBase(
-                    saveHighlight(media, { ...h, favorite: !h.favorite }),
-                  );
+                  saveHighlight(media, { ...h, favorite: !h.favorite });
               })
             }
           >
@@ -635,7 +651,14 @@ function ClipEditor({
             ))}
           </select>
         </label>
-        {stale && <p role="alert">片段已被其他操作修改，请切换后重新选择。</p>}
+        {stale && (
+          <p role="alert">
+            片段已变化，当前编辑尚未保存。
+            <button type="button" className="btn" onClick={() => reset(h)}>
+              放弃编辑并重新读取
+            </button>
+          </p>
+        )}
         <div className="ml-actions">
           <button
             type="submit"

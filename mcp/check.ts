@@ -21,6 +21,15 @@ let browser: Browser | undefined;
 let app: Awaited<ReturnType<typeof testHost>> | undefined;
 try {
   await mkdir(output, { recursive: true });
+  Object.assign(process.env, {
+    MATCHSTAMP_AI_SETTINGS_DIR: work,
+    MATCHSTAMP_AI_MODE: "openai",
+    MATCHSTAMP_AI_BASE_URL: "",
+    MATCHSTAMP_AI_API_KEY: "",
+    MATCHSTAMP_AI_MODEL: "",
+    STAT_INK_API_KEY: "",
+    STAT_INK_USERNAME: "",
+  });
   execFileSync("ffmpeg", [
     "-loglevel",
     "error",
@@ -65,6 +74,7 @@ try {
   const page = await browserScope.newPage();
   const errors: string[] = [];
   page.setDefaultTimeout(8500);
+  page.setDefaultNavigationTimeout(60000);
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("request", (req) => {
     if (/^https?:/.test(req.url()) && new URL(req.url()).origin !== origin)
@@ -177,6 +187,19 @@ try {
   assert.equal(context.battles, 60);
   assert.equal(context.coops, 12);
   assert.equal(context.profile, undefined);
+  const capabilities = context.mediaCapabilities as Record<
+    string,
+    { missing: string[]; available: boolean }
+  >;
+  assert.deepEqual(capabilities.video_frames.missing, ["media", "frames"]);
+  assert.deepEqual(capabilities.update_highlight.missing, [
+    "media",
+    "highlights",
+    "write",
+    "editMarkers",
+  ]);
+  assert.equal(capabilities.read_media_bytes.available, false);
+  assert.equal((await initial.request("list_highlights")).isError, true);
   assert.equal((await initial.request("list_media")).isError, true);
   const first = await initial.first("list_records", "battle");
   assert.equal(
@@ -212,13 +235,55 @@ try {
     .toBe(18);
   await settings();
   await panel.getByRole("button", { name: /额外权限/ }).click();
+  await check("素材目录与关联").check();
+  await check("允许写入").check();
+  await check("修改书签与高光").check();
+  await check("允许写入").uncheck();
+  await expect(check("修改书签与高光")).toHaveCount(0);
+  const limited = await share();
+  const limitedFilm = await limited.first("list_media", "video");
+  const limitedImage = await limited.first("list_media", "image");
+  const meta = await limited.invoke("get_media", {
+    handle: limitedFilm.handle,
+    inspect: true,
+  });
+  assert.equal(meta.width, 320);
+  assert.equal(meta.height, 180);
+  assert.equal(meta.mimeType, "video/mp4");
+  assert.equal(meta.name, undefined);
+  assert.equal(meta.analysis, undefined);
+  const denied = [
+    ["get_video_analysis", { handle: limitedFilm.handle }],
+    ["read_frames", { handle: limitedImage.handle }],
+    ["read_frames", { handle: limitedFilm.handle, times: [1] }],
+    ["read_media_bytes", { handle: limitedFilm.handle }],
+    ["list_highlights", {}],
+    ["cancel_media_upload", { key: crypto.randomUUID() }],
+    [
+      "create_bookmark",
+      {
+        handle: limitedFilm.handle,
+        time: 1,
+        title: "禁止写入",
+        key: crypto.randomUUID(),
+      },
+    ],
+  ] as const;
+  for (const [action, args] of denied)
+    assert.equal((await limited.request(action, args)).isError, true, action);
+  await button("关闭 MCP").click();
+  await limited.revoked();
+  await panel.getByRole("button", { name: /额外权限/ }).click();
   for (const label of [
     "名称与笔记",
-    "素材与解析结果",
+    "素材目录与关联",
+    "读取录像解析",
+    "读取高光片段",
     "图片预览",
     "录像静帧",
     "启动录像解析",
     "允许写入",
+    "修改书签与高光",
     "读取原文件",
     "添加新素材",
     "操作当前窗口",
@@ -299,7 +364,7 @@ try {
   }
   await compareBytes(film.handle, await readFile(video));
   await compareBytes(photo.handle, await readFile(image));
-  const clip = join(work, "clip.mp4");
+  const uploadClip = join(work, "clip.mp4");
   const still = join(work, "still.png");
   execFileSync("ffmpeg", [
     "-loglevel",
@@ -312,7 +377,7 @@ try {
     "11",
     "-c",
     "copy",
-    clip,
+    uploadClip,
   ]);
   execFileSync("ffmpeg", [
     "-loglevel",
@@ -334,12 +399,12 @@ try {
     data: "QUJDRA==",
   };
   assert.equal((await request("write_media_chunk", broken)).isError, true);
-  for (const file of [clip, still]) {
+  for (const file of [uploadClip, still]) {
     const original = await readFile(file);
     const common = {
       key: crypto.randomUUID(),
-      name: file === clip ? "clip.mp4" : "still.png",
-      mimeType: file === clip ? "video/mp4" : "image/png",
+      name: file === uploadClip ? "clip.mp4" : "still.png",
+      mimeType: file === uploadClip ? "video/mp4" : "image/png",
       size: original.length,
     };
     let offset = 0;
@@ -414,12 +479,138 @@ try {
     (await invoke("list_media", { record: battle.handle })).total,
     2,
   );
-  await invoke("create_bookmark", {
+  const created = await invoke("create_bookmark", {
     handle,
     key: crypto.randomUUID(),
     time: 5,
     title: "定格观察",
   });
+  const { handle: markHandle, version: markVersion } = created.bookmark as {
+    handle: string;
+    version: string;
+  };
+  const marker = { handle: markHandle, version: markVersion };
+  const updated = await invoke("update_bookmark", {
+    ...marker,
+    end: 6,
+    tags: ["精确"],
+  });
+  assert.equal(updated.saved, true);
+  assert.equal(
+    (await request("update_bookmark", { ...marker, time: 4 })).isError,
+    true,
+  );
+  const bookmarks = (await invoke("get_media", { handle })).bookmarks as {
+    items: Record<string, unknown>[];
+  };
+  assert.equal(bookmarks.items[0].end, 6);
+  assert.equal(bookmarks.items[0].version, updated.version);
+  const proposal = {
+    handle,
+    key: crypto.randomUUID(),
+    start: 7,
+    end: 10,
+    time: 8,
+    title: "推进观察",
+    reason: "复核进场时机",
+  };
+  const proposed = await invoke("suggest_highlight", proposal);
+  assert.equal(proposed.state, "pending");
+  assert.equal((await invoke("suggest_highlight", proposal)).created, false);
+  assert.equal(
+    (
+      await request("suggest_highlight", {
+        ...proposal,
+        key: crypto.randomUUID(),
+        end: 17,
+      })
+    ).isError,
+    true,
+  );
+  assert.equal(
+    (await request("suggest_highlight", { ...proposal, state: "accepted" }))
+      .isError,
+    true,
+  );
+  const clip = { handle: proposed.handle };
+  assert.equal(
+    (
+      await request("update_highlight", {
+        ...clip,
+        version: crypto.randomUUID(),
+        favorite: true,
+      })
+    ).isError,
+    true,
+  );
+  const highlights = await invoke("list_highlights", {
+    media: handle,
+    record: battle.handle,
+    from: 8,
+    to: 9,
+    state: "pending",
+  });
+  assert.equal(highlights.total, 1);
+  await invoke("open", { target: "highlight", ...clip });
+  await expect(page.locator(".hl-detail")).toContainText("外部 AI 建议");
+  await expect(page.locator(".hl-reasons")).toContainText(proposal.reason);
+  await button("确认收录").click();
+  await expect(button("导出单段")).toBeEnabled();
+  const accepted = await invoke("get_highlight", clip);
+  assert.equal(accepted.state, "accepted");
+  assert.equal(accepted.media, handle);
+  assert.equal(accepted.record, battle.handle);
+  const recordHighlights = (
+    await invoke("get_record", { handle: battle.handle })
+  ).highlights as { items: { handle: string }[] };
+  assert.equal(recordHighlights.items[0].handle, clip.handle);
+  assert.equal(
+    ((await invoke("get_media", { handle })).highlights as { total: number })
+      .total,
+    1,
+  );
+  await page.getByLabel("片段名称").fill("本地未保存的标题");
+  const before = { ...clip, version: accepted.version };
+  const changed = await invoke("update_highlight", {
+    ...before,
+    favorite: true,
+    end: 11,
+    tags: ["行动"],
+  });
+  assert.equal(changed.saved, true);
+  await expect(page.getByLabel("片段名称")).toHaveValue("本地未保存的标题");
+  await expect(button("保存片段")).toBeDisabled();
+  assert.equal((await request("open", { target: "home" })).isError, true);
+  await button("放弃编辑并重新读取").click();
+  await expect(page.getByLabel("高光结束")).toHaveValue("00:11");
+  assert.equal(
+    (await request("update_highlight", { ...before, end: 14 })).isError,
+    true,
+  );
+  assert.equal(
+    (await invoke("list_highlights", { tag: "行动", favorite: true })).total,
+    1,
+  );
+  const reel = await invoke("get_highlight_reel");
+  await invoke("set_highlight_reel", {
+    version: reel.version,
+    handles: [clip.handle],
+  });
+  assert.equal((await invoke("get_highlight_reel")).total, 1);
+  const linkedHud = await invoke("get_video_analysis", {
+    handle,
+    section: "hud",
+    record: battle.handle,
+    from: 3,
+    to: 4,
+  });
+  assert.equal(linkedHud.media, handle);
+  assert.equal(
+    (linkedHud.items as { record: string }[])[0].record,
+    battle.handle,
+  );
+  assert.equal((linkedHud.selectedCounts as { hud: number }).hud, 3);
+  console.log("通过高光提交、用户确认、版本冲突、标记更新、集锦和解析定位。");
   await invoke("update_record", { handle: coop.handle, addTags: ["复盘重点"] });
   const review = {
     handle,
@@ -476,6 +667,12 @@ try {
     .screenshot({ path: output + "/reviews.png" });
   await page.reload();
   await session.revoked();
+  await button("媒体").click();
+  await button("高光片段").click();
+  await expect(button("集锦 · 1")).toBeVisible();
+  await expect(
+    page.locator(".hl-entry").filter({ hasText: "推进观察" }),
+  ).toContainText("已收录");
   await button("复盘").click();
   await expect(page.locator(".reviewFeed article")).toHaveCount(4);
   page.once("dialog", (d) => d.accept());
@@ -483,6 +680,13 @@ try {
   await expect(page.locator(".reviewFeed article")).toHaveCount(3);
   console.log("通过复盘、素材关联、书签、时间轴、撤销授权和刷新后回读。");
 
+  await settings();
+  const profileSession = await share();
+  await button("媒体").click();
+  await button("高光片段").click();
+  await page.getByLabel("筛选档案").selectOption({ label: "我的档案" });
+  await profileSession.revoked();
+  await expect(page.locator(".hl-entry")).toHaveCount(0);
   await settings();
   const previous = await share();
   await button("切换游戏").click();
@@ -495,7 +699,9 @@ try {
   await panel.getByRole("button", { name: /额外权限/ }).click();
   await check("允许写入").check();
   await check("操作当前窗口").check();
-  await check("素材与解析结果").check();
+  await check("素材目录与关联").check();
+  await check("读取录像解析").check();
+  await check("读取高光片段").check();
   await check("启动录像解析").check();
   const custom = await share();
   assert.equal((await custom.invoke("get_context")).battles, 0);
@@ -534,6 +740,39 @@ try {
   const signal = await custom.invoke("get_video_analysis", file);
   assert.equal(signal.gameSpecific, false);
   assert.equal((signal.counts as { hud: number }).hud, 0);
+  const events = await custom.invoke("get_video_analysis", {
+    ...file,
+    eventKind: "cut",
+    from: 5,
+    to: 9,
+  });
+  const event = (
+    events.items as { kind: string; time: number; evidence: string }[]
+  )[0];
+  assert.equal(event.kind, "cut");
+  assert.ok(event.evidence);
+  assert.equal(
+    (events.selectedCounts as { byKind: { cut: number } }).byKind.cut,
+    1,
+  );
+  const proposals = await custom.invoke("list_highlights", {
+    media: file.handle,
+    source: "local",
+  });
+  assert.equal(proposals.total, 1);
+  const suggestion = (
+    proposals.items as { handle: string; title?: string }[]
+  )[0];
+  assert.equal(suggestion.title, undefined);
+  const triggers = (
+    await custom.invoke("get_highlight", { handle: suggestion.handle })
+  ).triggers as { items: { time: number }[] };
+  assert.equal(triggers.items[0].time, event.time);
+  assert.equal((await custom.request("get_highlight", clip)).isError, true);
+  assert.equal(
+    (await custom.request("list_highlights", { tag: "行动" })).isError,
+    true,
+  );
   await expect(
     page.locator('.reel-event[data-kind="cut"]').first(),
   ).toBeVisible();

@@ -3,6 +3,7 @@ import { revision } from "../importer";
 import { modes } from "../labels";
 import { clipError, createMark, linkError, spanError } from "../mediaCore";
 import { addReview } from "../reviews";
+import { bookmarkIdentity } from "./media";
 import { Access, OperationError, requireAccess } from "./access";
 import type { Command } from "./protocol";
 
@@ -44,7 +45,10 @@ export function writeReview(
       item.kind === "media" && item.row.kind === "video" && time !== undefined,
       "只有录像可指定时间段，须提供开始时间。",
     );
-    requireAccess(item.row.duration != null, "请在 Matchstamp 载入录像以验证时长。");
+    requireAccess(
+      item.row.duration != null,
+      "请在 Matchstamp 载入录像以验证时长。",
+    );
     const error = spanError({ start: time, end }, item.row.duration);
     if (error) throw new OperationError(error);
   }
@@ -161,12 +165,20 @@ export function applyWrite(
           prev.marks.find((t) => t.id === mark.id)!,
           mark,
         );
-        return { handle, created: false };
+        return {
+          handle,
+          created: false,
+          bookmark: bookmarkIdentity(
+            a,
+            m,
+            prev.marks.find((t) => t.id === mark.id)!,
+          ),
+        };
       }
       const error = clipError({ start: time, end }, m.links, m.duration);
       if (error) throw new OperationError(error);
       m.marks = createMark(m, mark);
-      return { handle, created: true };
+      return { handle, created: true, bookmark: bookmarkIdentity(a, m, mark) };
     }
     case "link_media": {
       const { handle, record, start, end, offset } = cmd.args;

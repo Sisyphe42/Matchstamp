@@ -285,6 +285,14 @@
   }
 }
 @media (max-width: 540px) {
+  .hl-detail .ml-actions h3 {
+    flex-basis: 120px;
+    font-size: 14px;
+  }
+  .hl-detail .ml-actions .btn {
+    font-size: 13px;
+    padding: 8px;
+  }
   .hl-pair {
     grid-template-columns: minmax(0, 1fr);
   }

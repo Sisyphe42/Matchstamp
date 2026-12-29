@@ -4,14 +4,31 @@ import { retainAnalysis } from "../videoAnalysis";
 import type { Profile } from "../model";
 import { Access, OperationError, requireAccess } from "./access";
 import { analyze, listRecords, getRecord } from "./records";
-import { listMedia, getMedia, frames, ScanControl } from "./media";
+import {
+  listMedia,
+  getMedia,
+  frames,
+  ScanControl,
+  inspectFile,
+  fileFor,
+} from "./media";
 import { applyWrite } from "./write";
-import type { Command, Grants, Result } from "./protocol";
+import { findClip, readHighlights, writeMarker } from "./highlights";
+import {
+  chunkSize,
+  transferLimit,
+  mediaCapabilities,
+  mediaRequirements,
+  type Command,
+  type Grants,
+  type Result,
+} from "./protocol";
 
 type Target = Extract<Command, { action: "open" }>["args"]["target"];
 export type Destination = {
   target: Target;
   id?: string;
+  highlight?: string;
   time?: number;
   coop?: boolean;
 };
@@ -40,7 +57,7 @@ export class RuntimeSession {
     this.profileId = p.id;
     this.game = gameId(p);
     this.access = new Access({ ...grants });
-    if (grants.media) retainAnalysis(this.controller.signal);
+    if (grants.media && grants.analysis) retainAnalysis(this.controller.signal);
   }
   close() {
     this.controller.abort();
@@ -63,7 +80,10 @@ export class RuntimeSession {
     const { target, tab, handle, time } = q;
     requireAccess(this.access.grants.navigate, "未授权页面操作。");
     requireAccess(
-      (target === "record" || target === "media" || !handle) &&
+      (target === "record" ||
+        target === "media" ||
+        target === "highlight" ||
+        !handle) &&
         (target === "plugin" || !tab) &&
         (target === "media" || time === undefined),
       "打开目标和参数不匹配。",
@@ -86,6 +106,16 @@ export class RuntimeSession {
         requireAccess(item.kind !== "media", "请提供对局或打工句柄。");
         to.id = item.row.id;
         to.coop = item.kind === "coop";
+        break;
+      }
+      case "highlight": {
+        requireAccess(
+          handle && this.access.grants.media && this.access.grants.highlights,
+          "请授权高光并提供高光句柄。",
+        );
+        const { media, highlight } = findClip(p, handle, this.access);
+        to.id = media.id;
+        to.highlight = highlight.id;
         break;
       }
       case "media":
@@ -112,6 +142,18 @@ export class RuntimeSession {
     this.assertScope(p);
     const a = this.access,
       { grants } = a;
+    if (Object.hasOwn(mediaRequirements, cmd.action)) {
+      const required =
+        mediaRequirements[cmd.action as keyof typeof mediaRequirements];
+      const missing = required.filter((g) => !grants[g]);
+      requireAccess(
+        !missing.length,
+        "未授权" +
+          (cmd.action === "read_media_bytes" ? "读取原文件" : "此操作") +
+          "，缺少 " +
+          missing.join("、"),
+      );
+    }
     switch (cmd.action) {
       case "get_context":
         return {
@@ -125,6 +167,14 @@ export class RuntimeSession {
             media: grants.media ? p.media.length : undefined,
             pluginTabs: grants.navigate ? this.host.tabs() : undefined,
             grants,
+            mediaCapabilities: mediaCapabilities(grants),
+            mediaLimits: {
+              chunkBytes: chunkSize,
+              uploadBytes: transferLimit,
+              frames: 4,
+              previewPixels: 1280,
+              reelSize: 500,
+            },
             expiresAt: this.expiresAt,
             timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             units: {
@@ -143,6 +193,10 @@ export class RuntimeSession {
         return { data: analyze(p, cmd.args) };
       case "open":
         return { data: this.navigate(p, cmd.args) };
+      case "list_highlights":
+      case "get_highlight":
+      case "get_highlight_reel":
+        return { data: readHighlights(p, cmd, a) };
       case "write_media_chunk":
       case "cancel_media_upload": {
         requireAccess(
@@ -175,13 +229,36 @@ export class RuntimeSession {
         requireAccess(grants.media, "未授权素材目录。");
         if (cmd.action === "list_media")
           return { data: listMedia(p, cmd.args, a) };
-        if (cmd.action === "get_media")
+        if (cmd.action === "get_media" && !cmd.args.inspect)
           return { data: getMedia(p, cmd.args, a) };
-        if (cmd.action !== "read_frames" && cmd.action !== "read_media_bytes")
+        if (
+          cmd.action !== "read_frames" &&
+          cmd.action !== "read_media_bytes" &&
+          cmd.action !== "get_media"
+        )
           return { data: this.scans.run(p, cmd, a) };
         requireAccess(!this.decoding, "正在读取其他画面，请稍后重试。");
         this.decoding = true;
         try {
+          if (cmd.action === "get_media") {
+            const m = a.media(p, cmd.args.handle);
+            requireAccess(m.kind !== "code", "回放码没有原文件。");
+            const file = fileFor(p, m);
+            const dimensions = await inspectFile(
+              file,
+              m.kind,
+              this.controller.signal,
+            );
+            const current = this.host.current();
+            this.assertScope(current);
+            requireAccess(
+              fileFor(current, a.media(current, cmd.args.handle)) === file,
+              "素材已更换。",
+            );
+            return {
+              data: { ...getMedia(current, cmd.args, a), ...dimensions },
+            };
+          }
           const result =
             cmd.action === "read_frames"
               ? await frames(p, cmd.args, a, this.controller.signal)
@@ -199,7 +276,16 @@ export class RuntimeSession {
         let data: Record<string, unknown> | undefined;
         await this.host.save((draft) => {
           this.assertScope(draft);
-          data = applyWrite(draft, cmd, a);
+          switch (cmd.action) {
+            case "update_bookmark":
+            case "suggest_highlight":
+            case "update_highlight":
+            case "set_highlight_reel":
+              data = writeMarker(draft, cmd, a);
+              break;
+            default:
+              data = applyWrite(draft, cmd, a);
+          }
         });
         if (!data) throw new OperationError("未写入，请检查档案。");
         this.assertScope(this.host.current());

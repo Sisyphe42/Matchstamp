@@ -20,7 +20,10 @@ const selection = {
     .enum(["battle", "coop"])
     .default("battle")
     .describe("battle 为对局，coop 为打工"),
-  from: z.iso.date().optional().describe("起始日，按 Matchstamp 窗口本地日期，含当日"),
+  from: z.iso
+    .date()
+    .optional()
+    .describe("起始日，按 Matchstamp 窗口本地日期，含当日"),
   to: z.iso.date().optional().describe("结束日，含当日"),
   mode: label.optional().describe("模式或打工规则，按列表中的值或显示名称匹配"),
   stage: label.optional().describe("场地名称"),
@@ -44,6 +47,20 @@ const count = z.int().nonnegative().max(10000000);
 const tags = z.array(z.string().trim().min(1).max(40)).max(12);
 const span = { time: seconds.optional(), end: seconds.optional() };
 const text = z.string().trim().min(1).max(4000);
+const version = z
+  .uuid()
+  .describe("查询返回的当前版本。修改后重新获取，冲突时禁止盲目覆盖");
+const edit = {
+  handle,
+  version,
+  title: label.optional(),
+  tags: tags.optional(),
+};
+const range = {
+  from: seconds.optional(),
+  to: seconds.optional(),
+  record: handle.optional(),
+};
 
 export const inputs = {
   get_context: z.strictObject({}),
@@ -61,7 +78,52 @@ export const inputs = {
     record: handle.optional().describe("筛选与该对局或打工关联的素材"),
     ...page,
   }),
-  get_media: z.strictObject({ handle, ...page }),
+  get_media: z.strictObject({
+    handle,
+    ...page,
+    inspect: z
+      .boolean()
+      .optional()
+      .describe("从已载入原件核对宽高和录像时长，不返回画面"),
+  }),
+  list_highlights: z.strictObject({
+    ...page,
+    ...range,
+    media: handle.optional().describe("限定一份录像"),
+    state: z.enum(["pending", "accepted", "ignored"]).optional(),
+    source: z.enum(["local", "manual", "builtin", "external"]).optional(),
+    tag: label.optional().describe("精确匹配标签，需名称与笔记权限"),
+    favorite: z.boolean().optional(),
+  }),
+  get_highlight: z.strictObject({ handle, ...page }),
+  get_highlight_reel: z.strictObject(page),
+  set_highlight_reel: z.strictObject({
+    version,
+    handles: z
+      .array(handle)
+      .max(500)
+      .describe("按播放顺序提交已收录高光的句柄，不可重复，空数组清空集锦"),
+  }),
+  suggest_highlight: z.strictObject({
+    handle: handle.describe("原录像句柄"),
+    key,
+    title: label,
+    reason: text,
+    start: seconds,
+    end: seconds,
+    time: seconds.optional().describe("区间中的触发时间，默认取起点"),
+  }),
+  update_bookmark: z.strictObject({
+    ...edit,
+    time: seconds.optional(),
+    end: seconds.nullable().optional().describe("设为 null 将区间改成时间点"),
+  }),
+  update_highlight: z.strictObject({
+    ...edit,
+    start: seconds.optional(),
+    end: seconds.optional(),
+    favorite: z.boolean().optional(),
+  }),
   read_media_bytes: z.strictObject({
     handle,
     offset: z
@@ -118,10 +180,16 @@ export const inputs = {
       .enum(["events", "graphs", "cuts", "segments", "hud"])
       .default("events")
       .describe("事件、趋势图、切镜、候选片段或 HUD 识别结果"),
-    from: seconds.optional(),
-    to: seconds.optional(),
+    ...range,
+    eventKind: z
+      .enum(["kill", "death", "switch", "start", "finish", "result", "cut"])
+      .optional()
+      .describe("仅筛选 events"),
   }),
-  start_video_analysis: z.strictObject({ handle }),
+  start_video_analysis: z.strictObject({
+    handle,
+    rerun: z.boolean().optional(),
+  }),
   cancel_video_analysis: z.strictObject({ handle }),
   create_match: z.strictObject({
     key,
@@ -176,6 +244,7 @@ export const inputs = {
       "coop",
       "notes",
       "media",
+      "highlight",
       "record",
       "plugin",
     ]),
@@ -198,6 +267,9 @@ export type Result = { data: Record<string, unknown>; images?: string[] };
 export type Grant =
   | "privateText"
   | "media"
+  | "analysis"
+  | "highlights"
+  | "editMarkers"
   | "images"
   | "frames"
   | "originals"
@@ -209,6 +281,9 @@ export type Grants = Record<Grant, boolean>;
 export const noGrants: Readonly<Grants> = {
   privateText: false,
   media: false,
+  analysis: false,
+  highlights: false,
+  editMarkers: false,
   images: false,
   frames: false,
   originals: false,
@@ -218,6 +293,75 @@ export const noGrants: Readonly<Grants> = {
   navigate: false,
 };
 export const actions = Object.keys(inputs) as Action[];
+
+// The same requirements drive discovery and browser dispatch.
+export const mediaRequirements = {
+  list_media: ["media"],
+  get_media: ["media"],
+  image_preview: ["media", "images"],
+  video_frames: ["media", "frames"],
+  read_media_bytes: ["media", "originals"],
+  write_media_chunk: ["media", "write", "upload"],
+  cancel_media_upload: ["media", "write", "upload"],
+  get_video_analysis: ["media", "analysis"],
+  start_video_analysis: ["media", "analysis", "scan"],
+  cancel_video_analysis: ["media", "analysis", "scan"],
+  list_highlights: ["media", "highlights"],
+  get_highlight: ["media", "highlights"],
+  get_highlight_reel: ["media", "highlights"],
+  set_highlight_reel: ["media", "highlights", "write", "editMarkers"],
+  suggest_highlight: ["media", "highlights", "write"],
+  update_highlight: ["media", "highlights", "write", "editMarkers"],
+  update_bookmark: ["media", "write", "editMarkers"],
+  create_bookmark: ["media", "write"],
+  link_media: ["media", "write"],
+  write_media_review: ["media", "write"],
+  open_media: ["media", "navigate"],
+  open_highlight: ["media", "highlights", "navigate"],
+  media_text: ["media", "privateText"],
+  derived_highlights: ["media", "highlights", "analysis"],
+  highlight_text: ["media", "highlights", "privateText"],
+  edit_highlight_text: [
+    "media",
+    "highlights",
+    "write",
+    "editMarkers",
+    "privateText",
+  ],
+  edit_bookmark_text: ["media", "write", "editMarkers", "privateText"],
+} satisfies Record<string, Grant[]>;
+
+const operations: Partial<Record<keyof typeof mediaRequirements, Action>> = {
+  image_preview: "read_frames",
+  video_frames: "read_frames",
+  open_highlight: "open",
+  open_media: "open",
+  write_media_review: "write_review",
+  media_text: "get_media",
+  derived_highlights: "list_highlights",
+  highlight_text: "get_highlight",
+  edit_highlight_text: "update_highlight",
+  edit_bookmark_text: "update_bookmark",
+};
+
+export function mediaCapabilities(grants: Grants) {
+  return Object.fromEntries(
+    Object.entries(mediaRequirements).map(([operation, requires]) => {
+      const missing = requires.filter((g) => !grants[g]);
+      const action =
+        operations[operation as keyof typeof mediaRequirements] ?? operation;
+      return [
+        operation,
+        {
+          tool: "matchreel_" + action,
+          requires,
+          missing,
+          available: !missing.length,
+        },
+      ];
+    }),
+  );
+}
 
 const envelope = z.strictObject({
   id: z.int().positive(),

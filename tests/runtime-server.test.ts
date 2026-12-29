@@ -39,7 +39,9 @@ test("frontend MCP restricts upgrades to the current loopback host, port and ori
 });
 
 test("one loopback port serves the UI and isolates MCP sessions by browser grant", async (t) => {
-  const { server, stop } = createRuntimeServer(Buffer.from("<p>Matchstamp</p>"));
+  const { server, stop } = createRuntimeServer(
+    Buffer.from("<p>Matchstamp</p>"),
+  );
   t.after(stop);
   server.listen(0, host);
   await once(server, "listening");
@@ -117,6 +119,36 @@ test("one loopback port serves the UI and isolates MCP sessions by browser grant
     (await a.client.callTool({ ...request, arguments: { limit: 0 } })).isError,
     true,
   );
+  assert.equal(a.count(), 1);
+  for (const [name, args] of [
+    [
+      "suggest_highlight",
+      {
+        handle: crypto.randomUUID(),
+        key: crypto.randomUUID(),
+        title: "测试",
+        reason: "测试",
+        start: 1,
+        end: 3,
+        state: "accepted",
+      },
+    ],
+    [
+      "update_bookmark",
+      { handle: crypto.randomUUID(), version: "stale", time: 1 },
+    ],
+    ["list_highlights", { profileId: crypto.randomUUID() }],
+    ["get_video_analysis", { handle: crypto.randomUUID(), section: "private" }],
+    [
+      "set_highlight_reel",
+      { version: crypto.randomUUID(), handles: ["invalid"] },
+    ],
+  ] as const)
+    assert.equal(
+      (await a.client.callTool({ name: "matchreel_" + name, arguments: args }))
+        .isError,
+      true,
+    );
   assert.equal(a.count(), 1);
   const error = await a.client.callTool({
     name: "matchreel_open",

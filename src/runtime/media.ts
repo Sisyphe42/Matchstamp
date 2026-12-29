@@ -1,7 +1,7 @@
-import { localFiles, mediaKey } from "../mediaCore";
+import { gameTimeAt, localFiles, mediaKey, segmentAt } from "../mediaCore";
 import type { Media, Profile } from "../model";
 import { analysisFor, type VideoAnalysis } from "../videoAnalysis";
-import { imagePreview, videoPreviews } from "../videoFrames";
+import { imagePreview, videoPreviews, withVideo } from "../videoFrames";
 import {
   Access,
   OperationError,
@@ -12,6 +12,7 @@ import {
 } from "./access";
 import type { Command, Result } from "./protocol";
 import { linked } from "./records";
+import { readHighlights } from "./highlights";
 
 function loaded(p: Profile, m: Media) {
   return localFiles.get(mediaKey(p.id, m.id));
@@ -25,10 +26,16 @@ function brief(p: Profile, m: Media, a: Access) {
     duration: m.duration,
     name: a.grants.privateText ? short(m.name) : undefined,
     loaded: !!file,
+    size: file?.size,
+    mimeType: file?.type || undefined,
     bookmarkCount: m.marks.length,
+    acceptedHighlights:
+      a.grants.highlights && m.kind === "video"
+        ? (m.highlights ?? []).filter((h) => h.state === "accepted").length
+        : undefined,
     linkCount: m.links.length,
     analysis:
-      m.kind === "video" && file
+      a.grants.analysis && m.kind === "video" && file
         ? analysisFor(file, !p.game).snapshot().status
         : undefined,
   };
@@ -67,11 +74,28 @@ export function getMedia(
     ...brief(p, m, a),
     notes: a.grants.privateText ? m.notes?.slice(0, 4000) : undefined,
     reviews: a.reviews(p, { kind: "media", row: m }, q),
+    highlights:
+      a.grants.highlights && m.kind === "video"
+        ? readHighlights(
+            p,
+            {
+              action: "list_highlights",
+              args: {
+                media: q.handle,
+                state: "accepted",
+                limit: q.limit,
+                offset: q.offset,
+              },
+            },
+            a,
+          )
+        : undefined,
     links: paginate(links, q),
     coops: paginate(coops, q),
     bookmarks: {
       ...page,
       items: items.map((mark) => ({
+        ...(m.kind === "video" ? bookmarkIdentity(a, m, mark) : {}),
         time: mark.time,
         end: mark.end,
         ...(a.grants.privateText ? privateFields(mark) : {}),
@@ -80,10 +104,50 @@ export function getMedia(
   };
 }
 
+export function bookmarkIdentity(
+  a: Access,
+  m: Media,
+  mark: Media["marks"][number],
+) {
+  const handle = a.childHandle("bookmark", m, mark.id);
+  const link = segmentAt(m.links, mark.time);
+  return {
+    handle,
+    version: a.markerVersion(handle, m, mark),
+    source: mark.id.startsWith("external:") ? "external" : "manual",
+    record: link ? a.handle("battle", link.battleId) : undefined,
+    matchTime: gameTimeAt(m.links, mark.time),
+  };
+}
+
 export function fileFor(p: Profile, m: Media) {
   const file = loaded(p, m);
   requireAccess(file, "请先在 Matchstamp 媒体页载入或重新连接原文件。");
   return file;
+}
+
+export async function inspectFile(
+  file: File,
+  kind: Media["kind"],
+  signal: AbortSignal,
+) {
+  try {
+    if (kind === "video")
+      return await withVideo(file, signal, async (v) => ({
+        width: v.videoWidth,
+        height: v.videoHeight,
+        duration: v.duration,
+      }));
+    const bitmap = await createImageBitmap(file);
+    try {
+      signal.throwIfAborted();
+      return { width: bitmap.width, height: bitmap.height };
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    throw new OperationError("无法读取素材尺寸，请检查文件和编码。");
+  }
 }
 
 export async function frames(
@@ -141,8 +205,43 @@ export class ScanControl {
     this.job?.cancel(this);
   }
   run(p: Profile, cmd: ScanCommand, a: Access) {
+    requireAccess(a.grants.analysis, "未授权读取录像解析。");
     const m = a.media(p, cmd.args.handle);
     requireAccess(m.kind === "video", "请使用录像句柄。");
+    const media = cmd.args.handle;
+    const q = cmd.action === "get_video_analysis" ? cmd.args : undefined;
+    requireAccess(
+      !q?.eventKind || q.section === "events",
+      "事件类型仅适用于 events。",
+    );
+    requireAccess(
+      (q?.from ?? 0) <= (q?.to ?? m.duration ?? Infinity),
+      "起始时间不能晚于结束时间。",
+    );
+    const record = q?.record ? a.lookup(p, q.record) : undefined;
+    requireAccess(record?.kind !== "media", "请使用记录句柄。");
+    const links = m.links.filter(
+      (l) =>
+        !record || (record.kind === "battle" && record.row.id === l.battleId),
+    );
+    const shifts = (p.game ? [] : (p.coops ?? [])).filter(
+      (c) =>
+        c.recording?.mediaId === m.id &&
+        (!record || (record.kind === "coop" && record.row.id === c.id)),
+    );
+    requireAccess(
+      !record || links.length || shifts.length,
+      "该记录未关联这份录像。",
+    );
+    if (q && !loaded(p, m))
+      return {
+        media,
+        loaded: false,
+        status: "unavailable",
+        duration: m.duration,
+        source: "local",
+        gameSpecific: !p.game,
+      };
     const job = analysisFor(fileFor(p, m), !p.game);
     if (cmd.action !== "get_video_analysis") {
       requireAccess(a.grants.scan, "未授权发起或取消解析。");
@@ -150,7 +249,7 @@ export class ScanControl {
       if (
         cmd.action === "start_video_analysis" &&
         status !== "running" &&
-        !result
+        (!result || cmd.args.rerun)
       ) {
         requireAccess(
           !this.job?.ownedBy(this),
@@ -164,14 +263,21 @@ export class ScanControl {
     }
     const { status, progress, result } = job.snapshot();
     const base = {
+      media,
+      loaded: true,
+      duration: m.duration,
+      hasResult: !!result,
+      canCancel: a.grants.scan && job.ownedBy(this),
       status,
       progress,
       source: "local",
       gameSpecific: !p.game,
       error:
-        status === "error" ? "本机解析失败，请在 Matchstamp 检查文件。" : undefined,
+        status === "error"
+          ? "本机解析失败，请在 Matchstamp 检查文件。"
+          : undefined,
     };
-    if (!result || cmd.action !== "get_video_analysis") return base;
+    if (!result || !q) return base;
     const {
       width,
       height,
@@ -184,15 +290,91 @@ export class ScanControl {
       segments,
       events,
     } = result;
-    const { section, from = 0, to = duration } = cmd.args;
+    const { section, from = 0, to = duration } = q;
     requireAccess(from <= to, "起始时间不能晚于结束时间。");
-    const rows: ({ time: number } | { start: number; end: number })[] =
-      section === "graphs" ? graphs.map((time) => ({ time })) : result[section];
-    const selected = rows.filter((r) =>
-      "time" in r
-        ? r.time >= from && r.time <= to
-        : r.end >= from && r.start <= to,
+    const point = (time: number) =>
+      time >= from &&
+      time <= to &&
+      (!record ||
+        (record.kind === "battle"
+          ? !!segmentAt(links, time)
+          : record.row.recording?.time === time));
+    const span = ({ start, end }: { start: number; end: number }) => {
+      const left = Math.max(start, from);
+      if (end <= left || left > to) return false;
+      if (!record) return true;
+      if (record.kind === "coop") {
+        const t = record.row.recording?.time;
+        return t != null && t >= left && t <= to && t < end;
+      }
+      return links.some(
+        (l) => l.start <= to && l.start < end && (l.end ?? Infinity) > left,
+      );
+    };
+    function locate(time: number) {
+      const link = segmentAt(m.links, time);
+      return {
+        time,
+        record: link ? a.handle("battle", link.battleId) : undefined,
+        matchTime: gameTimeAt(m.links, time),
+      };
+    }
+    const selectedEvents = events.filter(
+      (e) => point(e.time) && (!q.eventKind || e.kind === q.eventKind),
     );
+    const selectedCuts = cuts.filter((c) => point(c.time));
+    const selectedGraphs = graphs.filter(point);
+    const selectedSegments = segments.filter(span);
+    const selectedHud = hud.filter((h) => point(h.time));
+    const byKind: Record<string, number> = {};
+    for (const e of selectedEvents) byKind[e.kind] = (byKind[e.kind] ?? 0) + 1;
+    function rows() {
+      switch (section) {
+        case "events":
+          return selectedEvents.map(({ time, kind, title, evidence }) => ({
+            ...locate(time),
+            kind,
+            title,
+            evidence,
+          }));
+        case "graphs":
+          return selectedGraphs.map((time) => ({
+            ...locate(time),
+            evidence: "连续画面符合双队趋势图布局",
+          }));
+        case "cuts":
+          return selectedCuts.map(({ time, kind, score }) => ({
+            ...locate(time),
+            kind,
+            score,
+            evidence: kind === "dark" ? "离开黑场" : "相邻稳定画面间出现突变",
+          }));
+        case "hud":
+          return selectedHud.map(
+            ({ time, teams, banners, ouch, dots, result }) => ({
+              ...locate(time),
+              teams: teams?.slice(0, 3),
+              banners,
+              ouch,
+              dots,
+              result,
+            }),
+          );
+        case "segments":
+          return selectedSegments.map(({ start, end }) => ({
+            start,
+            end,
+            evidence: "依据黑场或明显切镜划分",
+            records: [
+              ...new Set(
+                m.links
+                  .filter((l) => l.start < end && (l.end ?? Infinity) > start)
+                  .map((l) => a.handle("battle", l.battleId)),
+              ),
+            ],
+          }));
+      }
+    }
     return {
       ...base,
       width,
@@ -201,6 +383,33 @@ export class ScanControl {
       step,
       sampleCount,
       section,
+      range: { from, to, record: q.record, eventKind: q.eventKind },
+      links: paginate(
+        links
+          .filter((l) => l.start <= to && (l.end ?? Infinity) > from)
+          .map(({ battleId, start, end, offset }) => ({
+            record: a.handle("battle", battleId),
+            start,
+            end,
+            offset,
+          })),
+        q,
+      ),
+      coops: paginate(
+        shifts.map((c) => ({
+          record: a.handle("coop", c.id),
+          time: c.recording?.time,
+        })),
+        q,
+      ),
+      selectedCounts: {
+        events: selectedEvents.length,
+        graphs: selectedGraphs.length,
+        cuts: selectedCuts.length,
+        segments: selectedSegments.length,
+        hud: selectedHud.length,
+        byKind,
+      },
       counts: {
         events: events.length,
         graphs: graphs.length,
@@ -208,7 +417,7 @@ export class ScanControl {
         cuts: cuts.length,
         segments: segments.length,
       },
-      ...paginate(selected, cmd.args),
+      ...paginate<unknown>(rows(), q),
     };
   }
 }

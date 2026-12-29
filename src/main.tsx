@@ -816,6 +816,9 @@ function App({ initial }: { initial: Vault }) {
               case "media":
                 openMedia(to.id, to.time);
                 break;
+              case "highlight":
+                a.openHighlight(to.id!, to.highlight!);
+                break;
               case "plugin": {
                 const tab = plugin?.tabs?.find((t) => t.id === to.id);
                 if (tab) openTab(tab);
