@@ -1,5 +1,11 @@
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { build } from "vite";
+
+export const desktopExecutable = resolve(
+  "dist-app",
+  process.platform === "win32" ? "Matchstamp.exe" : "Matchstamp",
+);
 
 export async function buildRuntime() {
   await build({ mode: "runtime", logLevel: "warn" });

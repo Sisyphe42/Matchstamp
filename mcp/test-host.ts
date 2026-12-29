@@ -1,9 +1,8 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer as reservePort } from "node:net";
-import { resolve } from "node:path";
 import { createServer, preview } from "vite";
-import { buildRuntime } from "./build";
+import { buildRuntime, desktopExecutable } from "./build";
 import { createRuntimeServer, host, originFor } from "./server";
 
 async function availablePort() {
@@ -18,11 +17,7 @@ async function availablePort() {
 
 async function desktop() {
   const port = await availablePort();
-  const app = resolve(
-    "dist-app",
-    process.platform === "win32" ? "局刻.exe" : "局刻",
-  );
-  const child = spawn(app, ["--no-open", "--port", String(port)], {
+  const child = spawn(desktopExecutable, ["--no-open", "--port", String(port)], {
     windowsHide: true,
     stdio: ["ignore", "pipe", "inherit"],
   });

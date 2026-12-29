@@ -23,7 +23,7 @@ export async function send(body: RequestBody, signal?: AbortSignal) {
     "error" in data &&
     typeof data.error === "string"
       ? data.error.slice(0, 160)
-      : "请求未成功，请检查局刻本机服务。";
+      : "请求未成功，请检查 Matchstamp 本机服务。";
   if (response.status === 409) throw new Ended(message);
   throw new OperationError(message);
 }
@@ -31,4 +31,4 @@ export async function send(body: RequestBody, signal?: AbortSignal) {
 export const failure = (e: unknown) =>
   e instanceof OperationError
     ? e.message
-    : "无法连接局刻本机服务，请确认服务正在运行。";
+    : "无法连接 Matchstamp 本机服务，请确认服务正在运行。";

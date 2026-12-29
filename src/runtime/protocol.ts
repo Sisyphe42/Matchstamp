@@ -20,7 +20,7 @@ const selection = {
     .enum(["battle", "coop"])
     .default("battle")
     .describe("battle 为对局，coop 为打工"),
-  from: z.iso.date().optional().describe("起始日，按局刻窗口本地日期，含当日"),
+  from: z.iso.date().optional().describe("起始日，按 Matchstamp 窗口本地日期，含当日"),
   to: z.iso.date().optional().describe("结束日，含当日"),
   mode: label.optional().describe("模式或打工规则，按列表中的值或显示名称匹配"),
   stage: label.optional().describe("场地名称"),

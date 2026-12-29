@@ -32,8 +32,8 @@ export function launch(html: Buffer, desktop: boolean) {
   server.on("error", (error: NodeJS.ErrnoException) => {
     console.error(
       error.code === "EADDRINUSE"
-        ? "端口 " + port + " 已占用。若已启动局刻，请返回原来的窗口。"
-        : "无法启动局刻。" + error.message,
+        ? "端口 " + port + " 已占用。若已启动 Matchstamp，请返回原来的窗口。"
+        : "无法启动 Matchstamp。" + error.message,
     );
     process.exitCode = 1;
     if (desktop && process.stdin.isTTY) {
@@ -42,7 +42,7 @@ export function launch(html: Buffer, desktop: boolean) {
     }
   });
   server.listen(port, host, () => {
-    console.log("局刻 · Matchstamp", url);
+    console.log("Matchstamp", url);
     console.log("在资料与设置 → 软件设置中连接内置 AI 或开启 MCP。");
     console.log("保持本窗口打开，按 Ctrl+C 退出。");
     if (values.open) openBrowser(url);

@@ -60,7 +60,7 @@ try {
       await probe.dispose();
     }
   }
-  await expect(page).toHaveTitle("局刻 · Matchstamp");
+  await expect(page).toHaveTitle("Matchstamp");
   await expect(page.locator(".profile")).toContainText("72 条记录");
   await expect(page.locator(".heroArt")).toBeVisible();
   await expect(page.locator(".stageScenery")).toHaveCount(0);
@@ -86,7 +86,7 @@ try {
   await expect(page.getByText("网页版", { exact: true })).toBeVisible();
   await expect(page.getByLabel("自动检查新局")).toHaveCount(0);
   await button("软件设置").click();
-  await expect(page.getByText("需要局刻本机版")).toBeVisible();
+  await expect(page.getByText("需要 Matchstamp 本机版")).toBeVisible();
   for (const name of ["开启 MCP", "连接内置 AI", "模型设置"])
     await expect(button(name)).toHaveCount(0);
   expect(problems).toEqual([]);

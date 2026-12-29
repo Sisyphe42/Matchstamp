@@ -301,10 +301,11 @@ try {
   assert.match(calls.at(-1)!, /手写内容仅本机/);
   await expect(view.locator(".aiReviews")).toContainText("弯道练习");
   await settings();
-  await button("局刻入门").click();
+  await button("Matchstamp 入门").click();
   await expect(view.locator(".shell[data-practice]")).toHaveCount(1);
   await expect.poll(() => requests.at(-1)?.action).toBe("disconnect");
   await expect(button("AI 复盘")).toHaveCount(0);
+  await expect(button("暂停引导")).toBeVisible();
   await view.keyboard.press("Escape");
   await expect(view.locator(".shell[data-practice]")).toHaveCount(0);
   await button("复盘").click();

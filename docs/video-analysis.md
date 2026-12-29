@@ -39,7 +39,7 @@ ffmpeg -i video-lab/nawabari.webm -an -vf "select='not(mod(n,30))',scale=848:480
 ## 项目参考
 
 - [SuIkaScope β 作者介绍](https://note.com/akanam8/n/n74c3c6732d4c)和 [spla3clip](https://github.com/MRyutaro/spla3clip)提供了按击杀、阵亡回看片段的交互参考。没有接入 [spla3clip 的预测模型](https://github.com/MRyutaro/spla3clip/blob/main/models_analysis/main.py)。
-- [IkaLog 击杀检测](https://github.com/hasegaw/IkaLog/blob/master/ikalog/scenes/game/kill.py)与[连杀判定](https://github.com/hasegaw/IkaLog/blob/master/ikalog/scenes/game/kill_combo.py)提供了按提示增量去重和 5 秒窗口的思路。局刻使用针对本作布局的像素规则并额外检查叠行和阵营变化。
+- [IkaLog 击杀检测](https://github.com/hasegaw/IkaLog/blob/master/ikalog/scenes/game/kill.py)与[连杀判定](https://github.com/hasegaw/IkaLog/blob/master/ikalog/scenes/game/kill_combo.py)提供了按提示增量去重和 5 秒窗口的思路。Matchstamp 使用针对本作布局的像素规则并额外检查叠行和阵营变化。
 
 ## 验收
 

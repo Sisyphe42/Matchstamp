@@ -513,9 +513,9 @@ export function AppSettings({
           <div className="settingsCard">
             <div className="settingRow">
               <div className="settingInfo">
-                <b>需要局刻本机版</b>
+                <b>需要 Matchstamp 本机版</b>
                 <small>
-                  双击「局刻.exe」，在软件设置中连接内置 AI 或开启 MCP。
+                  双击「Matchstamp.exe」，在软件设置中连接内置 AI 或开启 MCP。
                   {import.meta.env.MODE === "web" ? "网页版" : "离线版"}
                   和本机版分开保存数据，迁移前请先备份档案。
                 </small>
@@ -665,7 +665,7 @@ export function AppSettings({
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
           <Info size={15} aria-hidden="true" />
-          关于局刻 · Matchstamp
+          关于 Matchstamp
         </h2>
         <div className="settingsCard settingsAboutCard">
           <div className="settingRow">

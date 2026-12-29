@@ -82,7 +82,7 @@ export function getMedia(
 
 export function fileFor(p: Profile, m: Media) {
   const file = loaded(p, m);
-  requireAccess(file, "请先在局刻媒体页载入或重新连接原文件。");
+  requireAccess(file, "请先在 Matchstamp 媒体页载入或重新连接原文件。");
   return file;
 }
 
@@ -169,7 +169,7 @@ export class ScanControl {
       source: "local",
       gameSpecific: !p.game,
       error:
-        status === "error" ? "本机解析失败，请在局刻检查文件。" : undefined,
+        status === "error" ? "本机解析失败，请在 Matchstamp 检查文件。" : undefined,
     };
     if (!result || cmd.action !== "get_video_analysis") return base;
     const {

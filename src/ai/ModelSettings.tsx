@@ -166,7 +166,7 @@ function SettingsForm({
         /\/(?:chat\/completions|responses|messages|models)$/i.test(root)
       )
         return setError(
-          "请填写 API 根地址，局刻会自动添加 " + operationPath[mode] + "。",
+          "请填写 API 根地址，Matchstamp 会自动添加 " + operationPath[mode] + "。",
         );
       if (!local && value && !apiKey.safeParse(value).success)
         return setError("请检查密钥，不要包含空格或 Bearer 前缀。");
@@ -321,7 +321,7 @@ function SettingsForm({
             />
             {!local && (
               <small>
-                保留版本路径，局刻会自动添加 <code>{operationPath[mode]}</code>
+                保留版本路径，Matchstamp 会自动添加 <code>{operationPath[mode]}</code>
                 。
               </small>
             )}

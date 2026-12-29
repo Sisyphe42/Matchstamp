@@ -142,7 +142,7 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
       );
     } catch {
       setConnecting(false);
-      tell("无法开启 MCP，请重新打开局刻本机版。");
+      tell("无法开启 MCP，请重新打开 Matchstamp 本机版。");
     }
   }
   function toggle(key: Grant) {

@@ -1,15 +1,15 @@
-# 开发局刻游戏插件
+# 开发 Matchstamp 游戏插件
 
 [公开网页版](vercel.md)不打包工作目录中的插件。开发时使用本机页面或插件预览命令，已安装的插件与个人档案备份分开管理。
 
 SDK v2 支持在自建游戏的侧栏添加多个页面。页面可自行编写 HTML、CSS 和 JavaScript，或使用其他工具生成单文件页面。可以只做一个记分板，也可以把训练清单、战报、设置和实操入门连成一套工具。只需要手记默认值或引导的插件可继续使用 v1。
 
 - [清单类型与校验](../src/plugins/api.ts)、[编辑器 Schema](game-plugin.schema.json)和[页面 API 类型](../sdk/matchreel.d.ts)定义接口。
-- 本文「强制要求」说明局刻会拒绝什么、在哪里拒绝。[可选设计建议](game-plugin-guidance.md)和[联赛手记示例](../examples/game-plugin/plugin.json)可按需选用。
+- 本文「强制要求」说明 Matchstamp 会拒绝什么、在哪里拒绝。[可选设计建议](game-plugin-guidance.md)和[联赛手记示例](../examples/game-plugin/plugin.json)可按需选用。
 
 ## 游戏接入方式
 
-**《斯普拉遁 3》由宿主直接实现。** 它随局刻内置，无需安装或启用插件。内置游戏和插件页面共用侧栏、主题、随页讲解和引导组件。插件可调用的能力以清单和 `window.matchreel` 为准。
+**《斯普拉遁 3》由宿主直接实现。** 它随 Matchstamp 内置，无需安装或启用插件。内置游戏和插件页面共用侧栏、主题、随页讲解和引导组件。插件可调用的能力以清单和 `window.matchreel` 为准。
 
 [内置 AI 复盘](builtin-ai.md)由宿主管理，适用于自建游戏。启用插件或授权读取摘要不会连接模型，也不会向插件开放模型凭证、复盘资料或生成接口。用户可以在宿主的对局、媒体详情或「复盘」页选择资料并确认保存。
 
@@ -23,7 +23,7 @@ SDK v2 支持在自建游戏的侧栏添加多个页面。页面可自行编写 
 
 例如，战报页可用授权后的 `context.records` 计算胜率，用 `matchreel.openMatch(id)` 打开当前自建游戏的手记。它不能读取内置游戏的打工波次、队员配装或同步凭据。`matchreel.navigate("analysis")` 只负责切到当前游戏的分析页，不会授予该页的数据访问权。
 
-局刻入门使用 `appCourse`，《斯普拉遁 3》入门使用 `gameCourse`。插件入门由 [`compileSteps()`](../src/plugins/api.ts) 将清单里的 `guide.steps` 转成步骤，再交给[同一套引导组件](../src/Onboarding.tsx)。例如 `tab.report` 定位「赛季战报」的侧栏按钮，插件页内部的操作由页面脚本处理。
+Matchstamp 入门使用 `appCourse`，《斯普拉遁 3》入门使用 `gameCourse`。插件入门由 [`compileSteps()`](../src/plugins/api.ts) 将清单里的 `guide.steps` 转成步骤，再交给[同一套引导组件](../src/Onboarding.tsx)。例如 `tab.report` 定位「赛季战报」的侧栏按钮，插件页内部的操作由页面脚本处理。
 
 ## 运行示例
 
@@ -58,7 +58,7 @@ npm run plugin:preview
 | `plugin:advice [-- <id>]` | 对合法插件给出可选建议。省略 ID 查看示例。 |
 | `plugin:schema` | 清单结构或字段约束改变后，重新生成编辑器使用的 JSON Schema。 |
 
-插件随局刻构建。普通版只收录 `plugins/` 下非隐藏的插件目录，示例目录独立。新增或修改清单、页面后，请重启 `npm run dev` 或重新构建。每款自建游戏一次启用一个插件，可添加多个页面。内置《斯普拉遁 3》、未启用插件的其他游戏都不会加载这些页面。
+插件随 Matchstamp 构建。普通版只收录 `plugins/` 下非隐藏的插件目录，示例目录独立。新增或修改清单、页面后，请重启 `npm run dev` 或重新构建。每款自建游戏一次启用一个插件，可添加多个页面。内置《斯普拉遁 3》、未启用插件的其他游戏都不会加载这些页面。
 
 ## 强制要求
 
@@ -68,7 +68,7 @@ npm run plugin:preview
 |---|---|
 | `plugin:check`、`dev`、`build`、`build:demo` | 发现无效清单、冲突的页面、无效引导路径或入口文件错误时退出。构建会读取每个项目插件。`plugin:check` 另外检查示例和生成的 Schema。 |
 | `plugin:test`、`plugin:verify` | 桌面或窄屏的页面加载出错、页面为空、出现横向溢出、发起外部请求、焦点或引导步骤不符合预期时验收失败。浏览器验收需要本机主动运行。 |
-| 局刻运行时 | 在受限的独立页面里执行插件。只接受当前页面的消息，拒绝越权访问、未经声明的目的地和无效状态写入。页面报错时提供重试和返回插件设置的入口。 |
+| Matchstamp 运行时 | 在受限的独立页面里执行插件。只接受当前页面的消息，拒绝越权访问、未经声明的目的地和无效状态写入。页面报错时提供重试和返回插件设置的入口。 |
 
 ### 清单与入口
 
@@ -115,7 +115,7 @@ npm run plugin:preview
 
 | 清单字段 | 接口约定 |
 |---|---|
-| `settings` | 控件包含 `scope`、`field`、`label`、`hint`、`options`。支持模式 `mode`、场地 `stage` 和角色 `weapon`，各出现一次以内。局刻自动加「不预填」，只为新手记预填，已有空字段照常保留。 |
+| `settings` | 控件包含 `scope`、`field`、`label`、`hint`、`options`。支持模式 `mode`、场地 `stage` 和角色 `weapon`，各出现一次以内。Matchstamp 自动加「不预填」，只为新手记预填，已有空字段照常保留。 |
 | `preferences` | 需要声明页面。每项有唯一 `key`、`label`、`hint`、`scope`、`type`、`default`。`toggle` 用布尔值，`text` 用单行字符串，`select` 还需 `options` 且默认值属于其中。所有选项数组必须非空且无重复。 |
 | `permissions` | 需要声明页面。只接受 `records:read` 和 `state:write`，不得重复。可全部省略。 |
 | `records:read` | 允许用户在当前档案打开「允许读取对局摘要」。初始关闭。授权前 `records` 为 `null`，授权后空档案为 `[]`。关闭后不再提供摘要，已经保存的页面数据可另行清除。 |
@@ -123,7 +123,7 @@ npm run plugin:preview
 
 ### 页面 API
 
-局刻在页面脚本执行前注入全局对象 `matchreel`。下例可直接保存为 `training.html`。读写状态需要在清单中声明 `state:write`。
+Matchstamp 在页面脚本执行前注入全局对象 `matchreel`。下例可直接保存为 `training.html`。读写状态需要在清单中声明 `state:write`。
 
 ```html
 <button id="done" type="button">完成一次训练</button>
@@ -152,11 +152,11 @@ npm run plugin:preview
 
 `summary` 与 `records` 使用同一项授权。未授权时两者均为 `null`。授权后 `summary` 提供当前自建游戏档案的全部记录数、胜负与未定局数、胜率、已知时长的记录数和累计秒数。空档案和没有已知胜负时 `rate` 为 `null`。页面内的筛选不会改变整份档案的统计。在构建插件时可引入[公共分析函数](../sdk/analysis.ts)，对筛选后的记录重新运行 `summary(rows)`。`aggregate` 按指标分别保留纳入和排除的记录，`grouped` 负责分组，`dateKey` 按浏览器的本地日期归类。
 
-页面以 `sandbox="allow-scripts"` 运行。导航、打开对局和新建手记需要用户操作。宿主开启随页讲解或弹窗时暂停页面指令。引导中使用临时数据，插件页只供查看，不能通过页面指令跳出引导。局刻不提供联网接口、直接操作宿主 DOM、读写浏览器档案库或原生表单提交能力。离线验收不代替发布前的代码审查，只打包可信的页面。
+页面以 `sandbox="allow-scripts"` 运行。导航、打开对局和新建手记需要用户操作。宿主开启随页讲解或弹窗时暂停页面指令。引导中使用临时数据，插件页只供查看，不能通过页面指令跳出引导。Matchstamp 不提供联网接口、直接操作宿主 DOM、读写浏览器档案库或原生表单提交能力。离线验收不代替发布前的代码审查，只打包可信的页面。
 
 ### 实操入门
 
-`guide` 包含入口标题 `title`、介绍 `summary` 和 `steps`。每步填写唯一 `id`、`chapter`、`target`、`title` 和 `text`。章节连续排列。从总览开始，至少一个操作步骤，最后一步为 `finish`。局刻只定位已注册控件。
+`guide` 包含入口标题 `title`、介绍 `summary` 和 `steps`。每步填写唯一 `id`、`chapter`、`target`、`title` 和 `text`。章节连续排列。从总览开始，至少一个操作步骤，最后一步为 `finish`。Matchstamp 只定位已注册控件。
 
 | target | 何时进入下一步 |
 |---|---|
@@ -173,11 +173,11 @@ npm run plugin:preview
 
 ### 升级和存储
 
-v1 清单可保留原有 `settings` 和 `guide`。局刻按旧的作用域验证步骤，再为旧教程自动补上打开插件设置的操作。升级到 v2 后，默认值步骤的前置路径改为 `nav.settings`、`settings.plugin`，然后依次选择所需字段。保留插件 ID 和原步骤 ID 即可沿用有效进度。
+v1 清单可保留原有 `settings` 和 `guide`。Matchstamp 按旧的作用域验证步骤，再为旧教程自动补上打开插件设置的操作。升级到 v2 后，默认值步骤的前置路径改为 `nav.settings`、`settings.plugin`，然后依次选择所需字段。保留插件 ID 和原步骤 ID 即可沿用有效进度。
 
 [本机存储](../src/plugins/settings.ts)分别保存启用选择、设置、权限和页面数据。停用、换插件或临时移除文件时保留设置。清单删掉的选项不会继续预填。用户可单独清除当前档案的页面数据。删除档案会清除个人选项、授权和页面数据，删除游戏会清除该游戏的插件绑定和保存值。档案备份保留已保存的对局字段，插件本机数据需要在新设备上重新设置。
 
-进度按 `matchreel-onboarding:plugin:<插件 ID>:<游戏 ID>` 保存在当前浏览器。局刻给步骤 ID 加 `plugin-` 前缀。已删除的步骤会回到起点。
+进度按 `matchreel-onboarding:plugin:<插件 ID>:<游戏 ID>` 保存在当前浏览器。Matchstamp 给步骤 ID 加 `plugin-` 前缀。已删除的步骤会回到起点。
 
 ## 维护 SDK
 

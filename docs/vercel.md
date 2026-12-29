@@ -1,6 +1,6 @@
-# 发布局刻网页版
+# 发布 Matchstamp 网页版
 
-[打开局刻](https://matchstamp.vercel.app/) · [数据迁移](../README.md#备份与迁移) · [素材范围](../ASSETS.md#公开网页版)
+[打开 Matchstamp](https://matchstamp.vercel.app/) · [数据迁移](../README.md#备份与迁移) · [素材范围](../ASSETS.md#公开网页版)
 
 网页版只向浏览器分发应用。档案和偏好保存在当前浏览器、当前站点下。固定使用正式域名，预览地址、其他域名、离线 HTML 和本机端口各自保存记录。发布新版本不需要迁移档案，换站点或清理缓存和网站数据前应先备份。
 

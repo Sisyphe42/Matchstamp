@@ -39,7 +39,7 @@ test("frontend MCP restricts upgrades to the current loopback host, port and ori
 });
 
 test("one loopback port serves the UI and isolates MCP sessions by browser grant", async (t) => {
-  const { server, stop } = createRuntimeServer(Buffer.from("<p>局刻</p>"));
+  const { server, stop } = createRuntimeServer(Buffer.from("<p>Matchstamp</p>"));
   t.after(stop);
   server.listen(0, host);
   await once(server, "listening");
@@ -50,7 +50,7 @@ test("one loopback port serves the UI and isolates MCP sessions by browser grant
   const endpoint = new URL(runtimePath, origin);
   endpoint.protocol = "ws:";
   const home = await fetch(origin);
-  assert.equal(await home.text(), "<p>局刻</p>");
+  assert.equal(await home.text(), "<p>Matchstamp</p>");
   assert.equal(home.headers.get("x-frame-options"), "DENY");
   for (const path of [
     "/.env",

@@ -44,7 +44,7 @@ export function writeReview(
       item.kind === "media" && item.row.kind === "video" && time !== undefined,
       "只有录像可指定时间段，须提供开始时间。",
     );
-    requireAccess(item.row.duration != null, "请在局刻载入录像以验证时长。");
+    requireAccess(item.row.duration != null, "请在 Matchstamp 载入录像以验证时长。");
     const error = spanError({ start: time, end }, item.row.duration);
     if (error) throw new OperationError(error);
   }
@@ -130,7 +130,7 @@ export function applyWrite(
       if (favorite !== undefined) item.row.favorite = favorite;
       if (addTags) {
         const tags = [...new Set([...(item.row.tags ?? []), ...addTags])];
-        requireAccess(tags.length <= 100, "标签过多，请先在局刻整理。");
+        requireAccess(tags.length <= 100, "标签过多，请先在 Matchstamp 整理。");
         item.row.tags = tags;
       }
       return { handle, saved: true };
@@ -142,7 +142,7 @@ export function applyWrite(
       const m = a.media(p, handle);
       requireAccess(
         m.kind === "video" && m.duration != null,
-        "请先在局刻载入录像，确认时长。",
+        "请先在 Matchstamp 载入录像，确认时长。",
       );
       const mark: Mark = {
         id: "external:" + key,
@@ -176,7 +176,7 @@ export function applyWrite(
       if (m.kind === "video")
         requireAccess(
           start !== undefined && m.duration != null,
-          "请指定录像起点并在局刻确认时长。",
+          "请指定录像起点并在 Matchstamp 确认时长。",
         );
       else
         requireAccess(

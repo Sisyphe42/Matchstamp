@@ -561,9 +561,10 @@ try {
   await expect(page.locator(".reviewFeed")).not.toContainText("打工");
   await settings();
   const practice = await share();
-  await button("局刻入门").click();
+  await button("Matchstamp 入门").click();
   await expect(page.locator(".shell[data-practice]")).toHaveCount(1);
   await practice.revoked();
+  await expect(button("暂停引导")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".shell[data-practice]")).toHaveCount(0);
   await settings();

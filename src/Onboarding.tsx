@@ -146,12 +146,14 @@ export function useOnboarding({
     const { status, step } = current(course);
     const index = steps.findIndex((s) => s.id === step);
     const done = status === "done" && !index;
+    const resume = id === "app" ? "继续 " : "继续";
+    const label = index ? resume + title : title;
     return (
       <button
         key={id}
         type="button"
         className="guideEntry"
-        aria-label={(index ? "继续" : "") + title}
+        aria-label={label}
         data-course={id}
         onClick={() => launch(course, index, true)}
       >
@@ -165,10 +167,7 @@ export function useOnboarding({
           <Gamepad2 size={21} />
         )}
         <span>
-          <b>
-            {index > 0 && "继续"}
-            {title}
-          </b>
+          <b>{label}</b>
           <small>
             {index
               ? index + 1 + " / " + steps.length + " · " + steps[index].chapter
@@ -188,7 +187,7 @@ export function useOnboarding({
         <h2>
           {pending.some((c) => current(c).step !== start(c))
             ? "继续上次的练习"
-            : "跟着局刻走一遍"}
+            : "选择入门练习"}
         </h2>
         <p>在临时档案里练习，不影响个人记录。</p>
       </div>

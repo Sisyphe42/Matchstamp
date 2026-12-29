@@ -282,7 +282,7 @@ export function exportRows(rows: Battle[], format: "csv" | "json") {
     );
   };
   download(
-    "局刻-" + rows.length + "局." + format,
+    "Matchstamp-" + rows.length + "局." + format,
     format === "json"
       ? JSON.stringify(clean, null, 2)
       : "\ufeff" +

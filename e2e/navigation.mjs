@@ -30,7 +30,7 @@ try {
   const url = pathToFileURL(resolve("dist/index.html")).href;
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(url);
-  await expect(page).toHaveTitle("局刻 · Matchstamp");
+  await expect(page).toHaveTitle("Matchstamp");
   const logo = rail.getByRole("img", { name: "Matchstamp", exact: true });
   const mark = logo.locator(".brandMark");
   await expect(mark).toHaveCSS("background-image", /data:image\/svg\+xml/);

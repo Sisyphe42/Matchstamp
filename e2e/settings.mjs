@@ -115,7 +115,7 @@ try {
   await expect(button("重置演示数据")).toBeVisible();
   await show("游戏设置");
   await expect(button(builtin + " 入门")).toBeVisible();
-  await expect(button("局刻入门")).toHaveCount(0);
+  await expect(button("Matchstamp 入门")).toHaveCount(0);
   await expect(sync).toBeVisible();
   await expect(region).toContainText("共 2 个断点");
   const other = await context.newPage();
@@ -165,7 +165,7 @@ try {
   expect(repo.pathname).toBe("/Sisyphe42/Matchstamp");
   await expect(repoLink).toHaveAttribute("target", "_blank");
   await expect(repoLink).toHaveAttribute("rel", "noopener noreferrer");
-  await expect(button("局刻入门")).toBeVisible();
+  await expect(button("Matchstamp 入门")).toBeVisible();
   const mcp = page.getByRole("region", { name: "外部 AI" });
   await expect(mcp).toBeVisible();
   if (preview) {
@@ -174,7 +174,7 @@ try {
     await expect(button("模型设置")).toBeEnabled();
     await expect(button("复制客户端配置")).toHaveCount(0);
   } else {
-    await expect(mcp).toContainText("需要局刻本机版");
+    await expect(mcp).toContainText("需要 Matchstamp 本机版");
     await expect(mcp.getByRole("link")).toHaveAttribute("href", /\/#mcp$/);
     await expect(button("开启 MCP")).toHaveCount(0);
     await expect(button("连接内置 AI")).toHaveCount(0);

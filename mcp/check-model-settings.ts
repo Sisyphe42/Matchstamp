@@ -286,6 +286,10 @@ export async function checkModelSettings(
       const downloaded = page.waitForEvent("download", { timeout: 20000 });
       await button("下载配置").click();
       const download = await downloaded;
+      assert.equal(
+        download.suggestedFilename(),
+        includeKeys ? "Matchstamp-模型配置-加密.json" : "Matchstamp-模型配置.json",
+      );
       const file = await readFile(await download.path());
       for (const key of [password, envKey, ...Object.values(keys)])
         assert.ok(!file.includes(key));

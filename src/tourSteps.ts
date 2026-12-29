@@ -50,7 +50,7 @@ export type Lesson = {
   next?: string;
 };
 
-export const titles = { app: "局刻入门", splatoon3: "斯普拉遁 3 入门" };
+export const titles = { app: "Matchstamp 入门", splatoon3: "斯普拉遁 3 入门" };
 const nav = (name: string) => '[data-guide="nav-' + name + '"]';
 
 export const appCourse: Lesson[] = [
@@ -171,7 +171,7 @@ export const appCourse: Lesson[] = [
     scene: "notes",
     target: '[data-guide="bookmark"]',
     title: "点书签，回到对应时间",
-    text: "选择高亮的书签。局刻会打开关联素材，并把时间轴定位到标记处。",
+    text: "选择高亮的书签。播放器会打开关联素材，跳到标记的时刻。",
   },
   {
     id: "return",
@@ -207,7 +207,7 @@ export const appCourse: Lesson[] = [
     scene: "settings",
     target: '[data-guide="preferences"]',
     title: "打开软件设置",
-    text: "点击「软件设置」。这里的外观、侧栏和动效偏好适用于所有游戏，还能重看局刻入门。",
+    text: "点击「软件设置」。这里的外观、侧栏和动效偏好适用于所有游戏，还能重看 Matchstamp 入门。",
   },
   {
     id: "app-end",

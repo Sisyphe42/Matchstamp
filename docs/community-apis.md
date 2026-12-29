@@ -1,6 +1,6 @@
 # 斯普拉遁 3 社区 API 与数据来源
 
-初次核对于 2026-12-22，云端候选复核于 2026-12-28。局刻已支持[手动同步 stat.ink 和 Splashcat、查询 Sendou 和导入本地战绩](../README.md#个人战绩导入与同步)。站点数据与 Nintendo Switch Online 的关系见[个人战绩来源](personal-sync.md)。stat.ink 的个人上传编号查询已用本机密钥只读实测，Sendou 鉴权使用模拟响应验证。下表也列出尚未接入的接口。
+初次核对于 2026-12-22，云端候选复核于 2026-12-28。Matchstamp 已支持[手动同步 stat.ink 和 Splashcat、查询 Sendou 和导入本地战绩](../README.md#个人战绩导入与同步)。站点数据与 Nintendo Switch Online 的关系见[个人战绩来源](personal-sync.md)。stat.ink 的个人上传编号查询已用本机密钥只读实测，Sendou 鉴权使用模拟响应验证。下表也列出尚未接入的接口。
 
 | 想解决的问题 | 优先查看 | 访问条件与限制 |
 | --- | --- | --- |
@@ -81,7 +81,7 @@
 | 已上传记录核对 | `GET /api/v3/s3s/uuid-list`、`GET /api/v3/salmon/uuid-list` | 需本人 Bearer 密钥。[对战列表](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/actions/api/v3/s3s/UuidListAction.php)返回客户端 UUID，可按 `lobby` 过滤 |
 | 上传、删除 | `POST` 或 `PUT` 到 `/api/v3/battle`、`/api/v3/salmon`，删除用 `DELETE` 并追加 `/{uuid}` | 需鉴权，会改动远端数据。参见[对战上传规范](https://github.com/fetus-hina/stat.ink/wiki/Spl3-API%3A-Battle-%EF%BC%8D-Post)。读取个人列表走上面的网页导出 |
 
-**容易混淆的两个 ID**　按[对战序列化代码](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/components/formatters/api/v3/BattleApiFormatter.php)，JSON 的 `id` 是服务端对局 UUID，填入单局详情路径。JSON 的 `uuid` 对应 `client_uuid`，供上传端查重。[局刻导入器](../src/importer.ts)以来源账号和 `id` 区分记录，区分 `kill` 与 `kill_or_assist`。`start_at.time` 是对局的时间戳，不能直接当播放器秒数。`link_url` 也需要与本地文件另行匹配。
+**容易混淆的两个 ID**　按[对战序列化代码](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/components/formatters/api/v3/BattleApiFormatter.php)，JSON 的 `id` 是服务端对局 UUID，填入单局详情路径。JSON 的 `uuid` 对应 `client_uuid`，供上传端查重。[Matchstamp 导入器](../src/importer.ts)以来源账号和 `id` 区分记录，区分 `kill` 与 `kill_or_assist`。`start_at.time` 是对局的时间戳，不能直接当播放器秒数。`link_url` 也需要与本地文件另行匹配。
 
 **站内接口与批量数据**　[站内控制器](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/controllers/ApiInternalController.php)另有 [`/api/internal/current-schedule3`](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/actions/api/internal/v3/CurrentSchedule3Action.php) 返回当前时段和队列，以及 `ogp-profile3` 和修改对战、打工链接的站内操作。轮换可直接查下文的公开上游。按首页提示串行、低频访问。做社区统计优先用[批量下载与字段说明](https://stat.ink/downloads)，分开处理对战和打工 CSV，避免把社区样本写进个人档案。
 
@@ -100,7 +100,7 @@
 
 **令牌和用途**　[令牌页](https://sendou.ink/api)面向 Supporter 或以上支持者，以及符合站方要求的组织管理员、组织者或直播人员。读取使用 `Authorization: Bearer <token>`。站方主要支持赛事直播画面，其他用途应事先与 Sendou 确认。应缓存响应，非实时请求避开欧美晚间高峰。令牌可能被限流或停用。
 
-写令牌也有读取权限。6 个 POST 用于设定种子、起始签表、登记或更新队伍、增删成员及修改游戏内昵称，仍检查对应赛事的组织者权限。局刻复盘只需考虑读取。
+写令牌也有读取权限。6 个 POST 用于设定种子、起始签表、登记或更新队伍、增删成员及修改游戏内昵称，仍检查对应赛事的组织者权限。Matchstamp 复盘只需考虑读取。
 
 **网站自用路由**　[站方路由表](https://docs.sendou.ink/reference/routes/)把 [`/vods`](https://sendou.ink/vods)、`/vods/:id`、[`/builds`](https://sendou.ink/builds)、`/builds/:slug/stats` 列为带数据加载逻辑的网页，`/weapon-usage` 为从 SendouQ 上报记录计算武器使用情况的资源路由。对外端点清单未列出通用录像库、配装库或逐秒击杀事件 API。直播地址也不能说明哪一秒开局。
 
@@ -108,7 +108,7 @@
 
 - **Splatoon3.ink → stat.ink 和 Sendou.ink**。[stat.ink 更新命令](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/commands/Splatoon3InkController.php)读取轮换、祭典数据。[Sendou 架构说明](https://docs.sendou.ink/dev/architecture/)记载每小时更新轮换，手动更新 X 排名。两个站点引用相同轮换来源，核对时只能算一份证据。
 - **游戏资料与直播 → Sendou.ink**。同一架构说明列出 [Leanny/splat3](https://github.com/Leanny/splat3) 游戏数据、Discord 认证、Twitch 与 YouTube 直播及录像，以及 Patreon 支持者状态。游戏资料手动更新，保留版本信息才能比较历史配装。
-- **SplatNet 3 → 玩家使用的上传工具 → stat.ink**。例如 [s3s](https://github.com/frozenpandaman/s3s) 从玩家的 SplatNet 3 读取并上传战绩。这条链路涉及个人授权。stat.ink 的密钥只用于该站，局刻导入现成导出文件无需 Nintendo 登录。
+- **SplatNet 3 → 玩家使用的上传工具 → stat.ink**。例如 [s3s](https://github.com/frozenpandaman/s3s) 从玩家的 SplatNet 3 读取并上传战绩。这条链路涉及个人授权。stat.ink 的密钥只用于该站，Matchstamp 导入现成导出文件无需 Nintendo 登录。
 
 ### 可直接查询的 Splatoon3.ink 数据
 

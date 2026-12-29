@@ -13,7 +13,7 @@
   <a href="#开发和验证">开发和验证</a>
 </p>
 
-**局刻（Matchstamp）** 是一款个人游戏复盘工具。选中一场比赛，就能查看结算、回放关联的录像，或从一条笔记跳回当时的画面。内置《斯普拉遁 3》的对战和打工分析，其他游戏可以自己添加。
+**Matchstamp** 是一款个人游戏复盘工具。选中一场比赛，就能查看结算、回放关联的录像，或从一条笔记跳回当时的画面。内置《斯普拉遁 3》的对战和打工分析，其他游戏可以自己添加。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
@@ -22,7 +22,7 @@
 
 ## 第一次使用
 
-[打开局刻](https://matchstamp.vercel.app/) 就能试用 60 场虚构对战和 12 次打工。先在 **总览** 选「局刻入门」或「斯普拉遁 3 入门」，跟着页面操作。练习使用临时档案，随时可以退出。
+[打开 Matchstamp](https://matchstamp.vercel.app/) 就能试用 60 场虚构对战和 12 次打工。先在 **总览** 选「Matchstamp 入门」或「斯普拉遁 3 入门」，跟着页面操作。练习使用临时档案，随时可以退出。
 
 ### 从一场失利开始
 
@@ -46,7 +46,7 @@
 | 入口 | 适合做什么 | 打开方式 |
 | --- | --- | --- |
 | [网页版](https://matchstamp.vercel.app/) | 直接试用、导入文件、回看本地素材 | 用 Edge 或 Chrome 打开 |
-| 本机版 | 社区同步、内置 AI、MCP、游戏插件 | 双击已有的 `局刻.exe`，或运行下方命令 |
+| 本机版 | 社区同步、内置 AI、MCP、游戏插件 | 双击已有的 `Matchstamp.exe`，或运行下方命令 |
 | 离线单文件 | 无网络时记录和复盘 | 用浏览器打开 `dist/index.html` |
 
 从源码启动本机版需要 Git、Node.js 和 npm。项目使用 Node.js 26 验证。
@@ -58,13 +58,13 @@ npm ci
 npm run mcp
 ```
 
-打开 [本机局刻](http://127.0.0.1:4175/)，使用期间保持终端运行。这个服务同时提供页面、社区同步和 AI 接口。启动服务后，是否连接模型、是否向外部助手共享档案，都由你在页面中决定。
+打开 [本机版 Matchstamp](http://127.0.0.1:4175/)，使用期间保持终端运行。这个服务同时提供页面、社区同步和 AI 接口。启动服务后，是否连接模型、是否向外部助手共享档案，都由你在页面中决定。
 
 **请固定使用同一个入口。** 网页版、本机端口和离线文件各自保存数据。换入口前先[备份](#备份与迁移)。
 
 ## 个人战绩导入与同步
 
-在《斯普拉遁 3》的个人档案里点 **导入**。对战与打工分批处理。局刻读取你已经保存或上传的战绩，无需提供 Nintendo 登录凭证。
+在《斯普拉遁 3》的个人档案里点 **导入**。对战与打工分批处理。Matchstamp 读取你已经保存或上传的战绩，无需提供 Nintendo 登录凭证。
 
 | 已有数据 | 导入方式 |
 | --- | --- |
@@ -102,7 +102,7 @@ Windows 本机版加密保存模型密钥。[单独导出模型配置](docs/buil
 | --- | --- |
 | 开发与本机预览 | `npm run dev` 或 `npm run preview` |
 | 生成离线 HTML | `npm run build` |
-| 打包 Windows 本机版 | `npm run build:app` → `dist-app/局刻.exe` |
+| 打包 Windows 本机版 | `npm run build:app` → `dist-app/Matchstamp.exe` |
 | 验证公开网页 | `npm run build:web` 后运行 `node e2e/web.mjs` |
 | 验证数据与接口 | `npm test` |
 | 验证内置 AI 和 MCP | `npm run ai:test`、`npm run mcp:test` |
@@ -121,6 +121,6 @@ node e2e/demoUx.mjs
 
 **扩展游戏**　[游戏插件 SDK](docs/game-plugins.md) 支持自定义侧栏页面、手记默认值、设置和入门路线。可以从[联赛手记示例](examples/game-plugin/plugin.json)开始。插件读取对局摘要需要当前档案授权。《斯普拉遁 3》由宿主直接实现。
 
-**发布与素材**　局刻为非官方、非商业个人预览。公开网页与上方截图使用社区像素图标，署名与许可见[素材清单](ASSETS.md#社区资源)。本机版和普通离线构建含仅供本地预览的游戏素材。[Vercel 部署](docs/vercel.md)只使用 `dist-web/index.html`。
+**发布与素材**　Matchstamp 为非官方、非商业个人预览。公开网页与上方截图使用社区像素图标，署名与许可见[素材清单](ASSETS.md#社区资源)。本机版和普通离线构建含仅供本地预览的游戏素材。[Vercel 部署](docs/vercel.md)只使用 `dist-web/index.html`。
 
 [开发约定](AGENTS.md) · [界面设计](docs/design.md) · [品牌资源](brand/README.md) · [开发交接](HANDOFF.md)

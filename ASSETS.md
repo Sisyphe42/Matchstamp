@@ -1,16 +1,16 @@
-# 局刻 · 素材来源与引用
+# Matchstamp · 素材来源与引用
 
 本机版和普通单文件版用于个人本地预览，未获得任天堂对外发行许可。原图权利归原权利人所有。公开发布或商业化前应逐项取得许可或替换。关闭游戏主题只影响显示，文件中仍含素材。
 
 ## 公开网页版
 
-[网页版](docs/vercel.md)用于非商业预览。它保留局刻品牌、下文列出的 Lucide、Archivo Black、Game-icons.net 图形和署名的 s3-pixel-icons 社区图标。打工模式也用该图标包中的鲑鱼卵、救援、头目、随机武器和模式图标。保留界面署名与依赖许可，图标按布局调整尺寸、投影及裁切。商用前须重新核对授权范围，尤其是 CC BY-NC 4.0。
+[网页版](docs/vercel.md)用于非商业预览。它保留 Matchstamp 品牌、下文列出的 Lucide、Archivo Black、Game-icons.net 图形和署名的 s3-pixel-icons 社区图标。打工模式也用该图标包中的鲑鱼卵、救援、头目、随机武器和模式图标。保留界面署名与依赖许可，图标按布局调整尺寸、投影及裁切。商用前须重新核对授权范围，尤其是 CC BY-NC 4.0。
 
 为了让公开产物与本地原图分离，[Vite 配置](vite.config.ts)在构建时换用[网页图标](src/webImages.ts)和[几何纹理](src/webTextures.css)。地图、装备与铭牌按文字和已有统计展示。`src/art`、`src/fonts`、`src/stages`、`src/splatAssets` 中的游戏插画、字体、截图、贴纸和高清素材不进入网页版。下文对这些原件的说明适用于本地预览。
 
-## 局刻标志
+## Matchstamp 标志
 
-标志取自项目提供的 `Matchstamp-Brand.zip`。基础 Mlogo 由 M 和上方的橙色标记组成。界面统一使用英文标志，用 Mlogo 替换 Matchstamp 的首字母。中文标志由 Mlogo 和「局刻」组成，暂作备用。[侧栏和设置](src/workspace.css)随应用配色切换深浅色版本。[播放器](src/replayPlayer.css)用独立橙色指针标出当前时间。见[标志文件与使用说明](brand/README.md)和[深浅色预览](brand/Matchstamp-Identity.png)。
+标志取自项目提供的 `Matchstamp-Brand.zip`。基础 Mlogo 由 M 和上方的橙色标记组成。界面统一使用英文标志，用 Mlogo 替换 Matchstamp 的首字母。中文图稿只作归档，界面和发布产物不引用。[侧栏和设置](src/workspace.css)随应用配色切换深浅色版本。[播放器](src/replayPlayer.css)用独立橙色指针标出当前时间。见[标志文件与使用说明](brand/README.md)和[深浅色预览](brand/Matchstamp-Identity.png)。
 
 ## 按界面查找
 
@@ -136,7 +136,7 @@
 
 ## 官方对局演示
 
-| 内容 | 发布方及出处 | 局刻中的使用方式 |
+| 内容 | 发布方及出处 | Matchstamp 中的使用方式 |
 | --- | --- | --- |
 | 《斯普拉遁 3》鳗鲶区涂地对战，约 3 分 50 秒 | Nintendo 公式チャンネル [完整对局](https://www.youtube.com/watch?v=sdI6COLDMEo) · [香港官网](https://www.nintendo.com.hk/switch/av5ja/battle-nawabari/index.html) · [日本官网公告](https://www.nintendo.com/jp/topics/article/cfaa5449-634e-422d-b925-87a58b62bf1d) | 仅作文档对照。 |
 | 美版《Splatoon 3 – Release Date Revealed》，约 3 分 50 秒 | [Nintendo of America 官方视频](https://www.youtube.com/watch?v=Rkz-PjCQjWk) · [本机使用的存档](https://archive.org/details/youtube-Rkz-PjCQjWk) | `video-lab/nawabari.webm`，1920 × 1080，60 fps，VP9 / Opus。播放器直接播放原片，仅扫描可选用本地抽帧副本。 |
@@ -149,7 +149,7 @@
 
 ## 社区产品参考
 
-[SplatLab 中文版](https://splat-lab.net/zh)、[stat.ink](https://stat.ink/) 和 [Sendou.ink](https://sendou.ink/) 的具体页面、用途及与局刻现有功能的对应关系见[社区参考](docs/design.md#斯普拉遁-3-社区参考)。此处列出产品参考，实际使用的素材及署名见上文。
+[SplatLab 中文版](https://splat-lab.net/zh)、[stat.ink](https://stat.ink/) 和 [Sendou.ink](https://sendou.ink/) 的具体页面、用途及与 Matchstamp 现有功能的对应关系见[社区参考](docs/design.md#斯普拉遁-3-社区参考)。此处列出产品参考，实际使用的素材及署名见上文。
 
 ## 视频解析参考
 

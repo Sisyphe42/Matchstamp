@@ -36,12 +36,12 @@ export function connect(host: RuntimeHost, grants: Grants, events: Events) {
     events.ended(reason);
   }
   window.addEventListener("pagehide", leave);
-  socket.onerror = () => stop("无法连接。请重新打开局刻本机版，再试一次。");
+  socket.onerror = () => stop("无法连接。请重新打开 Matchstamp 本机版，再试一次。");
   socket.onclose = () =>
     stop(
       session
         ? "连接已断开或授权到期。重新开启 MCP 后请更新客户端配置。"
-        : "未能开启 MCP，请重新打开局刻本机版。",
+        : "未能开启 MCP，请重新打开 Matchstamp 本机版。",
     );
   socket.onmessage = async (event) => {
     if (closed) return;
@@ -74,7 +74,7 @@ export function connect(host: RuntimeHost, grants: Grants, events: Events) {
           error:
             err instanceof OperationError
               ? err.message
-              : "调用失败，请检查局刻窗口和保存状态。",
+              : "调用失败，请检查 Matchstamp 窗口和保存状态。",
         });
       }
       if (!closed && socket.readyState === WebSocket.OPEN) {

@@ -1,14 +1,13 @@
-# 局刻 Matchstamp 标志
+# Matchstamp 标志
 
 ![Mlogo 和 Matchstamp 英文标志的浅底与深底用法](Matchstamp-Identity.png)
 
 | 版本 | 组成 | 浅底 | 深底 | 单色 |
 | --- | --- | --- | --- | --- |
 | Mlogo | M 与上方的橙色标记 | [SVG](matchstamp.svg) · [PNG](png/matchstamp.png) | [SVG](matchstamp-inverse.svg) · [PNG](png/matchstamp-inverse.png) | [SVG](matchstamp-mono.svg) |
-| 中文标志 | Mlogo ＋ 局刻 | [SVG](lockup-zh.svg) · [PNG](png/lockup-zh.png) | [SVG](lockup-zh-inverse.svg) · [PNG](png/lockup-zh-inverse.png) | [SVG](lockup-zh-mono.svg) |
 | 英文标志 | Mlogo ＋ atchstamp | [SVG](lockup-en.svg) · [PNG](png/lockup-en.png) | [SVG](lockup-en-inverse.svg) · [PNG](png/lockup-en-inverse.png) | [SVG](lockup-en-mono.svg) |
 
-界面与项目首页统一使用英文标志。Mlogo 就是 Matchstamp 的首字母。中文标志作为备用资源保留，暂不展示。正文中照常写「局刻」或「Matchstamp」，不加标语。
+统一使用 Matchstamp 作为产品名称，不加标语。英文标志中的 Mlogo 是 Matchstamp 的首字母。中文图稿仅供归档，未经明确指定不得启用。
 
 ## 在界面中使用
 

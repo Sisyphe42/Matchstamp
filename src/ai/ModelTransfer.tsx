@@ -85,12 +85,12 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
     setPreview(undefined);
     setError("");
     if (input.size > fileLimit)
-      return setError("配置文件过大，请选择局刻导出的模型配置。");
+      return setError("配置文件过大，请选择 Matchstamp 导出的模型配置。");
     setBusy(true);
     try {
       setFile(settingsFile.parse(JSON.parse(await input.text())));
     } catch {
-      setError("无法识别文件，请选择局刻导出的模型配置。");
+      setError("无法识别文件，请选择 Matchstamp 导出的模型配置。");
     } finally {
       setBusy(false);
     }
@@ -124,7 +124,7 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
         if (signal.aborted) return;
         if (result.encrypted !== include) throw new Error();
         download(
-          include ? "局刻-模型配置-加密.json" : "局刻-模型配置.json",
+          include ? "Matchstamp-模型配置-加密.json" : "Matchstamp-模型配置.json",
           JSON.stringify(result, null, 2),
         );
         setPassword("");
