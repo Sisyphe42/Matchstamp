@@ -3,6 +3,7 @@ import {
   Cable,
   Database,
   ExternalLink,
+  Github,
   Info,
   Monitor,
   Moon,
@@ -34,6 +35,9 @@ if (typeof document !== "undefined") {
 export type RailMode = "pinned" | "compact" | "floating";
 
 const APP_VERSION = "0.5.0";
+const REPO_OWNER = "Sisyphe42";
+const REPO_NAME = "Matchstamp";
+const REPO_URL = ["https:", "", "github.com", REPO_OWNER, REPO_NAME].join("/");
 
 function isSampleBattleId(id: string): boolean {
   const m = /^sample-(\d+)$/.exec(id);
@@ -684,6 +688,19 @@ export function AppSettings({
               </span>
               <span className="settingsVersionBadge">v{APP_VERSION}</span>
             </div>
+          </div>
+
+          <div className="settingRow settingsRepo">
+            <span>开源仓库</span>
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="在新标签页中打开 GitHub 仓库"
+            >
+              <Github size={16} aria-hidden="true" />
+              {REPO_OWNER.toLowerCase()}/{REPO_NAME}
+            </a>
           </div>
 
           <LicenseNotice

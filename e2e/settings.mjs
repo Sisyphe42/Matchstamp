@@ -37,6 +37,10 @@ await context.route(/^https?:/, (route) => {
 const button = (name) => page.getByRole("button", { name, exact: true });
 const click = (name) => button(name).click();
 const region = page.locator(".settingsPage,.appSettings");
+const repoLink = page.getByRole("link", {
+  name: "sisyphe42/Matchstamp",
+  exact: true,
+});
 const launch = page.getByLabel("启动页", { exact: true });
 const name = page.getByLabel("游戏名称", { exact: true });
 const builtin = "斯普拉遁 3";
@@ -149,6 +153,14 @@ try {
   await expect(englishLogo).toHaveCSS("background-image", /(?:data:image\/svg\+xml|lockup-en)/);
   const box = await englishLogo.boundingBox();
   expect(box.width / box.height).toBeCloseTo(715 / 148, 2);
+  await expect(repoLink).toBeVisible();
+  await expect(repoLink.locator("svg.lucide-github")).toBeVisible();
+  const repo = new URL(await repoLink.getAttribute("href"));
+  expect(repo.protocol).toBe("https:");
+  expect(repo.host).toBe("github.com");
+  expect(repo.pathname).toBe("/Sisyphe42/Matchstamp");
+  await expect(repoLink).toHaveAttribute("target", "_blank");
+  await expect(repoLink).toHaveAttribute("rel", "noopener noreferrer");
   await expect(button("局刻入门")).toBeVisible();
   const mcp = page.getByRole("region", { name: "外部 AI" });
   await expect(mcp).toBeVisible();
@@ -232,6 +244,16 @@ try {
     await page.setViewportSize({ width, height: 760 });
     for (const tab of ["档案资料", "游戏设置", "软件设置"]) {
       await show(tab);
+      await expect(repoLink).toHaveCount(tab === "软件设置" ? 1 : 0);
+      if (tab === "软件设置") {
+        const label = region.getByText("开源仓库", { exact: true });
+        const left = await label.boundingBox();
+        const right = await repoLink.boundingBox();
+        const version = await region.locator(".settingsVersionBadge").boundingBox();
+        expect(right.y).toBeGreaterThan(version.y + version.height);
+        expect(left.x + left.width).toBeLessThan(right.x);
+        expect(left.y + left.height / 2).toBeCloseTo(right.y + right.height / 2, 0);
+      }
       await expect(region).not.toContainText(gameText);
       if (tab === "游戏设置") {
         await expect(region.locator(".settingsHero h2")).toHaveText(renamed);

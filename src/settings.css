@@ -587,6 +587,28 @@
   flex: none;
 }
 
+.settingRow.settingsRepo {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding-block: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settingsRepo a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  text-decoration: none;
+}
+
+.settingsRepo a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .settingsDisclosure,
 .settingsCard .credits {
   margin: 0;
