@@ -9,6 +9,7 @@ import { chromium, expect, type Browser, type Page } from "@playwright/test";
 import { aiPath, request, type RequestBody } from "../src/ai/protocol";
 import { host, originFor } from "./server";
 import { testHost } from "./test-host";
+import { checkModelSettings } from "./check-model-settings";
 
 const work = await mkdtemp(join(tmpdir(), "matchstamp-ai-"));
 const output = "test-results/ai";
@@ -141,6 +142,7 @@ try {
   await expect(panel).toBeVisible();
   assert.equal(requests.length, 0);
   assert.ok(!(await view.content()).includes(secret));
+  await checkModelSettings(view, origin, output, secret);
   await button("连接内置 AI").click();
   await expect(panel).toContainText("test-vision");
   assert.equal(calls.length, 0);
@@ -279,6 +281,12 @@ try {
   await button("复盘").click();
   await expect(view.locator(".aiReviews")).toHaveCount(0);
   await button("AI 复盘").click();
+  await ai.getByRole("button", { name: "模型设置" }).click();
+  const picker = view.getByRole("dialog", { name: "模型设置" });
+  await expect(picker.getByLabel("模型 ID")).toHaveValue("test-vision");
+  await view.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(ai).toBeVisible();
   await button("连接内置 AI").click();
   await expect(ai).toContainText("测试赛道");
   await expect(ai).not.toContainText("斯普拉遁");
