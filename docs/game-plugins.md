@@ -50,7 +50,7 @@ npm run plugin:preview
 | `plugin:check` | 校验全部清单、页面入口、示例和 Schema 同步情况。错误带有文件路径和字段位置。 |
 | `plugin:verify` | 一次完成 `plugin:check` 和所有项目插件的离线浏览器验收。项目未安装插件时跑示例。 |
 | `plugin:test [-- <id>]` | 测试指定插件，省略 ID 测示例。构建写到 `test-results/plugin-preview`，独立于普通版和演示版。 |
-| `plugin:preview` | 用本机 4174 端口展示最后一次测试构建。重测后刷新页面。 |
+| `plugin:preview` | 用本机 4174 端口展示最后一次测试构建。重测后刷新页面。可在宿主的「软件设置」开启 MCP，验证外部助手打开插件页。 |
 | `plugin:advice [-- <id>]` | 对合法插件给出可选建议。省略 ID 查看示例。 |
 | `plugin:schema` | 清单结构或字段约束改变后，重新生成编辑器使用的 JSON Schema。 |
 

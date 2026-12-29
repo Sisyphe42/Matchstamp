@@ -15,9 +15,10 @@
 
 ## 外部 AI 和 MCP
 
-- [本机运行版](docs/runtime-mcp.md)通过 `npm run mcp` 在同一端口提供前端和 MCP。普通离线构建继续禁止联网。游戏插件授权、外部助手会话和社区同步凭证相互独立。插件不能代替用户开启共享。
+- [本机版](docs/runtime-mcp.md)、开发页、演示页和本机预览共用[同端口接入](mcp/endpoint.ts)，在软件设置启停 MCP。启动页面、打开 `#mcp` 或启用插件均不授权。最后一个窗口停止共享时停用 `/mcp`。普通离线构建继续禁止联网。游戏插件授权、外部助手会话和社区同步凭证相互独立。
 - 增加工具时同步[输入协议](src/runtime/protocol.ts)、[工具注册](mcp/tools.ts)、[浏览器分发](src/runtime/session.ts)、权限界面和开发文档。参数在服务端和浏览器分别校验。只操作当前窗口授权的档案，逐字段构造响应。使用浏览器现有保存队列，收到持久化确认再返回成功。
 - 录像事件和统计仍由本机确定性规则生成。AI 建议单独标明来源，不覆盖手记、原始检测和结算。图片预览、录像静帧、原文件、添加素材和写入各自检查授权。使用临时端口、合成素材和隔离浏览器执行 `npm run mcp:test`，验收切换档案、进入练习、撤销权限和写入冲突。
+- 改动启动入口时，按需用 `npm run mcp:test -- --dev` 和 `npm run mcp:test -- --preview` 验证本机页面。Windows 本机版用 `npm run build:app` 打包，再运行 `npm run mcp:test -- --app`。离线页面用 `node e2e/settings.mjs` 检查断网限制。
 
 ## 修改 SDK
 
