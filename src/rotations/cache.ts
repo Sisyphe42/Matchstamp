@@ -1,0 +1,281 @@
+import {
+  battles,
+  groups,
+  parseSchedule,
+  rules,
+  type Schedule,
+  type Slot,
+} from "./schedule";
+
+export const hour = 3_600_000;
+export const scheduleSite = "splatoon3.ink";
+export const schedulePath = "/data/schedules.json";
+export const cacheKey = "matchstamp:schedules:v1";
+export type Snapshot = Schedule & { updated: number };
+type Reason = "timeout" | "limit" | "invalid" | "network";
+export type State = {
+  snapshot?: Snapshot;
+  error?: Reason;
+  retry: number;
+  failures: number;
+};
+
+const validTime = (time: number) =>
+  Number.isSafeInteger(time) && time > 0 && time < 8.64e15;
+const name = (value: unknown) =>
+  typeof value === "string" && value.trim().length > 0 && value.length <= 160;
+function validSlot(s: Slot) {
+  if (
+    !s ||
+    !Object.hasOwn(groups, s.group) ||
+    !validTime(s.start) ||
+    !validTime(s.end) ||
+    s.start >= s.end ||
+    !Array.isArray(s.stages) ||
+    s.stages.length > 100 ||
+    !s.stages.every(name)
+  )
+    return false;
+  if (s.kind === "battle")
+    return (
+      Object.hasOwn(battles, s.group) &&
+      Object.hasOwn(rules, s.rule) &&
+      (s.group === "tricolor" ||
+        (s.stages.length > 0 && s.stages.length <= 2)) &&
+      (s.event === undefined || name(s.event))
+    );
+  return (
+    s.kind === "coop" &&
+    !Object.hasOwn(battles, s.group) &&
+    s.rule === (s.group === "coop" ? "regular" : s.group) &&
+    s.stages.length <= 1 &&
+    Array.isArray(s.weapons) &&
+    (s.weapons.length === 4 ||
+      (s.group === "eggstra_work" && s.weapons.length === 5)) &&
+    s.weapons.every(name) &&
+    (s.boss === undefined || name(s.boss))
+  );
+}
+export function readSnapshot(input: unknown, now: number): Snapshot {
+  const s = input as Snapshot;
+  if (
+    !s ||
+    !validTime(s.updated) ||
+    s.updated > now + 60_000 ||
+    !Array.isArray(s.known) ||
+    !s.known.every((k) => Object.hasOwn(groups, k)) ||
+    !Array.isArray(s.slots) ||
+    !s.slots.length ||
+    s.slots.length > 500 ||
+    !s.slots.every((slot) => validSlot(slot) && s.known.includes(slot.group))
+  )
+    throw Error();
+  return s;
+}
+export function fresh(s: Snapshot, now: number) {
+  return (
+    s.updated <= now + 60_000 &&
+    now < s.updated + hour &&
+    s.slots.some((x) => x.end > now)
+  );
+}
+
+export class ReadFailure extends Error {
+  constructor(
+    readonly reason: Reason,
+    readonly after = 0,
+  ) {
+    super(reason);
+  }
+}
+export function retryAfter(header: string | null, now: number) {
+  if (!header) return 0;
+  const time = /^\d+$/.test(header)
+    ? now + Number(header) * 1000
+    : Date.parse(header);
+  return validTime(time) ? time : 0;
+}
+
+export async function readResponse(
+  response: Response,
+  local = false,
+): Promise<Snapshot> {
+  const now = Date.now();
+  if (!response.ok) {
+    await response.body?.cancel();
+    const reason =
+      response.status === 429
+        ? "limit"
+        : response.status === 504
+          ? "timeout"
+          : response.status === 422
+            ? "invalid"
+            : "network";
+    throw new ReadFailure(
+      reason,
+      retryAfter(response.headers.get("retry-after"), now),
+    );
+  }
+  if (
+    !response.body ||
+    !response.headers.get("content-type")?.includes("application/json")
+  )
+    throw new ReadFailure("invalid");
+  const reader = response.body.getReader(),
+    decoder = new TextDecoder();
+  let bytes = 0,
+    body = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > 1024 * 1024) {
+      await reader.cancel();
+      throw new ReadFailure("invalid");
+    }
+    body += decoder.decode(value, { stream: true });
+  }
+  try {
+    const data: unknown = JSON.parse(body + decoder.decode());
+    if (local) return readSnapshot(data, Date.now());
+    return { ...parseSchedule(data), updated: now };
+  } catch {
+    throw new ReadFailure("invalid");
+  }
+}
+
+function ensureCoverage(
+  next: Snapshot,
+  prev: Snapshot | undefined,
+  now: number,
+) {
+  if (!fresh(next, now)) throw new ReadFailure("invalid");
+  if (!prev) return;
+  if (
+    next.updated < prev.updated ||
+    prev.slots.some((s) => s.end > now && !next.known.includes(s.group))
+  )
+    throw new ReadFailure("invalid");
+  // An empty core schedule must not erase a usable rotation, including during festivals.
+  for (const kind of ["battle", "coop"] as const) {
+    const relevant = (s: Slot) =>
+      s.kind === kind &&
+      s.group !== "event" &&
+      s.group !== "eggstra_work" &&
+      s.group !== "tricolor" &&
+      s.end > now;
+    if (prev.slots.some(relevant) && !next.slots.some(relevant))
+      throw new ReadFailure("invalid");
+  }
+  for (const group of [
+    "regular",
+    "xmatch",
+    "bankara_open",
+    "bankara_challenge",
+    "coop",
+  ] as const) {
+    const active = (s: Slot) => s.start <= now && now < s.end;
+    if (
+      prev.slots.some((s) => s.group === group && active(s)) &&
+      !next.slots.some(
+        (s) =>
+          active(s) &&
+          (s.group === group ||
+            (group === "coop"
+              ? s.group === "big_run"
+              : s.group.startsWith("splatfest_"))),
+      )
+    )
+      throw new ReadFailure("invalid");
+  }
+}
+
+type StoragePort = Pick<Storage, "getItem" | "setItem">;
+export function createScheduleCache(
+  load: () => Promise<Snapshot>,
+  storage?: StoragePort,
+  now = Date.now,
+  locks?: LockManager,
+) {
+  let memory: State = { retry: 0, failures: 0 };
+  let pending: Promise<State> | undefined;
+  let persistent = !!storage;
+  function current() {
+    try {
+      const text = storage?.getItem(cacheKey);
+      if (text && text.length < 1024 * 1024) {
+        const state: State = JSON.parse(text);
+        if (state.snapshot) readSnapshot(state.snapshot, now());
+        if (
+          validTime(state.retry) &&
+          (state.error ||
+            (state.snapshot &&
+              state.retry === state.snapshot.updated + hour)) &&
+          state.retry >= memory.retry &&
+          Number.isInteger(state.failures) &&
+          state.failures >= 0 &&
+          state.failures <= 8 &&
+          (!state.error ||
+            ["timeout", "limit", "invalid", "network"].includes(state.error))
+        )
+          memory = state;
+      }
+    } catch {
+      /* Keep this window's last verified response. */
+    }
+    return memory;
+  }
+  function save(state: State) {
+    memory = state;
+    try {
+      storage?.setItem(cacheKey, JSON.stringify(state));
+    } catch {
+      persistent = false;
+    }
+    return state;
+  }
+  async function update() {
+    const state = current();
+    if (state.retry > now()) return state;
+    try {
+      const snapshot = await load();
+      ensureCoverage(snapshot, state.snapshot, now());
+      return save({ snapshot, retry: snapshot.updated + hour, failures: 0 });
+    } catch (error) {
+      const failure =
+        error instanceof ReadFailure
+          ? error
+          : new ReadFailure(
+              error instanceof DOMException && error.name === "TimeoutError"
+                ? "timeout"
+                : "network",
+            );
+      const failures = Math.min(8, state.failures + 1);
+      const delay =
+        failure.reason === "limit" || failure.reason === "invalid"
+          ? hour
+          : Math.min(hour, 60_000 * 2 ** (failures - 1));
+      return save({
+        ...state,
+        error: failure.reason,
+        failures,
+        retry: Math.max(now() + delay, failure.after),
+      });
+    }
+  }
+  async function locked(): Promise<State> {
+    if (!locks) return update();
+    try {
+      return await locks.request(cacheKey, update);
+    } catch {
+      return update();
+    }
+  }
+  function refresh(): Promise<State> {
+    pending ??= locked().finally(() => {
+      pending = undefined;
+    });
+    return pending;
+  }
+  return { current, refresh, persistent: () => persistent };
+}

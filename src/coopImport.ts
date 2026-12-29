@@ -1,5 +1,6 @@
 import { verifyImport, type ImportDecision } from "./importIdentity";
 import { coopGradeName, localizeCoop } from "./splatTerms";
+import { suppliedRandom } from "./coopRotation";
 export {
   coopStageCanonicalName,
   coopBossCanonicalName,
@@ -102,16 +103,7 @@ function suppliedWeapons(...sources: unknown[]) {
     const names = weapons.map((weapon) => {
       const w = obj(weapon);
       const image = text(obj(w.image).url);
-      if (
-        w.randomKind === "grizzco" ||
-        w.id === -2 ||
-        /9bfe806d522fa13ddf1c43216279a90da72345e2241314855a048ef6f22821f4\.png(?:[?#]|$)/.test(
-          image,
-        )
-      )
-        return "随机武器（稀有）";
-      if (w.randomKind === "normal" || w.id === -1) return "随机武器";
-      return statInkName(weapon);
+      return suppliedRandom(w, image) ?? statInkName(weapon);
     });
     if (names.some(Boolean)) return names;
   }
