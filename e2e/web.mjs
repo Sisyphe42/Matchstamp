@@ -1,6 +1,7 @@
 import { chromium, expect } from "@playwright/test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { checkWebImport } from "./webImport.mjs";
 
 const site = process.argv[2]
   ? new URL(process.argv[2])
@@ -40,7 +41,9 @@ try {
     expect(headers["content-security-policy"]).toContain(
       "frame-ancestors 'none'",
     );
-    expect(headers["content-security-policy"]).toContain("connect-src 'none'");
+    expect(headers["content-security-policy"]).toContain(
+      "connect-src stat.ink splashcat.ink/graphql",
+    );
     expect(headers["referrer-policy"]).toBe("no-referrer");
     expect(headers["x-content-type-options"]).toBe("nosniff");
     for (const path of [
@@ -48,6 +51,7 @@ try {
       "/__matchstamp/runtime",
       "/__matchstamp/ai",
       "/__matchstamp/stat-config",
+      "/__matchstamp/read",
       "/__matchstamp/splat-assets/index.json",
       "/.env",
       "/src/main.tsx",
@@ -99,7 +103,8 @@ try {
   for (const name of ["开启 MCP", "连接内置 AI", "模型设置"])
     await expect(button(name)).toHaveCount(0);
   expect(problems).toEqual([]);
-  console.log("网页版通过，已验证对局、打工、外观保存与本机功能隔离。");
+  await checkWebImport(browser, hosted ? site.href : undefined);
+  console.log("网页版通过，已验证对局、打工、素材、公开战绩导入与本机功能隔离。");
 } finally {
   await browser.close();
 }

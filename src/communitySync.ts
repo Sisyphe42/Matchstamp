@@ -1,5 +1,8 @@
 import { planImport, parseStatInk, type Parsed } from "./importer";
 import type { Battle } from "./model";
+import { webSyncAvailable } from "./communityHost";
+import { isPublicStatPath } from "./statPath";
+import { splashRequest } from "./splashcatRequest";
 
 export type StatInkGet = (
   path: string,
@@ -77,6 +80,8 @@ export type BackfillCursor = {
 const BACKFILL_KEY_PREFIX = "matchreel-backfill:";
 
 export async function statConfig(signal: AbortSignal) {
+  if (import.meta.env?.MODE === "web")
+    return { configured: false, username: "" };
   const response = await fetch("/__matchstamp/stat-config", {
     method: "POST",
     credentials: "omit",
@@ -92,12 +97,85 @@ export async function statConfig(signal: AbortSignal) {
   };
 }
 
-export async function localRead(
+const nextRead = new Map<string, number>();
+
+async function readPublicHistory(
+  site: string,
+  path: string,
+  signal: AbortSignal,
+) {
+  const body = site === "splashcat.ink" ? splashRequest(path) : undefined;
+  if (!body && !(site === "stat.ink" && isPublicStatPath(path)))
+    throw Error("网页版只支持读取公开战绩。");
+  const next = nextRead.get(site) ?? 0;
+  if (next === Infinity) throw Error("请求过于频繁，请稍后再试。");
+  nextRead.set(site, Infinity);
+  try {
+    await waitWithSignal(next - Date.now(), signal);
+    const timeout = AbortSignal.timeout(body ? 60000 : 30000);
+    const url = ["https:", "", site].join("/") + (body ? "/graphql" : path);
+    const response = await fetch(url, {
+      method: body ? "POST" : "GET",
+      headers: {
+        Accept: "application/json",
+        ...(body ? { "Content-Type": "application/json" } : {}),
+      },
+      body,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      redirect: "error",
+      cache: "no-store",
+      signal: AbortSignal.any([signal, timeout]),
+    });
+    if (
+      !response.ok ||
+      !response.body ||
+      !response.headers.get("content-type")?.includes("application/json")
+    ) {
+      await response.body?.cancel();
+      if (response.status === 429) throw Error("请求过于频繁，请稍后再试。");
+      if ([400, 401, 403, 404].includes(response.status))
+        throw Error("找不到公开战绩，请检查用户名、编号或页码。");
+      throw Error("读取失败，请稍后重试或改用本地文件。");
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let text = "",
+      size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 32 * 1024 * 1024) {
+        await reader.cancel();
+        throw Error("返回的数据过大，请改用本地文件。");
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    return JSON.parse(text + decoder.decode());
+  } catch (error) {
+    signal.throwIfAborted();
+    if (error instanceof DOMException && error.name === "TimeoutError")
+      throw Error("连接超时，未写入任何记录。");
+    if (error instanceof TypeError || error instanceof SyntaxError)
+      throw Error(site + " 公开战绩读取失败，请检查网络或改用本地文件。");
+    throw error;
+  } finally {
+    nextRead.set(site, Date.now() + 2000);
+  }
+}
+
+export async function readCommunity(
   site: "stat.ink" | "sendou.ink" | "splatoon3.ink" | "splashcat.ink",
   path: string,
   token: string | { local: true },
   signal: AbortSignal,
 ): Promise<unknown> {
+  if (import.meta.env?.MODE === "web") {
+    if (token || !webSyncAvailable())
+      throw Error("网页版只支持匿名读取公开战绩。");
+    return readPublicHistory(site, path, signal);
+  }
   if (typeof token === "string" && token && !/^[!-~]{1,2048}$/.test(token))
     throw Error("请只粘贴令牌本身，去掉空格与 Bearer 前缀。");
   const response = await fetch("/__matchstamp/read", {

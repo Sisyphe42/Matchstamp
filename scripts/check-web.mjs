@@ -5,11 +5,18 @@ import { join } from "node:path";
 const dir = "dist-web";
 assert.deepEqual(readdirSync(dir), ["index.html"], "网页版只能发布单个 HTML");
 const html = readFileSync(join(dir, "index.html"), "utf8");
+for (const value of [
+  "/__matchstamp/read",
+  "/__matchstamp/stat-config",
+  "X-Matchstamp-Local-Key",
+]) {
+  assert(!html.includes(value), "网页版包含本机同步入口 " + value);
+}
 assert(
-  /<meta http-equiv="Content-Security-Policy" content="[^"]*connect-src 'none'"/.test(
+  /<meta http-equiv="Content-Security-Policy" content="[^"]*connect-src stat\.ink splashcat\.ink\/graphql"/.test(
     html,
   ),
-  "缺少断网策略",
+  "联网范围应限制在公开战绩来源",
 );
 assert(
   !/<(?:script|link)\b[^>]+(?:src|href)="(?!data:)/i.test(html),

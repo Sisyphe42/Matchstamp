@@ -806,6 +806,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 8px;
   }
+  .dt-sources:has(> :nth-child(3):last-child) {
+    grid-template-columns: auto auto auto;
+    gap: 0 4px;
+  }
   .dt-importer .dt-heading {
     gap: 6px;
     padding-top: 10px;

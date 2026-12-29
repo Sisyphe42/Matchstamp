@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { localRead } from "./communitySync";
+import { readCommunity } from "./communitySync";
 import { modes } from "./labels";
 import { coopStageCanonicalName, gearName, weaponName } from "./splatTerms";
 import { stageName } from "./stageNames";
@@ -149,7 +149,7 @@ export function PublicData() {
     setBusy(true);
     show([]);
     try {
-      const response = await localRead(
+      const response = await readCommunity(
         "splatoon3.ink",
         "/data/" + key + ".json",
         "",

@@ -9,7 +9,7 @@
 | 演示档案、互动入门、自建游戏、手记与分析 | 支持 | 支持 |
 | 导入战绩文件、查看图片、录像回看与本地解析 | 支持 | 支持 |
 | 备份与恢复 | 支持，素材原件另存 | 同左 |
-| stat.ink、Splashcat 在线同步 | 仅文件导入 | 可直接同步 |
+| stat.ink、Splashcat 在线同步 | 手动同步公开战绩 | 另支持 stat.ink 密钥核对与自动检查 |
 | 内置 AI 和外部 AI | 可查看已保存建议 | 可配置模型、发起复盘及启停 MCP |
 | 游戏插件 | 不收录本机安装的插件 | 按构建时清单载入 |
 
@@ -24,10 +24,10 @@ node e2e/web.mjs
 node e2e/demoUx.mjs dist-web/index.html
 ```
 
-[Vercel 配置](../vercel.json)使用 `npm ci --include=dev` 和 `npm run build:web`，仅托管 `dist-web/index.html`。页面用片段导航，不需要通配重写。本机接口、仓库源文件和缺失路径应返回 404。服务端限制嵌入和联网，页面内的内容安全策略也会阻止连接。
+[Vercel 配置](../vercel.json)使用 `npm ci --include=dev` 和 `npm run build:web`，仅托管 `dist-web/index.html`。页面用片段导航，不需要通配重写。本机接口、仓库源文件和缺失路径应返回 404。页面与响应头的连接策略只允许 stat.ink 和 Splashcat 的 GraphQL 入口。页面通过 HTTPS 打开时，点击「同步预览」后由浏览器直接请求相应站点，不经过 Vercel 转发。请求不携带 Cookie、密钥、档案或来源页地址。直接打开下载的 HTML 仍可离线导入文件。
 
 - [构建入口](../vite.config.ts)的 `web` 模式跳过环境文件、`public/`、演示录像和本地插件目录，保留仓库[内置图片](../src/previewImages.ts)和[主题纹理](../src/previewTextures.css)。新增素材时同步核对署名、目录清单和产物校验。
-- [产物检查](../scripts/check-web.mjs)要求输出目录里只有 HTML，检查断网策略与许可，并逐个核对内嵌的 Base64 资源。新增二进制资源应先核实授权并扩展准许范围。检查失败会终止构建。
+- [产物检查](../scripts/check-web.mjs)要求输出目录里只有 HTML，检查连接范围、本机接口隔离与许可，并逐个核对内嵌的 Base64 资源。新增二进制资源应先核实授权并扩展准许范围。检查失败会终止构建。
 - [CLI 上传清单](../.vercelignore)只放行构建输入。新增源码目录时同步清单。不要上传 `.env*`、`.vercel/` 中的凭证、档案备份、模型配置、录像、插件目录或 `splat-assets/` 扩展包。无需在 Vercel 配置模型或社区密钥。
 - 普通 `npm run build`、`npm run preview`、`npm run build:app` 和演示版用于本地。它们的产物不可作为公开网页上传。
 

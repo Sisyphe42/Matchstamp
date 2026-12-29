@@ -6,7 +6,6 @@
 !index.html
 !vite.config.ts
 !communityServer.ts
-!splashcatServer.ts
 
 !scripts
 scripts/*

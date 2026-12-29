@@ -119,7 +119,12 @@ export default defineConfig(({ mode, command, isPreview }) => {
         transformIndexHtml: {
           order: "post",
           handler(html) {
-            const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; base-uri 'none'; form-action 'none'; connect-src ${mcp ? "'self'" : "'none'"}`;
+            const connections = web
+              ? "stat.ink splashcat.ink/graphql"
+              : mcp
+                ? "'self'"
+                : "'none'";
+            const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; base-uri 'none'; form-action 'none'; connect-src ${connections}`;
             return html
               .replace(
                 "<head>",

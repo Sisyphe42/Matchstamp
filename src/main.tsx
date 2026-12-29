@@ -27,7 +27,7 @@ import { Battles, Detail } from "./Battles";
 import { CoopView, shiftSearchText } from "./CoopView";
 import { Analysis } from "./Analysis";
 import { DataTools, type ImportSite } from "./DataTools";
-import { isLoopback } from "./communityHost";
+import { isLoopback, webSyncAvailable } from "./communityHost";
 import {
   loadAutoSyncPrefs,
   saveAutoSyncPrefs,
@@ -475,7 +475,7 @@ function App({ initial }: { initial: Vault }) {
   const onboarding = useOnboarding({
     profile: original,
     plugin,
-    online,
+    online: online || webSyncAvailable(),
     enter: enterPractice,
     exit: exitPractice,
     closeSearch: () => searchOpen(false),
@@ -1472,7 +1472,9 @@ function App({ initial }: { initial: Vault }) {
               <p>
                 {sorted.length
                   ? "检查队列、时间范围或未纳入统计的原因。"
-                  : "导入 stat.ink 个人列表 JSON，或从一条手记开始。"}
+                  : webSyncAvailable()
+                    ? "从 stat.ink、Splashcat 或本地文件导入，或先手记一局。"
+                    : "导入 stat.ink 个人列表 JSON，或从一条手记开始。"}
               </p>
               <div className="row wrap">
                 <button className="btn primary" onClick={doImport}>

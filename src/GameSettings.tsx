@@ -1,3 +1,4 @@
+import { webSyncAvailable } from "./communityHost";
 import {
   useLayoutEffect,
   useRef,
@@ -146,7 +147,9 @@ function SplatoonSync({
             <small>
               {online
                 ? "本机服务从 .env 读取密钥，仅在个人档案检查新对战与打工记录。"
-                : "自动检查需要本机服务。当前可从文件导入战绩。"}
+                : webSyncAvailable()
+                  ? "在「导入」中手动同步公开战绩。自动检查需要本机服务。"
+                  : "自动检查需要本机服务。当前可从文件导入战绩。"}
             </small>
           </div>
           <span

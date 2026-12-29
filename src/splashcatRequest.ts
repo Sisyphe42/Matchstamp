@@ -1,4 +1,4 @@
-import { splashPath } from "./src/splashcatPath";
+import { splashPath } from "./splashcatPath";
 
 const query = `query MatchstampHistory($username: String!, $before: String, $gear: Boolean!) {
   userByUsername(username: $username) {

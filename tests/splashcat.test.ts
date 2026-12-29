@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { communityServer } from "../communityServer";
-import { splashRequest } from "../splashcatServer";
+import { splashRequest } from "../src/splashcatRequest";
 import { splashPath } from "../src/splashcatPath";
 import { readSplashcat, type SplashOptions } from "../src/splashcat";
 import {

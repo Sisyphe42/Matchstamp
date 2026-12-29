@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseEnv } from "node:util";
-import { splashRequest } from "./splashcatServer";
-import { isStatDetailPath } from "./src/statPath";
+import { splashRequest } from "./src/splashcatRequest";
+import { isPublicStatPath } from "./src/statPath";
 import { isLoopback } from "./src/communityHost";
 import type { Connect } from "vite";
 
@@ -20,14 +20,7 @@ export function localStatSettings() {
 
 // A local, read-only bridge. Never accept a URL, forward cookies or follow redirects.
 export function destination(site: string, path: string, auth: string) {
-  if (
-    site === "stat.ink" &&
-    !auth &&
-    (isStatDetailPath(path) ||
-      /^\/@\w{1,64}\/(?:spl3\/index|salmon3)\.json\?page=[1-9]\d{0,4}$/.test(
-        path,
-      ))
-  )
+  if (site === "stat.ink" && !auth && isPublicStatPath(path))
     return "https://stat.ink" + path;
   if (
     site === "splatoon3.ink" &&

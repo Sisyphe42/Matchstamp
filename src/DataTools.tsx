@@ -31,7 +31,7 @@ import {
 } from "./CommunityPanel";
 import { PublicData } from "./PublicData";
 import { importLimit, readImportFile } from "./importFile";
-import { isLoopback } from "./communityHost";
+import { isLoopback, webSyncAvailable } from "./communityHost";
 import { loadBackfill, saveBackfill } from "./communitySync";
 import {
   commitCoopImport,
@@ -120,13 +120,16 @@ function ImportPanel(props: Props) {
     },
     [],
   );
-  const online =
+  const local =
     !props.practice &&
     Boolean(import.meta.env.LOCAL_SYNC) &&
     location.protocol === "http:" &&
     isLoopback(location.host);
+  const online = local || (!props.practice && webSyncAvailable());
   const [site, setSite] = useState<ImportSite>(() =>
-    online && props.initialSite ? props.initialSite : "file",
+    online && props.initialSite && (local || props.initialSite !== "sendou.ink")
+      ? props.initialSite
+      : "file",
   );
   const reviewingCoop = coopPlan.length > 0;
   const reviewing = plan.length > 0 || reviewingCoop;
@@ -509,21 +512,23 @@ function ImportPanel(props: Props) {
       </header>
       {online && !reviewing && (
         <div className="dt-sources" role="group" aria-label="导入来源">
-          {tabs.map(([value, label, Icon]) => (
-            <button
-              key={value}
-              aria-pressed={site === value}
-              onClick={() => {
-                if (site !== value) {
-                  reset();
-                  setSite(value);
-                }
-              }}
-            >
-              <Icon size={16} />
-              {label}
-            </button>
-          ))}
+          {tabs
+            .filter(([value]) => local || value !== "sendou.ink")
+            .map(([value, label, Icon]) => (
+              <button
+                key={value}
+                aria-pressed={site === value}
+                onClick={() => {
+                  if (site !== value) {
+                    reset();
+                    setSite(value);
+                  }
+                }}
+              >
+                <Icon size={16} />
+                {label}
+              </button>
+            ))}
         </div>
       )}
       {reviewing && (
@@ -730,7 +735,7 @@ function ImportPanel(props: Props) {
                         : "选择文件"}
                   </b>
                 </button>
-                {online && <PublicData />}
+                {local && <PublicData />}
                 <div className="dt-between dt-file-tools">
                   <button onClick={downloadTemplate}>
                     <Download size={16} />

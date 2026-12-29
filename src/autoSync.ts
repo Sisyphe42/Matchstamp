@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { coopUploadCoverage } from "./coopImport";
 import type { Battle, CoopShift } from "./model";
 import {
-  localRead,
+  readCommunity,
   recentUploads,
   recentCoopUploads,
   statConfig,
@@ -108,7 +108,7 @@ export async function runAutoSyncCheck(
   const getConfig = deps?.getConfig ?? statConfig;
   const config = await getConfig(signal);
   const get = (path: string) =>
-    localRead("stat.ink", path, { local: true }, signal);
+    readCommunity("stat.ink", path, { local: true }, signal);
   const errors: string[] = [];
   async function read(kind: string, request: () => Promise<Set<string>>) {
     if (!config.configured) return null;

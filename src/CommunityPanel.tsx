@@ -1,3 +1,4 @@
+import { webSyncAvailable } from "./communityHost";
 import { auditHistory, readStatDetail } from "./statReview";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -17,7 +18,7 @@ import type { Batch, Battle, CoopShift } from "./model";
 import {
   clearBackfill,
   loadBackfill,
-  localRead,
+  readCommunity,
   readStatInk,
   readStatInkBackfill,
   readStatInkIncremental,
@@ -112,6 +113,7 @@ export function CommunityPanel({
   onCheckAutoSync?: () => void;
 }) {
   const stat = site === "stat.ink";
+  const web = webSyncAvailable();
   const previous = batches.find((b) =>
     /^stat\.ink (?:打工 )?@\w+ · 第 /.test(b.name),
   );
@@ -128,7 +130,7 @@ export function CommunityPanel({
   const [cursor, setCursor] = useState<BackfillCursor | null>(() =>
     stat ? loadBackfill(progressId) : null,
   );
-  const [loading, setLoading] = useState(stat);
+  const [loading, setLoading] = useState(stat && !web);
   const [configured, setConfigured] = useState(false);
   const [local, setLocal] = useState(false);
   const [verified, setVerified] = useState<ReturnType<typeof uploadCoverage>>();
@@ -145,7 +147,7 @@ export function CommunityPanel({
     setCursor(loadBackfill(progressId));
   }, [stat, progressId]);
   useEffect(() => {
-    if (!stat) return;
+    if (!stat || web) return;
     const controller = new AbortController();
     statConfig(AbortSignal.any([controller.signal, AbortSignal.timeout(4000)]))
       .then(({ configured, username }) => {
@@ -163,7 +165,7 @@ export function CommunityPanel({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [stat, account]);
+  }, [stat, account, web]);
   const [query, setQuery] = useState<SendouQuery>("user");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -271,7 +273,7 @@ export function CommunityPanel({
     const { signal } = controller;
     setBusy(true);
     const get = (path: string, auth = true) =>
-      localRead(
+      readCommunity(
         site,
         path,
         auth ? (local || checkLocalAuto ? { local: true } : key) : "",
@@ -465,7 +467,9 @@ export function CommunityPanel({
         e instanceof Error &&
           !(e instanceof TypeError || e instanceof SyntaxError)
           ? e.message
-          : "未能读取，请检查本机服务与网络。",
+          : web
+            ? "未能读取公开战绩，请检查网络或改用本地文件。"
+            : "未能读取，请检查本机服务与网络。",
       );
     } finally {
       if (!signal.aborted) setBusy(false);
@@ -842,7 +846,7 @@ export function CommunityPanel({
               <p className="dt-wide muted dt-hint">{hintText}</p>
             )}
             {!reviewMode &&
-              local &&
+              (local || web) &&
               ((syncKind === "vs" &&
                 pages !== "auto" &&
                 pages !== "incremental" &&
@@ -861,7 +865,7 @@ export function CommunityPanel({
                   />
                 </label>
               )}
-            {!reviewMode && !local && !isBackfill && (
+            {!reviewMode && !local && !web && !isBackfill && (
               <details className="dt-wide" ref={advanced}>
                 <summary>
                   <ChevronDown size={16} /> 起始页与 API 密钥

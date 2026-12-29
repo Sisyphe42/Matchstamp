@@ -12,6 +12,15 @@ export function isStatDetailPath(path: string) {
   );
 }
 
+export function isPublicStatPath(path: string) {
+  return (
+    isStatDetailPath(path) ||
+    /^\/@\w{1,64}\/(?:spl3\/index|salmon3)\.json\?page=[1-9]\d{0,4}$/.test(
+      path,
+    )
+  );
+}
+
 export function statDetailTarget(
   input: string,
   kind: StatKind,

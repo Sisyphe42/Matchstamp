@@ -2,9 +2,9 @@
 
 ## 网页版与本机版（2026-12-29）
 
-- [正式站点](https://matchstamp.vercel.app/)由 Vercel 的 `matchstamp` 项目托管。[发布与回退](docs/vercel.md)记录构建命令、上传清单和域名检查。网页端保留本地文件导入、录像解析、游戏和手记，使用独立的[公开素材](ASSETS.md#公开网页版)。
+- [正式站点](https://matchstamp.vercel.app/)由 Vercel 的 `matchstamp` 项目托管。[发布与回退](docs/vercel.md)记录构建命令、上传清单和域名检查。网页端支持从 stat.ink 和 Splashcat 匿名导入公开战绩，使用仓库[内置游戏素材](ASSETS.md#公开网页版)。
 - [内置 AI](docs/builtin-ai.md)与[外部 AI · MCP](docs/runtime-mcp.md)在本机版共用端口，分别连接和授权。模型设置支持 OpenAI、Responses、Anthropic，模型配置另行导入导出。网页需要这些能力时，先备份当前档案并另存原始素材，再到本机版恢复。
-- 区分 `npm run build:web` 的 `dist-web/`、`npm run build` 的 `dist/` 和 `npm run build:app` 的 `dist-app/`。通用界面改动要验证网页版与本地预览的素材切换，避免把游戏原图或插件内容带入公开产物。
+- 区分 `npm run build:web` 的 `dist-web/`、`npm run build` 的 `dist/` 和 `npm run build:app` 的 `dist-app/`。通用界面改动要验证网页版与本地预览的素材显示，避免把扩展素材包、录像、凭证或本机插件带入公开产物。
 
 ## 内置游戏与插件
 
@@ -44,7 +44,7 @@
 
 从「导入 → Splashcat 同步」用公开用户名读取对战，支持最近、增量和历史续传。使用方式与字段边界见[导入覆盖](docs/import-coverage.md#splashcat-对战同步)，接口和依据见[云端来源筛查](docs/community-apis.md#splashcat)。
 
-- 固定 GraphQL 查询在 `splashcatServer.ts`，站点、路径和凭据检查在 `communityServer.ts`。客户端在 `src/splashcat.ts` 解析分页，映射结算并复用现有上传编号算法。跨站候选默认跳过，确认后按关联来源查重。每个档案独立保存历史游标。
+- 固定 GraphQL 查询在 `src/splashcatRequest.ts`，站点、路径和凭据检查在 `communityServer.ts`。客户端在 `src/splashcat.ts` 解析分页，映射结算并复用现有上传编号算法。跨站候选默认跳过，确认后按关联来源查重。每个档案独立保存历史游标。
 - 实测通过本机服务匿名读取两个相邻页，各 10 场。首批临时档案备份恢复后，增量重读均判为重复，撤销后为空。没有将公开样本写入日常档案，没有使用个人密钥。双站同局、不同语言、账号隔离及分页故障用构造数据验证。
 - 本轮通过 156 项单元测试、20 组浏览器脚本、普通与演示构建。320–1280 像素五档宽度下同步面板未溢出。两份构建均未检出本机密钥或服务端查询模板。
 - 只同步对战。活动名称未取，部分装备或名牌可能为空。后续若获得同一玩家在两站的同场样本，可进一步复验跨站编号命中率与不同上传工具的差异。

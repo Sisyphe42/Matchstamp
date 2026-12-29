@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, RefreshCw, ShieldCheck, X } from "lucide-react";
-import { localRead } from "./communitySync";
+import { readCommunity } from "./communitySync";
 import {
   readSplashcat,
   type SplashCursor,
@@ -87,7 +87,7 @@ export function SplashcatPanel({
         cursor: range === "resume" ? cursor : undefined,
         signal,
         progress: setStatus,
-        get: (path) => localRead("splashcat.ink", path, "", signal),
+        get: (path) => readCommunity("splashcat.ink", path, "", signal),
       });
       if (signal.aborted) return;
       if (!result.parsed.rows.length && !result.parsed.errors.length) {
