@@ -1,4 +1,9 @@
-import { webSyncAvailable } from "./communityHost";
+import {
+  isCommunityToken,
+  webSyncAvailable,
+  type CredentialSite,
+} from "./communityHost";
+import { WebCredential } from "./WebCredential";
 import { auditHistory, readStatDetail } from "./statReview";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -42,7 +47,7 @@ import { readSendou, type SendouQuery, type SendouSummary } from "./sendou";
 import { stageName } from "./stageArt";
 import { day, clock } from "./labels";
 
-export type Site = "stat.ink" | "sendou.ink";
+export type Site = CredentialSite;
 
 export type BackfillMeta = {
   username: string;
@@ -172,6 +177,9 @@ export function CommunityPanel({
   const [error, setError] = useState("");
   const [summary, setSummary] = useState<SendouSummary>();
   const [hasKey, setHasKey] = useState(false);
+  const [relay, setRelay] = useState(false);
+  const [editingCredential, setEditingCredential] = useState(false);
+  const unlocked = useRef("");
   const token = useRef<HTMLInputElement>(null);
   const identity = useRef<HTMLInputElement>(null);
   const start = useRef<HTMLInputElement>(null);
@@ -210,7 +218,7 @@ export function CommunityPanel({
   }) {
     const checkOnly = Boolean(opts?.checkOnly);
     const checkLocalAuto = Boolean(opts?.checkLocalAuto);
-    if (busy || loading) return;
+    if (busy || loading || editingCredential) return;
     clear();
     const effectiveUser = (opts?.overrideUser ?? user).trim();
     if (stat && !checkOnly && !checkLocalAuto && reviewMode) {
@@ -260,10 +268,17 @@ export function CommunityPanel({
         player ? "请输入数字选手编号。" : "请输入单场比赛的数字编号。",
       );
     }
-    const key = token.current?.value.trim() || "";
+    const useRelay =
+      web && stat && relay && !isBackfill && !reviewMode && !opts?.forcePublicVerify;
+    const key =
+      web && stat && !useRelay
+        ? ""
+        : unlocked.current || token.current?.value.trim() || "";
+    if (useRelay && !key)
+      return invalid(token.current, "请填写或解锁密钥，或切换到公开列表。");
     if (!stat && !key)
-      return invalid(token.current, "请填写 Sendou 读取令牌。");
-    if (key && !/^[!-~]{1,2048}$/.test(key))
+      return invalid(token.current, "请填写或解锁 Sendou 读取令牌。");
+    if (key && !isCommunityToken(key))
       return invalid(
         token.current,
         "请只粘贴密钥本身，去掉空格与 Bearer 前缀。",
@@ -282,7 +297,7 @@ export function CommunityPanel({
     setVerified(undefined);
     try {
       if (checkOnly || checkLocalAuto) {
-        setStatus("正在检查本机密钥…");
+        setStatus(web ? "正在核对近期上传编号…" : "正在检查本机密钥…");
         if (syncKind === "coop") {
           const ids = await recentCoopUploads(get);
           if (signal.aborted) return;
@@ -468,7 +483,7 @@ export function CommunityPanel({
           !(e instanceof TypeError || e instanceof SyntaxError)
           ? e.message
           : web
-            ? "未能读取公开战绩，请检查网络或改用本地文件。"
+            ? "未能读取，请检查网络或稍后重试。"
             : "未能读取，请检查本机服务与网络。",
       );
     } finally {
@@ -480,6 +495,13 @@ export function CommunityPanel({
     stat &&
     !reviewMode &&
     (syncKind === "vs" ? pages : coopPages) === "backfill";
+  useEffect(() => {
+    if (web && stat && (reviewMode || isBackfill)) {
+      setRelay(false);
+      setHasKey(false);
+      setVerified(undefined);
+    }
+  }, [web, stat, reviewMode, isBackfill]);
   function previewHistory(
     result: BackfillResult | BackfillResult<ParsedCoop>,
     meta: BackfillMeta,
@@ -516,10 +538,18 @@ export function CommunityPanel({
   const secret = (
     <div className="dt-secret">
       <label htmlFor="community-key">
-        {stat ? "stat.ink API 密钥（选填）" : "Sendou 读取令牌"}
+        {stat
+          ? web
+            ? "stat.ink API 密钥"
+            : "stat.ink API 密钥（选填）"
+          : "Sendou 读取令牌"}
       </label>
       {!stat && (
-        <a href="https://sendou.ink/api" target="_blank" rel="noreferrer">
+        <a
+          href={["https:", "", "sendou.ink", "api"].join("/")}
+          target="_blank"
+          rel="noreferrer"
+        >
           获取令牌 <ExternalLink size={13} />
         </a>
       )}
@@ -531,9 +561,16 @@ export function CommunityPanel({
           autoComplete="off"
           spellCheck={false}
           ref={token}
-          onChange={(e) => setHasKey(!!e.target.value.trim())}
+          onChange={(e) => {
+            setHasKey(!!e.target.value.trim());
+            setVerified(undefined);
+          }}
           placeholder={
-            stat ? "留空读取公开战绩" : "粘贴 sendou.ink/api 签发的读取令牌"
+            stat
+              ? web
+                ? "粘贴 stat.ink 密钥"
+                : "留空读取公开战绩"
+              : "粘贴 Sendou 读取令牌"
           }
         />
         {hasKey && (
@@ -543,6 +580,7 @@ export function CommunityPanel({
             onClick={() => {
               token.current!.value = "";
               setHasKey(false);
+              setVerified(undefined);
               clear();
               token.current!.focus();
             }}
@@ -554,10 +592,29 @@ export function CommunityPanel({
     </div>
   );
 
+  const credential = web ? (
+    <WebCredential
+      site={site}
+      profileId={profileId}
+      input={token}
+      unlocked={unlocked}
+      busy={setEditingCredential}
+      change={(active) => {
+        setHasKey(active);
+        setVerified(undefined);
+        clear();
+      }}
+    >
+      {secret}
+    </WebCredential>
+  ) : (
+    secret
+  );
+
   return (
     <div className="dt-sync">
       <fieldset
-        disabled={busy || loading}
+        disabled={busy || loading || editingCredential}
         className="dt-fields"
         onChange={clear}
         onKeyDown={(e) => {
@@ -594,7 +651,7 @@ export function CommunityPanel({
                       setDetailInput("");
                       setSyncKind(kind);
                       setPage("1");
-                      if (kind === "vs") setPages(local ? "auto" : 1);
+                      if (kind === "vs") setPages(local || relay ? "auto" : 1);
                       else setCoopPages("auto");
                     }}
                   >
@@ -675,7 +732,9 @@ export function CommunityPanel({
                     }
                   }}
                 >
-                  {local && <option value="auto">自动匹配近期上传</option>}
+                  {(local || relay) && (
+                    <option value="auto">自动匹配近期上传</option>
+                  )}
                   <option value="incremental">增量同步（拉新并补全）</option>
                   <option value="backfill">
                     完整历史补录（公开列表·断点续传）
@@ -832,6 +891,43 @@ export function CommunityPanel({
                 )}
               </>
             )}
+            {web && !reviewMode && !isBackfill && (
+              <div className="dt-wide dt-stat-access">
+                <p className="muted">
+                  公开列表无需密钥。核对近期上传时，密钥会经本站 Vercel 函数转给
+                  stat.ink，函数只返回上传编号，不保存密钥。
+                </p>
+                <div className="dt-vault-row">
+                  <button
+                    type="button"
+                    className="dt-verify"
+                    aria-pressed={relay}
+                    onClick={() => {
+                      clear();
+                      setRelay(!relay);
+                      setHasKey(false);
+                      setVerified(undefined);
+                      setPage("1");
+                      if (syncKind === "vs") setPages(relay ? 1 : "auto");
+                    }}
+                  >
+                    <KeyRound size={14} />
+                    {relay ? "改用公开列表" : "使用密钥核对"}
+                  </button>
+                  {relay && (
+                    <button
+                      type="button"
+                      className="dt-verify"
+                      disabled={!hasKey}
+                      onClick={() => void run({ checkOnly: true })}
+                    >
+                      检查密钥
+                    </button>
+                  )}
+                </div>
+                {relay && credential}
+              </div>
+            )}
             {verified && (
               <div className="dt-wide dt-verified" role="status">
                 <ShieldCheck size={16} />
@@ -924,8 +1020,11 @@ export function CommunityPanel({
                 placeholder={player ? "数字选手编号" : "数字比赛编号"}
               />
             </label>
-            <div className="dt-wide">{secret}</div>
-            <p className="dt-wide muted">结果仅在此预览，不计入个人战绩。</p>
+            <div className="dt-wide">{credential}</div>
+            <p className="dt-wide muted">
+              {web && "浏览器将令牌直接发往 Sendou。请先向站方确认复盘用途。"}
+              结果仅在此预览，不计入个人战绩。
+            </p>
           </>
         )}
       </fieldset>
@@ -1009,14 +1108,18 @@ export function CommunityPanel({
                     ? "公开列表补录，进度仅存本机"
                     : local
                       ? "本机密钥读取，预览后再导入"
-                      : stat && !hasKey
-                        ? "公开战绩无需密钥"
-                        : "密钥仅发往 " + site + "，关闭时清空")}
+                      : web && relay
+                        ? "通过本站核对密钥，公开列表仍直连"
+                        : stat && !hasKey
+                          ? "公开战绩无需密钥"
+                          : web
+                            ? "仅查询所选的资料或比赛"
+                            : "密钥仅发往 " + site + "，关闭时清空")}
           </div>
           <button
             type="button"
             className={busy ? "btn" : "btn primary"}
-            disabled={loading}
+            disabled={loading || editingCredential}
             onClick={busy ? cancel : () => void run()}
           >
             {busy ? (

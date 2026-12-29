@@ -1,7 +1,11 @@
 import { planImport, parseStatInk, type Parsed } from "./importer";
 import type { Battle } from "./model";
-import { webSyncAvailable } from "./communityHost";
-import { isPublicStatPath } from "./statPath";
+import {
+  isCommunityToken,
+  isSendouPath,
+  webSyncAvailable,
+} from "./communityHost";
+import { isPublicStatPath, uploadKind } from "./statPath";
 import { splashRequest } from "./splashcatRequest";
 
 export type StatInkGet = (
@@ -99,25 +103,35 @@ export async function statConfig(signal: AbortSignal) {
 
 const nextRead = new Map<string, number>();
 
-async function readPublicHistory(
+async function readWebCommunity(
   site: string,
   path: string,
+  token: string,
   signal: AbortSignal,
 ) {
   const body = site === "splashcat.ink" ? splashRequest(path) : undefined;
-  if (!body && !(site === "stat.ink" && isPublicStatPath(path)))
-    throw Error("网页版只支持读取公开战绩。");
+  const sendou = site === "sendou.ink" && isSendouPath(path);
+  const relay = site === "stat.ink" ? uploadKind(path) : undefined;
+  const anonymous =
+    Boolean(body) || (site === "stat.ink" && isPublicStatPath(path));
+  if (token ? !sendou && !relay : !anonymous)
+    throw Error("请检查读取来源与凭证。");
   const next = nextRead.get(site) ?? 0;
   if (next === Infinity) throw Error("请求过于频繁，请稍后再试。");
   nextRead.set(site, Infinity);
   try {
     await waitWithSignal(next - Date.now(), signal);
     const timeout = AbortSignal.timeout(body ? 60000 : 30000);
-    const url = ["https:", "", site].join("/") + (body ? "/graphql" : path);
+    const url = relay
+      ? "/api/stat-uploads"
+      : ["https:", "", site].join("/") + (body ? "/graphql" : path);
     const response = await fetch(url, {
-      method: body ? "POST" : "GET",
+      method: body || relay ? "POST" : "GET",
+      mode: relay ? "same-origin" : "cors",
       headers: {
         Accept: "application/json",
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+        ...(relay ? { "X-Matchstamp-Kind": relay } : {}),
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
       body,
@@ -134,6 +148,11 @@ async function readPublicHistory(
     ) {
       await response.body?.cancel();
       if (response.status === 429) throw Error("请求过于频繁，请稍后再试。");
+      if (token && [401, 403].includes(response.status))
+        throw Error("请求被拒绝，请检查凭证与读取权限。");
+      if (relay) throw Error("上传编号核对不可用，请稍后重试或改用公开列表。");
+      if (sendou && [400, 404].includes(response.status))
+        throw Error("未找到 Sendou 记录，请检查选手或比赛编号。");
       if ([400, 401, 403, 404].includes(response.status))
         throw Error("找不到公开战绩，请检查用户名、编号或页码。");
       throw Error("读取失败，请稍后重试或改用本地文件。");
@@ -152,13 +171,16 @@ async function readPublicHistory(
       }
       text += decoder.decode(value, { stream: true });
     }
-    return JSON.parse(text + decoder.decode());
+    text += decoder.decode();
+    if (token && token.length >= 8 && text.includes(token))
+      throw Error("返回内容异常，已停止读取。");
+    return JSON.parse(text);
   } catch (error) {
     signal.throwIfAborted();
     if (error instanceof DOMException && error.name === "TimeoutError")
       throw Error("连接超时，未写入任何记录。");
     if (error instanceof TypeError || error instanceof SyntaxError)
-      throw Error(site + " 公开战绩读取失败，请检查网络或改用本地文件。");
+      throw Error(site + " 读取失败，请检查网络或稍后重试。");
     throw error;
   } finally {
     nextRead.set(site, Date.now() + 2000);
@@ -171,13 +193,13 @@ export async function readCommunity(
   token: string | { local: true },
   signal: AbortSignal,
 ): Promise<unknown> {
-  if (import.meta.env?.MODE === "web") {
-    if (token || !webSyncAvailable())
-      throw Error("网页版只支持匿名读取公开战绩。");
-    return readPublicHistory(site, path, signal);
-  }
-  if (typeof token === "string" && token && !/^[!-~]{1,2048}$/.test(token))
+  if (typeof token === "string" && token && !isCommunityToken(token))
     throw Error("请只粘贴令牌本身，去掉空格与 Bearer 前缀。");
+  if (import.meta.env?.MODE === "web") {
+    if (typeof token !== "string" || !webSyncAvailable())
+      throw Error("请通过 HTTPS 打开网页版并手动选择读取方式。");
+    return readWebCommunity(site, path, token, signal);
+  }
   const response = await fetch("/__matchstamp/read", {
     method: "POST",
     credentials: "omit",

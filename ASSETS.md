@@ -4,7 +4,7 @@
 
 ## 公开网页版
 
-[网页版](docs/vercel.md)用于非商业预览。它保留 Matchstamp 品牌、下文列出的 Lucide、Archivo Black、Game-icons.net 图形和署名的 s3-pixel-icons 社区图标。保留界面署名与依赖许可，图标按布局调整尺寸、投影及裁切。商用前须重新核对授权范围，尤其是 CC BY-NC 4.0。
+[网页版](docs/vercel.md)用于非商业个人复盘。它保留 Matchstamp 品牌、下文列出的 Lucide、Archivo Black、Game-icons.net 图形和署名的 s3-pixel-icons 社区图标。保留界面署名与依赖许可，图标按布局调整尺寸、投影及裁切。商用前须重新核对授权范围，尤其是 CC BY-NC 4.0。
 
 网页版和本机版共用[内置图片](src/previewImages.ts)与[主题纹理](src/previewTextures.css)，确保导入的战绩在两个入口都能显示对应场地、配装和打工图标。[构建校验](scripts/check-web.mjs)逐一比对 `src/art` 的 27 张图、`src/stages` 的 33 张场地图、`src/splatAssets` 的 204 张图和 `src/fonts/BlitzMain.woff2`。个人录像、单独下载的 `splat-assets/` 扩展包及未列入构建范围的本机文件不随网页发布。
 

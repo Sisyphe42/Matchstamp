@@ -35,7 +35,7 @@ const descriptions: [string, string, string][] = [
     "#runtime-mcp",
     import.meta.env.MODE === "web" ? "网页版功能与限制" : "本机版支持 MCP",
     import.meta.env.MODE === "web"
-      ? "网页版可直接解析本地录像。需要 AI、MCP 或本机插件时，先备份档案，再到本机版恢复。"
+      ? "档案保存在此浏览器。可申请持久存储以降低自动清理风险，请定期备份档案并另存凭证与原片。"
       : "先启动 Matchstamp 本机版，再前往本机版的软件设置。当前页面不会自行启动服务或传出档案。",
   ],
   [
@@ -304,7 +304,9 @@ function topic(el: Element, page: HelpPage, generic: boolean): Topic {
       name: "游戏设置",
       detail: generic
         ? "切换本游戏的档案，或修改这些档案共用的游戏名称、封面和主题。"
-        : "切换本游戏的档案，继续斯普拉遁 3 入门，或管理 stat.ink 战绩检查。",
+        : import.meta.env.MODE === "web"
+          ? "切换本游戏的档案，继续斯普拉遁 3 入门，或查看战绩导入和社区查询方式。"
+          : "切换本游戏的档案，继续斯普拉遁 3 入门，或管理 stat.ink 战绩检查。",
     };
   const setting = el.closest<HTMLElement>(".settingRow,.rtOption");
   if (setting && !el.closest("[data-guide=backup],.guideEntry")) {

@@ -440,6 +440,80 @@ const MOTION_OPTIONS: readonly { pref: MotionPref; label: string }[] = [
   { pref: "auto", label: "跟随设备" },
 ];
 
+function BrowserStorage() {
+  const [status, setStatus] = useState<
+    | "checking"
+    | "available"
+    | "requesting"
+    | "granted"
+    | "denied"
+    | "unsupported"
+  >("checking");
+  useEffect(() => {
+    let active = true;
+    async function check() {
+      try {
+        if (
+          location.protocol !== "https:" ||
+          !navigator.storage?.persist ||
+          !navigator.storage.persisted
+        ) {
+          setStatus("unsupported");
+          return;
+        }
+        const granted = await navigator.storage.persisted();
+        if (active) setStatus(granted ? "granted" : "available");
+      } catch {
+        if (active) setStatus("unsupported");
+      }
+    }
+    void check();
+    return () => {
+      active = false;
+    };
+  }, []);
+  async function request() {
+    setStatus("requesting");
+    try {
+      setStatus((await navigator.storage.persist()) ? "granted" : "denied");
+    } catch {
+      setStatus("unsupported");
+    }
+  }
+  const note = {
+    checking: "正在检查存储状态…",
+    available: "申请持久存储可降低被自动清理的风险。",
+    requesting: "正在申请持久存储…",
+    granted: "已启用持久存储，手动清理网站数据仍会删除记录。",
+    denied: "浏览器未批准持久存储，请定期备份。",
+    unsupported: "当前环境无法申请持久存储，请定期备份。",
+  }[status];
+  return (
+    <div className="settingRow">
+      <div className="settingInfo">
+        <b>档案只保存在当前浏览器和站点</b>
+        <small>
+          浏览器可能自动清理缓存和网站数据，档案和加密凭证也可能丢失。请定期在「档案资料」备份，凭证、原片和截图需另存。
+        </small>
+        <small role="status">{note}</small>
+      </div>
+      {(status === "available" ||
+        status === "denied" ||
+        status === "requesting") && (
+        <button
+          type="button"
+          className="btn settingBtn"
+          disabled={status === "requesting"}
+          onClick={request}
+        >
+          <Database size={14} aria-hidden="true" />
+          申请持久存储
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function AppSettings({
   db,
   guides,
@@ -521,18 +595,13 @@ export function AppSettings({
                   <div className="settingInfo">
                     <b>本地视频解析</b>
                     <small>
-                      在「媒体」选择录像即可播放和解析，无需 AI，原片不会上传。浏览器无法解码的录像请先转为 H.264 编码的 MP4。
+                      在「媒体」选择录像即可播放和解析，无需
+                      AI，原片不会上传。浏览器无法解码的录像请先转为 H.264
+                      编码的 MP4。
                     </small>
                   </div>
                 </div>
-                <div className="settingRow">
-                  <div className="settingInfo">
-                    <b>档案只保存在当前浏览器和站点</b>
-                    <small>
-                      更换浏览器、切换到本机版或清除网站数据前，请先备份档案。原片和截图需另存，恢复后请重新连接。
-                    </small>
-                  </div>
-                </div>
+                <BrowserStorage />
               </>
             )}
             <div className="settingRow">

@@ -2,8 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseEnv } from "node:util";
 import { splashRequest } from "./src/splashcatRequest";
-import { isPublicStatPath } from "./src/statPath";
-import { isLoopback } from "./src/communityHost";
+import { isPublicStatPath, uploadKind } from "./src/statPath";
+import { isLoopback, isSendouPath } from "./src/communityHost";
 import type { Connect } from "vite";
 
 // Read only for loopback requests. Never pass server credentials to Vite define.
@@ -31,15 +31,11 @@ export function destination(site: string, path: string, auth: string) {
   )
     return ["https:", "", site].join("/") + path;
   if (!/^Bearer [!-~]{1,2048}$/.test(auth)) return;
-  if (site === "stat.ink" && uuidPaths.has(path))
-    return "https://stat.ink" + path;
   if (
-    site === "sendou.ink" &&
-    /^\/api\/(?:user\/[1-9]\d{0,15}(?:\/active-match)?|(?:sendouq\/match|tournament-match)\/[1-9]\d{0,15})$/.test(
-      path,
-    )
+    (site === "stat.ink" && uploadKind(path)) ||
+    (site === "sendou.ink" && isSendouPath(path))
   )
-    return "https://sendou.ink" + path;
+    return ["https:", "", site].join("/") + path;
 }
 
 async function readJson(response: Response) {
@@ -66,10 +62,6 @@ async function readJson(response: Response) {
   return body;
 }
 
-const uuidPaths = new Set([
-  "/api/v3/s3s/uuid-list",
-  "/api/v3/salmon/uuid-list",
-]);
 export function statSettings(source: string, defaultUsername = "") {
   const env = parseEnv(source);
   const key = env["stat-ink-api-key"] || env.STAT_INK_API_KEY || "";
@@ -162,7 +154,7 @@ export function communityServer(
       if (
         local !== "stat.ink" ||
         site !== "stat.ink" ||
-        !uuidPaths.has(path) ||
+        !uploadKind(path) ||
         authorization
       )
         return fail(400);

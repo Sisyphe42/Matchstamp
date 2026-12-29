@@ -1,4 +1,8 @@
 export type StatKind = "vs" | "coop";
+export function uploadKind(path: string): StatKind | undefined {
+  if (path === "/api/v3/s3s/uuid-list") return "vs";
+  if (path === "/api/v3/salmon/uuid-list") return "coop";
+}
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 export function isStatDetailPath(path: string) {
   const parts = path.split("/");

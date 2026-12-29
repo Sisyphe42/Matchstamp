@@ -2,6 +2,7 @@ import { chromium, expect } from "@playwright/test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { checkWebImport } from "./webImport.mjs";
+import { checkWebCredentials } from "./webCredentials.mjs";
 
 const site = process.argv[2]
   ? new URL(process.argv[2])
@@ -42,10 +43,21 @@ try {
       "frame-ancestors 'none'",
     );
     expect(headers["content-security-policy"]).toContain(
-      "connect-src stat.ink splashcat.ink/graphql",
+      "connect-src 'self' stat.ink splashcat.ink/graphql sendou.ink/api/",
     );
     expect(headers["referrer-policy"]).toBe("no-referrer");
     expect(headers["x-content-type-options"]).toBe("nosniff");
+    const relay = new URL("/api/stat-uploads", site);
+    const rejected = await page.request.get(relay.href, { maxRedirects: 0 });
+    expect(rejected.status()).toBe(405);
+    expect(rejected.headers()["cache-control"]).toContain("no-store");
+    await rejected.dispose();
+    const noKey = await page.request.post(relay.href, {
+      maxRedirects: 0,
+      headers: { Origin: site.origin, "X-Matchstamp-Kind": "vs" },
+    });
+    expect(noKey.status()).toBe(401);
+    await noKey.dispose();
     for (const path of [
       "/mcp",
       "/__matchstamp/runtime",
@@ -55,6 +67,7 @@ try {
       "/__matchstamp/splat-assets/index.json",
       "/.env",
       "/src/main.tsx",
+      "/api/stat-uploads.ts",
       "/package.json",
     ]) {
       const probe = await page.request.get(new URL(path, site).href, {
@@ -104,19 +117,24 @@ try {
   await button("游戏设置").click();
   await expect(page.getByText("网页版", { exact: true })).toBeVisible();
   if (hosted)
-    await expect(page.getByText(/密钥核对、自动检查/)).toBeVisible();
+    await expect(page.getByText(/Sendou 令牌直发官方站点/)).toBeVisible();
   await expect(page.getByLabel("自动检查新局")).toHaveCount(0);
   await button("软件设置").click();
   const limits = page.getByRole("region", { name: "网页版功能与限制" });
   await expect(limits).toContainText("本地视频解析");
   await expect(limits).toContainText("档案只保存在当前浏览器和站点");
+  await expect(limits).toContainText("自动清理缓存和网站数据");
+  await expect(limits).toContainText("持久存储");
   await expect(limits).toContainText("本机游戏插件");
   await expect(page.getByText("需要 Matchstamp 本机版")).toBeVisible();
   for (const name of ["开启 MCP", "连接内置 AI", "模型设置"])
     await expect(button(name)).toHaveCount(0);
   expect(problems).toEqual([]);
   await checkWebImport(browser, hosted ? site.href : undefined);
-  console.log("网页版通过，已验证对局、打工、素材、公开战绩导入与本机功能隔离。");
+  await checkWebCredentials(browser, hosted ? site.href : undefined);
+  console.log(
+    "网页版通过，已验证对局、打工、素材、公开战绩导入与本机功能隔离。",
+  );
 } finally {
   await browser.close();
 }

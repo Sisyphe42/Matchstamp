@@ -120,7 +120,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
           order: "post",
           handler(html) {
             const connections = web
-              ? "stat.ink splashcat.ink/graphql"
+              ? "'self' stat.ink splashcat.ink/graphql sendou.ink/api/"
               : mcp
                 ? "'self'"
                 : "'none'";

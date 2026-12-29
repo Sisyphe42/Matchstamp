@@ -6,6 +6,9 @@
 !index.html
 !vite.config.ts
 !communityServer.ts
+!api
+api/*
+!api/stat-uploads.ts
 
 !scripts
 scripts/*

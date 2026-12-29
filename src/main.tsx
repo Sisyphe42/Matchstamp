@@ -28,6 +28,7 @@ import { CoopView, shiftSearchText } from "./CoopView";
 import { Analysis } from "./Analysis";
 import { DataTools, type ImportSite } from "./DataTools";
 import { isLoopback, webSyncAvailable } from "./communityHost";
+import { forgetProfileCredentials } from "./webCredentials";
 import {
   loadAutoSyncPrefs,
   saveAutoSyncPrefs,
@@ -2070,7 +2071,11 @@ function App({ initial }: { initial: Vault }) {
                           recordCount(x) +
                           " 条记录、" +
                           x.media.length +
-                          " 条素材关联及全部修订？原片不会删除。",
+                          " 条素材关联及全部修订？" +
+                          (webSyncAvailable() && !x.game
+                            ? "此档案的加密社区凭证也将删除。"
+                            : "") +
+                          "原片不会删除。",
                       )
                     ) {
                       mutate(
@@ -2078,13 +2083,20 @@ function App({ initial }: { initial: Vault }) {
                           d.profiles = d.profiles.filter((i) => i.id !== x.id);
                           removeProfileDefaults(d, x);
                         },
-                        () =>
+                        () => {
+                          if (webSyncAvailable() && !x.game)
+                            void forgetProfileCredentials(x.id).catch(() =>
+                              notify(
+                                "未能删除此档案的加密社区凭证，请检查浏览器存储权限",
+                              ),
+                            );
                           x.media.forEach(
                             (m) =>
                               void forgetMedia(x.id, m.id).catch(() =>
                                 notify("文件授权缓存未清理"),
                               ),
-                          ),
+                          );
+                        },
                       );
                     }
                   }}

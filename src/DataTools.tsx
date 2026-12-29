@@ -127,9 +127,7 @@ function ImportPanel(props: Props) {
     isLoopback(location.host);
   const online = local || (!props.practice && webSyncAvailable());
   const [site, setSite] = useState<ImportSite>(() =>
-    online && props.initialSite && (local || props.initialSite !== "sendou.ink")
-      ? props.initialSite
-      : "file",
+    online && props.initialSite ? props.initialSite : "file",
   );
   const reviewingCoop = coopPlan.length > 0;
   const reviewing = plan.length > 0 || reviewingCoop;
@@ -512,23 +510,21 @@ function ImportPanel(props: Props) {
       </header>
       {online && !reviewing && (
         <div className="dt-sources" role="group" aria-label="导入来源">
-          {tabs
-            .filter(([value]) => local || value !== "sendou.ink")
-            .map(([value, label, Icon]) => (
-              <button
-                key={value}
-                aria-pressed={site === value}
-                onClick={() => {
-                  if (site !== value) {
-                    reset();
-                    setSite(value);
-                  }
-                }}
-              >
-                <Icon size={16} />
-                {label}
-              </button>
-            ))}
+          {tabs.map(([value, label, Icon]) => (
+            <button
+              key={value}
+              aria-pressed={site === value}
+              onClick={() => {
+                if (site !== value) {
+                  reset();
+                  setSite(value);
+                }
+              }}
+            >
+              <Icon size={16} />
+              {label}
+            </button>
+          ))}
         </div>
       )}
       {reviewing && (
@@ -770,7 +766,7 @@ function ImportPanel(props: Props) {
               <CommunityPanel
                 site={site}
                 initialKind={props.initialKind}
-                key={site}
+                key={JSON.stringify([props.profile.id, site])}
                 profileId={props.profile.id}
                 batches={props.profile.batches}
                 battles={props.profile.battles}

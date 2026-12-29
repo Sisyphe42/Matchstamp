@@ -7,7 +7,7 @@ const team = Array.from({ length: 4 }, (_, i) => ({
   name: "队员" + i,
   disconnected: false,
 }));
-const battle = {
+export const battle = {
   user,
   id: "11111111-1111-4111-8111-111111111111",
   rule: { key: "area" },
@@ -49,14 +49,14 @@ const splash = {
   })),
 };
 
-export async function checkWebImport(browser, hosted) {
+export async function webPage(browser, hosted, routeRead, errors) {
   const site = hosted || ["https:", "", "matchstamp.test", ""].join("/");
   const page = await browser.newPage({ reducedMotion: "reduce" });
   page.setDefaultTimeout(8000);
-  const calls = [],
-    errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("dialog", (d) => d.accept());
+  page.on("dialog", (d) =>
+    d.accept(d.type() === "prompt" ? "第二个档案" : undefined),
+  );
   await page.route(/^https?:/, async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -72,48 +72,68 @@ export async function checkWebImport(browser, hosted) {
         headers: { [csp.key]: csp.value },
       });
     }
-    const headers = await req.allHeaders();
-    for (const name of [
-      "authorization",
-      "cookie",
-      "referer",
-      "x-matchstamp-local-key",
-    ])
-      if (headers[name]) errors.push(name);
-    const path = url.pathname + url.search;
-    const key = [req.method(), url.host, path].join(" ");
-    calls.push(key);
-    const json = (data) =>
-      route.fulfill({
-        json: data,
-        headers: { "Access-Control-Allow-Origin": "*" },
-      });
-    if (key === "GET stat.ink /@tester/spl3/index.json?page=1")
-      return json([battle]);
-    if (key === "GET stat.ink /api/v3/battle/" + battle.id) return json(battle);
-    if (key === "GET stat.ink /@tester/salmon3.json?page=1")
-      return json([shift]);
-    if (key === "POST splashcat.ink /graphql") {
-      const { query, variables } = req.postDataJSON();
-      expect(query).toMatch(/^query MatchstampHistory/);
-      expect(variables).toEqual({ username, before: null, gear: true });
-      return json({
-        data: {
-          userByUsername: {
-            id: "user",
-            username,
-            battles: {
-              totalCount: 1,
-              edges: [{ node: splash }],
-              pageInfo: { hasPreviousPage: false },
+    return routeRead(route, req, url);
+  });
+  await page.goto(site, { timeout: 60000 });
+  await page
+    .getByRole("button", { name: "退出演示", exact: true })
+    .first()
+    .click();
+  return page;
+}
+
+export async function checkWebImport(browser, hosted) {
+  const calls = [],
+    errors = [];
+  const page = await webPage(
+    browser,
+    hosted,
+    async (route, req, url) => {
+      const headers = await req.allHeaders();
+      for (const name of [
+        "authorization",
+        "cookie",
+        "referer",
+        "x-matchstamp-local-key",
+      ])
+        if (headers[name]) errors.push(name);
+      const path = url.pathname + url.search;
+      const key = [req.method(), url.host, path].join(" ");
+      calls.push(key);
+      const json = (data) =>
+        route.fulfill({
+          json: data,
+          headers: { "Access-Control-Allow-Origin": "*" },
+        });
+      if (key === "GET stat.ink /@tester/spl3/index.json?page=1")
+        return json([battle]);
+      if (key === "GET stat.ink /api/v3/battle/" + battle.id)
+        return json(battle);
+      if (key === "GET stat.ink /@tester/salmon3.json?page=1")
+        return json([shift]);
+      if (key === "POST splashcat.ink /graphql") {
+        const { query, variables } = req.postDataJSON();
+        expect(query).toMatch(/^query MatchstampHistory/);
+        expect(variables).toEqual({ username, before: null, gear: true });
+        return json({
+          data: {
+            userByUsername: {
+              id: "user",
+              username,
+              battles: {
+                totalCount: 1,
+                edges: [{ node: splash }],
+                pageInfo: { hasPreviousPage: false },
+              },
             },
           },
-        },
-      });
-    }
-    errors.push(key);
-    return route.abort();
-  });
+        });
+      }
+      errors.push(key);
+      return route.abort();
+    },
+    errors,
+  );
   const modal = page.locator("dialog.dt-modal[open]");
   const button = (name, root = modal) =>
     root.getByRole("button", { name, exact: true }).first();
@@ -121,12 +141,10 @@ export async function checkWebImport(browser, hosted) {
     await button("导入", page).click();
     await expect(
       modal.getByRole("group", { name: "导入来源" }).getByRole("button"),
-    ).toHaveCount(3);
+    ).toHaveCount(4);
     await button(source).click();
     await expect(modal.locator("input[type=password]")).toHaveCount(0);
   }
-  await page.goto(site, { timeout: 60000 });
-  await button("退出演示", page).click();
   await page.setViewportSize({ width: 320, height: 720 });
   await open("stat.ink 同步");
   expect(

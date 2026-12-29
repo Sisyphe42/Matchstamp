@@ -13,11 +13,15 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'none'; connect-src stat.ink splashcat.ink/graphql"
+          "value": "frame-ancestors 'none'; connect-src 'self' stat.ink splashcat.ink/graphql sendou.ink/api/"
         },
         { "key": "Referrer-Policy", "value": "no-referrer" },
         { "key": "X-Content-Type-Options", "value": "nosniff" }
       ]
+    },
+    {
+      "source": "/api/stat-uploads",
+      "headers": [{ "key": "Cache-Control", "value": "private, no-store" }]
     }
   ]
 }

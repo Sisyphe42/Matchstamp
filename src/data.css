@@ -515,6 +515,61 @@
 .dt-sync .dt-secret > div input[type="password"] {
   padding-inline: 35px 38px;
 }
+.dt-stat-access,
+.dt-vault {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--well);
+  border-radius: 10px;
+}
+.dt-stat-access .dt-vault {
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.dt-vault-row,
+.dt-vault-row b,
+.dt-vault-delete {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  font-size: 13px;
+}
+.dt-vault-row b {
+  gap: 6px;
+}
+.dt-vault-row button {
+  padding: 4px 0;
+  min-height: 32px;
+}
+.dt-vault-delete {
+  font-size: 12.5px;
+  color: var(--muted);
+  gap: 5px;
+  margin-left: auto;
+}
+.dt-vault-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.dt-vault-controls label {
+  flex: 1 1 160px;
+}
+.dt-vault-controls .btn {
+  min-height: 41px;
+}
+.dt-vault small,
+.dt-stat-access > p {
+  margin: 0;
+  line-height: 1.55;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
 .dt-sync .dt-run {
   padding-top: 16px;
   margin-top: 20px;

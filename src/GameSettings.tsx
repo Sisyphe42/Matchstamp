@@ -119,7 +119,7 @@ function SplatoonSync({
     keys.forEach(clearBackfill);
     notify(progress().length ? "部分断点未清空，请重试" : "已清空补录断点");
   }
-  const publicSync = webSyncAvailable();
+  const web = webSyncAvailable();
   const status = !online
     ? import.meta.env.MODE === "web"
       ? "网页版"
@@ -139,17 +139,17 @@ function SplatoonSync({
     <section className="settingsGroup">
       <h2 className="settingsGroupTitle">
         <Cloud size={16} aria-hidden="true" />
-        stat.ink 战绩检查
+        {web ? "战绩导入与社区查询" : "stat.ink 战绩检查"}
       </h2>
       <div className="settingsCard">
         <div className="settingRow">
           <div className="settingInfo">
-            <b>{publicSync ? "公开战绩导入" : "本机服务"}</b>
+            <b>{web ? "手动同步与查询" : "本机服务"}</b>
             <small>
               {online
                 ? "本机服务从 .env 读取密钥，仅在个人档案检查新对战与打工记录。"
-                : publicSync
-                  ? "在「导入」中手动读取 stat.ink 对战和打工、Splashcat 对战。密钥核对、自动检查、Sendou 查询和 Splatoon3.ink 资料查询需要本机版。"
+                : web
+                  ? "在「导入」中同步 stat.ink 对战和打工、Splashcat 对战，或用 Sendou 令牌查询选手和比赛。自动检查新局和 Splatoon3.ink 资料查询需要本机版。"
                   : "自动检查需要本机服务。当前可从文件导入战绩。"}
             </small>
           </div>
@@ -163,6 +163,18 @@ function SplatoonSync({
             {status}
           </span>
         </div>
+        {web && (
+          <div className="settingRow">
+            <div className="settingInfo">
+              <b>社区凭证按档案保存</b>
+              <small>
+                在导入窗口可选择加密保存或删除凭证。Sendou
+                令牌直发官方站点，只有选择密钥核对时，stat.ink
+                密钥才经本站转发。浏览器可能自动清理网站数据，请另行保管凭证。
+              </small>
+            </div>
+          </div>
+        )}
         {online && (
           <div className="settingRow">
             <div className="settingInfo">

@@ -2,18 +2,31 @@
 
 [打开 Matchstamp](https://matchstamp.vercel.app/) · [数据迁移](../README.md#备份与迁移) · [素材范围](../ASSETS.md#公开网页版)
 
-网页版只向浏览器分发应用。档案和偏好保存在当前浏览器、当前站点下。固定使用正式域名，预览地址、其他域名、离线 HTML 和本机端口各自保存记录。发布新版本不需要迁移档案，换站点或清理缓存和网站数据前应先备份。
+网页版适合在同一台设备上长期记录和复盘。档案和偏好保存在当前浏览器、当前站点下。固定使用正式域名，预览地址、其他域名、离线 HTML 和本机端口各自保存记录。发布新版本不需要迁移档案。浏览器可能自动清理缓存和网站数据，请定期备份，原片与社区凭证需另存。软件设置可申请持久存储，是否批准由浏览器决定。
 
 | 功能 | 网页版 | 本机服务 |
 | --- | --- | --- |
 | 演示档案、互动入门、自建游戏、手记与分析 | 支持 | 支持 |
 | 导入战绩文件、查看图片、录像回看与本地解析 | 支持 | 支持 |
 | 备份与恢复 | 支持，素材原件另存 | 同左 |
-| stat.ink、Splashcat 在线同步 | 手动同步公开战绩 | 另支持 stat.ink 密钥核对与自动检查 |
+| stat.ink、Splashcat 在线同步 | 手动同步公开战绩，可按 stat.ink 密钥核对上传编号 | 另支持本机密钥与自动检查 |
+| Sendou 查询 | 选手、当前比赛、SendouQ 和赛事单场 | 同左 |
 | 内置 AI 和外部 AI | 可查看已保存建议 | 可配置模型、发起复盘及启停 MCP |
 | 游戏插件 | 不收录本机安装的插件 | 按构建时清单载入 |
 
 [网页版功能与限制](../README.md#网页版功能与限制)说明了选取本地文件、重连和备份的区别。个人录像由浏览器直接读取，解析时无需向站点请求或上传媒体文件。
+
+## 浏览器存储与联网
+
+在「导入」中输入的凭证默认只用于当前窗口。[加密保存](../src/WebCredential.tsx)单独确认，使用[浏览器加密模块](../src/webCredentials.ts)和独立 IndexedDB。每条记录以档案 ID 和站点为键。独立口令经 PBKDF2-HMAC-SHA-256 迭代 600,000 次，使用随机 16 字节盐，派生不可导出的 AES-256-GCM 密钥。每次加密生成随机 12 字节 IV，格式版本、档案 ID 与站点一起参与认证。口令与派生密钥不持久化。解锁后仅保留本次窗口的访问能力，切换来源、回到公开读取或关闭导入窗口时失效。删除档案后清除对应密文。加密仅保护保存的凭证，不能抵御已控制页面或设备的软件。档案和导出的档案 JSON 仍为明文。
+
+| 用户操作 | 请求去向 | 凭证范围 |
+| --- | --- | --- |
+| 同步公开战绩、按链接补录 | 浏览器直连 stat.ink 或 Splashcat | 匿名，不带 Cookie、密钥或来源页 |
+| 查询选手或比赛 | 浏览器直连 Sendou 的四类只读接口 | 只发送当前档案手填或解锁的 Sendou 读取令牌，查询结果不入库 |
+| 选择「使用密钥核对」，再检查或同步 | 同站 `POST /api/stat-uploads` 转发为 stat.ink 的 GET 请求 | 仅传本次 stat.ink 密钥和对战或打工类别，解锁口令、用户名和档案均不发送 |
+
+实测 stat.ink 两个上传编号接口的浏览器预检均返回 405。为保留手动密钥核对，[Vercel 函数](../api/stat-uploads.ts)只访问 `/api/v3/s3s/uuid-list` 和 `/api/v3/salmon/uuid-list`。Vercel 运行时会在处理请求时接触密钥。函数检查同源、类别和 Bearer 格式，不接受自定义地址、不转发 Cookie、不跟随重定向，不记录或保存凭证。成功时仅返回校验后的 UUID 数组，异常只返回状态和空值。请求和响应禁止缓存。部署时不要添加请求头日志、记录请求内容的监控或社区密钥环境变量。
 
 ## 构建与验证
 
@@ -29,7 +42,7 @@ node e2e/demoUx.mjs dist-web/index.html
 
 发布后，给 `node e2e/web.mjs` 和 `node e2e/video.mjs` 传入正式站点地址复测。视频测试用 FFmpeg 临时生成素材，加载页面后断网，检查解析、取消、刷新及重连原文件。
 
-[Vercel 配置](../vercel.json)使用 `npm ci --include=dev` 和 `npm run build:web`，仅托管 `dist-web/index.html`。页面用片段导航，不需要通配重写。本机接口、仓库源文件和缺失路径应返回 404。页面与响应头的连接策略只允许 stat.ink 和 Splashcat 的 GraphQL 入口。页面通过 HTTPS 打开时，点击「同步预览」后由浏览器直接请求相应站点，不经过 Vercel 转发。请求不携带 Cookie、密钥、档案或来源页地址。直接打开下载的 HTML 仍可离线导入文件。
+[Vercel 配置](../vercel.json)使用 `npm ci --include=dev` 和 `npm run build:web`，静态文件只有 `dist-web/index.html`，另部署上面的单个函数。页面用片段导航，不需要通配重写。本机接口、仓库源文件和缺失路径应返回 404。页面与响应头的连接策略只允许同源、stat.ink、Sendou 的 API 路径和 Splashcat 的 GraphQL 入口。直接打开下载的 HTML 仍可离线导入文件。
 
 - [构建入口](../vite.config.ts)的 `web` 模式跳过环境文件、`public/`、演示录像和本地插件目录，保留仓库[内置图片](../src/previewImages.ts)和[主题纹理](../src/previewTextures.css)。新增素材时同步核对署名、目录清单和产物校验。
 - [产物检查](../scripts/check-web.mjs)要求输出目录里只有 HTML，检查连接范围、本机接口隔离与许可，并逐个核对内嵌的 Base64 资源。新增二进制资源应先核实授权并扩展准许范围。检查失败会终止构建。
@@ -40,7 +53,7 @@ node e2e/demoUx.mjs dist-web/index.html
 
 使用已登录的 Vercel CLI，在干净的已合并版本上操作。第一次从新的工作目录发布时，运行 `vercel link --project matchstamp`，核对团队、项目和域名。项目关联文件只保留在本机。当前项目通过 CLI 发布，合并本地分支不会触发部署。
 
-先运行 `vercel deploy --dry --json`，逐项检查 `files`。应包含 `src/main.tsx`、`src/previewImages.ts`、`src/stages/`、`src/art/`、`src/fonts/`、`src/splatAssets/`、`brand/favicon.ico`、`sdk/analysis.ts` 和 `scripts/check-web.mjs` 等子目录文件，排除环境文件、扩展素材包、录像和本机插件。CLI 放行目录时写 `!src` 等目录名，结尾的斜线会导致本项目的子目录被跳过。用干净目录验证构建后，核对两份清单的路径和内容摘要相同再上传。
+先运行 `vercel deploy --dry --json`，逐项检查 `files`。应包含 `src/main.tsx`、`src/previewImages.ts`、`src/stages/`、`src/art/`、`src/fonts/`、`src/splatAssets/`、`brand/favicon.ico`、`sdk/analysis.ts` 和 `scripts/check-web.mjs` 等子目录文件。`api/` 下只放行 `stat-uploads.ts`。排除环境文件、扩展素材包、录像和本机插件。CLI 放行目录时写 `!src` 等目录名，结尾的斜线会导致本项目的子目录被跳过。用干净目录验证构建后，核对两份清单的路径和内容摘要相同再上传。
 
 1. 运行 `vercel deploy --prod --skip-domain`，记录本次部署地址。等待构建通过，核对输出目录与资源检查结果。首次部署也应保留此参数，避免提前切换正式域名。
 2. 创建 `test-results/`，用 `vercel curl / --deployment <部署地址> -- --output test-results/site.html` 获取待发布页面。与已验证的 `dist-web/index.html` 比较文件内容，确认 `/mcp` 和 `/__matchstamp/ai` 均返回 404。受保护的部署需要登录 CLI。
@@ -50,6 +63,12 @@ node e2e/demoUx.mjs dist-web/index.html
 **检查临时访问权限。** `vercel curl` 访问受保护的部署时可能自动创建长期有效的访问凭证。留意 CLI 提示。如果为本次验收新建了凭证，检查结束后在项目的 **Settings → Deployment Protection → Protection Bypass for Automation** 中按创建时间核对，只撤销本次新建的条目。即使部署失败也要清理。不要把凭证复制进仓库或测试日志。
 
 ## 参考
+
+- [Sendou API](https://docs.sendou.ink/api/) 和 [Endpoints](https://docs.sendou.ink/api/endpoints/) 说明令牌资格、用途与选手及比赛的读取范围。查询单独展示，不能代替个人历史导入。
+- [stat.ink v3 路由](https://github.com/fetus-hina/stat.ink/blob/master/config/web/urlRules/api3.php)和[鉴权配置](https://github.com/fetus-hina/stat.ink/blob/master/controllers/ApiV3Controller.php)说明上传编号的预检和 Bearer 鉴权范围。[MDN 跨源资源共享](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)解释了携带鉴权头的跨站请求为何需要预检，因此仅转发这两个无法直连的请求。
+- [Using the Node.js Runtime with Vercel Functions](https://vercel.com/docs/functions/runtimes/node-js)说明 `api/` 入口及标准 Fetch 处理方式，适合将两个固定的只读请求集中在一个函数。
+- [MDN deriveKey](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/deriveKey)、[MDN AesGcmParams](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams) 和 [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)用于核对浏览器密钥派生、IV、附加认证数据和迭代次数。使用浏览器原生接口，无需把口令发送到服务器。
+- [MDN persist](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist) 和 [Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)说明持久存储的批准条件和自动清理范围，因此界面展示申请结果并持续提醒备份。
 
 - [Static Configuration with vercel.json](https://vercel.com/docs/project-configuration/vercel-json) 定义安装、构建、输出目录和响应头。把设置纳入版本控制可避免控制台与本地构建入口不一致。
 - [Exclude Files from Deployments with .vercelignore](https://vercel.com/docs/deployments/vercel-ignore) 说明 CLI 上传清单的排除与放行规则。默认排除仓库根目录中的内容可减少误传本机数据的风险。

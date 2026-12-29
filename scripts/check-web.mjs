@@ -12,12 +12,24 @@ for (const value of [
 ]) {
   assert(!html.includes(value), "网页版包含本机同步入口 " + value);
 }
-assert(
-  /<meta http-equiv="Content-Security-Policy" content="[^"]*connect-src stat\.ink splashcat\.ink\/graphql"/.test(
-    html,
-  ),
-  "联网范围应限制在公开战绩来源",
+const connections =
+  "connect-src 'self' stat.ink splashcat.ink/graphql sendou.ink/api/";
+assert.equal(
+  html.match(
+    /<meta http-equiv="Content-Security-Policy" content="[^"]*(connect-src [^"]+)"/,
+  )?.[1],
+  connections,
+  "联网范围应限制在指定社区读取接口",
 );
+const config = JSON.parse(readFileSync("vercel.json", "utf8"));
+assert.equal(
+  config.headers
+    .find(({ source }) => source === "/(.*)")
+    .headers.find(({ key }) => key === "Content-Security-Policy").value,
+  "frame-ancestors 'none'; " + connections,
+  "Vercel 与页面的联网范围应一致",
+);
+assert(html.includes("/api/stat-uploads"), "缺少上传编号核对入口");
 assert(
   !/<(?:script|link)\b[^>]+(?:src|href)="(?!data:)/i.test(html),
   "存在外部脚本或链接",
