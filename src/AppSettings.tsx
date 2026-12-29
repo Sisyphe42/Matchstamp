@@ -13,7 +13,7 @@ import {
   Sun,
 } from "lucide-react";
 import { defaultPort, originFor } from "./runtime/address";
-import type { Battle, Player, Profile } from "./model";
+import type { Battle, CoopShift, Player, Profile } from "./model";
 import type { Vault } from "./storage";
 import { gameId, recordCount } from "./games";
 import { example } from "./core";
@@ -229,6 +229,28 @@ function mergeSampleBattle(b: Battle, ref: Battle): Battle {
   };
 }
 
+const previousRotations = new Map([
+  ["demo-coop-10", ["新叶射击枪", "电动马达滚筒", "桶装旋转枪", "双重清洁枪"]],
+  ["demo-coop-12", ["斯普拉射击枪", "斯普拉机动枪", ".96加仑", "飞溅泼桶"]],
+]);
+
+function hasOriginalRotation(c: CoopShift) {
+  const old = previousRotations.get(c.id);
+  return (
+    !!old &&
+    c.source === "演示" &&
+    (!c.suppliedWeapons ||
+      (c.suppliedWeapons.length === 4 &&
+        old.every((name, i) => c.suppliedWeapons![i] === name))) &&
+    c.players?.length === 4 &&
+    c.players.every(
+      (p, i) =>
+        p.weapons?.length === 3 &&
+        p.weapons.every((name, j) => name === old[(i + j) % 4]),
+    )
+  );
+}
+
 const LEGACY_COOP_WEAPONS = new Map([
   ["洗洁精", "回旋泼桶"],
   ["九六加仑", ".96加仑"],
@@ -256,6 +278,7 @@ export function upgradeDemoProfile(p: Profile): Profile {
         c.id.startsWith("demo-coop-") &&
         (c.stage === "漂浮巨轮" ||
           c.stage === "生筋子学院" ||
+          hasOriginalRotation(c) ||
           c.suppliedWeapons === undefined ||
           c.jobPoint === undefined ||
           c.bosses?.some((b) => b.name === "爆弹" || b.name === "高塔") ||
@@ -298,6 +321,7 @@ export function upgradeDemoProfile(p: Profile): Profile {
       if (!c.id.startsWith("demo-coop-")) return c;
       const ref = refCoopById.get(c.id);
       if (!ref) return c;
+      const refreshRotation = hasOriginalRotation(c);
       const stage = coopStageCanonicalName(c.stage);
       const bosses = c.bosses?.map((b) => {
         const name = coopBossCanonicalName(b.name);
@@ -322,9 +346,11 @@ export function upgradeDemoProfile(p: Profile): Profile {
       const players = c.players?.map((pl, idx) => {
         const refPl = ref.players?.[idx];
         const name = isLegacyDemoPlayerName(pl.name) && refPl?.name;
-        const weapons = pl.weapons?.some((w) => LEGACY_COOP_WEAPONS.has(w))
-          ? pl.weapons.map((w) => LEGACY_COOP_WEAPONS.get(w) ?? w)
-          : undefined;
+        const weapons = refreshRotation
+          ? refPl?.weapons
+          : pl.weapons?.some((w) => LEGACY_COOP_WEAPONS.has(w))
+            ? pl.weapons.map((w) => LEGACY_COOP_WEAPONS.get(w) ?? w)
+            : undefined;
         const special = pl.special === undefined ? refPl?.special : undefined;
         const uniform = pl.uniform === undefined ? refPl?.uniform : undefined;
         const tag = pl.tag === undefined ? refPl?.tag : undefined;
@@ -370,7 +396,8 @@ export function upgradeDemoProfile(p: Profile): Profile {
         ...(bosses ? { bosses } : {}),
         ...(waves ? { waves } : {}),
         ...(players ? { players } : {}),
-        ...(c.suppliedWeapons === undefined && ref.suppliedWeapons
+        ...((refreshRotation || c.suppliedWeapons === undefined) &&
+        ref.suppliedWeapons
           ? { suppliedWeapons: [...ref.suppliedWeapons] }
           : {}),
         ...(c.jobPoint === undefined && ref.jobPoint !== undefined
@@ -772,11 +799,7 @@ export function AppSettings({
             <div className="settingControl">
               <span className={"statusPill " + (online ? "ok" : "off")}>
                 <i className="statusDot" aria-hidden="true" />
-                {online
-                  ? "本机服务模式"
-                  : web
-                    ? "网页版"
-                    : "离线单文件模式"}
+                {online ? "本机服务模式" : web ? "网页版" : "离线单文件模式"}
               </span>
               <span className="settingsVersionBadge">
                 v{import.meta.env.APP_VERSION}

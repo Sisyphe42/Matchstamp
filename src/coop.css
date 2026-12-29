@@ -69,11 +69,14 @@
   white-space: nowrap;
 }
 .coopGradeBadge,
+.coopRuleTag.grizzco,
 .coopRuleTag.eggstra_work {
   color: var(--warning);
   background: var(--warning-bg);
 }
 .coopStatus.clear,
+.coopRuleTag.random1,
+.coopRuleTag.random4,
 .coopKing.defeated {
   color: var(--success);
   background: var(--success-bg);

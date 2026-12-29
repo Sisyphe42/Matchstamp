@@ -27,7 +27,7 @@ const mode = (r: Row) => (isBattle(r) ? r.mode : r.rule);
 const stage = (r: Row) =>
   isBattle(r) ? r.stage : coopStageCanonicalName(r.stage);
 const label = (r: Row, generic: boolean) =>
-  isBattle(r) ? (generic ? r.mode : modeName(r.mode)) : coopRuleName(r.rule);
+  isBattle(r) ? (generic ? r.mode : modeName(r.mode)) : coopRuleName(r);
 
 function selected(p: Profile, q: Query) {
   const coop = q.kind === "coop";

@@ -93,14 +93,26 @@ const signedInt = (x: unknown): number | undefined =>
 const uid = () => crypto.randomUUID();
 const uuidRe = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
-export function coopRuleName(rule: CoopShift["rule"]): string {
-  switch (rule) {
-    case "big_run":
-      return "大型跑";
-    case "eggstra_work":
-      return "团队打工竞赛";
-    default:
-      return "平时的打工";
+export { coopRuleName } from "./coopRotation";
+
+function suppliedWeapons(...sources: unknown[]) {
+  for (const weapons of sources) {
+    if (!Array.isArray(weapons)) continue;
+    const names = weapons.map((weapon) => {
+      const w = obj(weapon);
+      const image = text(obj(w.image).url);
+      if (
+        w.randomKind === "grizzco" ||
+        w.id === -2 ||
+        /9bfe806d522fa13ddf1c43216279a90da72345e2241314855a048ef6f22821f4\.png(?:[?#]|$)/.test(
+          image,
+        )
+      )
+        return "随机武器（稀有）";
+      if (w.randomKind === "normal" || w.id === -1) return "随机武器";
+      return statInkName(weapon);
+    });
+    if (names.some(Boolean)) return names;
   }
 }
 
@@ -368,6 +380,11 @@ function parseStatInkCoopRow(raw: unknown): CoopShift {
     jobBonus: int(d.job_bonus),
     kingMeter: int(d.king_smell),
     version: text(obj(d.game_version).tag) || undefined,
+    suppliedWeapons: suppliedWeapons(
+      obj(d.shift).weapons,
+      d.supplied_weapons,
+      d.weapons,
+    ),
     shiftStart: Date.parse(text(obj(d.shift).from)) || undefined,
     shiftEnd: Date.parse(text(obj(d.shift).to)) || undefined,
     sourceId,
@@ -536,9 +553,11 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   const jobScore = int(d.jobScore);
   const jobRate = num(d.jobRate);
   const jobBonus = int(d.jobBonus);
-  const suppliedWeapons = Array.isArray(d.weapons)
-    ? d.weapons.map((w) => text(obj(w).name) || text(w)).filter(Boolean)
-    : undefined;
+  const supplied = suppliedWeapons(
+    d.weapons,
+    group.weapons,
+    obj(group.setting).weapons,
+  );
 
   const rawResultWave = int(d.resultWave);
   const waves: CoopWave[] = [];
@@ -716,12 +735,13 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   const shift: CoopShift = {
     id: uid(),
     source: "SplatNet 3",
-    private:
-      group.mode === "PRIVATE_CUSTOM"
-        ? true
-        : group.mode === "REGULAR"
-          ? false
-          : undefined,
+    private: ["PRIVATE_CUSTOM", "PRIVATE_SCENARIO"].some(
+      (mode) => group.mode === mode || d.rule === mode,
+    )
+      ? true
+      : group.mode === "REGULAR"
+        ? false
+        : undefined,
     gradeBefore,
     gradePointBefore: before,
     shiftStart: Date.parse(text(group.startTime)) || undefined,
@@ -735,7 +755,7 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
     rule,
     cleared,
     ...(hazardLevel !== undefined ? { hazardLevel } : {}),
-    ...(suppliedWeapons?.length ? { suppliedWeapons } : {}),
+    ...(supplied ? { suppliedWeapons: supplied } : {}),
     ...(grade ? { grade } : {}),
     ...(gradePoint !== undefined ? { gradePoint } : {}),
     ...(gradePointDelta !== undefined ? { gradePointDelta } : {}),

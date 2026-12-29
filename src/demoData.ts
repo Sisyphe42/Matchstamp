@@ -590,13 +590,14 @@ function buildCoopPlayers(
   totalPower: number,
 ): CoopPlayer[] {
   const waveCount = seed.rule === "eggstra_work" ? 5 : 3;
-  const resolvedPool = seed.weaponSet.map((w) =>
-    w === "随机武器" || w === "黄金随机"
-      ? ["熊先生印章爆破枪", "熊先生印章防空伞", "熊先生印章狙击枪", "熊先生印章滚筒"][
-          (idx + 1) % 4
-        ]
-      : w,
-  );
+  const rare = [
+    "熊先生印章爆破枪", "熊先生印章防空伞", "熊先生印章狙击枪", "熊先生印章滚筒",
+    "熊先生印章猎鱼弓", "熊先生印章机动枪", "熊先生印章泼桶", "熊先生印章刮水刀",
+  ];
+  const random = [
+    "新叶射击枪", "电动马达滚筒", "桶装旋转枪", "双重清洁枪",
+    "回旋泼桶", "窄域标记枪", "熊先生印章猎鱼弓", "三发猎鱼弓",
+  ];
   const weights = [0.29, 0.26, 0.24, 0.21];
   const powerWeights = [0.28, 0.26, 0.24, 0.22];
   let remGolden = totalGolden;
@@ -613,7 +614,13 @@ function buildCoopPlayers(
     remPower -= power;
     const weapons = Array.from(
       { length: waveCount },
-      (_, w) => resolvedPool[(slot + w) % resolvedPool.length],
+      (_, wave) => {
+        const weapon = seed.weaponSet[(slot + wave) % seed.weaponSet.length];
+        const index = slot + wave * 3;
+        if (weapon === "随机武器（稀有）") return rare[index % rare.length];
+        if (weapon === "随机武器") return random[index % random.length];
+        return weapon;
+      },
     );
     const npl = COOP_NPLS[(idx + slot) % COOP_NPLS.length];
     return {
@@ -880,7 +887,7 @@ const COOP_SEEDS: CoopSeed[] = [
       { num: 2, tide: "normal", event: "烤架鱼进发", quota: 23, delivered: 32, appearances: 43, cleared: true },
       { num: 3, tide: "normal", quota: 25, delivered: 34, appearances: 47, cleared: true },
     ],
-    weaponSet: ["新叶射击枪", "电动马达滚筒", "桶装旋转枪", "双重清洁枪"],
+    weaponSet: Array<string>(4).fill("随机武器"),
   },
   {
     id: "demo-coop-11",
@@ -918,7 +925,7 @@ const COOP_SEEDS: CoopSeed[] = [
       { num: 2, tide: "low", quota: 21, delivered: 31, appearances: 41, cleared: true },
       { num: 3, tide: "normal", quota: 23, delivered: 33, appearances: 44, cleared: true },
     ],
-    weaponSet: ["斯普拉射击枪", "斯普拉机动枪", ".96加仑", "飞溅泼桶"],
+    weaponSet: Array<string>(4).fill("随机武器（稀有）"),
   },
 ];
 

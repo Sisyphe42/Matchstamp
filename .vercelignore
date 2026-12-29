@@ -28,6 +28,7 @@ src/**
 !src/*.tsx
 !src/*.css
 !src/byname.json
+!src/coopRotations.json
 !src/gearNames.json
 !src/medalNames.json
 !src/weaponNames.json

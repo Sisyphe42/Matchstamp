@@ -390,6 +390,16 @@ async function verify(color, theme) {
   await expect(board.locator(".coopFilters input")).toHaveAccessibleName(/\S/);
   await checkNoForbiddenTerms(board, `${color}/${theme} 列表`);
   await checkListAlignment(board);
+  const rules = board.getByRole("group", { name: "规则筛选" });
+  for (const name of ["随机 ×1", "随机 ×4", "熊先生印章武器"]) {
+    await rules.getByRole("button", { name }).click();
+    await expect(board.locator(".coopRow")).toHaveCount(1);
+    await expect(board.locator(".coopRow .coopRuleTag")).toHaveText(name);
+    const marks = board.locator(".coopRow .randomWeaponMark");
+    await expect(marks).toHaveCount(1);
+    await expect(board.locator(".coopRow .randomWeaponMark.gold")).toHaveCount(name === "熊先生印章武器" ? 1 : 0);
+  }
+  await rules.getByRole("button", { name: "全部" }).click();
   if (color === "light") {
     const colors = await board.evaluate((el) => {
       const rgb = (color) => color.match(/\d+/g).slice(0, 3).map(Number);

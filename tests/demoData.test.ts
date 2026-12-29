@@ -519,3 +519,20 @@ test("upgradeDemoProfile respects explicitly cleared coops [] and views []", () 
   assert.deepEqual(upgraded.coops, []);
   assert.deepEqual(upgraded.prefs.views, []);
 });
+
+test("演示轮换只更新原配发，保留笔记及自改的武器", () => {
+  const demo = example();
+  demo.id = "demo-splatoon3";
+  const c = demo.coops!.find(c => c.id === "demo-coop-10")!;
+  const old = ["新叶射击枪", "电动马达滚筒", "桶装旋转枪", "双重清洁枪"];
+  c.suppliedWeapons = old;
+  c.notes = "保留这条";
+  c.players!.forEach((p, i) => {
+    p.weapons = [0, 1, 2].map(j => old[(i + j) % 4]);
+  });
+  const fresh = upgradeDemoProfile(demo).coops!.find(s => s.id === c.id)!;
+  assert.equal(fresh.notes, c.notes);
+  assert.deepEqual(fresh.suppliedWeapons, Array(4).fill("随机武器"));
+  c.players![0].weapons![0] = "斯普拉射击枪";
+  assert.deepEqual(upgradeDemoProfile(demo).coops!.find(s => s.id === c.id), c);
+});

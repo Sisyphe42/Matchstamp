@@ -100,7 +100,7 @@ function CoopShiftRow({
         <div>
           <strong>
             {shift.private && "私人 · "}
-            {shift.stage} · {coopRuleName(shift.rule)}
+            {shift.stage} · {coopRuleName(shift)}
           </strong>
           <small className="history-coop-meta">
             {shiftResult(shift)}
@@ -256,7 +256,7 @@ export function HistoryPanel({
         ? batchCoops.filter((c) =>
             [
               c.stage,
-              coopRuleName(c.rule),
+              coopRuleName(c),
               shiftResult(c),
               shiftTime(c),
               c.king || "",

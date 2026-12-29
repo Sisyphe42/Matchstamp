@@ -867,7 +867,7 @@ function ImportPanel(props: Props) {
                       )}
                       {item.reason && <span>{item.reason}</span>}
                       <span>
-                        {coopRuleName(shift.rule)}
+                        {coopRuleName(shift)}
                         {shift.hazardLevel !== undefined
                           ? " · 危险度 " + shift.hazardLevel + "%"
                           : ""}

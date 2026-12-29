@@ -719,7 +719,7 @@ export function Home({
                 </b>
                 <span className={"coopRuleTag " + latest.rule}>
                   <CoopRuleIcon rule={latest.rule} size={14} />
-                  {coopRuleName(latest.rule)}
+                  {coopRuleName(latest)}
                 </span>
               </span>
               <span className="coopLatestRight">

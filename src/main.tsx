@@ -1635,7 +1635,7 @@ function App({ initial }: { initial: Vault }) {
                             </span>
                             <strong className="noteTitle">{c.stage}</strong>
                             <span className={"coopRuleTag " + c.rule}>
-                              {coopRuleName(c.rule)}
+                              {coopRuleName(c)}
                             </span>
                             {c.goldenEggs != null && (
                               <span className="noteMeta">

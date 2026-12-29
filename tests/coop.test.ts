@@ -1,3 +1,5 @@
+import { coopMode } from "../src/coopRotation";
+import rotations from "../src/coopRotations.json";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { produce } from "immer";
@@ -745,4 +747,97 @@ test("public shift history preserves pages on failure without UUID filtering", a
   assert.equal(result.failedPage, 2);
   assert.equal(result.parsed.rows.length, 100);
   assert.equal(result.parsed.rows[0].jobPoint, undefined);
+});
+
+test("配发栏区分一把随机、全部随机和熊先生印章武器，保留原规则", async () => {
+  const parsed = await parseSplatNetCoop([
+    s3siCoopSample({ weapons: ["A", "B", "C", { name: "Random" }] }),
+    s3siCoopSample({ weapons: Array(4).fill({ name: "随机" }) }),
+    s3siCoopSample({ weapons: Array(4).fill({ name: "Random (Rare)" }) }),
+    s3siCoopSample({ weapons: Array(4).fill({ name: "随机", id: -2 }) }),
+    s3siCoopSample({ rule: "PRIVATE_SCENARIO", weapons: Array(4).fill("?") }),
+  ]);
+  assert.deepEqual(parsed.errors, []);
+  assert.deepEqual(parsed.rows.map(coopMode), [
+    "random1",
+    "random4",
+    "grizzco",
+    "grizzco",
+    "regular",
+  ]);
+  const c = parsed.rows[0];
+  assert.equal(c.rule, "regular");
+  assert.equal(coopMode({ ...c, rule: "big_run" }), "big_run");
+  assert.equal(coopMode({ ...c, rule: "eggstra_work" }), "eggstra_work");
+  assert.equal(
+    coopMode({ ...c, suppliedWeapons: ["", "B", "C", "?"] }),
+    "regular",
+  );
+  const [s] = parseStatInkCoop(
+    statInkCoopSample({
+      shift: { weapons: ["A", "B", "C", { key: "random" }] },
+    }),
+  ).rows;
+  assert.equal(coopMode(s), "random1");
+});
+
+test("公开排班按场地与半开时间区间匹配，缺少轮换信息时兼容旧记录", () => {
+  const [row] = parseStatInkCoop(
+    statInkCoopSample({
+      stage: "漂浮落难船",
+      shift: { from: "2023-02-18T08:00Z", to: "2023-02-20T00:00Z" },
+    }),
+  ).rows;
+  assert.equal(coopMode(row), "grizzco");
+  assert.equal(coopMode({ ...row, stage: "新卷堡" }), "regular");
+  assert.equal(
+    coopMode({ ...row, suppliedWeapons: ["A", "B", "C", "D"] }),
+    "regular",
+  );
+  let previous = 0;
+  for (const [from, to, stage, mode] of rotations) {
+    const start = Date.parse(from),
+      end = Date.parse(to);
+    assert.ok(previous <= start && start < end);
+    previous = end;
+    const c = {
+      ...row,
+      shiftStart: undefined,
+      shiftEnd: undefined,
+      stage,
+      time: start,
+    };
+    assert.equal(coopMode(c), mode);
+    assert.equal(coopMode({ ...c, time: end - 1 }), mode);
+    assert.equal(coopMode({ ...c, private: true }), "regular");
+  }
+  assert.equal(
+    coopMode({
+      ...row,
+      time: row.shiftEnd,
+      shiftStart: undefined,
+      shiftEnd: undefined,
+    }),
+    "regular",
+  );
+});
+
+test("按完整队伍跨波配发推断，不从本人或额外波次的武器猜测", () => {
+  const [row] = parseStatInkCoop(statInkCoopSample()).rows;
+  const classify = (...weapons: string[][]) =>
+    coopMode({
+      ...row,
+      shiftStart: undefined,
+      time: undefined,
+      players: weapons.map((w) => ({ name: "队员", weapons: w })),
+    });
+  const rare = ["Grizzco Roller", "Grizzco Charger"];
+  assert.equal(classify(rare), "regular");
+  assert.equal(classify(rare, rare, rare, rare), "grizzco");
+  assert.equal(classify(["A", "B"], ["B", "C"], ["C", "A"], rare), "random1");
+  assert.equal(classify(["A", "B"], ["C", "D"], ["E", "F"], rare), "random4");
+  assert.equal(
+    classify(...Array(4).fill(["A", "A", "A", "Grizzco Roller"])),
+    "regular",
+  );
 });

@@ -40,10 +40,21 @@ import {
   SalmometerIcon,
   TideIcon,
 } from "./GameIcons";
-import { WeaponSticker } from "./Stickers";
+import { RandomWeaponMark, WeaponSticker } from "./Stickers";
+import { coopMode, coopModes, type CoopMode } from "./coopRotation";
 import "./coop.css";
 
+const baseModes = ["all", "regular", "big_run", "eggstra_work"] as const;
+const publicModes = [...baseModes, "random1", "random4", "grizzco"] as const;
+
+function ModeIcon({ mode, size }: { mode: CoopMode; size: number }) {
+  if (mode === "random1" || mode === "random4" || mode === "grizzco")
+    return <RandomWeaponMark size={size} gold={mode === "grizzco"} />;
+  return <CoopRuleIcon rule={mode} size={size} />;
+}
+
 export function shiftSearchText(c: CoopShift) {
+  const mode = coopMode(c);
   return [
     c.private ? "私人打工" : "",
     c.gradeBefore,
@@ -65,7 +76,14 @@ export function shiftSearchText(c: CoopShift) {
     c.jobScore,
     c.kingMeter,
     coopStageCanonicalName(c.stage),
-    coopRuleName(c.rule),
+    coopRuleName(mode),
+    mode === "random1"
+      ? "单绿 绿问号"
+      : mode === "random4"
+        ? "四绿 绿问号"
+        : mode === "grizzco"
+          ? "金工 金问号"
+          : "",
     c.rule === "regular" ? "常规打工" : "",
     c.king || "",
     c.grade || "",
@@ -171,6 +189,10 @@ function CoopScore({
   stage: string;
   select: () => void;
 }) {
+  const supplied =
+    coopMode(shift) === "grizzco"
+      ? Array<string>(4).fill("随机武器（稀有）")
+      : shift.suppliedWeapons;
   const before = [shift.gradeBefore, shift.gradePointBefore]
     .filter((v) => v != null)
     .join(" ");
@@ -211,12 +233,12 @@ function CoopScore({
               <b>{stage}</b>
               <ArrowUpRight size={14} />
             </button>
-            {(!!shift.suppliedWeapons?.length || shift.hazardLevel != null) && (
+            {(!!supplied?.length || shift.hazardLevel != null) && (
               <div className="coopLoadout">
-                {!!shift.suppliedWeapons?.length && (
+                {!!supplied?.length && (
                   <span className="coopSupplied">
                     <span className="sr-only">提供的武器</span>
-                    {shift.suppliedWeapons.map((name, i) => (
+                    {supplied.map((name, i) => (
                       <span key={i} title={name}>
                         <WeaponSticker name={name} inline />
                         <span className="sr-only">{name}</span>
@@ -306,7 +328,7 @@ function CoopDetail({
 }) {
   const { leave, editor } = useDetailNotes(a, shift);
   const stage = coopStageCanonicalName(shift.stage);
-  const title = `${stage} · ${coopRuleName(shift.rule)}`;
+  const title = `${stage} · ${coopRuleName(shift)}`;
   const rawFailure = !shift.cleared ? shift.extra?.["失败原因"] : undefined;
   const failure = rawFailure ? coopFailReasonName(rawFailure) : undefined;
   return (
@@ -344,9 +366,9 @@ function CoopDetail({
           )}
           <div className="coopConditions">
             <span className="metaChip metaLobby">
-              <CoopRuleIcon rule={shift.rule} size={15} />
+              <ModeIcon mode={coopMode(shift)} size={15} />
               {shift.private && "私人 · "}
-              {coopRuleName(shift.rule)}
+              {coopRuleName(shift)}
             </span>
           </div>
           <CoopFav a={a} shift={shift} />
@@ -432,7 +454,7 @@ export function CoopView({
   onClearInitial?: () => void;
 }) {
   const coops = a.profile.coops ?? [];
-  const [rule, setRule] = useState<"all" | CoopShift["rule"]>("all");
+  const [rule, setRule] = useState<"all" | CoopMode>("all");
   const [privateOnly, setPrivateOnly] = useState(
     () => coops.length > 0 && coops.every((c) => c.private),
   );
@@ -477,7 +499,7 @@ export function CoopView({
   const filteredWithoutStage = useMemo(() => {
     const q = query.trim().toLowerCase();
     return sortedAll.filter((c) => {
-      if (rule !== "all" && c.rule !== rule) return false;
+      if (rule !== "all" && coopMode(c) !== rule) return false;
       if (outcome === "cleared" && !c.cleared) return false;
       if (outcome === "failed" && c.cleared !== false) return false;
       if (outcome === "king" && !(c.king || c.kingDefeated !== undefined))
@@ -737,14 +759,7 @@ export function CoopView({
             </div>
           )}
           <div className="coopSeg" role="group" aria-label="规则筛选">
-            {(
-              [
-                ["all", "全部"],
-                ["regular", "平时的打工"],
-                ["big_run", "大型跑"],
-                ["eggstra_work", "团队打工竞赛"],
-              ] as const
-            ).map(([k, label]) => (
+            {(privateOnly ? baseModes : publicModes).map((k) => (
               <button
                 key={k}
                 type="button"
@@ -754,8 +769,8 @@ export function CoopView({
                   setOffset(0);
                 }}
               >
-                {k !== "all" && <CoopRuleIcon rule={k} size={14} />}
-                {label}
+                {k !== "all" && <ModeIcon mode={k} size={14} />}
+                {k === "all" ? "全部" : coopModes[k]}
               </button>
             ))}
           </div>
@@ -846,6 +861,7 @@ export function CoopView({
         {page.length > 0 ? (
           <div className="coopList">
             {page.map((c) => {
+              const mode = coopMode(c);
               const stageName = coopStageCanonicalName(c.stage);
               const hasNote = Boolean(c.notes?.trim() || c.tags?.length);
               return (
@@ -876,9 +892,9 @@ export function CoopView({
                           {stageName}
                         </span>
                         <span className="coopRowSubTags">
-                          <span className={"coopRuleTag " + c.rule}>
-                            <CoopRuleIcon rule={c.rule} size={13} />
-                            {coopRuleName(c.rule)}
+                          <span className={"coopRuleTag " + mode}>
+                            <ModeIcon mode={mode} size={13} />
+                            {coopRuleName(mode)}
                           </span>
                           {(c.king || c.kingDefeated != null) && (
                             <span

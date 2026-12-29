@@ -1,3 +1,4 @@
+import { randomSlot } from "./coopRotation";
 import { randomWeapon, rareRandomWeapon } from "./previewImages";
 import { resolveOfficialWeaponImage } from "./splatAssets";
 import splats from "@hacceuee/s3-pixel-icons/UI Icons/Splats.png";
@@ -36,27 +37,8 @@ export function WeaponSticker({
   name: string;
   inline?: boolean;
 }) {
-  const key = name.normalize("NFKC").replace(/\s+/gu, "").toLowerCase();
-  if (
-    key === "?" ||
-    key === "random" ||
-    key === "randomrotation" ||
-    key === "随机武器" ||
-    key === "随机"
-  ) {
-    return <RandomWeaponMark />;
-  }
-  if (
-    key === "??" ||
-    key === "random(rare)" ||
-    key === "随机武器(稀有)" ||
-    key === "goldenrandom" ||
-    key === "goldenrotation" ||
-    key === "黄金随机" ||
-    key === "金随机"
-  ) {
-    return <RandomWeaponMark gold />;
-  }
+  const slot = randomSlot(name);
+  if (slot) return <RandomWeaponMark gold={slot === "rare"} />;
   const official = resolveOfficialWeaponImage(name);
   return official ? (
     <img

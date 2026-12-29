@@ -58,7 +58,7 @@ import "./media.css";
 function shiftLabel(shift: CoopShift) {
   return [
     coopStageCanonicalName(shift.stage),
-    coopRuleName(shift.rule),
+    coopRuleName(shift),
     shift.time ? `${day(shift.time)} ${localTime(shift.time)}` : "",
   ]
     .filter(Boolean)
