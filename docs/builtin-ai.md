@@ -83,6 +83,7 @@
 
 ## 参考
 
+- [Node.js · Crypto](https://nodejs.org/api/crypto.html)、[OWASP · Cryptographic Storage](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html) 和 [Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) 用于核对认证加密、随机盐和口令派生参数。含密钥的配置文件使用 scrypt（N=32768、r=8、p=3）和 AES-256-GCM，便于跨设备转移并在导入前发现口令错误或文件损坏。
 - [OpenAI · Create a model response](https://developers.openai.com/api/reference/resources/responses/methods/create) 用于核对 Responses 请求的 `input`、`instructions`、`store` 和 `output`。局刻关闭结果存储，只读取已完成消息中的文字，避免把推理过程或工具调用当成复盘。
 - [Claude · API overview](https://platform.claude.com/docs/en/api/overview)、[API versions](https://platform.claude.com/docs/en/api/versioning) 和 [List Models](https://platform.claude.com/docs/en/api/models/list) 用于核对密钥头、版本头和模型列表。Anthropic 模式使用 `2023-06-01` 版本头以兼容沿用这一版本的网关。
 - [Claude · Create a Message](https://platform.claude.com/docs/en/api/messages/create) 和 [Vision](https://platform.claude.com/docs/en/build-with-claude/vision) 用于核对顶层系统指令、图片块和停止原因。按内容块提取文字并检查停止原因，可以拒绝截断结果和工具调用。

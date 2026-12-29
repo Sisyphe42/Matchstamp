@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiKind, modelName, settingsRequests } from "./settings";
+import { transferRequests } from "./transfer";
 
 export const aiPath = "/__matchstamp/ai";
 export const connection = z.strictObject({
@@ -34,6 +35,7 @@ export const evidence = z
 export type Evidence = z.infer<typeof evidence>;
 export const request = z.discriminatedUnion("action", [
   ...settingsRequests,
+  ...transferRequests,
   z.strictObject({ action: z.literal("connect") }),
   z.strictObject({ action: z.literal("disconnect"), session: z.uuid() }),
   z.strictObject({ action: z.literal("draft"), session: z.uuid(), evidence }),

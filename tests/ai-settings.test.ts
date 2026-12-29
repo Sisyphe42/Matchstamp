@@ -9,6 +9,8 @@ import { createRuntimeServer, host, originFor } from "../mcp/server";
 import { canRemember } from "../mcp/credentials";
 import { aiPath, connection, request } from "../src/ai/protocol";
 import { preferences } from "../src/ai/settings";
+import { previewSettings, settingsFile } from "../src/ai/transfer";
+import { openSettings, sealSettings } from "../mcp/settings-file";
 
 async function listen(server: Server) {
   server.listen(0, host);
@@ -17,6 +19,187 @@ async function listen(server: Server) {
   assert.ok(address && typeof address !== "string");
   return originFor(address.port);
 }
+
+test("plain settings exports omit secrets and imports respect complete API roots", async (t) => {
+  const { post, base, keys, dir, calls } = await fixture(t);
+  const fileRequest = {
+    action: "export_settings",
+    revision: null,
+    options: { includeKeys: false },
+  };
+  await post(fileRequest, 400);
+  const save = async (revision: string | null, kind: string, key: object) =>
+    preferences.parse(
+      await post({
+        action: "save_settings",
+        revision,
+        choice: { kind, base, key, model: "b", vision: false },
+      }),
+    );
+  const env = await save(null, "compatible", { action: "keep" });
+  const temp = await save(env.revision, "anthropic", {
+    action: "replace",
+    value: keys[1],
+    remember: false,
+  });
+  const revision = temp.revision;
+  const file = settingsFile.parse(await post({ ...fileRequest, revision }));
+  assert.ok(!file.encrypted);
+  assert.doesNotMatch(
+    JSON.stringify(file),
+    /credential|protected|temporary|environment|sealed|revision/,
+  );
+  assert.deepEqual(file.settings.compatible, {
+    base,
+    model: "b",
+    vision: false,
+  });
+  assert.equal(file.settings.responses, undefined);
+  await post(
+    {
+      ...fileRequest,
+      revision,
+      options: { includeKeys: true, password: crypto.randomUUID() },
+    },
+    400,
+  );
+  const data = { action: "import_settings", revision, file };
+  await post(
+    {
+      ...data,
+      file: {
+        ...file,
+        settings: {
+          ...file.settings,
+          compatible: {
+            ...file.settings.compatible,
+            credential: { kind: "environment" },
+          },
+        },
+      },
+    },
+    400,
+  );
+  const incoming = {
+    ...file,
+    settings: {
+      ...file.settings,
+      compatible: { ...file.settings.compatible, base: base + "/new" },
+    },
+  };
+  const preview = previewSettings.parse(
+    await post({ ...data, action: "preview_settings", file: incoming }),
+  );
+  assert.deepEqual(preview.retained, ["anthropic"]);
+  assert.deepEqual(preview.removed, ["compatible"]);
+  assert.deepEqual(preview.included, []);
+  assert.equal((await post({ action: "get_settings" })).revision, revision);
+  const next = preferences.parse(await post({ ...data, file: incoming }));
+  assert.equal(next.compatible.key, "none");
+  assert.equal(next.anthropic.key, "temporary");
+  await post(data, 409);
+  const contents = await readFile(join(dir, "ai.json"), "utf8");
+  for (const key of keys) assert.ok(!contents.includes(key));
+  assert.equal(calls.length, 0);
+});
+
+test("portable model files authenticate the whole payload and randomize each export", async () => {
+  const password = crypto.randomUUID();
+  const secret = crypto.randomUUID();
+  const data = {
+    settings: {
+      kind: "responses" as const,
+      ollama: { base: originFor(11434), model: "" },
+      responses: { base: originFor(1234), model: "test", vision: true },
+    },
+    keys: { responses: secret },
+  };
+  const file = await sealSettings(data, password);
+  assert.ok(file.encrypted);
+  assert.notDeepEqual(file, await sealSettings(data, password));
+  assert.deepEqual(await openSettings(file, password), data);
+  for (const field of ["salt", "iv", "tag", "ciphertext"] as const) {
+    const bytes = Buffer.from(file[field], "base64");
+    bytes[0] ^= 1;
+    await assert.rejects(
+      openSettings({ ...file, [field]: bytes.toString("base64") }, password),
+      /口令/,
+    );
+  }
+  const json = JSON.stringify(file);
+  for (const value of [
+    secret,
+    password,
+    originFor(1234),
+    Buffer.from(secret).toString("base64"),
+  ])
+    assert.ok(!json.includes(value));
+});
+
+test(
+  "password-protected keys restore into local software storage only after validation",
+  { skip: !canRemember },
+  async (t) => {
+    const { post, base, keys, dir, calls, start } = await fixture(t);
+    const password = crypto.randomUUID();
+    keys.push(password);
+    const choice = {
+      kind: "responses",
+      base,
+      model: "from-file",
+      vision: true,
+      key: { action: "replace", value: keys[1], remember: true },
+    };
+    const saved = preferences.parse(
+      await post({ action: "save_settings", revision: null, choice }),
+    );
+    const { revision } = saved;
+    const readDisk = () => readFile(join(dir, "ai.json"), "utf8");
+    const original = await readDisk();
+    const action = "export_settings";
+    await post({ action, revision, options: { includeKeys: true } }, 400);
+    await post(
+      { action, revision, options: { includeKeys: true, password: "short" } },
+      400,
+    );
+    const file = settingsFile.parse(
+      await post({
+        action,
+        revision,
+        options: { includeKeys: true, password },
+      }),
+    );
+    assert.ok(file.encrypted);
+    await post({ action: "reset_settings", revision });
+    const data = { action: "import_settings", file, revision: null, password };
+    await post({ ...data, password: crypto.randomUUID() }, 400);
+    await post({ ...data, password: undefined }, 400);
+    assert.deepEqual(await readdir(dir), []);
+    const review = previewSettings.parse(
+      await post({ ...data, action: "preview_settings" }),
+    );
+    assert.deepEqual(review.included, ["responses"]);
+    assert.equal(review.settings.responses?.base, base);
+    assert.deepEqual(await readdir(dir), []);
+    const restored = preferences.parse(await post(data));
+    assert.equal(restored.responses.key, "protected");
+    assert.equal(restored.kind, "responses");
+    const current = await readDisk();
+    assert.notEqual(
+      JSON.parse(current).responses.credential.sealed,
+      JSON.parse(original).responses.credential.sealed,
+    );
+    for (const key of keys) assert.ok(!current.includes(key));
+    const restarted = await start();
+    await restarted({
+      action: "list_models",
+      revision: restored.revision,
+      choice: { kind: "responses", base, key: { action: "keep" } },
+    });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].key, "Bearer " + keys[1]);
+  },
+);
 
 async function fixture(t: TestContext) {
   const dir = await mkdtemp(join(tmpdir(), "matchstamp-models-"));

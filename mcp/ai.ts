@@ -92,8 +92,13 @@ export function createAi() {
       try {
         if (body.action === "get_settings")
           return send(200, (await preferences.snapshot()).view);
+        if (body.action === "export_settings")
+          return send(200, await preferences.exportFile(body, signal));
+        if (body.action === "preview_settings")
+          return send(200, await preferences.preview(body));
         if (
           body.action === "save_settings" ||
+          body.action === "import_settings" ||
           body.action === "reset_settings"
         ) {
           const data = await preferences.change(body, signal);

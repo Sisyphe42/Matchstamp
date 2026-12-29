@@ -79,7 +79,7 @@ export const modelChoice = z.discriminatedUnion("kind", [
   apiConfig.extend({ kind: apiKind, key: keyAction }),
 ]);
 export type ModelChoice = z.infer<typeof modelChoice>;
-const revision = z.uuid().nullable();
+export const revision = z.uuid().nullable();
 const apiView = apiConfig.extend({
   base: z.union([apiBase, z.literal("")]),
   model: optionalModel,

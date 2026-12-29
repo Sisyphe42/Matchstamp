@@ -5,7 +5,14 @@ import { join } from "node:path";
 import { z } from "zod";
 import type { RequestBody } from "../src/ai/protocol";
 import {
+  fileType,
+  settingsFile,
+  type SharedSettings,
+  type PreviewSettings,
+} from "../src/ai/transfer";
+import {
   apiConfig,
+  apiKind,
   sourceKind,
   type ApiKind,
   defaultOllama,
@@ -17,6 +24,7 @@ import {
   type Preferences,
 } from "../src/ai/settings";
 import { canRemember, protectKey } from "./credentials";
+import { openSettings, sealSettings, type FileContents } from "./settings-file";
 import {
   compatible,
   environmentKind,
@@ -54,7 +62,7 @@ type Choice =
   ModelChoice | Extract<RequestBody, { action: "list_models" }>["choice"];
 type Change = Extract<
   RequestBody,
-  { action: "save_settings" | "reset_settings" }
+  { action: "save_settings" | "reset_settings" | "import_settings" }
 >;
 type Snapshot = {
   stored?: Saved;
@@ -73,6 +81,26 @@ const stale = () =>
   new ModelError("配置已在其他窗口更改，请重新打开模型设置。", 409);
 const missing = () =>
   new ModelError("密钥已失效，请在模型设置中重新输入或移除。", 400);
+
+function summarize(state: Snapshot, { settings, keys }: FileContents) {
+  const summary: PreviewSettings = {
+    settings,
+    included: [],
+    retained: [],
+    removed: [],
+  };
+  for (const kind of apiKind.options) {
+    const next = settings[kind];
+    if (!next) continue;
+    const prior = state.stored?.[kind];
+    if (keys[kind]) summary.included.push(kind);
+    else if (prior?.credential) {
+      if (prior.base === next.base) summary.retained.push(kind);
+      else summary.removed.push(kind);
+    }
+  }
+  return summary;
+}
 
 export class ModelPreferences {
   private dir = directory();
@@ -185,6 +213,88 @@ export class ModelPreferences {
     const action = key === "none" ? ("clear" as const) : ("keep" as const);
     return { kind, base, model, vision, key: { action } };
   }
+  async exportFile(
+    body: Extract<RequestBody, { action: "export_settings" }>,
+    signal: AbortSignal,
+  ) {
+    const { stored } = await this.snapshot(body.revision);
+    if (!stored) throw new ModelError("请先保存模型配置。", 400);
+    const settings: SharedSettings = {
+      kind: stored.kind,
+      ollama: stored.ollama,
+    };
+    const keys: FileContents["keys"] = {};
+    for (const kind of apiKind.options) {
+      const entry = stored[kind];
+      if (!entry) continue;
+      const { base, model, vision, credential } = entry;
+      settings[kind] = { base, model, vision };
+      if (body.options.includeKeys && credential?.kind === "protected") {
+        signal.throwIfAborted();
+        keys[kind] = await protectKey(
+          "Unprotect",
+          credential.sealed,
+          scope(kind, base),
+        );
+      }
+    }
+    if (!body.options.includeKeys)
+      return settingsFile.parse({
+        format: fileType,
+        version: 1,
+        encrypted: false,
+        settings,
+      });
+    if (!Object.keys(keys).length)
+      throw new ModelError("没有已加密保存的密钥。", 400);
+    const file = await sealSettings({ settings, keys }, body.options.password);
+    signal.throwIfAborted();
+    if ((await this.revision()) !== body.revision) throw stale();
+    return file;
+  }
+  async preview(body: Extract<RequestBody, { action: "preview_settings" }>) {
+    const state = await this.snapshot(body.revision);
+    return summarize(state, await openSettings(body.file, body.password));
+  }
+  private async restore(
+    state: Snapshot,
+    contents: FileContents,
+    signal: AbortSignal,
+  ) {
+    const { settings, keys } = contents;
+    const { retained } = summarize(state, contents);
+    const next: Saved = {
+      ...state.stored,
+      kind: settings.kind,
+      ollama: settings.ollama,
+      revision: randomUUID(),
+    };
+    const temporary = { ...this.temporary };
+    for (const kind of apiKind.options) {
+      const entry = settings[kind];
+      if (!entry) continue;
+      signal.throwIfAborted();
+      const key = keys[kind];
+      const record: z.infer<typeof storedApi> = { ...entry };
+      if (!retained.includes(kind)) delete temporary[kind];
+      if (key) {
+        if (!canRemember)
+          throw new ModelError(
+            "本机无法加密保存密钥，请导入不含密钥的配置。",
+            400,
+          );
+        record.credential = {
+          kind: "protected",
+          sealed: await protectKey("Protect", key, scope(kind, entry.base)),
+        };
+      } else if (retained.includes(kind))
+        record.credential = state.stored?.[kind]?.credential;
+      next[kind] = record;
+    }
+    if ((await this.revision()) !== state.view.revision) throw stale();
+    await this.store(saved.parse(next), signal);
+    this.temporary = temporary;
+  }
   async change(body: Change, signal: AbortSignal) {
     if (this.writing) throw stale();
     this.writing = true;
@@ -194,6 +304,12 @@ export class ModelPreferences {
         signal.throwIfAborted();
         await rm(this.file, { force: true });
         this.temporary = {};
+      } else if (body.action === "import_settings") {
+        await this.restore(
+          state,
+          await openSettings(body.file, body.password),
+          signal,
+        );
       } else {
         const { choice } = body;
         const next: Saved = {
