@@ -9,7 +9,7 @@
 
 ## 版本
 
-- 应用版本统一取自根目录 [package.json](package.json) 的 `version`。[前端构建](vite.config.ts)只注入版本字符串，[软件设置](src/AppSettings.tsx)显示时添加 `v` 前缀。[MCP 服务](mcp/tools.ts)握手使用原始版本号。修改后重新构建各版本，保持档案、模型配置和插件协议各自的版本标识。
+- 应用版本统一取自根目录 [package.json](package.json) 的 `version`。[前端构建](vite.config.ts)只注入版本字符串，[软件设置](src/AppSettings.tsx)显示时添加 `v` 前缀。[MCP 服务](mcp/tools.ts)握手和 [Windows 文件属性](mcp/windows.ts)使用原始版本号。修改后重新构建各版本，保持档案、模型配置和插件协议各自的版本标识。
 
 ## 游戏接入
 

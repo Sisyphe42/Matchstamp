@@ -120,9 +120,13 @@ AI 建议单独存放在 `Profile.aiReviews`，以纯文本显示。可从复盘
 
 [打包脚本](../mcp/package.ts)将本机前端、服务与第三方许可一同打进 `dist-app/Matchstamp.exe`。重新打包前请先关闭正在使用该文件的启动窗口。验收会用 `--no-open` 禁止自动打开默认浏览器，改用隔离的测试窗口。原始素材、个人档案与 `.env` 均不打入程序。启动器在自身所在的文件夹查找社区同步配置。
 
+软件设置、MCP 握手和 Windows 文件属性共用根目录 [package.json](../package.json) 的 `version`，仅软件设置加 `v` 前缀。Windows 打包时将[应用图标](../brand/favicon.ico)和[版本信息](../mcp/windows.ts)写入启动器。文件版本和产品版本的文字保留完整版本号，数值部分依次为主版本、次版本、修订号和零。前三项各自不能超过 65535。需要签名时，在打包完成后对最终文件签名。
+
 ## 依据
 
 - [Node.js 单文件应用](https://nodejs.org/api/single-executable-applications.html) 说明如何以 `--build-sea` 打包入口和内嵌资源。采用此方式让用户双击一个文件即可启动，保留离线 HTML 的网络限制。
+- [Microsoft · VERSIONINFO 资源](https://learn.microsoft.com/en-us/windows/win32/menurc/versioninfo-resource)区分四个 16 位整数和用于显示的版本字符串。分别写入这两组字段，既便于系统比较版本，也能显示预发布后缀。
+- [resedit · Windows 资源编辑示例](https://github.com/jet2jet/resedit-js#examples)说明如何更新图标和版本资源。打包时只处理生成的单文件应用，让文件属性显示 Matchstamp 及其版本，同时保留运行时的版权说明。
 - [Vite 插件接口](https://vite.dev/guide/api-plugin.html) 说明开发和预览服务器的中间件注册时机。两种入口都在页面回退前处理 MCP 请求，避免未开启时返回前端 HTML。
 - [Vite 开发服务器文件监听](https://vite.dev/config/server-options.html#server-watch) 说明如何设置监听的排除项。排除生成的录像和启动器目录，避免 Windows 复制大文件时中断正在使用的开发页。
 - [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http.md) 规定了 HTTP 传输和来源校验。为了让同一进程同时接待浏览器和 MCP 客户端，使用独立路径并校验请求来源。

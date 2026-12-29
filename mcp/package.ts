@@ -2,12 +2,18 @@ import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { build } from "esbuild";
+import packageInfo from "../package.json" with { type: "json" };
 import { buildRuntime, desktopExecutable } from "./build";
+import { windowsLauncher } from "./windows";
 
 if (Number(process.versions.node.split(".")[0]) < 26)
   throw new Error("打包本机版需要 Node.js 26 或以上。");
 const main = resolve("test-results/desktop/launch.cjs");
 const config = resolve("test-results/desktop/sea.json");
+const windows = process.platform === "win32";
+const output = windows
+  ? resolve("test-results/desktop/launcher.exe")
+  : desktopExecutable;
 const html = await buildRuntime();
 await mkdir("dist-app", { recursive: true });
 const { metafile } = await build({
@@ -58,11 +64,19 @@ await writeFile(
   config,
   JSON.stringify({
     main,
-    output: desktopExecutable,
+    output,
     assets: { "index.html": index },
     execArgvExtension: "none",
     disableExperimentalSEAWarning: true,
   }),
 );
 execFileSync(process.execPath, ["--build-sea", config], { stdio: "inherit" });
+if (windows) {
+  const launcher = windowsLauncher(
+    await readFile(output),
+    await readFile("brand/favicon.ico"),
+    packageInfo.version,
+  );
+  await writeFile(desktopExecutable, launcher);
+}
 console.log("本机版已生成", desktopExecutable);
