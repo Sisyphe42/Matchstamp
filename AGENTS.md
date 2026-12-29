@@ -20,7 +20,8 @@
 - 录像事件和统计仍由本机确定性规则生成。AI 建议单独标明来源，不覆盖手记、原始检测和结算。图片预览、录像静帧、原文件、添加素材和写入各自检查授权。使用临时端口、合成素材和隔离浏览器执行 `npm run mcp:test`，验收切换档案、进入练习、撤销权限和写入冲突。
 - 改动启动入口时，按需用 `npm run mcp:test -- --dev` 和 `npm run mcp:test -- --preview` 验证本机页面。Windows 本机版用 `npm run build:app` 打包，再运行 `npm run mcp:test -- --app`。离线页面用 `node e2e/settings.mjs` 检查断网限制。
 - [内置 AI](docs/builtin-ai.md)与 MCP 共用端口，连接、授权和凭证相互独立。打开 `#ai` 只进入设置。浏览器逐字段准备[复盘资料](src/ai/evidence.ts)，生成前可核对。笔记与画面默认关闭，不发送原件、音轨、既有建议或档案标识。模型只返回草稿，用户确认后复用[建议写入](src/runtime/write.ts)和档案保存队列。
-- [模型设置](src/ai/ModelSettings.tsx)由本机所有档案共用。只有显式获取列表、测试或保存时才提交接口和新密钥。遵循[设置协议](src/ai/settings.ts)，已保存密钥留在[本机服务](mcp/preferences.ts)，禁止回传、写入前端存储、档案或备份。只对完整 API 根地址一致的接口沿用密钥。测试只发固定文字。保存或重置配置使旧连接失效，连接和复盘请求不得覆盖接口、模型或密钥。
+- [模型设置](src/ai/ModelSettings.tsx)由本机所有档案共用。按[设置协议](src/ai/settings.ts)区分 OpenAI（默认，旧标识 `compatible`）、Responses、Anthropic 三种模式。本机 Ollama 通过 OpenAI 模式接入。只有模式和完整 API 根地址都一致才可沿用密钥。列表、测试、生成使用同一模式的认证与请求格式。测试只发固定文字。连接和复盘请求不得覆盖接口、模型或密钥。
+- 密钥由[本机服务](mcp/preferences.ts)加密保存，禁止回传明文、写入前端存储或档案备份。只有用户明确选择包含密钥且提供独立口令时，[配置导出](src/ai/transfer.ts)才可包含已持久化的密钥，整个文件内容必须[加密并验证完整性](mcp/settings-file.ts)。不导出环境密钥和临时密钥。导入先预览，确认后重新加密并一次写入。保存、导入或重置配置使旧连接失效。
 - 更改内置 AI 时同步[双端协议](src/ai/protocol.ts)、配置界面、资料预览和测试。`npm run ai:test` 使用隔离浏览器、临时配置目录、模拟模型和合成素材，支持 `-- --dev`、`-- --preview`、`-- --app`。验证页面和请求时避免向真实外部模型发送数据。
 
 ## 修改 SDK
