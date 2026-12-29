@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
+  Cable,
   Database,
+  ExternalLink,
   Info,
   Monitor,
   Moon,
@@ -9,6 +11,7 @@ import {
   ShieldCheck,
   Sun,
 } from "lucide-react";
+import { defaultPort, originFor } from "./runtime/address";
 import type { Battle, Player, Profile } from "./model";
 import type { Vault } from "./storage";
 import { gameId, recordCount } from "./games";
@@ -495,6 +498,38 @@ export function AppSettings({
         <div data-guide="courses">{guides}</div>
       </section>
 
+      {runtime ?? (
+        <section
+          className="settingsGroup"
+          id="runtime-mcp"
+          aria-label="外部 AI"
+        >
+          <h2 className="settingsGroupTitle">
+            <Cable size={15} aria-hidden="true" />
+            外部 AI · MCP
+          </h2>
+          <div className="settingsCard">
+            <div className="settingRow">
+              <div className="settingInfo">
+                <b>需要局刻本机版</b>
+                <small>
+                  双击「局刻.exe」，在软件设置中开启
+                  MCP。离线版和本机版分开保存数据，迁移前请先备份档案。
+                </small>
+              </div>
+              <a
+                className="btn settingBtn"
+                href={originFor(defaultPort) + "/#mcp"}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                打开已启动的本机版
+                <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
           <Palette size={15} aria-hidden="true" />
@@ -624,7 +659,6 @@ export function AppSettings({
         </div>
       </section>
 
-      {runtime}
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
           <Info size={15} aria-hidden="true" />

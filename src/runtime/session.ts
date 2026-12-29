@@ -1,5 +1,6 @@
 import { MediaUpload, readBytes } from "./transfer";
 import { gameId } from "../games";
+import { retainAnalysis } from "../videoAnalysis";
 import type { Profile } from "../model";
 import { Access, OperationError, requireAccess } from "./access";
 import { analyze, listRecords, getRecord } from "./records";
@@ -39,6 +40,7 @@ export class RuntimeSession {
     this.profileId = p.id;
     this.game = gameId(p);
     this.access = new Access({ ...grants });
+    if (grants.media) retainAnalysis(this.controller.signal);
   }
   close() {
     this.controller.abort();

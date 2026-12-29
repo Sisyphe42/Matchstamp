@@ -145,6 +145,19 @@ try {
   }
   await show("软件设置");
   await expect(button("局刻入门")).toBeVisible();
+  const mcp = page.getByRole("region", { name: "外部 AI" });
+  await expect(mcp).toBeVisible();
+  if (preview) {
+    await expect(button("开启 MCP")).toBeEnabled();
+    await expect(button("复制客户端配置")).toHaveCount(0);
+  } else {
+    await expect(mcp).toContainText("需要局刻本机版");
+    await expect(mcp.getByRole("link")).toHaveAttribute("href", /\/#mcp$/);
+    await expect(button("开启 MCP")).toHaveCount(0);
+    await expect(
+      page.locator('meta[http-equiv="Content-Security-Policy"]'),
+    ).toHaveAttribute("content", /connect-src 'none'/);
+  }
   if (bundled)
     await expect(region.locator(".settingsCodeBox")).toContainText(
       "lucide-react",

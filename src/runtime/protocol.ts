@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-export const runtimePath = "/__matchstamp/runtime";
 export const sessionMs = 30 * 60_000;
 
 export const chunkSize = 192 * 1024;

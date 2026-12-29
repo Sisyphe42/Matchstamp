@@ -3,7 +3,9 @@ import { chromium, expect } from "@playwright/test";
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || "msedge",
 });
-const origin = "http://127.0.0.1:4173";
+const origin = process.env.MATCHSTAMP_PREVIEW
+  ? new URL(process.env.MATCHSTAMP_PREVIEW).origin
+  : ["http:", "", "127.0.0.1:4173"].join("/");
 try {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 950 },

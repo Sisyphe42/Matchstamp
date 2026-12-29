@@ -1,10 +1,19 @@
-import { defineConfig } from "vite";
+import { defineConfig, type PreviewServer, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { communityServer, localStatSettings } from "./communityServer";
 import { loadPlugins } from "./scripts/plugin-catalog";
 import http from "node:http";
+
+async function localMcp({
+  httpServer,
+  middlewares,
+}: ViteDevServer | PreviewServer) {
+  if (!(httpServer instanceof http.Server)) return;
+  const { attachMcp } = await import("./mcp/endpoint");
+  middlewares.use(attachMcp(httpServer, true).middleware);
+}
 
 function notices(id: string, packages: string[]) {
   const text = packages
@@ -30,9 +39,14 @@ export default defineConfig(({ mode, command, isPreview }) => {
   // Never expose the working directory or copy other footage and analysis files.
   const demo = mode === "demo";
   const runtime = mode === "runtime";
+  const mcp =
+    runtime ||
+    demo ||
+    mode === "plugin-preview" ||
+    (command === "serve" && !isPreview);
   if (
     command === "serve" &&
-    (!isPreview || demo) &&
+    (!isPreview || demo || runtime) &&
     (process.env.HTTPS_PROXY || process.env.https_proxy)
   )
     http.setGlobalProxyFromEnv?.();
@@ -58,9 +72,14 @@ export default defineConfig(({ mode, command, isPreview }) => {
       ? sampleName
       : "";
   return {
+    server: {
+      watch: {
+        ignored: ["**/video-lab/web/**", "**/dist-app/**"],
+      },
+    },
     define: {
       "import.meta.env.GAME_PLUGINS": JSON.stringify(loadPlugins()),
-      "import.meta.env.RUNTIME_MCP": JSON.stringify(runtime),
+      "import.meta.env.RUNTIME_MCP": JSON.stringify(mcp),
       "import.meta.env.LOCAL_SYNC": JSON.stringify(
         runtime || demo || command === "serve",
       ),
@@ -69,12 +88,17 @@ export default defineConfig(({ mode, command, isPreview }) => {
     },
     plugins: [
       {
+        name: "local-mcp",
+        configureServer: localMcp,
+        configurePreviewServer: mcp ? localMcp : undefined,
+      },
+      {
         name: "local-community-reader",
         configureServer(server) {
           server.middlewares.use(communityServer(fetch, localStatSettings));
         },
         configurePreviewServer(server) {
-          if (demo)
+          if (demo || runtime)
             server.middlewares.use(communityServer(fetch, localStatSettings));
         },
       },
@@ -90,7 +114,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
         transformIndexHtml: {
           order: "post",
           handler(html) {
-            const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; base-uri 'none'; form-action 'none'; connect-src ${demo || runtime ? "'self'" : "'none'"}`;
+            const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; base-uri 'none'; form-action 'none'; connect-src ${mcp ? "'self'" : "'none'"}`;
             return html
               .replace(
                 "<head>",
@@ -109,7 +133,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
                     "immer",
                     "pako",
                     "idb-keyval",
-                    ...(runtime ? ["zod"] : []),
+                    ...(mcp ? ["zod"] : []),
                     "@fontsource/archivo-black",
                   ]) +
                   notices("splatoon-licenses", ["@hacceuee/s3-pixel-icons"]) +
@@ -120,6 +144,21 @@ export default defineConfig(({ mode, command, isPreview }) => {
       },
     ],
     base: "./",
-    build: { outDir, target: "es2022" },
+    build: {
+      outDir,
+      target: "es2022",
+      rollupOptions: {
+        onwarn(warning, defaultHandler) {
+          if (
+            warning.code === "INVALID_ANNOTATION" &&
+            warning.id
+              ?.replaceAll("\\", "/")
+              .includes("/node_modules/zod/v4/core/")
+          )
+            return;
+          defaultHandler(warning);
+        },
+      },
+    },
   };
 });

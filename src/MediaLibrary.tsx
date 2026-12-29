@@ -1,6 +1,6 @@
 import { ReviewList } from "./ReviewList";
 import { removeReviews, reviewsFor } from "./reviews";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Film,
   Image,
@@ -47,7 +47,12 @@ import { hasDemoFilms, loadDemoFilms } from "./localFilm";
 import { ReplayPlayer, Timeline } from "./ReplayPlayer";
 import { collectCues } from "./reelTimeline";
 import { VideoScan, useScan } from "./VideoScan";
-import { analysisFor, createAnalysisCache } from "./videoAnalysis";
+import {
+  type analysisFor,
+  createAnalysisCache,
+  libraryCache,
+  publishLibraryCache,
+} from "./videoAnalysis";
 import "./media.css";
 
 function shiftLabel(shift: CoopShift) {
@@ -121,8 +126,11 @@ function Library(props: Props) {
   const [loadingFilms, setLoadingFilms] = useState(() => hasDemoFilms(p));
   const [credits, setCredits] = useState(() => new Map<string, string>());
   const [resolveAnalysis] = useState(() =>
-    import.meta.env.RUNTIME_MCP ? analysisFor : createAnalysisCache(),
+    import.meta.env.RUNTIME_MCP ? libraryCache() : createAnalysisCache(),
   );
+  useLayoutEffect(() => {
+    if (import.meta.env.RUNTIME_MCP) publishLibraryCache(resolveAnalysis);
+  }, [resolveAnalysis]);
   const [revision, refresh] = useState(0);
   const active = useRef(true);
   const picker = useRef<HTMLInputElement>(null);

@@ -6,7 +6,11 @@ import { removeRecord } from "../src/genericCore";
 import { isValid } from "../src/metrics";
 import { localFiles, mediaKey } from "../src/mediaCore";
 import { reviewTimeAvailable } from "../src/reviews";
-import { analysisFor } from "../src/videoAnalysis";
+import {
+  analysisFor,
+  libraryCache,
+  publishLibraryCache,
+} from "../src/videoAnalysis";
 import type { Profile } from "../src/model";
 import { RuntimeSession, type Destination } from "../src/runtime/session";
 import {
@@ -92,6 +96,22 @@ function samples() {
   );
   return p;
 }
+test("only a media grant keeps the last analysis when returning to the library", () => {
+  const file = new File(["video"], "test.mp4");
+  const page = libraryCache();
+  publishLibraryCache(page);
+  const previous = page(file, true);
+  const basic = setup();
+  assert.notEqual(libraryCache()(file, true), previous);
+  basic.runtime.close();
+  const grant = setup({ ...readOnly, media: true });
+  assert.equal(analysisFor(file, true), previous);
+  assert.equal(libraryCache()(file, true), previous);
+  assert.notEqual(libraryCache()(file, false), previous);
+  grant.runtime.close();
+  assert.notEqual(libraryCache()(file, true), previous);
+});
+
 test("strict request validation, scope, revocation and field-level minimization", async () => {
   const p = samples();
   p.name = "private archive";

@@ -149,4 +149,20 @@ export function createAnalysisCache() {
     return analysis;
   };
 }
-export const analysisFor = createAnalysisCache();
+// Keep the last visit available when the user goes to Settings to grant access.
+// Only a live media grant carries that cache into the next visit.
+export let analysisFor = createAnalysisCache();
+const readers = new Set<AbortSignal>();
+export function retainAnalysis(signal: AbortSignal) {
+  if (signal.aborted) return;
+  readers.add(signal);
+  signal.addEventListener("abort", () => readers.delete(signal), {
+    once: true,
+  });
+}
+export function libraryCache() {
+  return readers.size ? analysisFor : createAnalysisCache();
+}
+export function publishLibraryCache(cache: typeof analysisFor) {
+  analysisFor = cache;
+}

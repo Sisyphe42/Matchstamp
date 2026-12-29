@@ -1,7 +1,6 @@
 import { evaluateDemo } from "./evaluate";
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
-import { once } from "node:events";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -10,18 +9,16 @@ import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { buildRuntime } from "./build";
-import { createRuntimeServer, host, originFor } from "./server";
+import { testHost } from "./test-host";
 import { actions, chunkSize, type Action } from "../src/runtime/protocol";
 
-const html = await buildRuntime();
-const { server, stop } = createRuntimeServer(html);
 const work = await mkdtemp(join(tmpdir(), "matchstamp-mcp-"));
 const output = "test-results/mcp";
 const video = join(work, "sample.mp4");
 const image = join(work, "sample.png");
 const clients: Client[] = [];
 let browser: Browser | undefined;
+let app: Awaited<ReturnType<typeof testHost>> | undefined;
 try {
   await mkdir(output, { recursive: true });
   execFileSync("ffmpeg", [
@@ -55,11 +52,8 @@ try {
     image,
   ]);
 
-  server.listen(0, host);
-  await once(server, "listening");
-  const address = server.address();
-  assert.ok(address && typeof address === "object");
-  const origin = originFor(address.port);
+  app = await testHost(process.argv[2]);
+  const { origin } = app;
   const url = new URL("/mcp", origin);
   browser = await chromium.launch({
     channel: process.env.BROWSER_CHANNEL ?? "msedge",
@@ -90,7 +84,7 @@ try {
       },
     });
   });
-  await page.goto(origin);
+  await page.goto(origin + "/#mcp");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true }).first();
   const panel = page.getByRole("region", { name: "外部 AI" });
@@ -119,7 +113,7 @@ try {
   }
   async function share() {
     copied = "";
-    await button("开启共享").click();
+    await button("开启 MCP").click();
     await button("复制客户端配置").click();
     await expect.poll(() => copied.length > 0).toBe(true);
     const { matchstamp } = JSON.parse(copied).mcpServers;
@@ -166,11 +160,16 @@ try {
       };
     }
     const revoked = () =>
-      expect.poll(async () => (await fetch(url, { headers })).status).toBe(401);
+      expect.poll(async () => (await fetch(url, { headers })).status).toBe(404);
     return { request, invoke, first, revoked };
   }
+  await expect(panel.getByRole("button", { name: "开启 MCP" })).toBeVisible();
+  assert.equal((await fetch(url)).status, 404);
+  await page.reload();
   await settings();
+  assert.equal((await fetch(url)).status, 404);
   const initial = await share();
+  assert.equal((await fetch(url)).status, 401);
   const context = await initial.invoke("get_context");
   assert.equal(context.battles, 60);
   assert.equal(context.coops, 12);
@@ -186,7 +185,7 @@ try {
     ).isError,
     true,
   );
-  await button("停止共享").click();
+  await button("关闭 MCP").click();
   await initial.revoked();
   await page.keyboard.press("?");
   await panel.locator(".rtExpand").hover();
@@ -601,6 +600,6 @@ try {
 } finally {
   await Promise.allSettled(clients.map((client) => client.close()));
   await browser?.close();
-  stop();
+  await app?.stop();
   await rm(work, { recursive: true, force: true });
 }

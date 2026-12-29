@@ -23,8 +23,18 @@ const descriptions: [string, string, string][] = [
   ],
   [
     ".rtConnected,.rtBanner",
-    "当前档案正在共享",
-    "只把连接配置交给可信的 MCP 客户端。关闭共享会使令牌失效，已保存的记录仍在当前档案中。",
+    "MCP 已开启",
+    "只把连接配置交给可信的 MCP 客户端。关闭 MCP 会使令牌失效，已保存的记录仍在当前档案中。",
+  ],
+  [
+    "#runtime-mcp .rtCard",
+    "在当前窗口开启 MCP",
+    "先选择额外权限，再点「开启 MCP」。将客户端配置复制到外部助手，保持当前页面打开。",
+  ],
+  [
+    "#runtime-mcp",
+    "本机版支持 MCP",
+    "先启动局刻本机版，再前往本机版的软件设置。离线文件不会自行启动服务或传出档案。",
   ],
   [
     ".aiReviews article,.aiReviews",

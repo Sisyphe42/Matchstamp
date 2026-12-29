@@ -117,9 +117,13 @@ const icons = {
 };
 
 type Workspace = Page | TabRoute;
-const Runtime = import.meta.env.RUNTIME_MCP
-  ? lazy(() => import("./runtime/Runtime"))
-  : null;
+const Runtime =
+  import.meta.env.RUNTIME_MCP &&
+  location.protocol === "http:" &&
+  isLoopback(location.host) &&
+  window.self === window.top
+    ? lazy(() => import("./runtime/Runtime"))
+    : null;
 
 function navigationItems(tabs: PluginTab[] = []) {
   const items: {
@@ -372,9 +376,20 @@ function App({ initial }: { initial: Vault }) {
       token: number;
     }>();
   const [stageView, setStageView] = useState(initialStages);
-  // The old #watch bookmark now opens the ordinary demo library.
+  function manageMcp() {
+    go("settings");
+    setSettingsTab("app");
+    requestAnimationFrame(() =>
+      document.getElementById("runtime-mcp")?.scrollIntoView(),
+    );
+  }
   useEffect(() => {
     const enter = () => {
+      if (location.hash === "#mcp") {
+        history.replaceState(history.state, "", location.href.split("#")[0]);
+        if (!practice) manageMcp();
+        return;
+      }
       if (!["#watch", "#demo-media"].includes(location.hash)) return;
       history.replaceState(history.state, "", location.href.split("#")[0]);
       const demo = db.profiles.find((x) => x.demo && !x.game);
@@ -384,7 +399,7 @@ function App({ initial }: { initial: Vault }) {
     enter();
     window.addEventListener("hashchange", enter);
     return () => window.removeEventListener("hashchange", enter);
-  }, [p.id, db.profiles]);
+  }, [p.id, db.profiles, practice]);
   const [gameOpen, setGameOpen] = useState<boolean | "edit">(false);
   const [rail, setRail] = useState<RailMode>(() => {
     const pref = preference("matchreel-rail");
@@ -1051,13 +1066,7 @@ function App({ initial }: { initial: Vault }) {
               host={runtimeHost}
               slot={runtimeSlot}
               profile={p.name}
-              manage={() => {
-                go("settings");
-                setSettingsTab("app");
-                requestAnimationFrame(() =>
-                  document.getElementById("runtime-mcp")?.scrollIntoView(),
-                );
-              }}
+              manage={manageMcp}
             />
           </Suspense>
         )}
@@ -1716,10 +1725,12 @@ function App({ initial }: { initial: Vault }) {
                   motion={motion}
                   onChangeMotion={changeMotion}
                   onResetUiPrefs={resetUiPrefs}
-                  online={online}
+                  online={online || !!Runtime}
                   themeSwitch={<ThemeSwitch rich={rich} toggle={toggle} />}
                   artCredits={<ArtCredits />}
-                  runtime={runtimeHost && <div ref={setRuntimeSlot} />}
+                  runtime={
+                    !practice && !error && runtimeHost && <div ref={setRuntimeSlot} />
+                  }
                 />
               ) : settingsTab === "plugin" && showPlugins ? (
                 <PluginSettings

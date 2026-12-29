@@ -6,8 +6,36 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { WebSocket } from "ws";
+import type { IncomingMessage } from "node:http";
+import { localRequest } from "../mcp/endpoint";
 import { createRuntimeServer, host, originFor } from "../mcp/server";
-import { actions, runtimePath } from "../src/runtime/protocol";
+import { actions } from "../src/runtime/protocol";
+import { runtimePath } from "../src/runtime/address";
+
+test("frontend MCP restricts upgrades to the current loopback host, port and origin", () => {
+  function allowed(
+    name: string,
+    remoteAddress = "127.0.0.1",
+    origin = name,
+    localPort = 5173,
+  ) {
+    return localRequest(
+      {
+        socket: { localPort, remoteAddress },
+        headers: { host: name, origin: ["http:", "", origin].join("/") },
+      } as IncomingMessage,
+      true,
+      true,
+    );
+  }
+  assert.ok(allowed("localhost:5173", "::1"));
+  assert.ok(allowed("[::1]:5173", "::1"));
+  assert.ok(allowed("127.0.0.1:5173", "::ffff:127.0.0.1"));
+  assert.ok(!allowed("127.0.0.1:5173", "192.0.2.1"));
+  assert.ok(!allowed("other.localhost:5173"));
+  assert.ok(!allowed("localhost:5173", "::1", "127.0.0.1:5173"));
+  assert.ok(!allowed("localhost:4173"));
+});
 
 test("one loopback port serves the UI and isolates MCP sessions by browser grant", async (t) => {
   const { server, stop } = createRuntimeServer(Buffer.from("<p>局刻</p>"));
@@ -30,7 +58,7 @@ test("one loopback port serves the UI and isolates MCP sessions by browser grant
     "/mcp?token=hidden",
   ])
     assert.equal((await fetch(origin + path)).status, 404);
-  assert.equal((await fetch(url)).status, 401);
+  assert.equal((await fetch(url)).status, 404);
   assert.equal((await fetch(url, { headers: { origin: "null" } })).status, 403);
   for (const bad of [undefined, "null", originFor(address.port + 1)]) {
     const denied = new WebSocket(endpoint, { origin: bad });
@@ -64,6 +92,7 @@ test("one loopback port serves the UI and isolates MCP sessions by browser grant
     return { headers, client, ws, count: () => requests };
   }
   const a = await pair("one");
+  assert.equal((await fetch(url)).status, 401);
   const b = await pair("two");
   const listing = await a.client.listTools();
   assert.deepEqual(
@@ -154,4 +183,7 @@ test("one loopback port serves the UI and isolates MCP sessions by browser grant
     (await b.client.callTool(request)).structuredContent,
     sample("two"),
   );
+  b.ws.close();
+  await once(b.ws, "close");
+  assert.equal((await fetch(url, { headers: b.headers })).status, 404);
 });

@@ -9,6 +9,7 @@ import {
   Unplug,
 } from "lucide-react";
 import { connect, type Connection } from "./connect";
+import { mcpPath } from "./address";
 import type { Action, Grant, Grants } from "./protocol";
 import type { RuntimeHost } from "./session";
 import "./runtime.css";
@@ -95,7 +96,7 @@ export default function Runtime({ host, slot, manage, profile }: Props) {
     { action: Action; ok: boolean; time: number }[]
   >([]);
   const copyTimer = useRef<number>(undefined);
-  const url = location.origin + "/mcp";
+  const url = location.origin + mcpPath;
   useLayoutEffect(() => {
     current.current = host;
   });
@@ -145,7 +146,7 @@ export default function Runtime({ host, slot, manage, profile }: Props) {
       );
     } catch {
       setConnecting(false);
-      tell("本机服务不可用，请检查启动窗口。");
+      tell("无法开启 MCP，请重新打开局刻本机版。");
     }
   }
   function toggle(key: Grant) {
@@ -212,7 +213,7 @@ export default function Runtime({ host, slot, manage, profile }: Props) {
         <div className="rtBanner">
           <span>
             <i className="rtDot" />
-            AI 共享中
+            MCP 已开启
           </span>
           <span className="rtProfile">
             {profile} · {grants.write ? "可写入" : "只读"} ·{" "}
@@ -222,7 +223,7 @@ export default function Runtime({ host, slot, manage, profile }: Props) {
             管理
           </button>
           <button type="button" onClick={() => disconnect.current?.()}>
-            停止共享
+            关闭 MCP
           </button>
         </div>
       )}
@@ -241,12 +242,19 @@ export default function Runtime({ host, slot, manage, profile }: Props) {
               <div className="settingRow">
                 <div className="settingInfo">
                   <b>
-                    {info ? "正在共享" : "仅共享当前档案"} · {profile}
+                    {info ? "正在共享" : "当前档案"} · {profile}
                   </b>
                   <small>
                     {info
-                      ? time(info.expiresAt) + " 到期"
-                      : "默认只读战绩和统计，有效期 30 分钟"}
+                      ? (grants.write ? "可写入" : "只读") +
+                        " · " +
+                        time(info.expiresAt) +
+                        " 到期"
+                      : selected.length
+                        ? "仅限本机 · " +
+                          (grants.write ? "可写入" : "只读") +
+                          " · 有效期 30 分钟"
+                        : "仅限本机，默认只读战绩和统计，有效期 30 分钟"}
                   </small>
                 </div>
                 {info ? (
@@ -256,7 +264,7 @@ export default function Runtime({ host, slot, manage, profile }: Props) {
                     onClick={() => disconnect.current?.()}
                   >
                     <Unplug size={15} />
-                    停止共享
+                    关闭 MCP
                   </button>
                 ) : (
                   <button
@@ -265,7 +273,7 @@ export default function Runtime({ host, slot, manage, profile }: Props) {
                     disabled={connecting}
                     onClick={enable}
                   >
-                    {connecting ? "正在连接…" : "开启共享"}
+                    {connecting ? "正在开启…" : "开启 MCP"}
                   </button>
                 )}
               </div>

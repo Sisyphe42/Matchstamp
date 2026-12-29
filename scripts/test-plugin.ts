@@ -27,6 +27,7 @@ const useExample = !plugins.length;
 if (useExample) plugins.push(readBundle(examplePath));
 const outDir = resolve("test-results/plugin-preview");
 await build({
+  mode: "plugin-preview",
   logLevel: "warn",
   define: { "import.meta.env.GAME_PLUGINS": JSON.stringify(plugins) },
   build: { outDir, emptyOutDir: false },

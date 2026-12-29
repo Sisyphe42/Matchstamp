@@ -1,10 +1,6 @@
 import { OperationError } from "./access";
-import {
-  parseRequest,
-  runtimePath,
-  type Action,
-  type Grants,
-} from "./protocol";
+import { runtimePath } from "./address";
+import { parseRequest, type Action, type Grants } from "./protocol";
 import { RuntimeSession, type RuntimeHost } from "./session";
 
 export type Connection = {
@@ -24,11 +20,11 @@ export function connect(host: RuntimeHost, grants: Grants, events: Events) {
   let session: RuntimeSession | undefined;
   let closed = false;
   const timer = window.setTimeout(
-    () => stop("连接超时，请检查本机服务。"),
+    () => stop("开启超时。请确认本机版仍在运行，再试一次。"),
     10000,
   );
   function leave() {
-    stop("共享已停止。");
+    stop("MCP 已关闭，当前令牌已失效。");
   }
   function stop(reason: string) {
     if (closed) return;
@@ -40,9 +36,13 @@ export function connect(host: RuntimeHost, grants: Grants, events: Events) {
     events.ended(reason);
   }
   window.addEventListener("pagehide", leave);
-  socket.onerror = () => stop("无法连接，请检查本机服务。");
+  socket.onerror = () => stop("无法连接。请重新打开局刻本机版，再试一次。");
   socket.onclose = () =>
-    stop(session ? "连接已断开或授权到期。" : "未能连接本机服务。");
+    stop(
+      session
+        ? "连接已断开或授权到期。重新开启 MCP 后请更新客户端配置。"
+        : "未能开启 MCP，请重新打开局刻本机版。",
+    );
   socket.onmessage = async (event) => {
     if (closed) return;
     try {
