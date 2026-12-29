@@ -44,7 +44,7 @@ export function createRuntimeServer(html: Buffer) {
       )?.[1];
       const handle = token && sessions.get(token);
       if (!handle) {
-        res.setHeader("WWW-Authenticate", 'Bearer realm="MatchReel"');
+        res.setHeader("WWW-Authenticate", 'Bearer realm="Matchstamp"');
         return end(401);
       }
       try {

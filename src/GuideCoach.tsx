@@ -12,7 +12,6 @@ import {
   RotateCcw,
   SkipForward,
   X,
-  Clapperboard,
   Gamepad2,
 } from "lucide-react";
 import type { Guide, Lesson } from "./tourSteps";
@@ -129,7 +128,6 @@ function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {
     { next, pause, collapse: () => toggle(false) },
   );
   const title = props.title;
-  const Icon = guide === "app" ? Clapperboard : Gamepad2;
   const label = index + 1 + " / " + steps.length;
   const theme =
     guide === "splatoon3"
@@ -252,7 +250,11 @@ function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {
             <>
               <div className="tourBody" id="tourPrompt">
                 <div className="tourChapter">
-                  <Icon size={15} />
+                  {guide === "app" ? (
+                    <i className="brandMark" aria-hidden="true" />
+                  ) : (
+                    <Gamepad2 size={15} />
+                  )}
                   {step.chapter}
                   <span>练习档案</span>
                 </div>

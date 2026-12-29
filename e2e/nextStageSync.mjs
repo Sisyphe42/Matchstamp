@@ -199,17 +199,17 @@ try {
       errors.push("external: " + req.url());
       return route.abort();
     }
-    if (req.url() === origin + "/__matchreel/stat-config") {
+    if (req.url() === origin + "/__matchstamp/stat-config") {
       return route.fulfill({
         json: { configured: true, username: "encrust_test" },
       });
     }
-    if (req.url() !== origin + "/__matchreel/read") return route.continue();
+    if (req.url() !== origin + "/__matchstamp/read") return route.continue();
     const h = await req.allHeaders();
-    const path = h["x-matchreel-path"];
+    const path = h["x-matchstamp-path"];
     if (path === "/api/v3/salmon/" + singleId) {
       expect(h.authorization).toBeUndefined();
-      expect(h["x-matchreel-local-key"]).toBeUndefined();
+      expect(h["x-matchstamp-local-key"]).toBeUndefined();
       return route.fulfill({
         json: {
           ...coopStatRows[0],

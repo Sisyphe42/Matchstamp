@@ -102,8 +102,8 @@ export function communityServer(
   let nextStat = 0;
   return async (req, res, next) => {
     const reqUrl = (req.url || "").split("?")[0];
-    if (reqUrl.startsWith("/__matchreel/splat-assets/")) {
-      const rel = reqUrl.slice("/__matchreel/splat-assets/".length);
+    if (reqUrl.startsWith("/__matchstamp/splat-assets/")) {
+      const rel = reqUrl.slice("/__matchstamp/splat-assets/".length);
       const { host } = req.headers;
       if (
         req.method !== "GET" ||
@@ -138,8 +138,8 @@ export function communityServer(
       res.setHeader("Cache-Control", "public, max-age=86400");
       return res.end(readFileSync(full));
     }
-    const config = req.url === "/__matchreel/stat-config";
-    if (!config && req.url !== "/__matchreel/read") return next();
+    const config = req.url === "/__matchstamp/stat-config";
+    if (!config && req.url !== "/__matchstamp/read") return next();
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Type", "application/json");
     const fail = (code: number) => {
@@ -161,9 +161,9 @@ export function communityServer(
       const { key, username } = settings();
       return res.end(JSON.stringify({ configured: !!key, username }));
     }
-    const site = String(req.headers["x-matchreel-site"] ?? "");
-    const path = String(req.headers["x-matchreel-path"] ?? "");
-    const local = req.headers["x-matchreel-local-key"];
+    const site = String(req.headers["x-matchstamp-site"] ?? "");
+    const path = String(req.headers["x-matchstamp-path"] ?? "");
+    const local = req.headers["x-matchstamp-local-key"];
     let auth = authorization;
     if (local !== undefined) {
       if (
@@ -205,7 +205,7 @@ export function communityServer(
         headers: {
           ...(payload ? { "Content-Type": "application/json" } : {}),
           Accept: "application/json",
-          "User-Agent": "MatchReel/0.5 (user-initiated read)",
+          "User-Agent": "Matchstamp/0.5 (user-initiated read)",
           ...(auth ? { Authorization: auth } : {}),
         },
         redirect: "error",

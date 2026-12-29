@@ -90,7 +90,7 @@ export function applyWrite(
       if (favorite !== undefined) item.row.favorite = favorite;
       if (addTags) {
         const tags = [...new Set([...(item.row.tags ?? []), ...addTags])];
-        requireAccess(tags.length <= 100, "标签过多，请先在回场整理。");
+        requireAccess(tags.length <= 100, "标签过多，请先在局刻整理。");
         item.row.tags = tags;
       }
       return { handle, saved: true };
@@ -111,7 +111,7 @@ export function applyWrite(
         );
         requireAccess(
           item.row.duration != null,
-          "请在回场载入录像以验证时长。",
+          "请在局刻载入录像以验证时长。",
         );
         const error = spanError({ start: time, end }, item.row.duration);
         if (error) throw new OperationError(error);
@@ -138,7 +138,7 @@ export function applyWrite(
       const m = a.media(p, handle);
       requireAccess(
         m.kind === "video" && m.duration != null,
-        "请先在回场载入录像，确认时长。",
+        "请先在局刻载入录像，确认时长。",
       );
       const mark: Mark = {
         id: "external:" + key,
@@ -172,7 +172,7 @@ export function applyWrite(
       if (m.kind === "video")
         requireAccess(
           start !== undefined && m.duration != null,
-          "请指定录像起点并在回场确认时长。",
+          "请指定录像起点并在局刻确认时长。",
         );
       else
         requireAccess(

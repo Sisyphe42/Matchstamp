@@ -77,7 +77,7 @@ export type BackfillCursor = {
 const BACKFILL_KEY_PREFIX = "matchreel-backfill:";
 
 export async function statConfig(signal: AbortSignal) {
-  const response = await fetch("/__matchreel/stat-config", {
+  const response = await fetch("/__matchstamp/stat-config", {
     method: "POST",
     credentials: "omit",
     redirect: "error",
@@ -100,17 +100,17 @@ export async function localRead(
 ): Promise<unknown> {
   if (typeof token === "string" && token && !/^[!-~]{1,2048}$/.test(token))
     throw Error("请只粘贴令牌本身，去掉空格与 Bearer 前缀。");
-  const response = await fetch("/__matchreel/read", {
+  const response = await fetch("/__matchstamp/read", {
     method: "POST",
     credentials: "omit",
     redirect: "error",
     cache: "no-store",
     signal,
     headers: {
-      "X-MatchReel-Site": site,
-      "X-MatchReel-Path": path,
+      "X-Matchstamp-Site": site,
+      "X-Matchstamp-Path": path,
       ...(typeof token !== "string"
-        ? { "X-MatchReel-Local-Key": "stat.ink" }
+        ? { "X-Matchstamp-Local-Key": "stat.ink" }
         : token
           ? { Authorization: "Bearer " + token }
           : {}),

@@ -34,21 +34,21 @@ try {
       errors.push("external call");
       return route.abort();
     }
-    if (request.url() === origin + "/__matchreel/stat-config")
+    if (request.url() === origin + "/__matchstamp/stat-config")
       return route.fulfill({
         json: {
           configured: localConfig,
           username: localConfig ? "demo_user" : "",
         },
       });
-    if (request.url() !== origin + "/__matchreel/read") return route.continue();
+    if (request.url() !== origin + "/__matchstamp/read") return route.continue();
     const h = await request.allHeaders();
-    const path = h["x-matchreel-path"];
-    calls.push([h["x-matchreel-site"], path, h.authorization]);
+    const path = h["x-matchstamp-path"];
+    calls.push([h["x-matchstamp-site"], path, h.authorization]);
     if (localConfig && path === "/api/v3/s3s/uuid-list") {
-      expect(h["x-matchreel-local-key"]).toBe("stat.ink");
+      expect(h["x-matchstamp-local-key"]).toBe("stat.ink");
       expect(h.authorization).toBeUndefined();
-    } else expect(h["x-matchreel-local-key"]).toBeUndefined();
+    } else expect(h["x-matchstamp-local-key"]).toBeUndefined();
     if (pause) {
       await new Promise((r) => setTimeout(r, 500));
     }

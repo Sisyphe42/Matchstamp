@@ -1,4 +1,4 @@
-# MatchReel 游戏插件
+# Matchstamp 游戏插件
 
 这里存放自建游戏的可选插件。内置《斯普拉遁 3》由宿主直接加载，`splatoon3` 是保留 ID。开发前可先查看[游戏接入方式](../docs/game-plugins.md#游戏接入方式)。
 

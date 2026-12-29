@@ -181,7 +181,7 @@ async function verify(page: Page, plugin: GamePlugin) {
     const contents = page.locator(".tourContents button");
     await contents.nth(appCourse.findIndex((s) => s.id === "title")).click();
     const title = page.locator('[data-guide="match-title"]');
-    await title.fill("回场练习记录");
+    await title.fill("局刻练习记录");
     await title.press("Enter");
     await expect(profile).not.toHaveText(initial);
     await click("查看全部步骤");

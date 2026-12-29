@@ -32,18 +32,18 @@ export function pair(socket: WebSocket, sessions: Sessions) {
         Date.now() >= expiresAt ||
         socket.readyState !== WebSocket.OPEN
       ) {
-        reject(new Error("连接已关闭，请从回场重新授权。"));
+        reject(new Error("连接已关闭，请从局刻重新授权。"));
         return;
       }
       if (pending.size >= 8) {
-        reject(new Error("回场正在处理多条请求，请稍后重试。"));
+        reject(new Error("局刻正在处理多条请求，请稍后重试。"));
         return;
       }
       const id = ++sequence;
       const cancel = () =>
         settle(new Error("请求已取消。写入如需重试，请复用原 key。"));
       const timer = setTimeout(
-        () => settle(new Error("回场窗口未响应。写入如需重试，请复用原 key。")),
+        () => settle(new Error("局刻窗口未响应。写入如需重试，请复用原 key。")),
         45000,
       );
       function settle(result: Result | Error) {
@@ -56,7 +56,7 @@ export function pair(socket: WebSocket, sessions: Sessions) {
       signal.addEventListener("abort", cancel, { once: true });
       pending.set(id, settle);
       socket.send(JSON.stringify({ id, action, args }), (error) => {
-        if (error) settle(new Error("无法连接回场窗口。"));
+        if (error) settle(new Error("无法连接局刻窗口。"));
       });
     });
   const handler = createMcpHandler(() => createTools(forward), {

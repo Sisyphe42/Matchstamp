@@ -18,7 +18,7 @@ server.on("error", (error) => {
   process.exitCode = 1;
 });
 server.listen(port, host, () => {
-  console.log("回场", originFor(port) + "/");
+  console.log("局刻", originFor(port) + "/");
   console.log("MCP ", originFor(port) + "/mcp");
   console.log("在资料与设置 → 软件设置 → 外部 AI 中开启共享，保持该窗口打开。");
 });

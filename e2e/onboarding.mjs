@@ -2,7 +2,7 @@ import { chromium, expect } from "@playwright/test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const preview = process.env.MATCHREEL_PREVIEW;
+const preview = process.env.MATCHSTAMP_PREVIEW ?? process.env.MATCHREEL_PREVIEW;
 const url =
   preview || pathToFileURL(resolve(process.argv[2] ?? "dist/index.html")).href;
 const browser = await chromium.launch({
@@ -22,11 +22,11 @@ async function openPage(touch = false) {
   await page.route(/^https?:/, (route) => {
     const request = new URL(route.request().url());
     if (preview && request.origin === new URL(preview).origin) {
-      if (request.pathname === "/__matchreel/stat-config")
+      if (request.pathname === "/__matchstamp/stat-config")
         return route.fulfill({ json: { configured: false } });
       if (
-        !request.pathname.startsWith("/__matchreel/") ||
-        request.pathname.startsWith("/__matchreel/splat-assets/")
+        !request.pathname.startsWith("/__matchstamp/") ||
+        request.pathname.startsWith("/__matchstamp/splat-assets/")
       )
         return route.continue();
     }
@@ -112,7 +112,7 @@ async function appFlow(p) {
   await p.goto(url);
   await expect(p.locator(".guideWelcome")).toBeVisible();
   await expect(p.getByRole("dialog")).toHaveCount(0);
-  await btn(p, "回场入门").click();
+  await btn(p, "局刻入门").click();
   await step(p, "games");
   await p.mouse.move(1100, 600);
   await expect(p.locator(".tourCompass")).toBeVisible();
@@ -170,7 +170,7 @@ async function appFlow(p) {
   await expect(layer(p)).toHaveCount(0);
   await expect(p.locator(".profile")).toContainText("72 条记录");
   expect(await p.evaluate(() => window.practiceWrites)).toEqual([]);
-  await expect(btn(p, "回场入门")).toHaveCount(0);
+  await expect(btn(p, "局刻入门")).toHaveCount(0);
   await expect(btn(p, "斯普拉遁 3 入门")).toBeFocused();
 }
 async function gameFlow(p) {
@@ -263,12 +263,12 @@ async function restartFlow() {
   const p = await openPage(true);
   await p.setViewportSize({ width: 320, height: 568 });
   await p.goto(url);
-  await btn(p, "回场入门").tap();
+  await btn(p, "局刻入门").tap();
   await jump(p, "拖到想回看", "scrub");
   await p.locator(".guidePlayback input").tap({ position: { x: 120, y: 12 } });
   await step(p, "mark");
   await btn(p, "暂停引导").tap();
-  await expect(btn(p, "继续回场入门")).toBeFocused();
+  await expect(btn(p, "继续局刻入门")).toBeFocused();
   await btn(p, "斯普拉遁 3 入门").tap();
   await jump(p, "看看主、副技能", "gear");
   await btn(p, "上一步").tap();
@@ -287,11 +287,11 @@ async function restartFlow() {
   await expect(p.locator(".homeGrid")).toBeVisible();
   await expect(p.locator(".guideWelcome")).toHaveCount(0);
   await settings(p);
-  await btn(p, "继续回场入门").tap();
+  await btn(p, "继续局刻入门").tap();
   await step(p, "mark");
   await btn(p, "查看全部步骤").tap();
   await btn(p, "跳过引导").tap();
-  await expect(btn(p, "回场入门")).toBeFocused();
+  await expect(btn(p, "局刻入门")).toBeFocused();
   await btn(p, "游戏设置").tap();
   await btn(p, "继续斯普拉遁 3 入门").tap();
   await step(p, "wave");
@@ -334,7 +334,7 @@ async function launchFlow(p) {
   await expect(btn(p, "斯普拉遁 3 入门")).toHaveCount(0);
   await btn(p, "软件设置").click();
   await expect(btn(p, "斯普拉遁 3 入门")).toHaveCount(0);
-  await btn(p, "回场入门").click();
+  await btn(p, "局刻入门").click();
   await step(p, "games");
   await expect(p.locator(".gameButton")).toContainText("引导测试");
   await jump(p, "开始自己的第一次复盘", "app-end");
@@ -351,10 +351,10 @@ async function blockedStorage() {
     }),
   );
   await p.goto(url);
-  await btn(p, "回场入门").click();
+  await btn(p, "局刻入门").click();
   await jump(p, "写下下次要看", "mark-title");
   await p.keyboard.press("Escape");
-  await btn(p, "继续回场入门").click();
+  await btn(p, "继续局刻入门").click();
   await step(p, "mark-title");
   await p.close();
 }
@@ -411,7 +411,7 @@ async function exploreFlow(touch) {
   await expect(tip).toHaveCount(0);
   await expect(toggle).toBeFocused();
   await activate(btn(p, "软件设置"));
-  await activate(btn(p, "回场入门"));
+  await activate(btn(p, "局刻入门"));
   await step(p, "games");
   await p.close();
 }

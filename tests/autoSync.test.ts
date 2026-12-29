@@ -151,13 +151,13 @@ test("computeAutoSyncCoverage handles null ids and drops unmatched to zero after
   });
 });
 
-test("runAutoSyncCheck never calls /__matchreel/read when configured is false", async (t) => {
+test("runAutoSyncCheck never calls /__matchstamp/read when configured is false", async (t) => {
   const originalFetch = globalThis.fetch;
   const requestedUrls: string[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
     requestedUrls.push(url);
-    if (url === "/__matchreel/stat-config") {
+    if (url === "/__matchstamp/stat-config") {
       return Response.json({ configured: false, username: "" });
     }
     assert.fail("should not call " + url);
@@ -170,7 +170,7 @@ test("runAutoSyncCheck never calls /__matchreel/read when configured is false", 
     new AbortController().signal,
     [makeBattle("r1", "uuid-1")],
   );
-  assert.deepEqual(requestedUrls, ["/__matchreel/stat-config"]);
+  assert.deepEqual(requestedUrls, ["/__matchstamp/stat-config"]);
   assert.equal(result.configured, false);
   assert.equal(result.username, "");
   assert.equal(result.ids, null);
@@ -183,10 +183,10 @@ test("runAutoSyncCheck computes unmatched when configured and recomputes to zero
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     requests.push({ url, headers: new Headers(init?.headers) });
-    if (url === "/__matchreel/stat-config") {
+    if (url === "/__matchstamp/stat-config") {
       return Response.json({ configured: true, username: "alice" });
     }
-    if (url === "/__matchreel/read") {
+    if (url === "/__matchstamp/read") {
       return Response.json([
         "00000000-0000-0000-0000-000000000001",
         "00000000-0000-0000-0000-000000000002",
@@ -204,19 +204,19 @@ test("runAutoSyncCheck computes unmatched when configured and recomputes to zero
 
   assert.equal(requests.length, 3);
   assert.equal(
-    requests[2].headers.get("X-MatchReel-Path"),
+    requests[2].headers.get("X-Matchstamp-Path"),
     "/api/v3/salmon/uuid-list",
   );
-  assert.equal(requests[2].headers.get("X-MatchReel-Local-Key"), "stat.ink");
+  assert.equal(requests[2].headers.get("X-Matchstamp-Local-Key"), "stat.ink");
   assert.equal(requests[2].headers.get("Authorization"), null);
-  assert.equal(requests[0].url, "/__matchreel/stat-config");
-  assert.equal(requests[1].url, "/__matchreel/read");
-  assert.equal(requests[1].headers.get("X-MatchReel-Site"), "stat.ink");
+  assert.equal(requests[0].url, "/__matchstamp/stat-config");
+  assert.equal(requests[1].url, "/__matchstamp/read");
+  assert.equal(requests[1].headers.get("X-Matchstamp-Site"), "stat.ink");
   assert.equal(
-    requests[1].headers.get("X-MatchReel-Path"),
+    requests[1].headers.get("X-Matchstamp-Path"),
     "/api/v3/s3s/uuid-list",
   );
-  assert.equal(requests[1].headers.get("X-MatchReel-Local-Key"), "stat.ink");
+  assert.equal(requests[1].headers.get("X-Matchstamp-Local-Key"), "stat.ink");
   assert.equal(requests[1].headers.get("Authorization"), null);
 
   assert.equal(result.configured, true);

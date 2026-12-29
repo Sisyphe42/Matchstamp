@@ -90,7 +90,7 @@ test("the schema, example, developer guide and host agree on targets", () => {
 });
 
 test("scaffolding validates names before writing and never overwrites a manifest", (t) => {
-  const root = mkdtempSync(join(tmpdir(), "matchreel-plugin-"));
+  const root = mkdtempSync(join(tmpdir(), "matchstamp-plugin-"));
   t.after(() => {
     for (const { entry } of sample.tabs ?? []) {
       const path = join(root, "club", entry);

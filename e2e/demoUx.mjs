@@ -168,7 +168,7 @@ try {
     page.getByRole("heading", { name: "全局存储与维护" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "关于回场 · MatchReel" }),
+    page.getByRole("heading", { name: "关于局刻 · Matchstamp" }),
   ).toBeVisible();
 
   const motionGroup = page.getByRole("group", { name: "动态效果" });

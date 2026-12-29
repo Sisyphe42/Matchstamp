@@ -337,7 +337,7 @@ export function loadLocalSplatIndex(): Promise<LocalAssetIndex | null> {
   if (localIndex) return Promise.resolve(localIndex);
   if (!canUseLocalServer()) return Promise.resolve(null);
   if (!localIndexPromise) {
-    localIndexPromise = fetch("/__matchreel/splat-assets/index.json")
+    localIndexPromise = fetch("/__matchstamp/splat-assets/index.json")
       .then((r) => (r.ok ? (r.json() as Promise<LocalAssetIndex>) : null))
       .then((data) => {
         if (data && typeof data === "object") localIndex = data;
@@ -372,7 +372,7 @@ export function resolveGearImage(name?: string): string | undefined {
   const bundled = gearMap.get(k);
   if (bundled) return bundled;
   const localFile = localIndex?.gear?.[k];
-  if (localFile) return `/__matchreel/splat-assets/gear/${localFile}`;
+  if (localFile) return `/__matchstamp/splat-assets/gear/${localFile}`;
   return undefined;
 }
 
@@ -382,7 +382,7 @@ export function resolveBrandImage(brand?: string): string | undefined {
   const bundled = brandMap.get(k);
   if (bundled) return bundled;
   const localFile = localIndex?.brand?.[k];
-  if (localFile) return `/__matchreel/splat-assets/brand/${localFile}`;
+  if (localFile) return `/__matchstamp/splat-assets/brand/${localFile}`;
   return undefined;
 }
 
@@ -392,7 +392,7 @@ export function resolveOfficialWeaponImage(name?: string): string | undefined {
   const bundled = weaponMap.get(k);
   if (bundled) return bundled;
   const localFile = localIndex?.weapon?.[k];
-  if (localFile) return `/__matchreel/splat-assets/weapon/${localFile}`;
+  if (localFile) return `/__matchstamp/splat-assets/weapon/${localFile}`;
   return undefined;
 }
 
@@ -440,7 +440,7 @@ export function resolveNameplateBackground(
   const localHit = localIndex?.npl?.[k] || localIndex?.npl?.[stripped];
   if (localHit?.file) {
     return {
-      url: `/__matchreel/splat-assets/npl/${localHit.file}`,
+      url: `/__matchstamp/splat-assets/npl/${localHit.file}`,
       textColor: localHit.textColor,
     };
   }
@@ -471,7 +471,7 @@ export function resolveCoopSkinImage(name?: string): string | undefined {
   const bundled = coopSkinMap.get(k);
   if (bundled) return bundled;
   const localFile = localIndex?.coopSkin?.[k];
-  if (localFile) return `/__matchreel/splat-assets/coopSkin/${localFile}`;
+  if (localFile) return `/__matchstamp/splat-assets/coopSkin/${localFile}`;
   return undefined;
 }
 
@@ -484,6 +484,6 @@ export function resolveBadgeImage(id?: string | null): string | undefined {
   const bundled2 = badgeMap.get(stripped);
   if (bundled2) return bundled2;
   const localFile = localIndex?.badge?.[k] || localIndex?.badge?.[stripped];
-  if (localFile) return `/__matchreel/splat-assets/badge/${localFile}`;
+  if (localFile) return `/__matchstamp/splat-assets/badge/${localFile}`;
   return undefined;
 }

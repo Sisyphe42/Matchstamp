@@ -1,6 +1,6 @@
 import { splashPath } from "./src/splashcatPath";
 
-const query = `query MatchReelHistory($username: String!, $before: String, $gear: Boolean!) {
+const query = `query MatchstampHistory($username: String!, $before: String, $gear: Boolean!) {
   userByUsername(username: $username) {
     id username
     battles(last: 10, before: $before) {

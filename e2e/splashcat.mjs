@@ -67,19 +67,19 @@ try {
       errors.push("unexpected origin");
       return route.abort();
     }
-    if (req.url() === origin + "/__matchreel/stat-config")
+    if (req.url() === origin + "/__matchstamp/stat-config")
       return route.fulfill({ json: { configured: false } });
-    if (req.url() !== origin + "/__matchreel/read") return route.continue();
+    if (req.url() !== origin + "/__matchstamp/read") return route.continue();
     const h = await req.allHeaders();
-    expect(h["x-matchreel-site"]).toBe("splashcat.ink");
+    expect(h["x-matchstamp-site"]).toBe("splashcat.ink");
     expect(h.authorization).toBeUndefined();
-    expect(h["x-matchreel-local-key"]).toBeUndefined();
+    expect(h["x-matchstamp-local-key"]).toBeUndefined();
     calls++;
     if (state === "pause") {
       await new Promise((r) => setTimeout(r, 1200));
       return route.abort().catch(() => {});
     }
-    const params = new URLSearchParams(h["x-matchreel-path"].split("?")[1]);
+    const params = new URLSearchParams(h["x-matchstamp-path"].split("?")[1]);
     expect(params.get("username")).toBe(username);
     const before = params.get("before");
     if (before && state === "partial")

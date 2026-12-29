@@ -234,7 +234,7 @@ const descriptions: [string, string, string][] = [
   [
     "[data-guide=preferences],.appSettings .settingsHero",
     "软件设置",
-    "在这里继续回场入门，或调整所有游戏共用的界面与导航偏好。",
+    "在这里继续局刻入门，或调整所有游戏共用的界面与导航偏好。",
   ],
   [
     ".settingsMetricStrip",

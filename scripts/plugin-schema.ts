@@ -40,7 +40,7 @@ const step = {
         { enum: targets },
         { pattern: "^tab\\." + idPattern.source.slice(1) },
       ],
-      description: "由回场定位的真实控件，使用 plugin:check 检查页面顺序。",
+      description: "由局刻定位的真实控件，使用 plugin:check 检查页面顺序。",
     },
   },
 };
@@ -117,7 +117,7 @@ const preference = {
 };
 
 export const schema = {
-  title: "MatchReel 游戏插件",
+  title: "Matchstamp 游戏插件",
   type: "object",
   additionalProperties: false,
   required: ["apiVersion", "id", "name"],

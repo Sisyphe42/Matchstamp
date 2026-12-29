@@ -2,7 +2,7 @@ import { chromium, expect } from "@playwright/test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const preview = process.env.MATCHREEL_PREVIEW;
+const preview = process.env.MATCHSTAMP_PREVIEW ?? process.env.MATCHREEL_PREVIEW;
 const url =
   preview || pathToFileURL(resolve(process.argv[2] ?? "dist/index.html")).href;
 const browser = await chromium.launch({
@@ -21,13 +21,13 @@ page.on("pageerror", (error) => errors.push(error.message));
 await context.route(/^https?:/, (route) => {
   const request = new URL(route.request().url());
   if (preview && request.origin === new URL(preview).origin) {
-    if (request.pathname === "/__matchreel/stat-config") {
+    if (request.pathname === "/__matchstamp/stat-config") {
       probes++;
       return route.fulfill({ json: { configured: false } });
     }
     if (
-      !request.pathname.startsWith("/__matchreel/") ||
-      request.pathname.startsWith("/__matchreel/splat-assets/")
+      !request.pathname.startsWith("/__matchstamp/") ||
+      request.pathname.startsWith("/__matchstamp/splat-assets/")
     )
       return route.continue();
   }
@@ -110,7 +110,7 @@ try {
   await expect(button("重置演示数据")).toBeVisible();
   await show("游戏设置");
   await expect(button(builtin + " 入门")).toBeVisible();
-  await expect(button("回场入门")).toHaveCount(0);
+  await expect(button("局刻入门")).toHaveCount(0);
   await expect(sync).toBeVisible();
   await expect(region).toContainText("共 2 个断点");
   const other = await context.newPage();
@@ -144,7 +144,7 @@ try {
     await expect(region).toContainText("离线单文件模式");
   }
   await show("软件设置");
-  await expect(button("回场入门")).toBeVisible();
+  await expect(button("局刻入门")).toBeVisible();
   if (bundled)
     await expect(region.locator(".settingsCodeBox")).toContainText(
       "lucide-react",

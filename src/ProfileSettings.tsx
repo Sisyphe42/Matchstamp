@@ -133,7 +133,7 @@ export function ProfileSettings({
                   className="btn primary settingBtn"
                   onClick={() =>
                     download(
-                      "MatchReel-" + day(Date.now()) + ".json",
+                      "Matchstamp-" + day(Date.now()) + ".json",
                       backup(p),
                     )
                   }

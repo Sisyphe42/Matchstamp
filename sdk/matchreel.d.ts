@@ -1,6 +1,6 @@
 import type { MatchSummaryStats } from "./analysis";
 
-/** Types for a MatchReel v2 page. The host installs the global before page scripts. */
+/** Types for a Matchstamp v2 page. The host installs the global before page scripts. */
 export type Json =
   null | boolean | number | string | Json[] | { [key: string]: Json };
 export type Destination =

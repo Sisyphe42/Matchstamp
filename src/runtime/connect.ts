@@ -74,7 +74,7 @@ export function connect(host: RuntimeHost, grants: Grants, events: Events) {
           error:
             err instanceof OperationError
               ? err.message
-              : "调用失败，请检查回场窗口和保存状态。",
+              : "调用失败，请检查局刻窗口和保存状态。",
         });
       }
       if (!closed && socket.readyState === WebSocket.OPEN) {

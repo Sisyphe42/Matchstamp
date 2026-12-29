@@ -16,7 +16,7 @@ import { actions, chunkSize, type Action } from "../src/runtime/protocol";
 
 const html = await buildRuntime();
 const { server, stop } = createRuntimeServer(html);
-const work = await mkdtemp(join(tmpdir(), "matchreel-mcp-"));
+const work = await mkdtemp(join(tmpdir(), "matchstamp-mcp-"));
 const output = "test-results/mcp";
 const video = join(work, "sample.mp4");
 const image = join(work, "sample.png");
@@ -122,15 +122,15 @@ try {
     await button("开启共享").click();
     await button("复制客户端配置").click();
     await expect.poll(() => copied.length > 0).toBe(true);
-    const { matchreel } = JSON.parse(copied).mcpServers;
-    assert.equal(matchreel.url, url.href);
-    const headers = matchreel.headers;
+    const { matchstamp } = JSON.parse(copied).mcpServers;
+    assert.equal(matchstamp.url, url.href);
+    const headers = matchstamp.headers;
     assert.ok(
       !(await page.locator("body").innerText()).includes(
         headers.Authorization.slice(7),
       ),
     );
-    const client = new Client({ name: "matchreel-check", version: "1.0.0" });
+    const client = new Client({ name: "matchstamp-check", version: "1.0.0" });
     clients.push(client);
     await client.connect(
       new StreamableHTTPClientTransport(url, { requestInit: { headers } }),
@@ -559,7 +559,7 @@ try {
   await expect(page.locator(".reviewFeed")).not.toContainText("打工");
   await settings();
   const practice = await share();
-  await button("回场入门").click();
+  await button("局刻入门").click();
   await expect(page.locator(".shell[data-practice]")).toHaveCount(1);
   await practice.revoked();
   await page.keyboard.press("Escape");

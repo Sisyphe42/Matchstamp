@@ -101,7 +101,7 @@ test("fixed public request rejects extra inputs, credentials and arbitrary targe
     assert.equal(headers.get("cookie"), null);
     const body = JSON.parse(String(init?.body));
     assert.deepEqual(body.variables, { username, before: null, gear: true });
-    assert.match(body.query, /^query MatchReelHistory/);
+    assert.match(body.query, /^query MatchstampHistory/);
     assert.doesNotMatch(body.query, /mutation|nplnId|uploaderAgentExtra/i);
     return Response.json(page([node]));
   });
@@ -117,23 +117,23 @@ test("fixed public request rejects extra inputs, credentials and arbitrary targe
   assert.ok(addr && typeof addr !== "string");
   const origin = ["http:", "", "127.0.0.1:" + addr.port].join("/");
   const req = (headers: Record<string, string>) =>
-    fetch(origin + "/__matchreel/read", {
+    fetch(origin + "/__matchstamp/read", {
       method: "POST",
       headers: {
         origin,
-        "X-MatchReel-Site": "splashcat.ink",
-        "X-MatchReel-Path": path,
+        "X-Matchstamp-Site": "splashcat.ink",
+        "X-Matchstamp-Path": path,
         cookie: "ignore",
         ...headers,
       },
     });
   assert.equal((await req({ authorization: "Bearer test" })).status, 400);
   assert.equal(
-    (await req({ "X-MatchReel-Local-Key": "stat.ink" })).status,
+    (await req({ "X-Matchstamp-Local-Key": "stat.ink" })).status,
     400,
   );
   assert.equal(
-    (await req({ "X-MatchReel-Path": path + "&query=extra" })).status,
+    (await req({ "X-Matchstamp-Path": path + "&query=extra" })).status,
     400,
   );
   assert.equal((await req({})).status, 200);

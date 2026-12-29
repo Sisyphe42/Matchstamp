@@ -107,6 +107,13 @@
     transform 0.16s ease,
     border-color 0.16s;
 }
+.guideEntry .brandMark {
+  width: 25px;
+}
+.guideWelcome .guideEntry:first-child .brandMark {
+  background: currentColor;
+  mask: url("../brand/matchstamp-mono.svg") center / contain no-repeat;
+}
 .guideEntry > svg:first-child {
   color: var(--accent);
 }

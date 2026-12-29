@@ -281,7 +281,7 @@ export default function Runtime({ host, slot, manage, profile }: Props) {
                       JSON.stringify(
                         {
                           mcpServers: {
-                            matchreel: {
+                            matchstamp: {
                               type: "http",
                               url,
                               headers: {

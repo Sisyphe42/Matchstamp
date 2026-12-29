@@ -1,6 +1,10 @@
-# 回场 · 素材来源与引用
+# 局刻 · 素材来源与引用
 
 这是个人本地预览，未获得任天堂对外发行许可。原图权利归原权利人所有。公开发布或商业化前应逐项取得许可或替换。关闭游戏主题只影响显示，文件中仍含素材。
+
+## 局刻标志
+
+[品牌包](brand/README.md)来自项目提供的 `Matchstamp-Brand.zip`。[侧栏标志与字标](src/workspace.css)随应用配色切换，浏览器标签使用包内独立的自适应图标。[播放器](src/replayPlayer.css)用橙色指针标出当前时间。组合标志及其深浅色用法见[品牌预览](brand/Matchstamp-Identity.png)。
 
 ## 按界面查找
 
@@ -65,7 +69,7 @@
 
 ## 装备、铭牌、徽章、表彰章与高精图素材（本地化预览）
 
-下表随仓库保留的精选演示用图 © Nintendo，Data provided by Lean（取自同一固定提交 [Leanny/splat3 @ `b669d55e0eef`](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189) 的 `images/gear`、`images/npl`、`images/badge`、`images/brand`、`images/medal`、`images/skill`、`images/subspe`、`images/weapon_flat`、`images/zakka`），仅作个人本机预览，未获得任天堂对外再分发或商业使用许可。运行 `npm run sync:assets` 可将完整本地素材包同步到已被 Git 忽略的 `splat-assets/` 目录，由本机开发/演示服务通过 `/__matchreel/splat-assets/` 只读加载，不随源码或公开产物分发。
+下表随仓库保留的精选演示用图 © Nintendo，Data provided by Lean（取自同一固定提交 [Leanny/splat3 @ `b669d55e0eef`](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189) 的 `images/gear`、`images/npl`、`images/badge`、`images/brand`、`images/medal`、`images/skill`、`images/subspe`、`images/weapon_flat`、`images/zakka`），仅作个人本机预览，未获得任天堂对外再分发或商业使用许可。运行 `npm run sync:assets` 可将完整本地素材包同步到已被 Git 忽略的 `splat-assets/` 目录，由本机开发/演示服务通过 `/__matchstamp/splat-assets/` 只读加载，不随源码或公开产物分发。
 
 - **表彰章（`src/splatAssets/medal/`，2 张）**：`IconMedal_00.png`（金章，SHA-256 `5ca1bef5ecb8`）、`IconMedal_01.png`（银章，SHA-256 `7e24ba8124d7`）。
 - **技能词条（`src/splatAssets/skill/`，27 张）**：全部 26 项装备技能 + `Unknown.png` 官方高精图（用于选手详情卡片）。
@@ -126,7 +130,7 @@
 
 ## 官方对局演示
 
-| 内容 | 发布方及出处 | 回场中的使用方式 |
+| 内容 | 发布方及出处 | 局刻中的使用方式 |
 | --- | --- | --- |
 | 《斯普拉遁 3》鳗鲶区涂地对战，约 3 分 50 秒 | Nintendo 公式チャンネル [完整对局](https://www.youtube.com/watch?v=sdI6COLDMEo) · [香港官网](https://www.nintendo.com.hk/switch/av5ja/battle-nawabari/index.html) · [日本官网公告](https://www.nintendo.com/jp/topics/article/cfaa5449-634e-422d-b925-87a58b62bf1d) | 仅作文档对照。 |
 | 美版《Splatoon 3 – Release Date Revealed》，约 3 分 50 秒 | [Nintendo of America 官方视频](https://www.youtube.com/watch?v=Rkz-PjCQjWk) · [本机使用的存档](https://archive.org/details/youtube-Rkz-PjCQjWk) | `video-lab/nawabari.webm`，1920 × 1080，60 fps，VP9 / Opus。播放器直接播放原片，仅扫描可选用本地抽帧副本。 |
@@ -139,7 +143,7 @@
 
 ## 社区产品参考
 
-[SplatLab 中文版](https://splat-lab.net/zh)、[stat.ink](https://stat.ink/) 和 [Sendou.ink](https://sendou.ink/) 的具体页面、用途及与回场现有功能的对应关系见[社区参考](docs/design.md#斯普拉遁-3-社区参考)。此处列出产品参考，实际使用的素材及署名见上文。
+[SplatLab 中文版](https://splat-lab.net/zh)、[stat.ink](https://stat.ink/) 和 [Sendou.ink](https://sendou.ink/) 的具体页面、用途及与局刻现有功能的对应关系见[社区参考](docs/design.md#斯普拉遁-3-社区参考)。此处列出产品参考，实际使用的素材及署名见上文。
 
 ## 视频解析参考
 

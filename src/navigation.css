@@ -70,7 +70,7 @@
     grid-template-columns: var(--column) auto auto;
     gap: 7px;
   }
-  .rail .logo > svg,
+  .rail .logo > .brandMark,
   .rail .local svg,
   .rail nav button svg,
   .rail button i {

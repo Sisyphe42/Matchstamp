@@ -10,7 +10,7 @@ import { createRuntimeServer, host, originFor } from "../mcp/server";
 import { actions, runtimePath } from "../src/runtime/protocol";
 
 test("one loopback port serves the UI and isolates MCP sessions by browser grant", async (t) => {
-  const { server, stop } = createRuntimeServer(Buffer.from("<p>回场</p>"));
+  const { server, stop } = createRuntimeServer(Buffer.from("<p>局刻</p>"));
   t.after(stop);
   server.listen(0, host);
   await once(server, "listening");
@@ -21,7 +21,7 @@ test("one loopback port serves the UI and isolates MCP sessions by browser grant
   const endpoint = new URL(runtimePath, origin);
   endpoint.protocol = "ws:";
   const home = await fetch(origin);
-  assert.equal(await home.text(), "<p>回场</p>");
+  assert.equal(await home.text(), "<p>局刻</p>");
   assert.equal(home.headers.get("x-frame-options"), "DENY");
   for (const path of [
     "/.env",
@@ -43,7 +43,7 @@ test("one loopback port serves the UI and isolates MCP sessions by browser grant
     const ready = JSON.parse(raw.toString());
     assert.equal(ready.kind, "ready");
     const headers = { authorization: "Bearer " + ready.token };
-    const client = new Client({ name: "matchreel-test", version: "1.0.0" });
+    const client = new Client({ name: "matchstamp-test", version: "1.0.0" });
     const transport = new StreamableHTTPClientTransport(url, {
       requestInit: { headers },
     });
@@ -119,7 +119,7 @@ test("one loopback port serves the UI and isolates MCP sessions by browser grant
     }),
   });
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /matchreel-mcp-server/);
+  assert.match(await response.text(), /matchstamp-mcp-server/);
   const legacyHeaders = {
     ...a.headers,
     "Content-Type": "application/json",

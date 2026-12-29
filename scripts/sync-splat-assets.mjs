@@ -16,7 +16,7 @@ const rawUrl = (rel) =>
 
 async function fetchJson(rel) {
   const r = await fetch(rawUrl(rel), {
-    headers: { "User-Agent": "MatchReel-AssetSync/0.5" },
+    headers: { "User-Agent": "Matchstamp-AssetSync/0.5" },
   });
   if (!r.ok) throw new Error(`${rel} -> HTTP ${r.status}`);
   return r.json();
@@ -25,7 +25,7 @@ async function fetchJson(rel) {
 async function downloadFile(rel, dest) {
   if (fs.existsSync(dest) && fs.statSync(dest).size > 0) return "skip";
   const r = await fetch(rawUrl(rel), {
-    headers: { "User-Agent": "MatchReel-AssetSync/0.5" },
+    headers: { "User-Agent": "Matchstamp-AssetSync/0.5" },
   });
   if (!r.ok) return `miss:${r.status}`;
   const buf = Buffer.from(await r.arrayBuffer());

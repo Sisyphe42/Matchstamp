@@ -141,7 +141,7 @@ test("local configuration stays on the server and only authorizes stat.ink UUIDs
   assert.ok(address && typeof address !== "string");
   const base = "http://127.0.0.1:" + address.port;
   const post = (endpoint: string, headers: Record<string, string> = {}) =>
-    fetch(base + "/__matchreel/" + endpoint, {
+    fetch(base + "/__matchstamp/" + endpoint, {
       method: "POST",
       headers: { origin: base, ...headers },
     });
@@ -156,17 +156,17 @@ test("local configuration stays on the server and only authorizes stat.ink UUIDs
     username: "alice",
   });
   const h = {
-    "X-MatchReel-Site": "stat.ink",
-    "X-MatchReel-Path": checked,
-    "X-MatchReel-Local-Key": "stat.ink",
+    "X-Matchstamp-Site": "stat.ink",
+    "X-Matchstamp-Path": checked,
+    "X-Matchstamp-Local-Key": "stat.ink",
   };
   for (const invalid of [
     { ...h, authorization: auth },
-    { ...h, "X-MatchReel-Path": path },
+    { ...h, "X-Matchstamp-Path": path },
     {
       ...h,
-      "X-MatchReel-Path": "/api/user/42",
-      "X-MatchReel-Site": "sendou.ink",
+      "X-Matchstamp-Path": "/api/user/42",
+      "X-Matchstamp-Site": "sendou.ink",
     },
   ]) {
     assert.equal((await post("read", invalid)).status, 400);
@@ -232,12 +232,12 @@ test("bridge rejects foreign origins, forwards just a GET and hides errors", asy
   assert.ok(address && typeof address !== "string");
   const base = "http://127.0.0.1:" + address.port;
   const request = (origin: string) =>
-    fetch(base + "/__matchreel/read", {
+    fetch(base + "/__matchstamp/read", {
       method: "POST",
       headers: {
         origin,
-        "X-MatchReel-Site": "sendou.ink",
-        "X-MatchReel-Path": "/api/user/12",
+        "X-Matchstamp-Site": "sendou.ink",
+        "X-Matchstamp-Path": "/api/user/12",
         authorization: auth,
         cookie: "test=1",
       },

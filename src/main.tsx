@@ -897,28 +897,10 @@ function App({ initial }: { initial: Vault }) {
       data-practice={practice ? "" : undefined}
     >
       <aside className="rail">
-        <div className="logo">
-          <svg width="39" height="39" viewBox="0 0 40 40" aria-hidden="true">
-            <g transform="skewX(-12) translate(5,0)">
-              <rect
-                x="1"
-                width="32"
-                y="4"
-                height="32"
-                rx="9"
-                fill="var(--solid)"
-              />
-              <path
-                d="M7 21L24 9h5L12 21h15L10 32H6l15-11Z"
-                fill="var(--on-solid)"
-                stroke="var(--on-solid)"
-                strokeWidth="2"
-              />
-              <circle cx="34" cy="5" r="4" fill="var(--rival)" />
-            </g>
-          </svg>
-          <span>回场</span>
-          <span className="brandEn">MatchReel</span>
+        <div className="logo" role="img" aria-label="局刻 Matchstamp">
+          <i className="brandMark" aria-hidden="true" />
+          <span>局刻</span>
+          <span className="brandEn">Matchstamp</span>
         </div>
         <GameButton p={p} show={() => setGameOpen(true)} />
         <nav ref={navigation} aria-label="工作区">

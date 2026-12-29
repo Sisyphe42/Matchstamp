@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  Clapperboard,
   Database,
   Info,
   Monitor,
@@ -487,9 +486,9 @@ export function AppSettings({
     <div className="settingsShell appSettings">
       <section className="settingsHero">
         <div className="settingsHeroMain">
-          <Clapperboard size={23} aria-hidden="true" />
+          <i className="brandMark" aria-hidden="true" />
           <div className="settingInfo">
-            <h2>回场 · MatchReel</h2>
+            <h2>局刻 · Matchstamp</h2>
             <small>应用于本机的所有游戏和档案</small>
           </div>
         </div>
@@ -629,7 +628,7 @@ export function AppSettings({
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
           <Info size={15} aria-hidden="true" />
-          关于回场 · MatchReel
+          关于局刻 · Matchstamp
         </h2>
         <div className="settingsCard settingsAboutCard">
           <div className="settingRow">

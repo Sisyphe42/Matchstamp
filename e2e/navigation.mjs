@@ -30,6 +30,21 @@ try {
   const url = pathToFileURL(resolve("dist/index.html")).href;
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(url);
+  await expect(page).toHaveTitle("局刻 · Matchstamp");
+  const logo = rail.getByRole("img", { name: "局刻 Matchstamp" });
+  const mark = logo.locator(".brandMark");
+  await expect(mark).toHaveCSS("background-image", /data:image\/svg\+xml/);
+  await expect(logo.locator(".brandEn")).toBeVisible();
+  const darkMark = await mark.evaluate((el) => getComputedStyle(el).backgroundImage);
+  await page.getByRole("button", { name: "切换到浅色模式" }).click();
+  await expect(mark).not.toHaveCSS("background-image", darkMark);
+  await expect(mark).toHaveCSS("background-image", /data:image\/svg\+xml/);
+  await page.getByRole("button", { name: "切换到深色模式" }).click();
+  await expect(mark).toHaveCSS("background-image", darkMark);
+  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]'))
+    .toHaveAttribute("href", /^data:image\/svg\+xml/);
+  await expect(page.locator('link[rel="apple-touch-icon"]'))
+    .toHaveAttribute("href", /^data:image\/png/);
   await expect(button("软件设置")).toHaveCount(0);
   await expect(button("收起侧栏")).toBeVisible();
   await expect(button("收起侧栏").locator("svg")).toHaveCount(1);
@@ -69,6 +84,7 @@ try {
   );
   expect(collapseFrames.some((w) => w > 75 && w < 221)).toBe(true);
   await width(73);
+  await expect(mark).toBeVisible();
   await button("对局").hover();
   await expect(button("取消固定")).toHaveCount(0);
   const narrow = await centers();
@@ -140,6 +156,8 @@ try {
   await button("收起侧栏").click();
   await width(73);
   await page.setViewportSize({ width: 375, height: 800 });
+  await expect(mark).toBeInViewport({ ratio: 1 });
+  await expect(logo.locator(".brandEn")).toBeHidden();
   await expect(button("展开侧栏")).toBeHidden();
   await buttons.last().dispatchEvent("click");
   await expect(buttons.last()).toBeInViewport({ ratio: 1 });

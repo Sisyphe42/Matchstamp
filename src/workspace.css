@@ -457,13 +457,26 @@ body:has(dialog[open]) {
   }
 }
 
-.logo .brandEn {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -.025em;
-  margin-left: -4px;
-  color: var(--muted);
+.brandMark {
+  flex: none;
+  width: 39px;
+  aspect-ratio: 1;
+  background: url("../brand/matchstamp-inverse.svg") center / contain no-repeat;
 }
-@media (max-width:580px) {
-  .logo .brandEn { display:none; }
+:root[data-color="light"] .brandMark {
+  background-image: url("../brand/matchstamp.svg");
+}
+.logo .brandEn {
+  width: 88px;
+  aspect-ratio: 701 / 124;
+  background: url("../brand/wordmark-inverse.svg") center / contain no-repeat;
+  font-size: 0;
+}
+:root[data-color="light"] .brandEn {
+  background-image: url("../brand/wordmark.svg");
+}
+@media (max-width: 580px) {
+  .logo .brandEn {
+    display: none;
+  }
 }

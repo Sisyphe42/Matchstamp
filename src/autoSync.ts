@@ -98,7 +98,7 @@ export type AutoSyncCheckResult = {
   checkedAt: number;
 };
 
-// Always check /__matchreel/stat-config first; only touch /__matchreel/read
+// Always check /__matchstamp/stat-config first; only touch /__matchstamp/read
 // when the local server confirms a local stat.ink key is configured.
 export async function runAutoSyncCheck(
   signal: AbortSignal,

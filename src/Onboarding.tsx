@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import {
   ArrowUpRight,
   Check,
-  Clapperboard,
   Gamepad2,
   Play,
   X,
@@ -159,7 +158,7 @@ export function useOnboarding({
         {done ? (
           <Check size={20} />
         ) : id === "app" ? (
-          <Clapperboard size={21} />
+          <i className="brandMark" aria-hidden="true" />
         ) : id === "splatoon3" ? (
           <img src={gameBadge} width={25} height={25} alt="" />
         ) : (
@@ -189,7 +188,7 @@ export function useOnboarding({
         <h2>
           {pending.some((c) => current(c).step !== start(c))
             ? "继续上次的练习"
-            : "跟着回场走一遍"}
+            : "跟着局刻走一遍"}
         </h2>
         <p>在临时档案里练习，不影响个人记录。</p>
       </div>
