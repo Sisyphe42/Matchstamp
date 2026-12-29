@@ -219,8 +219,33 @@ export type Mark = {
   title: string;
   tags?: string[];
   notes?: string;
+  revision?: string;
+};
+export type HighlightTrigger = {
+  kind: "kill" | "death" | "result" | "cut" | "graph" | "bookmark" | "review" | "proposal" | "manual";
+  time: number;
+  end?: number;
+  title: string;
+  evidence: string;
+  originId?: string;
+};
+export type Highlight = {
+  id: string;
+  source: "local" | "manual" | "builtin" | "external";
+  state: "pending" | "accepted" | "ignored";
+  start: number;
+  end: number;
+  title: string;
+  triggers: HighlightTrigger[];
+  tags?: string[];
+  favorite?: boolean;
+  notes?: string;
+  noteBattleId?: string;
+  revision?: string;
 };
 export type Media = {
+  highlights?: Highlight[];
+  highlightSignals?: HighlightTrigger[];
   via?: "external";
   id: string;
   kind: "video" | "image" | "code";
@@ -270,6 +295,7 @@ export type AiReview = {
   end?: number;
 };
 export type Profile = {
+  highlightReel?: string[];
   aiReviews?: AiReview[];
   game?: Game;
   id: string;

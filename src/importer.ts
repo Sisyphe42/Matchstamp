@@ -1104,6 +1104,7 @@ function planBatchUndo(p: Profile, batch: string) {
     else revisions.set(r.after.id, [r]);
   }
   const linkedIds = new Set([
+    ...p.media.flatMap(m => (m.highlights ?? []).flatMap(h => h.noteBattleId ?? [])),
     ...p.media.flatMap((m) => m.links.map((l) => l.battleId)),
     ...(p.aiReviews ?? [])
       .filter((r) => r.target === "battle")

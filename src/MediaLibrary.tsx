@@ -47,6 +47,7 @@ import { hasDemoFilms, loadDemoFilms } from "./localFilm";
 import { ReplayPlayer, Timeline } from "./ReplayPlayer";
 import { collectCues } from "./reelTimeline";
 import { VideoScan, useScan } from "./VideoScan";
+import { highlightSignals } from "./highlights";
 import {
   type analysisFor,
   createAnalysisCache,
@@ -283,6 +284,7 @@ function Library(props: Props) {
             const m = d.media.find((x) => x.id === id);
             if (m) {
               m.fingerprint = fp;
+              m.highlightSignals = undefined;
               m.name = file.name;
               m.duration = undefined;
               m.position = 0;
@@ -635,6 +637,10 @@ function Library(props: Props) {
                 (d) => {
                   detachRecording(d, media.id);
                   removeReviews(d, "media", media.id);
+                  if (d.highlightReel) {
+                    const ids = new Set(d.media.find(m => m.id === media.id)?.highlights?.map(h => h.id));
+                    d.highlightReel = d.highlightReel.filter(id => !ids.has(id));
+                  }
                   d.media = d.media.filter((x) => x.id !== media.id);
                 },
                 () =>
@@ -1098,7 +1104,19 @@ function Editor({
             cues={cues}
             scanner={
               analysis && m.duration != null && (
-                <VideoScan analysis={analysis} autoStart={!!source} />
+                <VideoScan
+                  analysis={analysis}
+                  autoStart={!!source}
+                  onScan={(result) => {
+                    if (localFiles.get(key) !== file) return;
+                    const signals = highlightSignals(result);
+                    if (JSON.stringify(m.highlightSignals ?? []) !== JSON.stringify(signals))
+                      modify((item) => {
+                        if (item.fingerprint === m.fingerprint)
+                          item.highlightSignals = signals;
+                      });
+                  }}
+                />
               )
             }
             jump={jumpTo}

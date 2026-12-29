@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { ScanLine, ScanSearch, X } from "lucide-react";
 import { demoSamples } from "./localFilm";
-import type { VideoAnalysis } from "./videoAnalysis";
+import type { VideoAnalysis, Scan } from "./videoAnalysis";
 import "./videoScan.css";
 
 const empty = () => undefined;
@@ -16,14 +16,18 @@ export function useScan(analysis?: VideoAnalysis) {
 export function VideoScan({
   analysis,
   autoStart,
+  onScan,
 }: {
   analysis: VideoAnalysis;
   autoStart?: boolean;
+  onScan: (scan: Scan) => void;
 }) {
   const { progress, error, result: scan } = useScan(analysis)!;
   const owner = useRef({});
   function start() {
-    void analysis.start(owner.current, autoStart ? demoSamples : undefined);
+    void analysis.start(owner.current, autoStart ? demoSamples : undefined).then(result => {
+      if (result) onScan(result);
+    });
   }
   useEffect(() => {
     if (autoStart && !analysis.snapshot().result) start();

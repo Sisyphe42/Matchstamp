@@ -76,7 +76,9 @@ export function linkError(m: Media, candidate: Link, index = -1) {
   const invalid = segmentError(candidate, others, m.duration);
   if (invalid) return invalid;
   if (
-    m.marks.some((x) => {
+    [...m.marks, ...(m.highlights ?? [])
+      .filter(h => h.state === "accepted")
+      .map(h => ({time: h.start, end: h.end}))].some((x) => {
       const span = { start: x.time, end: x.end };
       return (
         !clipError(span, m.links, m.duration) &&

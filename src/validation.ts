@@ -321,6 +321,7 @@ const revision = shape({
 });
 const mark = shape({
   id,
+  revision: maybe(id),
   time: number,
   end: maybe(number),
   title: string,
@@ -333,7 +334,31 @@ const link = shape({
   end: maybe(number),
   offset: maybe(number),
 });
+const trigger = shape({
+  kind: oneOf("kill", "death", "result", "cut", "graph", "bookmark", "review", "proposal", "manual"),
+  time: number,
+  end: maybe(number),
+  title: string,
+  evidence: string,
+  originId: maybe(id),
+});
+const highlight = shape({
+  id,
+  source: oneOf("local", "builtin", "external", "manual"),
+  state: oneOf("pending", "accepted", "ignored"),
+  start: number,
+  end: number,
+  title: string,
+  triggers: list(trigger),
+  tags: maybe(strings),
+  notes: maybe(string),
+  favorite: maybe(flag),
+  noteBattleId: maybe(id),
+  revision: maybe(id),
+});
 const media = shape({
+  highlightSignals: maybe(list(trigger)),
+  highlights: maybe(list(highlight)),
   via: maybe(oneOf("external")),
   id,
   kind: oneOf("image", "video", "code"),
@@ -373,6 +398,7 @@ function validProfile(value: unknown): value is Profile {
       game: maybe(isCustomGame),
       prefs: preferences,
       aiReviews: maybe(unique(review)),
+      highlightReel: maybe(list(id)),
       battles: unique(battle, battles),
       coops: maybe(unique(coopShift)),
       media: unique(media),
@@ -404,7 +430,22 @@ function validProfile(value: unknown): value is Profile {
     if (!key || !battles.has(key) || (r.before && r.before.id !== key))
       return false;
   }
+  const clips = new Set<string>();
+  const accepted = new Set<string>();
   for (const m of p.media) {
+    if (m.kind !== "video" && (m.highlights || m.highlightSignals)) return false;
+    for (const t of m.highlightSignals ?? []) {
+      if (t.end != null || t.originId || !["kill","death","result","cut","graph"].includes(t.kind))
+        return false;
+    }
+    for (const h of m.highlights ?? []) {
+      if (clips.has(h.id) || h.id.startsWith("draft:") || h.start >= h.end ||
+          !h.title.trim() || !h.triggers.length ||
+          h.triggers.some(t => t.end != null && t.time >= t.end) ||
+          (h.noteBattleId && (h.state !== "accepted" || !battles.has(h.noteBattleId)))) return false;
+      clips.add(h.id);
+      if (h.state === "accepted") accepted.add(h.id);
+    }
     // Video segments use half-open ranges. Adjacent segments are fine,
     // but an overlap would silently send seeks to a different match.
     if (m.kind === "video") {
@@ -423,6 +464,7 @@ function validProfile(value: unknown): value is Profile {
       marks.add(a.id);
     }
   }
+  for (const id of p.highlightReel ?? []) if (!accepted.delete(id)) return false;
   return true;
 }
 export function validateBackup(json: string): Profile {

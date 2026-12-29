@@ -1,4 +1,5 @@
 import { ReviewList } from "./ReviewList";
+import { detachNote } from "./highlights";
 import { removeReviews } from "./reviews";
 import { BattleCards } from "./BattleCards";
 import { MatchScore } from "./StageGallery";
@@ -747,6 +748,7 @@ export function Detail({
                 return;
               a.update((p) => {
                 removeReviews(p, "battle", b.id);
+                detachNote(p, b.id);
                 p.battles = p.battles.filter((x) => x.id !== b.id);
                 p.history = p.history.filter(
                   (h) => h.after?.id !== b.id && h.before?.id !== b.id,

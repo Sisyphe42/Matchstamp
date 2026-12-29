@@ -125,6 +125,7 @@ export class VideoAnalysis {
       };
       this.task = undefined;
       this.publish({ status: "ready", result });
+      return result;
     } catch (error) {
       if (signal.aborted) return;
       this.task = undefined;
