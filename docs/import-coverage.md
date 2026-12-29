@@ -31,10 +31,16 @@
 
 字段表列出各来源的并集。缺失的回放码、铭牌、玩家资料和战力无法保证补齐。结算无法还原逐秒击倒、走位、镜头、剪辑点、录像文件、准确的头目剩余血量或个人复盘意图。媒体、标记、笔记和未提供的血量仍由用户另行维护。未采集且上游已不再提供的历史无法补回。
 
+## 游戏术语
+
+stat.ink、Splashcat 和 SplatNet 3 导出文件共用[离线词表](../src/splatTerms.ts)。已知英文名和来源键转换为中文，未收录的名称按原文显示，缺失的装备不会推断。对战覆盖场地、各队武器与配装、奖牌，打工还覆盖评价、配发武器、工作服、潮位、特殊状况、巨大鲑鱼、头目和失败原因。
+
+- s3si.ts、s3s、nxapi 和包含对战原文的 Splashcat 文件都按 SplatNet 3 详情解析。对战的原场地名和本人武器名保留为搜索别名，避免把显示名误作来源键。
+- 旧记录无需重导。打开档案或恢复备份时一并处理撤销快照、已保存的场地和武器筛选、录像中的头目血量，下次正常保存时写入档案。保留玩家名、称号、手记、标为手改的对战字段和真实来源键。手录记录和自建游戏不参与转换。
+- Sendou 武器池、Splatoon3.ink 排班、轮换、奖励与排名中的游戏术语也使用中文。公开查询不写入个人战绩。
+
 ## stat.ink 云端字段
 
-- 在线同步、文件导入和打开旧档案时，局刻用[离线词表](../src/statTerms.ts)把已知英文名和来源键转换为中文。对战覆盖场地、双方武器与配装、奖牌，打工还覆盖评价、工作服、潮位、特殊状况、巨大鲑鱼、头目和失败原因。来源没有提供的装备不作推断，未收录的名称按原文显示。
-- 已导入的记录无需重导。打开档案或恢复备份时一并处理撤销快照、已保存的场地和武器筛选、录像中的头目血量。下次正常保存时写入档案。保留玩家名、称号、手记、标为手改的对战字段和来源键。
 - 对战保留活动名与编号、祭典倍率赛、海螺争夺战、各队总涂地、前后段位分与金钱、武器键。分析页按当前范围统计有胜负的有效双队活动和祭典特殊赛，排除私人比赛。特殊赛标签可重叠。
 - 打工按公开与私人分开统计，首页仅取非私人记录。无私人标志的旧记录暂归入公开范围，重新读取可补标志。保留评价前后值，仅在前后评价已知且相同时计算差值。跨级旧差值与原错误算式相符时，重读会清除。成员武器按波次保留空位，剧本码和排班预计头目可查，预计头目不计入实际出现或讨伐。获得点数只汇总有记录的场次，同时显示样本量。
 - 两类保留可用的采集工具名及版本、上传时间、轮换编号、场地键、自动上传标志、公开备注和关联链接。链接仅保留 HTTP 或 HTTPS 的站点与路径，作为文本显示，不请求链接。私密备注、采集器变量不导入。公开备注独立于本地笔记，备份会包含公开备注。
@@ -84,7 +90,7 @@
 
 - [stat.ink 名称序列化](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/components/formatters/api/v3/NameApiFormatter.php)与[奖牌序列化](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/components/formatters/api/v3/MedalApiFormatter.php)说明默认只返回英日名称，奖牌直接返回字符串。为使离线导入和旧档案同样可用，使用本地查表，无需逐局请求翻译。
 - [stat.ink 对战武器](https://stat.ink/api/v3/weapon)、[打工武器](https://stat.ink/api/v3/salmon/weapon)、[场地](https://stat.ink/api/v3/stage)和[装备能力](https://stat.ink/api/v3/ability)用于校对来源键与英文名。[简中词典](https://github.com/fetus-hina/stat.ink/tree/47b338400220173cb2a04203489e44291cbe63a9/messages/zh-CN)用于核对打工特殊状况、头目、评价和失败原因。
-- [Splatoon 3 英文文本](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/USen.json)和[简中文本](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/CNzh.json)按相同条目编号配对。使用 `CommonMsg/Gear/GearName_*` 和 `CommonMsg/VS/VSAwardName` 生成[装备名](../src/gearNames.json)与[奖牌名](../src/medalNames.json)，用 `GearBrandName` 和 `CoopSkinName` 校对品牌和工作服。
+- [Splatoon 3 英文文本](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/USen.json)和[简中文本](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/CNzh.json)按相同条目编号配对。使用 `CommonMsg/Gear/GearName_*` 和 `CommonMsg/VS/VSAwardName` 生成[装备名](../src/gearNames.json)与[奖牌名](../src/medalNames.json)，用 `GearBrandName`、`CoopSkinName`、`CoopEnemy` 和 `VSRuleName` 校对品牌、工作服、鲑鱼和规则名。
 - [stat.ink GetSingleBattleAction](https://github.com/fetus-hina/stat.ink/blob/master/actions/api/v3/GetSingleBattleAction.php) 用于核对单局对战的读取方式和服务端编号，采用匿名读取以免转发密钥。
 - [stat.ink GetSingleSalmonAction](https://github.com/fetus-hina/stat.ink/blob/master/actions/api/v3/salmon/GetSingleSalmonAction.php) 用于核对打工单局路径和身份校验，打工与对战分别解析。
 

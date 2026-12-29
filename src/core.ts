@@ -1,4 +1,4 @@
-import { localizeStatInkProfile } from "./statTerms";
+import { localizeImportedProfile } from "./splatTerms";
 import { validateBackup } from "./validation";
 import type { Battle, Profile } from "./model";
 import { day, lobbyName, modeName } from "./labels";
@@ -296,6 +296,6 @@ export function backup(p: Profile) {
 }
 export function restore(json: string): Profile {
   const p = validateBackup(json);
-  localizeStatInkProfile(p);
+  localizeImportedProfile(p);
   return { ...p, id: uid(), name: p.name + " · 恢复" };
 }

@@ -79,6 +79,50 @@ const read = (
 ) =>
   readSplashcat({ get, username, range: "history", battles: [], ...options });
 
+test("Splashcat translates English assets in new and restored matches and keeps supplied Chinese", async () => {
+  const english = (stringEnUs: string) => ({ name: { stringEnUs } });
+  const ours = team(true);
+  Object.assign(ours.players[1], {
+    name: "Rush",
+    weapon: {
+      ...english("Splat Roller"),
+      sub: english("Curling Bomb"),
+      special: english("Big Bubbler"),
+    },
+    clothingGear: {
+      gear: { ...english("White Tee"), brand: english("SquidForce") },
+      primaryAbility: english("Comeback"),
+      secondaryAbilities: [english("Ink Saver (Sub)")],
+    },
+  });
+  const { parsed } = await read(async () =>
+    page([
+      { ...node, vsStage: english("Wahoo World"), teams: [ours, team(false)] },
+    ]),
+  );
+  assert.deepEqual(parsed.errors, []);
+  const [b] = parsed.rows;
+  assert.equal(b.stage, "醋饭海洋世界");
+  assert.equal(b.weapon, "斯普拉滚筒");
+  const me = b.players![0][1];
+  assert.equal(me.name, "Rush");
+  assert.equal(me.special, "巨大防护罩");
+  assert.equal(me.sub, "冰壶炸弹");
+  assert.equal(me.gear![0].main, "主技能");
+  assert.deepEqual(me.gear![1], {
+    slot: "clothing",
+    name: "鱿鱼T恤 白色",
+    brand: "战斗鱿鱼",
+    main: "回归",
+    subs: ["副武器效率提升"],
+  });
+  const old = structuredClone(b);
+  old.weapon = "Splat Roller";
+  old.players![0][1].special = "Big Bubbler";
+  const restored = restore(backup({ ...blank("旧记录"), battles: [old] }));
+  assert.equal(planImport(restored.battles, [b])[0].type, "repeat");
+});
+
 test("fixed public request rejects extra inputs, credentials and arbitrary targets", async (t) => {
   const path = splashPath(username, null);
   for (const p of [

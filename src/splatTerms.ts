@@ -37,7 +37,7 @@ function terms(
   return (name: string) => map.get(norm(name)) ?? name.trim();
 }
 
-const weapon = terms(
+export const weaponName = terms(
   [
     ...BUNDLED_WEAPON_ALIASES,
     ...Object.entries(weaponNames).map(
@@ -50,7 +50,7 @@ const sub = terms(BUNDLED_SUB_ALIASES);
 const special = terms(BUNDLED_SPECIAL_ALIASES);
 const brand = terms(BUNDLED_BRAND_ALIASES);
 const ability = terms(BUNDLED_SKILL_ALIASES);
-const gear = terms([], gearNames);
+export const gearName = terms([], gearNames);
 const medal = terms([], medalNames);
 const uniform = terms(BUNDLED_COOP_SKIN_ALIASES);
 export const coopGradeName = terms([], {
@@ -84,6 +84,10 @@ export function coopStageCanonicalName(stage: string, key?: string) {
 }
 export const coopBossCanonicalName = terms(BUNDLED_COOP_ENEMY_ALIASES, {
   Triumvirate: "头目联合",
+  Snatcher: "拾蛋鱼",
+  Smallfry: "小鲑鱼",
+  Chum: "鲑鱼",
+  Cohock: "大胖鱼",
   爆弹: "炸弹鱼",
   高塔: "高塔鱼",
   潜鱼: "潜水鱼",
@@ -117,20 +121,27 @@ export const coopFailReasonName = terms([], {
 
 // Only run on newly parsed records or freshly decoded storage, before editing.
 export function localizeBattle(b: Battle) {
-  if (b.source !== "stat.ink") return;
+  const splatNet = b.source === "SplatNet 3";
+  if (!splatNet && b.source !== "stat.ink" && b.source !== "Splashcat") return;
   const manual = new Set(b.extra?.["手改字段"]?.split(","));
+  // Older SplatNet exports copied display names into the source key fields.
+  if (splatNet) {
+    if (b.stageKey === b.stage) delete b.stageKey;
+    if (b.weaponKey === b.weapon) delete b.weaponKey;
+  }
   if (!manual.has("stage")) b.stage = stageName(b.stage, b.stageKey);
-  if (!manual.has("weapon")) b.weapon = weapon(b.weapon);
+  if (!manual.has("weapon")) b.weapon = weaponName(b.weapon);
   if (b.medals && !manual.has("medals"))
     b.medals = [...new Set(b.medals.map(medal))];
   if (manual.has("players")) return;
   for (const team of b.players ?? []) {
     for (const p of team) {
-      p.weapon = weapon(p.weapon);
+      if (splatNet && p.weaponKey === p.weapon) delete p.weaponKey;
+      p.weapon = weaponName(p.weapon);
       if (p.sub) p.sub = sub(p.sub);
       if (p.special) p.special = special(p.special);
       for (const g of p.gear ?? []) {
-        if (g.name) g.name = gear(g.name);
+        if (g.name) g.name = gearName(g.name);
         if (g.brand) g.brand = brand(g.brand);
         g.main = ability(g.main);
         if (g.subs) g.subs = g.subs.map(ability);
@@ -140,7 +151,7 @@ export function localizeBattle(b: Battle) {
 }
 
 export function localizeCoop(c: CoopShift) {
-  if (c.source !== "stat.ink") return;
+  if (c.source !== "stat.ink" && c.source !== "SplatNet 3") return;
   c.stage = coopStageCanonicalName(c.stage, c.stageKey);
   if (c.gradeBefore) c.gradeBefore = coopGradeName(c.gradeBefore);
   if (c.grade) c.grade = coopGradeName(c.grade);
@@ -156,7 +167,7 @@ export function localizeCoop(c: CoopShift) {
   if (c.predictedKing) c.predictedKing = coopBossCanonicalName(c.predictedKing);
   if (c.extra?.["失败原因"])
     c.extra["失败原因"] = coopFailReasonName(c.extra["失败原因"]);
-  if (c.suppliedWeapons) c.suppliedWeapons = c.suppliedWeapons.map(weapon);
+  if (c.suppliedWeapons) c.suppliedWeapons = c.suppliedWeapons.map(weaponName);
   for (const b of c.bosses ?? []) b.name = coopBossCanonicalName(b.name);
   for (const w of c.waves ?? []) {
     if (w.tide) w.tide = tideKey(w.tide);
@@ -164,13 +175,13 @@ export function localizeCoop(c: CoopShift) {
     if (w.specialUses) w.specialUses = w.specialUses.map(special);
   }
   for (const p of c.players ?? []) {
-    if (p.weapons) p.weapons = p.weapons.map(weapon);
+    if (p.weapons) p.weapons = p.weapons.map(weaponName);
     if (p.special) p.special = special(p.special);
     if (p.uniform) p.uniform = uniform(p.uniform);
   }
 }
 
-export function localizeStatInkProfile(p: Profile) {
+export function localizeImportedProfile(p: Profile) {
   if (gameId(p) !== defaultGameId) return;
   const changed = {
     weapon: new Map<string, string>(),

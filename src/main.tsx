@@ -1,4 +1,4 @@
-import { localizeStatInkProfile } from "./statTerms";
+import { localizeImportedProfile } from "./splatTerms";
 import { ReviewList } from "./ReviewList";
 import { initialStages, stageLabel, StagePhoto } from "./StageGallery";
 import { ArtCredits } from "./InkArt";
@@ -2141,7 +2141,7 @@ function App({ initial }: { initial: Vault }) {
 }
 get<Vault>(storeKey)
   .then((v) => {
-    v?.profiles.forEach(localizeStatInkProfile);
+    v?.profiles.forEach(localizeImportedProfile);
     root.render(<App initial={v ? upgradeVault(v) : newVault()} />);
   })
   .catch(() =>

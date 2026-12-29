@@ -8,7 +8,7 @@ import {
   planCoopImport,
 } from "../src/coopImport";
 import { recordedHealth } from "../src/coopRecording";
-import { localizeStatInkProfile } from "../src/statTerms";
+import { localizeImportedProfile } from "../src/splatTerms";
 
 const en = (key: string, en_US: string) => ({ key, name: { en_US } });
 const weapon = {
@@ -181,10 +181,10 @@ test("existing stat.ink data, undo snapshots, filters and recorded health upgrad
   );
   assert.deepEqual(restore(backup(restored)).coops, restored.coops);
   b.extra = { 手改字段: "weapon" };
-  localizeStatInkProfile(p);
+  localizeImportedProfile(p);
   assert.equal(b.weapon, "Splattershot");
   p.game = { id: "custom", name: "自建", style: "arena" };
   b.stage = "Wahoo World";
-  localizeStatInkProfile(p);
+  localizeImportedProfile(p);
   assert.equal(b.stage, "Wahoo World");
 });

@@ -1,17 +1,10 @@
-import {
-  coopStageCanonicalName,
-  coopBossCanonicalName,
-  coopEventCanonicalName,
-  coopFailReasonName,
-  coopGradeName,
-  localizeCoop,
-} from "./statTerms";
+import { coopGradeName, localizeCoop } from "./splatTerms";
 export {
   coopStageCanonicalName,
   coopBossCanonicalName,
   coopEventCanonicalName,
   coopFailReasonName,
-} from "./statTerms";
+} from "./splatTerms";
 import {
   fetchStatInkPage,
   readHistory,
@@ -502,9 +495,7 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
     throw Error("打工时间无效");
   const time = Date.parse(playedTime);
 
-  const stage = coopStageCanonicalName(
-    text(obj(d.coopStage).name) || "未知场地",
-  );
+  const stage = text(obj(d.coopStage).name) || "未知场地";
   const rule: CoopShift["rule"] =
     d.rule === "BIG_RUN"
       ? "big_run"
@@ -517,10 +508,11 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   const hazardLevel =
     rawDanger !== undefined ? Number((rawDanger * 100).toFixed(6)) : undefined;
 
-  const grade = text(obj(d.afterGrade).name) || undefined;
+  const grade = coopGradeName(text(obj(d.afterGrade).name)) || undefined;
   const gradePoint = int(d.afterGradePoint);
   const before = int(obj(data.gradeBefore).gradePoint);
-  const gradeBefore = text(obj(obj(data.gradeBefore).grade).name) || undefined;
+  const gradeBefore =
+    coopGradeName(text(obj(obj(data.gradeBefore).grade).name)) || undefined;
   const gradePointDelta =
     gradeBefore && grade && gradeBefore !== grade
       ? undefined
@@ -580,7 +572,7 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
       }
       const entry: CoopWave = { num: waveNum };
       if (tide) entry.tide = tide;
-      if (event) entry.event = coopEventCanonicalName(event);
+      if (event) entry.event = event;
       if (quota !== undefined) entry.quota = quota;
       if (delivered !== undefined) entry.delivered = delivered;
       if (appearances !== undefined) entry.appearances = appearances;
@@ -630,7 +622,10 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
     if (me) entry.me = true;
     if (weapons.length) entry.weapons = weapons;
     const special = text(obj(m.specialWeapon).name) || text(m.specialWeapon);
-    const uniform = text(obj(playerObj.uniform).name) || text(m.uniform);
+    const uniform =
+      text(obj(playerObj.uniform).name) ||
+      text(obj(m.uniform).name) ||
+      text(m.uniform);
     const tag = text(playerObj.nameId);
     const title = text(playerObj.byname);
     if (special) entry.special = special;
@@ -683,7 +678,7 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
       const e = obj(rawEnemy);
       const name = text(obj(e.enemy).name) || text(e.name);
       if (!name) continue;
-      const stat: CoopBossStat = { name: coopBossCanonicalName(name) };
+      const stat: CoopBossStat = { name };
       const appearances = int(e.popCount);
       const teamDefeated = int(e.teamDefeatCount);
       const defeated = int(e.defeatCount);
@@ -716,9 +711,9 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
   )
     extra["导出工具"] = file.origin;
   const failReason = text(rawFail.name) || text(d.failReason);
-  if (failReason) extra["失败原因"] = coopFailReasonName(failReason);
+  if (failReason) extra["失败原因"] = failReason;
 
-  return {
+  const shift: CoopShift = {
     id: uid(),
     source: "SplatNet 3",
     private:
@@ -759,6 +754,8 @@ async function parseSplatNetCoopRow(raw: unknown): Promise<CoopShift> {
     ...(bosses.length ? { bosses } : {}),
     ...(Object.keys(extra).length ? { extra } : {}),
   };
+  localizeCoop(shift);
+  return shift;
 }
 
 export async function parseSplatNetCoop(input: unknown): Promise<ParsedCoop> {

@@ -1,4 +1,4 @@
-import { localizeBattle } from "./statTerms";
+import { localizeBattle } from "./splatTerms";
 import type {
   Battle,
   CloudFields,
