@@ -2,7 +2,6 @@ import { defineConfig, type PreviewServer, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import packageInfo from "./package.json" with { type: "json" };
 import { communityServer, localStatSettings } from "./communityServer";
 import { loadPlugins } from "./scripts/plugin-catalog";
@@ -76,18 +75,6 @@ export default defineConfig(({ mode, command, isPreview }) => {
   return {
     envDir: web ? false : undefined,
     publicDir: web ? false : undefined,
-    resolve: {
-      alias: web
-        ? {
-            "./previewImages": fileURLToPath(
-              new URL("./src/webImages.ts", import.meta.url),
-            ),
-            "./previewTextures.css": fileURLToPath(
-              new URL("./src/webTextures.css", import.meta.url),
-            ),
-          }
-        : undefined,
-    },
     server: {
       watch: {
         ignored: ["**/video-lab/web/**", "**/dist-app/**"],

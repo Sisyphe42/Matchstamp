@@ -1,12 +1,12 @@
 # Matchstamp · 素材来源与引用
 
-本机版和普通单文件版用于个人本地预览，未获得任天堂对外发行许可。原图权利归原权利人所有。公开发布或商业化前应逐项取得许可或替换。关闭游戏主题只影响显示，文件中仍含素材。
+游戏原图权利归原权利人所有。项目尚未取得任天堂对外发行许可。公开分发与商业使用需另行核实授权。关闭游戏主题只影响显示，文件中仍含素材。
 
 ## 公开网页版
 
-[网页版](docs/vercel.md)用于非商业预览。它保留 Matchstamp 品牌、下文列出的 Lucide、Archivo Black、Game-icons.net 图形和署名的 s3-pixel-icons 社区图标。打工模式也用该图标包中的鲑鱼卵、救援、头目、随机武器和模式图标。保留界面署名与依赖许可，图标按布局调整尺寸、投影及裁切。商用前须重新核对授权范围，尤其是 CC BY-NC 4.0。
+[网页版](docs/vercel.md)用于非商业预览。它保留 Matchstamp 品牌、下文列出的 Lucide、Archivo Black、Game-icons.net 图形和署名的 s3-pixel-icons 社区图标。保留界面署名与依赖许可，图标按布局调整尺寸、投影及裁切。商用前须重新核对授权范围，尤其是 CC BY-NC 4.0。
 
-为了让公开产物与本地原图分离，[Vite 配置](vite.config.ts)在构建时换用[网页图标](src/webImages.ts)和[几何纹理](src/webTextures.css)。地图、装备与铭牌按文字和已有统计展示。`src/art`、`src/fonts`、`src/stages`、`src/splatAssets` 中的游戏插画、字体、截图、贴纸和高清素材不进入网页版。下文对这些原件的说明适用于本地预览。
+网页版和本机版共用[内置图片](src/previewImages.ts)与[主题纹理](src/previewTextures.css)，确保导入的战绩在两个入口都能显示对应场地、配装和打工图标。[构建校验](scripts/check-web.mjs)逐一比对 `src/art` 的 27 张图、`src/stages` 的 33 张场地图、`src/splatAssets` 的 204 张图和 `src/fonts/BlitzMain.woff2`。个人录像、单独下载的 `splat-assets/` 扩展包及未列入构建范围的本机文件不随网页发布。
 
 ## Matchstamp 标志
 
@@ -73,9 +73,9 @@
 
 26 张场景图 © Nintendo，取自社区项目 [Leanny/splat3](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/stage)。详见[逐图来源、校验值与多语言对照](STAGES.md)。总览、对局卡片、详情和地图矩阵用图帮助识别地点，不能据此推断某个版本或规则下的准确布局。
 
-## 装备、铭牌、徽章、表彰章与高精图素材（本地化预览）
+## 装备、铭牌、徽章、表彰章与高精图素材
 
-下表随仓库保留的精选演示用图 © Nintendo，Data provided by Lean（取自同一固定提交 [Leanny/splat3 @ `b669d55e0eef`](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189) 的 `images/gear`、`images/npl`、`images/badge`、`images/brand`、`images/medal`、`images/skill`、`images/subspe`、`images/weapon_flat`、`images/zakka`），仅作个人本机预览，未获得任天堂对外再分发或商业使用许可。运行 `npm run sync:assets` 可将完整本地素材包同步到已被 Git 忽略的 `splat-assets/` 目录，由本机开发/演示服务通过 `/__matchstamp/splat-assets/` 只读加载，不随源码或公开产物分发。
+下表随仓库保留的精选演示用图 © Nintendo，Data provided by Lean（取自同一固定提交 [Leanny/splat3 @ `b669d55e0eef`](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189) 的 `images/gear`、`images/npl`、`images/badge`、`images/brand`、`images/medal`、`images/skill`、`images/subspe`、`images/weapon_flat`、`images/zakka`），未获得任天堂对外再分发或商业使用许可。运行 `npm run sync:assets` 可将完整本地素材包同步到已被 Git 忽略的 `splat-assets/` 目录，由本机开发/演示服务通过 `/__matchstamp/splat-assets/` 只读加载，不随源码或公开产物分发。
 
 - **表彰章（`src/splatAssets/medal/`，2 张）**：`IconMedal_00.png`（金章，SHA-256 `5ca1bef5ecb8`）、`IconMedal_01.png`（银章，SHA-256 `7e24ba8124d7`）。
 - **技能词条（`src/splatAssets/skill/`，27 张）**：全部 26 项装备技能 + `Unknown.png` 官方高精图（用于选手详情卡片）。

@@ -26,16 +26,16 @@ node e2e/demoUx.mjs dist-web/index.html
 
 [Vercel 配置](../vercel.json)使用 `npm ci --include=dev` 和 `npm run build:web`，仅托管 `dist-web/index.html`。页面用片段导航，不需要通配重写。本机接口、仓库源文件和缺失路径应返回 404。服务端限制嵌入和联网，页面内的内容安全策略也会阻止连接。
 
-- [构建入口](../vite.config.ts)的 `web` 模式跳过环境文件、`public/`、演示录像和本地插件目录，替换本地预览素材模块。新增素材时同时核对[网页图标](../src/webImages.ts)、[网页样式](../src/webTextures.css)和署名。
+- [构建入口](../vite.config.ts)的 `web` 模式跳过环境文件、`public/`、演示录像和本地插件目录，保留仓库[内置图片](../src/previewImages.ts)和[主题纹理](../src/previewTextures.css)。新增素材时同步核对署名、目录清单和产物校验。
 - [产物检查](../scripts/check-web.mjs)要求输出目录里只有 HTML，检查断网策略与许可，并逐个核对内嵌的 Base64 资源。新增二进制资源应先核实授权并扩展准许范围。检查失败会终止构建。
-- [CLI 上传清单](../.vercelignore)只放行构建输入。新增源码目录时同步清单。不要上传 `.env*`、`.vercel/` 中的凭证、档案备份、模型配置、录像、插件目录或本地素材。无需在 Vercel 配置模型或社区密钥。
+- [CLI 上传清单](../.vercelignore)只放行构建输入。新增源码目录时同步清单。不要上传 `.env*`、`.vercel/` 中的凭证、档案备份、模型配置、录像、插件目录或 `splat-assets/` 扩展包。无需在 Vercel 配置模型或社区密钥。
 - 普通 `npm run build`、`npm run preview`、`npm run build:app` 和演示版用于本地。它们的产物不可作为公开网页上传。
 
 ## 发布与回退
 
 使用已登录的 Vercel CLI，在干净的已合并版本上操作。第一次从新的工作目录发布时，运行 `vercel link --project matchstamp`，核对团队、项目和域名。项目关联文件只保留在本机。当前项目通过 CLI 发布，合并本地分支不会触发部署。
 
-先运行 `vercel deploy --dry --json`，逐项检查 `files`。应包含 `src/main.tsx`、`src/webImages.ts`、`brand/favicon.ico`、`sdk/analysis.ts` 和 `scripts/check-web.mjs` 等子目录文件，排除环境文件、本地预览图片、录像和插件。CLI 放行目录时写 `!src` 等目录名，结尾的斜线会导致本项目的子目录被跳过。用干净目录验证构建后，核对两份清单的路径和内容摘要相同再上传。
+先运行 `vercel deploy --dry --json`，逐项检查 `files`。应包含 `src/main.tsx`、`src/previewImages.ts`、`src/stages/`、`src/art/`、`src/fonts/`、`src/splatAssets/`、`brand/favicon.ico`、`sdk/analysis.ts` 和 `scripts/check-web.mjs` 等子目录文件，排除环境文件、扩展素材包、录像和本机插件。CLI 放行目录时写 `!src` 等目录名，结尾的斜线会导致本项目的子目录被跳过。用干净目录验证构建后，核对两份清单的路径和内容摘要相同再上传。
 
 1. 运行 `vercel deploy --prod --skip-domain`，记录本次部署地址。等待构建通过，核对输出目录与资源检查结果。首次部署也应保留此参数，避免提前切换正式域名。
 2. 创建 `test-results/`，用 `vercel curl / --deployment <部署地址> -- --output test-results/site.html` 获取待发布页面。与已验证的 `dist-web/index.html` 比较文件内容，确认 `/mcp` 和 `/__matchstamp/ai` 均返回 404。受保护的部署需要登录 CLI。

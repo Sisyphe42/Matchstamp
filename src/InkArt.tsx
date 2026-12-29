@@ -5,13 +5,9 @@ export function InkArt({ className }: { className?: string }) {
   if (!className) return <img src={leap} className="shelfLeap" alt="" />;
   return (
     <div className={className} aria-hidden="true">
-      {poster && (
-        <>
-          <img src={poster.city} className="cityStrip" alt="" />
-          <img src={poster.splash} className="splashPrint" alt="" />
-          <img src={poster.cast} className="cast" alt="" />
-        </>
-      )}
+      <img src={poster.city} className="cityStrip" alt="" />
+      <img src={poster.splash} className="splashPrint" alt="" />
+      <img src={poster.cast} className="cast" alt="" />
     </div>
   );
 }
@@ -20,10 +16,8 @@ export function SplatoonCredits() {
     <details className="panel credits">
       <summary>素材与署名</summary>
       <p>
-        {poster
-          ? "《斯普拉遁 3》美术 © Nintendo。场地图由 Leanny/splat3 收录，仅用于识别场地。"
-          : "网页版使用几何图形与社区像素图标。"}
-        本应用为非官方个人预览。
+        《斯普拉遁 3》美术 © Nintendo。场地、装备与铭牌等素材由
+        Leanny/splat3 收录。Data provided by Lean。本应用为非官方个人预览。
       </p>
       <p>
         像素图标 © 2023 hacceuee，

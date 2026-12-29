@@ -62,12 +62,14 @@ try {
   }
   await expect(page).toHaveTitle("Matchstamp");
   await expect(page.locator(".profile")).toContainText("72 条记录");
-  await expect(page.locator(".heroArt")).toBeVisible();
-  await expect(page.locator(".stageScenery")).toHaveCount(0);
-  await expect(page.locator(".mapTile").first()).toHaveCSS(
-    "background-image",
-    /gradient/,
-  );
+  async function checkImage(selector) {
+    const image = page.locator(selector).first();
+    await expect(image).toBeVisible();
+    await expect(image).toHaveAttribute("src", /^data:image\/png;base64,/);
+    await image.evaluate((img) => img.decode());
+  }
+  await checkImage(".poster .cast");
+  await checkImage(".stageScenery");
   await button("切换到浅色模式").click();
   await page.reload();
   await expect(button("切换到深色模式")).toBeVisible();
@@ -75,9 +77,16 @@ try {
   await button("卡片").click();
   await page.locator(".battleCard .bcOpen").first().click();
   await expect(page.getByRole("dialog", { name: "对局详情" })).toBeVisible();
+  await page.locator(".rosterPlayerBtn").first().click();
+  await checkImage(".pcBannerImg");
+  await checkImage(".pcGearImg");
+  await checkImage(".pcNplBadge");
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await page.locator(".recordTabs button", { hasText: "打工" }).click();
   await expect(page.locator(".coopRowOpen")).toHaveCount(12);
+  await checkImage(".coopStagePhoto");
+  await checkImage(".coopBrandTag");
   await page.locator(".coopRowOpen").first().click();
   await expect(page.locator(".coopWaveBar").first()).toBeVisible();
   await page.keyboard.press("Escape");

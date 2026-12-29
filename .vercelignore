@@ -40,6 +40,27 @@ src/**
 !src/plugins/*.ts
 !src/plugins/*.tsx
 !src/plugins/*.css
+!src/art
+!src/art/*.png
+!src/fonts
+!src/fonts/BlitzMain.woff2
+!src/stages
+!src/stages/Vss_*.png
+!src/stages/Cop_*.png
+!src/splatAssets
+!src/splatAssets/badge
+!src/splatAssets/brand
+!src/splatAssets/coop
+!src/splatAssets/coopEnemy
+!src/splatAssets/coopSkin
+!src/splatAssets/coopUI
+!src/splatAssets/gear
+!src/splatAssets/medal
+!src/splatAssets/npl
+!src/splatAssets/skill
+!src/splatAssets/subspe
+!src/splatAssets/weapon
+!src/splatAssets/*/*.png
 
 !brand
 brand/**
