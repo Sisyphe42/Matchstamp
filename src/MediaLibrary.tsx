@@ -3,6 +3,7 @@ import { removeReviews, reviewsFor } from "./reviews";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Film,
+  Clapperboard,
   Image,
   Ticket,
   FolderOpen,
@@ -47,7 +48,8 @@ import { hasDemoFilms, loadDemoFilms } from "./localFilm";
 import { ReplayPlayer, Timeline } from "./ReplayPlayer";
 import { collectCues } from "./reelTimeline";
 import { VideoScan, useScan } from "./VideoScan";
-import { highlightSignals } from "./highlights";
+import { clipsFor, highlightSignals } from "./highlights";
+import { Highlights, type HighlightScope, type HighlightView } from "./HighlightLibrary";
 import {
   type analysisFor,
   createAnalysisCache,
@@ -67,8 +69,10 @@ function shiftLabel(shift: CoopShift) {
 }
 
 type Props = Actions & {
+  scopes: HighlightScope[];
+  switchProfile: (id: string) => void;
   openCoopShift: (id: string) => void;
-  target?: { id: string; time?: number; token: number };
+  target?: { id: string; time?: number; token: number; highlight?: string };
 };
 type Selection = { file: File; handle?: LocalHandle };
 type Picker = (options: {
@@ -118,8 +122,9 @@ export function MediaLibrary(props: Props) {
 function Library(props: Props) {
   const { profile: p, notify, update, target } = props;
   const [selected, select] = useState<string | undefined>(
-    target?.id ?? p.media[0]?.id,
+    target?.id || p.media[0]?.id,
   );
+  const [highlights, showHighlights] = useState<HighlightView>();
   const [search, filter] = useState("");
   const [kind, setKind] = useState("all");
   const [code, setCode] = useState<string | null>(null);
@@ -150,7 +155,8 @@ function Library(props: Props) {
   }, []);
   useEffect(() => {
     if (target) {
-      select(target.id);
+      select(target.id || p.media[0]?.id);
+      showHighlights(target.highlight != null ? {media: target.id, id: target.highlight} : undefined);
       filter("");
       setKind("all");
     }
@@ -260,7 +266,7 @@ function Library(props: Props) {
         if (
           changed &&
           !confirm(
-            "文件大小或抽样指纹不同。继续会替换原文件引用并取消手动校时，保留书签与对局区间。请逐段核查。",
+            "文件大小或抽样指纹不同。继续会替换原文件引用并取消手动校时，保留书签、高光与对局区间。请逐段核查。",
           )
         )
           return;
@@ -279,7 +285,8 @@ function Library(props: Props) {
           if (!match) await forgetMedia(p.id, id).catch(() => undefined);
           return;
         }
-        if (changed)
+        if (changed) {
+          showHighlights(undefined);
           update((d) => {
             const m = d.media.find((x) => x.id === id);
             if (m) {
@@ -293,6 +300,7 @@ function Library(props: Props) {
               });
             }
           });
+        }
         first ||= id;
       }
       if (additions.length)
@@ -430,7 +438,18 @@ function Library(props: Props) {
             );
         }}
       />
-      <div className="ml-grid">
+      <div className="hl-switch" role="group" aria-label="媒体视图">
+        <button aria-pressed={!highlights} onClick={() => showHighlights(undefined)}><Film size={16}/>素材库</button>
+        <button aria-pressed={!!highlights} onClick={() => showHighlights({})}><Clapperboard size={16}/>高光片段</button>
+      </div>
+      {highlights ? <Highlights
+        {...props}
+        key={target?.token}
+        view={highlights}
+        resolveAnalysis={resolveAnalysis}
+        back={() => showHighlights(undefined)}
+        reconnectFile={m => choose(m)}
+      /> : <div className="ml-grid">
         <div className="panel ml-browser">
           <div className="ml-collection">
             <h3>素材库</h3>
@@ -595,6 +614,7 @@ function Library(props: Props) {
           <Editor
             key={key + media.fingerprint}
             {...props}
+            showHighlights={showHighlights}
             media={media}
             source={credits.get(media.fingerprint ?? "")}
             file={localFiles.get(key)}
@@ -623,7 +643,9 @@ function Library(props: Props) {
                 !confirm(
                   "从本档案移除该素材、" +
                     media.marks.length +
-                    " 条标记及 " +
+                    " 条标记、" +
+                    (media.highlights?.length ?? 0) +
+                    " 条高光及 " +
                     (media.links.length + shifts.length) +
                     " 处关联？" +
                     (shifts.some((c) => c.recording?.kingHp)
@@ -654,12 +676,13 @@ function Library(props: Props) {
         ) : (
           <div className="panel ml-empty">请选择一份素材</div>
         )}
-      </div>
+      </div>}
     </div>
   );
 }
 
 type EditorProps = Props & {
+  showHighlights: (view: HighlightView) => void;
   resolveAnalysis: typeof analysisFor;
   shifts: CoopShift[];
   media: Media;
@@ -671,6 +694,7 @@ type EditorProps = Props & {
   remove: () => void;
 };
 function Editor({
+  showHighlights,
   practice,
   profile: p,
   update,
@@ -755,7 +779,7 @@ function Editor({
     };
   }, [file]);
   useEffect(() => {
-    if (target?.id === m.id && target.time != null) {
+    if (target?.id === m.id && target.time != null && target.highlight == null) {
       jumpTo(target.time);
     }
   }, [target?.token]);
@@ -1203,6 +1227,22 @@ function Editor({
           />
         )}
         {m.notes && !meta && <p className="ml-text">{m.notes}</p>}
+        {isVideo && (
+          <div className="ml-actions hl-original">
+            <button className="btn" onClick={() => showHighlights({media:m.id})}>
+              <Clapperboard/>本片高光 · {clipsFor(p, m, scan).filter(row => row.highlight.state !== "ignored").length}
+            </button>
+            {ready && !!m.duration && <button className="btn" onClick={() => {
+              const time = Math.min(video.current?.currentTime ?? pos, m.duration! - 0.001);
+              showHighlights({media:m.id, draft:{
+                id:"draft:manual", state:"pending", source:"manual",
+                ...suggestClip(time, m.links, m.duration!),
+                title:"高光 " + clock(time),
+                triggers:[{kind:"manual", time, title:"手动选取", evidence:"播放器位置"}],
+              }});
+            }}><Plus/>新建高光</button>}
+          </div>
+        )}
         <ReviewList
           profile={p}
           update={update}

@@ -321,4 +321,5 @@ export type Actions = {
   goto: (page: Page) => void;
   edit: (battle?: Battle) => void;
   openMedia: (id?: string, time?: number) => void;
+  openHighlight: (mediaId: string, id: string) => void;
 };

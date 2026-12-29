@@ -10,7 +10,7 @@ type Scan = {
   hud: HudFrame[];
 };
 
-function ready(
+export function ready(
   video: HTMLVideoElement,
   signal: AbortSignal,
   event: "loadeddata" | "seeked",
@@ -61,7 +61,7 @@ function canvas(width: number, height: number) {
   return ctx;
 }
 
-async function withVideo<T>(
+export async function withVideo<T>(
   file: File,
   signal: AbortSignal,
   use: (video: HTMLVideoElement) => Promise<T>,

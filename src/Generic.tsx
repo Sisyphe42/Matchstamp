@@ -15,6 +15,7 @@ import type { Actions, Battle, GameCover } from "./model";
 import type { Defaults } from "./plugins/api";
 import "./covers.css";
 import { Modal } from "./Home";
+import { HighlightNotes } from "./HighlightLibrary";
 import { clock, day, duration } from "./labels";
 import { download, sortRows } from "./core";
 import { parseClock } from "./mediaCore";
@@ -782,6 +783,12 @@ export function GenericEditor(a: EditorProps) {
             placeholder="哪些做法值得再次尝试？"
           />
         </label>
+        {b && <HighlightNotes profile={a.profile} battleId={b.id} openHighlight={(id, clip) => {
+          if (discard()) {
+            a.close();
+            a.openHighlight(id, clip);
+          }
+        }} />}
         {b && <ReviewList {...a} target="battle" id={b.id} />}
         {b && (
           <div className="row wrap">

@@ -1,5 +1,6 @@
 import { ReviewList } from "./ReviewList";
 import { detachNote } from "./highlights";
+import { HighlightNotes } from "./HighlightLibrary";
 import { removeReviews } from "./reviews";
 import { BattleCards } from "./BattleCards";
 import { MatchScore } from "./StageGallery";
@@ -723,6 +724,9 @@ export function Detail({
             </button>
           )}
         </div>
+        <HighlightNotes profile={a.profile} battleId={b.id} openHighlight={(id, clip) => {
+          if (leave()) a.openHighlight(id, clip);
+        }} />
         <ReviewList {...a} target="battle" id={b.id} />
         {editor}
         <DetailSource record={b}>

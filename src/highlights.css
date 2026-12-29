@@ -1,0 +1,303 @@
+.hl-switch,
+.hl-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.hl-switch {
+  justify-self: start;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 12px;
+}
+.hl-switch button,
+.hl-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+  color: var(--muted);
+  font-weight: 650;
+  border-radius: 8px;
+}
+.hl-switch button[aria-pressed="true"],
+.hl-tabs button[aria-pressed="true"],
+.hl-entry button[aria-current="true"],
+.hl-export button[aria-current="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.hl-original {
+  padding-top: 10px;
+}
+.hl-filters select {
+  flex: 1 1 140px;
+  max-width: 260px;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.hl-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 30%) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.hl-index,
+.hl-detail,
+.hl-export,
+.hl-edit,
+.hl-edit label,
+.hl-notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hl-index {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+.hl-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.hl-tabs button {
+  font-size: 13px;
+  padding: 7px 3px;
+}
+.hl-entry {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+}
+.hl-entry button:first-child,
+.hl-export li button {
+  display: grid;
+  text-align: left;
+  flex: 1;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 7px;
+}
+.hl-entry button span,
+.hl-entry small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hl-entry span {
+  font-weight: 700;
+}
+.hl-entry div {
+  display: grid;
+}
+.hl-entry div button {
+  padding: 6px;
+}
+.hl-entry button:hover,
+.hl-reasons button:hover,
+.hl-notes button:hover,
+.hl-export li button:hover,
+.hl-switch button:hover,
+.hl-tabs button:hover {
+  background: var(--tint);
+}
+.hl-detail small,
+.hl-index small,
+.hl-export small,
+.hl-notes small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.hl-video {
+  display: block;
+  cursor: pointer;
+  width: 100%;
+  max-height: clamp(220px, 36vh, 460px);
+  aspect-ratio: 16/9;
+  background: #101114;
+  border-radius: 10px;
+}
+.hl-player {
+  min-width: 0;
+  background: #101114;
+  color: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.hl-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.hl-controls input[type="range"] {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  accent-color: #edcc57;
+  padding: 0;
+  cursor: pointer;
+}
+.hl-controls button {
+  padding: 7px 4px;
+  color: #fff;
+}
+.hl-controls time {
+  white-space: nowrap;
+}
+.hl-entry button:first-child,
+.hl-export li button,
+.hl-reasons button,
+.hl-notes button {
+  justify-content: start;
+  justify-items: start;
+}
+.hl-offline {
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  padding: 20px;
+  text-align: center;
+}
+.hl-reasons {
+  display: grid;
+  max-height: 140px;
+  overflow: auto;
+}
+.hl-reasons button,
+.hl-notes button {
+  display: flex;
+  align-items: baseline;
+  text-align: left;
+  gap: 10px;
+  padding: 7px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.hl-reasons b,
+.hl-notes b {
+  color: var(--ink);
+}
+.hl-reasons time,
+.hl-export li span {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.hl-reasons time {
+  flex: none;
+}
+.hl-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-width: 0;
+}
+.hl-edit label {
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.hl-edit label span {
+  display: flex;
+  gap: 6px;
+}
+.hl-edit label span input {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.hl-edit label span button {
+  flex: none;
+}
+.hl-edit label select {
+  text-overflow: ellipsis;
+}
+.hl-detail [role="alert"],
+.hl-export [role="alert"] {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+.hl-export ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 24vh;
+  overflow: auto;
+}
+.hl-export .row {
+  justify-content: space-between;
+}
+.hl-export label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.hl-export label input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.hl-notes h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.hl-notes small {
+  display: block;
+  margin-top: 5px;
+  white-space: pre-wrap;
+}
+.hl-notes button svg {
+  flex: none;
+  color: var(--accent);
+}
+@media (max-width: 850px) {
+  .hl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hl-index {
+    position: static;
+    max-height: none;
+  }
+  .hl-list {
+    max-height: 200px;
+    overflow: auto;
+  }
+  .hl-tabs {
+    display: flex;
+  }
+  .hl-tabs button {
+    padding: 7px;
+  }
+  .hl-filters select {
+    max-width: none;
+  }
+}
+@media (max-width: 540px) {
+  .hl-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hl-switch button {
+    padding: 8px 9px;
+  }
+  .hl-grid .panel {
+    padding: 12px;
+  }
+  .hl-index .hl-list {
+    max-height: 150px;
+  }
+  .hl-video {
+    max-height: 200px;
+  }
+}

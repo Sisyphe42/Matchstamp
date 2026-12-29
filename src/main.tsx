@@ -36,6 +36,7 @@ import {
   type AutoSyncPrefs,
 } from "./autoSync";
 import { MediaLibrary } from "./MediaLibrary";
+import { HighlightNotes } from "./HighlightLibrary";
 import { forgetMedia } from "./mediaCore";
 import { produce } from "immer";
 import { get } from "idb-keyval";
@@ -377,6 +378,7 @@ function App({ initial }: { initial: Vault }) {
   const [compare, comparing] = useState<Compare>(),
     [target, targeting] = useState<{
       id: string;
+      highlight?: string;
       time?: number;
       token: number;
     }>();
@@ -739,6 +741,10 @@ function App({ initial }: { initial: Vault }) {
     drill,
     goto: go,
     openMedia,
+    openHighlight(id, highlight) {
+      go("media");
+      targeting({ id, highlight, token: Date.now() });
+    },
   };
   function runPluginAction(action: PluginAction) {
     if (!plugin || !activeTab) return;
@@ -790,7 +796,7 @@ function App({ initial }: { initial: Vault }) {
           open(to) {
             if (
               document.querySelector(
-                "dialog[open], .ml-form, [aria-modal=true]",
+                "dialog[open], .ml-form, .hl-edit[data-dirty=true], [aria-modal=true]",
               ) ||
               document.activeElement?.matches(
                 "input, textarea, [contenteditable=true]",
@@ -1444,6 +1450,7 @@ function App({ initial }: { initial: Vault }) {
           {page === "home" && !!shortcuts?.length && (
             <PluginShortcuts tabs={shortcuts} open={openTab} />
           )}
+          {page === "notes" && <HighlightNotes {...a} />}
           {page === "notes" && (
             <ReviewList
               {...a}
@@ -1528,7 +1535,24 @@ function App({ initial }: { initial: Vault }) {
             <Analysis {...a} compare={compare} />
           )}
           {page === "media" && (
-            <MediaLibrary {...a} target={target} openCoopShift={openCoopShift} />
+            <MediaLibrary
+              {...a}
+              target={target}
+              openCoopShift={openCoopShift}
+              scopes={(practice ? [p] : [...db.profiles].sort((a,b) =>
+                Number(db.lastProfiles?.[gameId(b)]===b.id)-Number(db.lastProfiles?.[gameId(a)]===a.id)
+              )).map(x => ({
+                id: x.id, name: x.name, game: gameId(x),
+                gameName: x.game?.name ?? "斯普拉遁 3",
+              }))}
+              switchProfile={(id) => {
+                const next = db.profiles.find(x => x.id === id);
+                if (practice || !next || next.id === p.id) return;
+                switchTo(next);
+                setPage("media");
+                targeting({ id: "", highlight: "", token: Date.now() });
+              }}
+            />
           )}
           {!p.game && page === "notes" && (() => {
             const battleNotes = sorted.filter(
