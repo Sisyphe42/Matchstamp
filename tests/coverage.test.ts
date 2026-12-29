@@ -33,7 +33,7 @@ test("real export keys preserve headgear, tricolor and zero values", () => {
       challenge_lose: 0,
     },
   ]).rows;
-  assert.equal(row.players?.[0][0].gear?.[0].main, "comeback");
+  assert.equal(row.players?.[0][0].gear?.[0].main, "回归");
   assert.equal(row.players?.[0][0].signal, 0);
   assert.equal(row.third, 25.2);
   assert.equal(row.challengeLosses, 0);

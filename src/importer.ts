@@ -1,3 +1,4 @@
+import { localizeBattle } from "./statTerms";
 import type {
   Battle,
   CloudFields,
@@ -24,10 +25,16 @@ function amount(x: unknown, label: string) {
     throw Error(label + "应为非负整数");
   return x as number;
 }
-function readable(x: unknown) {
+export function statInkName(x: unknown) {
   const n = obj(obj(x).name);
   return (
-    text(n.zh_CN) || text(n.zh_TW) || text(n.en_US) || text(n.ja_JP) || key(x)
+    text(n.zh_CN) ||
+    text(n.zh_TW) ||
+    text(n.en_US) ||
+    text(n.ja_JP) ||
+    text(obj(x).name) ||
+    text(x) ||
+    key(x)
   );
 }
 export function cloudFields(d: Fields): CloudFields {
@@ -93,14 +100,12 @@ function parseGear(raw: unknown): GearPiece[] | undefined {
   const list: GearPiece[] = [];
   for (const slot of slots) {
     const piece = obj(slot === "head" ? (g.headgear ?? g.head) : g[slot]);
-    const main = readable(piece.primary_ability) || text(piece.primary_ability);
+    const main = statInkName(piece.primary_ability);
     if (!main) continue;
-    const name = readable(piece.gear) || text(piece.name);
-    const brand = readable(piece.brand) || text(piece.brand);
+    const name = statInkName(piece.gear) || statInkName(piece.name);
+    const brand = statInkName(piece.brand);
     const subs = Array.isArray(piece.secondary_abilities)
-      ? piece.secondary_abilities
-          .map((a) => readable(a) || text(a))
-          .filter(Boolean)
+      ? piece.secondary_abilities.map(statInkName).filter(Boolean)
       : [];
     const entry: GearPiece = { slot, main };
     if (name) entry.name = name;
@@ -146,23 +151,14 @@ export function parseNameplate(
 function parseMedals(raw: unknown): string[] | undefined {
   if (!Array.isArray(raw)) return;
   const items = raw
-    .map((m) => {
-      if (typeof m === "string") return text(m);
-      const o = obj(m);
-      return (
-        readable(o) ||
-        text(o.name) ||
-        text(o.canonical) ||
-        readable(o.canonical)
-      );
-    })
+    .map((m) => statInkName(m) || statInkName(obj(m).canonical))
     .filter(Boolean);
   const uniq = [...new Set(items)];
   return uniq.length ? uniq : undefined;
 }
 function formatRank(rawRank: unknown, rawSPlus: unknown): string | undefined {
   const k = key(rawRank) || text(rawRank);
-  const r = readable(rawRank) || k;
+  const r = statInkName(rawRank) || k;
   if (!r) return;
   const base = k || r;
   if (base.toLowerCase() === "s+") {
@@ -213,7 +209,7 @@ function parseTeamMeta(
   streak: unknown,
 ): TeamMeta {
   const meta: TeamMeta = {};
-  const name = text(theme) || readable(theme);
+  const name = text(theme) || statInkName(theme);
   const r = key(role) || text(role);
   const c = text(color);
   if (name) meta.name = name;
@@ -241,7 +237,7 @@ function team(raw: unknown): Player[] {
     const title = text(p.splashtag_title);
     const crown =
       text(p.crown_type) ||
-      readable(p.crown_type) ||
+      statInkName(p.crown_type) ||
       (typeof p.crown === "string"
         ? text(p.crown)
         : p.crown === true
@@ -250,15 +246,16 @@ function team(raw: unknown): Player[] {
     const gear = parseGear(p.gears);
     const nameplate = parseNameplate(p.nameplate, p.badges);
     const wObj = obj(p.weapon);
-    const sub = readable(wObj.sub) || text(p.sub_weapon) || text(p.sub);
+    const sub =
+      statInkName(wObj.sub) || statInkName(p.sub_weapon) || statInkName(p.sub);
     const special =
-      readable(wObj.special) ||
-      text(p.special_weapon) ||
+      statInkName(wObj.special) ||
+      statInkName(p.special_weapon) ||
       (typeof p.special === "string" ? text(p.special) : "");
     return {
       name: text(p.name),
       me: p.me === true,
-      weapon: readable(p.weapon),
+      weapon: statInkName(p.weapon),
       ...(key(p.weapon) ? { weaponKey: key(p.weapon) } : {}),
       ...(sub ? { sub } : {}),
       ...(special ? { special } : {}),
@@ -384,18 +381,10 @@ function parseRow(raw: unknown): Battle {
     id: uid(),
     source: "stat.ink",
     ...cloudFields(d),
-    eventName: readable(d.event) || text(d.event) || undefined,
+    eventName: statInkName(d.event) || undefined,
     eventKey: ident(obj(d.event).id) || key(d.event) || undefined,
-    festDragon:
-      key(d.fest_dragon) ||
-      readable(d.fest_dragon) ||
-      text(d.fest_dragon) ||
-      undefined,
-    conchClash:
-      key(d.conch_clash) ||
-      readable(d.conch_clash) ||
-      text(d.conch_clash) ||
-      undefined,
+    festDragon: key(d.fest_dragon) || statInkName(d.fest_dragon) || undefined,
+    conchClash: key(d.conch_clash) || statInkName(d.conch_clash) || undefined,
     ourTeamInk: amount(d.our_team_inked, "己方总涂地"),
     theirTeamInk: amount(d.their_team_inked, "对方总涂地"),
     thirdTeamInk: amount(d.third_team_inked, "第三队总涂地"),
@@ -421,8 +410,8 @@ function parseRow(raw: unknown): Battle {
       end < 8.64e12
         ? end - time / 1000
         : undefined,
-    stage: readable(d.stage),
-    weapon: readable(d.weapon),
+    stage: statInkName(d.stage),
+    weapon: statInkName(d.weapon),
     version: text(obj(d.game_version).tag),
     result: d.result === "win" || d.result === "lose" ? d.result : "other",
     ko: !turf && typeof d.knockout === "boolean" ? d.knockout : undefined,
@@ -454,6 +443,7 @@ function parseRow(raw: unknown): Battle {
     extra,
     aliases: [...new Set(aliases)],
   };
+  localizeBattle(b);
   b.issue = validity(b);
   return b;
 }
