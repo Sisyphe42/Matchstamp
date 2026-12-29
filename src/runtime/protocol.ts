@@ -3,6 +3,8 @@ import { z } from "zod";
 export const runtimePath = "/__matchreel/runtime";
 export const sessionMs = 30 * 60_000;
 
+export const chunkSize = 192 * 1024;
+export const transferLimit = 256 * 1024 * 1024;
 const label = z.string().trim().min(1).max(100);
 const handle = z.uuid().describe("当前会话的记录或素材句柄，从列表获取");
 const seconds = z
@@ -61,6 +63,46 @@ export const inputs = {
     ...page,
   }),
   get_media: z.strictObject({ handle, ...page }),
+  read_media_bytes: z.strictObject({
+    handle,
+    offset: z
+      .int()
+      .nonnegative()
+      .default(0)
+      .describe("原文件字节偏移量，首次从 0 开始"),
+    length: z
+      .int()
+      .positive()
+      .max(chunkSize)
+      .default(49152)
+      .describe("读取的字节数，上限 192 KiB"),
+  }),
+  write_media_chunk: z.strictObject({
+    key,
+    name: label
+      .regex(/^[^\/\\:*?"<>|\u0000-\u001f]+$/u)
+      .describe("只含文件名，扩展名与媒体格式一致"),
+    mimeType: z.enum([
+      "image/png",
+      "image/jpeg",
+      "image/webp",
+      "video/mp4",
+      "video/webm",
+    ]),
+    size: z.int().positive().max(transferLimit).describe("整份文件的字节数"),
+    offset: z
+      .int()
+      .nonnegative()
+      .max(transferLimit)
+      .describe("从 0 开始顺序传入每块的字节偏移量"),
+    data: z
+      .string()
+      .min(4)
+      .max((4 * chunkSize) / 3)
+      .base64()
+      .describe("标准 Base64，解码后每块最多 192 KiB"),
+  }),
+  cancel_media_upload: z.strictObject({ key }),
   read_frames: z.strictObject({
     handle,
     times: z
@@ -155,7 +197,15 @@ export type Command = {
 }[Action];
 export type Result = { data: Record<string, unknown>; images?: string[] };
 export type Grant =
-  "privateText" | "media" | "images" | "frames" | "scan" | "write" | "navigate";
+  | "privateText"
+  | "media"
+  | "images"
+  | "frames"
+  | "originals"
+  | "upload"
+  | "scan"
+  | "write"
+  | "navigate";
 export type Grants = Record<Grant, boolean>;
 export const actions = Object.keys(inputs) as Action[];
 

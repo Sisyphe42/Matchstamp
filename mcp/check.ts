@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { once } from "node:events";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { chromium, expect, type Browser } from "@playwright/test";
@@ -11,7 +11,7 @@ import {
 } from "@modelcontextprotocol/client";
 import { buildRuntime } from "./build";
 import { createRuntimeServer, host, originFor } from "./server";
-import { actions, type Action } from "../src/runtime/protocol";
+import { actions, chunkSize, type Action } from "../src/runtime/protocol";
 
 const html = await buildRuntime();
 const { server, stop } = createRuntimeServer(html);
@@ -210,6 +210,8 @@ try {
     "录像静帧",
     "启动录像解析",
     "允许写入",
+    "读取原文件",
+    "添加新素材",
     "操作当前窗口",
   ])
     await check(label).check();
@@ -266,6 +268,95 @@ try {
     }
     if (times) assert.notEqual(frames[0].data, frames[1].data);
   }
+  async function compareBytes(id: string, original: Buffer) {
+    let offset = 0;
+    while (offset < original.length) {
+      const block = await invoke("read_media_bytes", {
+        handle: id,
+        offset,
+        length: chunkSize,
+      });
+      assert.equal(block.size, original.length);
+      const decoded = Buffer.from(String(block.data), "base64");
+      assert.ok(
+        decoded.length > 0 &&
+          decoded.equals(original.subarray(offset, offset + decoded.length)),
+        "传输内容不一致",
+      );
+      offset += decoded.length;
+      assert.equal(block.nextOffset, offset < original.length ? offset : null);
+    }
+  }
+  await compareBytes(film.handle, await readFile(video));
+  await compareBytes(photo.handle, await readFile(image));
+  const clip = join(work, "clip.mp4");
+  const still = join(work, "still.png");
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-ss",
+    "2",
+    "-i",
+    video,
+    "-t",
+    "11",
+    "-c",
+    "copy",
+    clip,
+  ]);
+  execFileSync("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-ss",
+    "3",
+    "-i",
+    video,
+    "-frames:v",
+    "1",
+    still,
+  ]);
+  const broken = {
+    key: crypto.randomUUID(),
+    name: "invalid.png",
+    mimeType: "image/png",
+    size: 4,
+    offset: 0,
+    data: "QUJDRA==",
+  };
+  assert.equal((await request("write_media_chunk", broken)).isError, true);
+  for (const file of [clip, still]) {
+    const original = await readFile(file);
+    const common = {
+      key: crypto.randomUUID(),
+      name: file === clip ? "clip.mp4" : "still.png",
+      mimeType: file === clip ? "video/mp4" : "image/png",
+      size: original.length,
+    };
+    let offset = 0;
+    const step = Math.min(chunkSize, Math.ceil(original.length / 2));
+    while (offset < original.length) {
+      const bytes = original.subarray(offset, offset + step);
+      const piece = { ...common, offset, data: bytes.toString("base64") };
+      const result = await invoke("write_media_chunk", piece);
+      const retry = await invoke("write_media_chunk", piece);
+      offset += bytes.length;
+      assert.equal(
+        result.nextOffset,
+        offset === original.length ? null : offset,
+      );
+      assert.equal(retry.nextOffset, result.nextOffset);
+      if (offset === original.length) {
+        assert.equal(retry.created, false);
+        assert.equal(result.handle, retry.handle);
+        assert.equal(
+          (await invoke("get_media", { handle: result.handle })).loaded,
+          true,
+        );
+        await compareBytes(String(result.handle), original);
+      }
+    }
+  }
+  console.log("通过图片与录像原件分块读写、重复提交和全字节比对。");
   const handle = film.handle;
   assert.equal(
     (await request("read_frames", { handle, times: [19] })).isError,

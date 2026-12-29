@@ -61,7 +61,7 @@ export function pair(socket: WebSocket, sessions: Sessions) {
     });
   const handler = createMcpHandler(() => createTools(forward), {
     legacy: "stateless",
-    maxRequestBodySize: 64 * 1024,
+    maxRequestBodySize: 384 * 1024,
   });
   sessions.set(token, toNodeHandler(handler));
   const expire = setTimeout(() => socket.terminate(), sessionMs);

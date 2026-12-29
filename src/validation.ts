@@ -334,6 +334,7 @@ const link = shape({
   offset: maybe(number),
 });
 const media = shape({
+  via: maybe(oneOf("external")),
   id,
   kind: oneOf("image", "video", "code"),
   name: string,

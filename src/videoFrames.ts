@@ -61,12 +61,11 @@ function canvas(width: number, height: number) {
   return ctx;
 }
 
-export async function sampleVideo(
+async function withVideo<T>(
   file: File,
   signal: AbortSignal,
-  progress: (done: number, total: number) => void,
-  readOverlay = true,
-): Promise<Scan> {
+  use: (video: HTMLVideoElement) => Promise<T>,
+) {
   signal.throwIfAborted();
   // A separate decoder keeps playback, audio and the user's playhead untouched.
   const video = document.createElement("video");
@@ -83,6 +82,26 @@ export async function sampleVideo(
         "无法读取视频时长或画面尺寸，请选择包含视频轨的完整录像。",
       );
 
+    return await use(video);
+  } finally {
+    video.removeAttribute("src");
+    video.load();
+    URL.revokeObjectURL(src);
+  }
+}
+
+export function videoDuration(file: File, signal: AbortSignal) {
+  return withVideo(file, signal, async (video) => video.duration);
+}
+
+export async function sampleVideo(
+  file: File,
+  signal: AbortSignal,
+  progress: (done: number, total: number) => void,
+  readOverlay = true,
+): Promise<Scan> {
+  return withVideo(file, signal, async (video) => {
+    const { duration, videoWidth: width, videoHeight: height } = video;
     // Limit raw RGBA storage to ~24 MiB even for multi-hour recordings.
     const step = Math.max(1, Math.ceil(duration / 600)) / 2;
     const total = Math.min(1200, Math.ceil(duration / step));
@@ -119,11 +138,7 @@ export async function sampleVideo(
     }
     signal.throwIfAborted();
     return { duration, width, height, step, samples, hud };
-  } finally {
-    video.removeAttribute("src");
-    video.load();
-    URL.revokeObjectURL(src);
-  }
+  });
 }
 
 function preview(source: CanvasImageSource, width: number, height: number) {
@@ -155,15 +170,7 @@ export async function videoPreviews(
   times: number[],
   signal: AbortSignal,
 ) {
-  signal.throwIfAborted();
-  const video = document.createElement("video");
-  video.muted = true;
-  video.preload = "auto";
-  const src = URL.createObjectURL(file);
-  try {
-    await ready(video, signal, "loadeddata", () => {
-      video.src = src;
-    });
+  return withVideo(file, signal, async (video) => {
     if (
       !Number.isFinite(video.duration) ||
       times.some((t) => !Number.isFinite(t) || t < 0 || t >= video.duration)
@@ -180,9 +187,5 @@ export async function videoPreviews(
       frames.push(preview(video, video.videoWidth, video.videoHeight));
     }
     return frames;
-  } finally {
-    video.removeAttribute("src");
-    video.load();
-    URL.revokeObjectURL(src);
-  }
+  });
 }

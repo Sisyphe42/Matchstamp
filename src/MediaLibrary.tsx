@@ -973,6 +973,7 @@ function Editor({
           <div className="ml-file-title">
             <h3>{m.name}</h3>
             {source && <small>来源 · {source}</small>}
+            {m.via === "external" && <small>来源 · 外部 AI</small>}
           </div>
           <button
             className="btn"

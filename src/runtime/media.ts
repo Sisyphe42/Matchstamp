@@ -21,6 +21,7 @@ function brief(p: Profile, m: Media, a: Access) {
   return {
     handle: a.handle("media", m.id),
     kind: m.kind,
+    via: m.via,
     duration: m.duration,
     name: a.grants.privateText ? short(m.name) : undefined,
     loaded: !!file,
@@ -79,7 +80,7 @@ export function getMedia(
   };
 }
 
-function fileFor(p: Profile, m: Media) {
+export function fileFor(p: Profile, m: Media) {
   const file = loaded(p, m);
   requireAccess(file, "请先在回场媒体页载入或重新连接原文件。");
   return file;

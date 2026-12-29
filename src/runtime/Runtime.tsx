@@ -18,6 +18,8 @@ const initial: Grants = {
   media: false,
   images: false,
   frames: false,
+  originals: false,
+  upload: false,
   scan: false,
   write: false,
   navigate: false,
@@ -30,6 +32,14 @@ const permissions: Record<Grant, [string, string]> = {
   media: ["素材与解析结果", "素材目录、关联、书签时间和本机解析结果"],
   images: ["图片预览", "已载入的图片，按请求缩放后发送"],
   frames: ["录像静帧", "按时间点提取画面，不含音频"],
+  originals: [
+    "读取原文件",
+    "允许分段读取完整图片和录像，包含原始画面、音轨和文件元数据",
+  ],
+  upload: [
+    "添加新素材",
+    "允许传入图片和录像，本次最多 256 MiB。原件由发送方保管，刷新后需重新连接",
+  ],
   scan: ["启动录像解析", "可启动本机解析，也可取消本次共享发起的任务"],
   write: [
     "允许写入",
@@ -37,7 +47,7 @@ const permissions: Record<Grant, [string, string]> = {
   ],
   navigate: ["操作当前窗口", "打开页面、插件页、记录详情和已共享的素材"],
 };
-const mediaControls: Grant[] = ["images", "frames", "scan"];
+const mediaControls: Grant[] = ["images", "frames", "scan", "originals"];
 const actions: Record<Action, string> = {
   get_context: "查看共享范围",
   list_records: "查询记录",
@@ -46,6 +56,9 @@ const actions: Record<Action, string> = {
   list_media: "查询素材",
   get_media: "查看素材信息",
   read_frames: "读取画面",
+  read_media_bytes: "读取原文件",
+  write_media_chunk: "添加素材",
+  cancel_media_upload: "取消添加素材",
   get_video_analysis: "查看解析结果",
   start_video_analysis: "启动录像解析",
   cancel_video_analysis: "取消录像解析",
@@ -138,6 +151,8 @@ export default function Runtime({ host, slot, manage, profile }: Props) {
   function toggle(key: Grant) {
     const next = { ...grants, [key]: !grants[key] };
     if (!next.media) for (const control of mediaControls) next[control] = false;
+    if (!next.media || !next.write) next.upload = false;
+    tell("");
     setGrants(next);
   }
   const selected = (Object.keys(permissions) as Grant[]).filter(
@@ -148,7 +163,10 @@ export default function Runtime({ host, slot, manage, profile }: Props) {
     return (
       <label
         key={key}
-        className={"rtOption" + (mediaControls.includes(key) ? " nested" : "")}
+        className={
+          "rtOption" +
+          (mediaControls.includes(key) || key === "upload" ? " nested" : "")
+        }
       >
         <span className="settingInfo">
           <b>{title}</b>
@@ -331,6 +349,7 @@ export default function Runtime({ host, slot, manage, profile }: Props) {
                     {option("media")}
                     {grants.media && mediaControls.map(option)}
                     {option("write")}
+                    {grants.media && grants.write && option("upload")}
                     {option("navigate")}
                   </fieldset>
                 </>

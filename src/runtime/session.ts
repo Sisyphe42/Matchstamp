@@ -1,3 +1,4 @@
+import { MediaUpload, readBytes } from "./transfer";
 import { gameId } from "../games";
 import type { Profile } from "../model";
 import { Access, OperationError, requireAccess } from "./access";
@@ -23,6 +24,7 @@ export class RuntimeSession {
   private access: Access;
   private controller = new AbortController();
   private scans = new ScanControl();
+  private upload = new MediaUpload();
   private profileId: string;
   private game: string;
   private decoding = false;
@@ -41,6 +43,7 @@ export class RuntimeSession {
   close() {
     this.controller.abort();
     this.scans.close();
+    this.upload.close();
   }
   private assertScope(p: Profile | undefined): asserts p is Profile {
     requireAccess(
@@ -138,6 +141,29 @@ export class RuntimeSession {
         return { data: analyze(p, cmd.args) };
       case "open":
         return { data: this.navigate(p, cmd.args) };
+      case "write_media_chunk":
+      case "cancel_media_upload": {
+        requireAccess(
+          grants.write && grants.media && grants.upload,
+          "未授权添加新素材。",
+        );
+        if (cmd.action === "cancel_media_upload")
+          return { data: this.upload.cancel(cmd.args.key) };
+        const data = await this.upload.append(
+          p,
+          cmd.args,
+          a,
+          this.controller.signal,
+          (edit) =>
+            this.host.save((draft) => {
+              this.assertScope(draft);
+              edit(draft);
+            }),
+        );
+        this.assertScope(this.host.current());
+        return { data };
+      }
+      case "read_media_bytes":
       case "list_media":
       case "get_media":
       case "read_frames":
@@ -149,12 +175,15 @@ export class RuntimeSession {
           return { data: listMedia(p, cmd.args, a) };
         if (cmd.action === "get_media")
           return { data: getMedia(p, cmd.args, a) };
-        if (cmd.action !== "read_frames")
+        if (cmd.action !== "read_frames" && cmd.action !== "read_media_bytes")
           return { data: this.scans.run(p, cmd, a) };
         requireAccess(!this.decoding, "正在读取其他画面，请稍后重试。");
         this.decoding = true;
         try {
-          const result = await frames(p, cmd.args, a, this.controller.signal);
+          const result =
+            cmd.action === "read_frames"
+              ? await frames(p, cmd.args, a, this.controller.signal)
+              : await readBytes(p, cmd.args, a, this.controller.signal);
           const latest = this.host.current();
           this.assertScope(latest);
           a.media(latest, cmd.args.handle);

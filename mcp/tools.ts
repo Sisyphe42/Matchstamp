@@ -19,6 +19,11 @@ const descriptions: Record<Action, string> = {
     "分页读取当前档案的录像、图片和回放码目录。可按关联记录筛选，不返回路径或回放码。",
   get_media:
     "读取素材、关联时间段和书签，获准后附上文字与建议。各列表独立分页，时间单位为秒。",
+  read_media_bytes:
+    "在单独授权后按字节区间读取原始录像或图片，可能含音频和元数据。返回 Base64 与 nextOffset，优先使用 read_frames 查看画面。",
+  write_media_chunk:
+    "经单独授权向当前档案添加图片或录像。逐块传入同一 key 和文件信息，按 nextOffset 继续，结束后返回句柄。原文件由调用方保管。",
+  cancel_media_upload: "丢弃本次会话尚未完成的素材传入。不会移除已保存的素材。",
   read_frames:
     "读取用户已在页面载入的一张图片或录像指定时刻的静帧，按请求顺序返回缩放后的 JPEG。不会打开磁盘路径。",
   get_video_analysis:
@@ -55,7 +60,8 @@ export function createTools(forward: Forward) {
       action.startsWith("get_") ||
       action.startsWith("list_") ||
       action === "analyze" ||
-      action === "read_frames";
+      action === "read_frames" ||
+      action === "read_media_bytes";
     server.registerTool(
       "matchreel_" + action,
       {
@@ -64,7 +70,9 @@ export function createTools(forward: Forward) {
         annotations: {
           readOnlyHint,
           destructiveHint:
-            action === "update_record" || action === "cancel_video_analysis",
+            action === "update_record" ||
+            action === "cancel_video_analysis" ||
+            action === "cancel_media_upload",
           idempotentHint: action !== "open",
           openWorldHint: false,
         },

@@ -221,6 +221,7 @@ export type Mark = {
   notes?: string;
 };
 export type Media = {
+  via?: "external";
   id: string;
   kind: "video" | "image" | "code";
   name: string;

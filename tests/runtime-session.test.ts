@@ -20,6 +20,8 @@ const readOnly: Grants = {
   media: false,
   images: false,
   frames: false,
+  originals: false,
+  upload: false,
   scan: false,
   write: false,
   navigate: false,
@@ -29,6 +31,8 @@ const all: Grants = {
   media: true,
   images: true,
   frames: true,
+  originals: true,
+  upload: true,
   scan: true,
   write: true,
   navigate: true,
@@ -329,6 +333,54 @@ test("custom games use generic analysis and current plugin routes only", async (
     seconds: 0,
     rate: 0,
   });
+});
+
+test("original reads and uploads need extra grants, bounded ordered chunks and valid names", async () => {
+  const state = setup({ ...all, originals: false, upload: false }, samples());
+  const handle = await state.first("list_media", "image");
+  await assert.rejects(state.call("read_media_bytes", { handle }), /原文件/);
+  const key = crypto.randomUUID();
+  const first = {
+    key,
+    name: "note.png",
+    mimeType: "image/png",
+    size: 16,
+    offset: 0,
+    data: "QUJDRA==",
+  };
+  await assert.rejects(state.call("write_media_chunk", first), /授权/);
+  const { call, profile, saves } = setup(all, samples());
+  const count = profile().media.length;
+  for (const patch of [
+    { name: "../file.png" },
+    { name: "movie.mp4" },
+    { data: "not base64" },
+    { size: 500 * 1024 * 1024 },
+    { offset: 3 },
+  ]) {
+    await assert.rejects(call("write_media_chunk", { ...first, ...patch }));
+  }
+  assert.equal((await call("write_media_chunk", first)).nextOffset, 4);
+  assert.equal((await call("write_media_chunk", first)).nextOffset, 4);
+  await assert.rejects(
+    call("write_media_chunk", { ...first, offset: 8 }),
+    /顺序/,
+  );
+  await assert.rejects(
+    call("write_media_chunk", { ...first, data: "QUJDQQ==" }),
+    /变化/,
+  );
+  await assert.rejects(
+    call("cancel_media_upload", { key: crypto.randomUUID() }),
+    /不匹配/,
+  );
+  assert.equal((await call("cancel_media_upload", { key })).cancelled, true);
+  await assert.rejects(
+    call("write_media_chunk", { ...first, offset: 4 }),
+    /第一个/,
+  );
+  assert.equal(profile().media.length, count);
+  assert.equal(saves(), 0);
 });
 
 test("a caller cannot cancel the browser's scan or consume another file's results", async (t) => {
