@@ -231,7 +231,7 @@ const descriptions: [string, string, string][] = [
   [
     ".battleTableWrap",
     "对战表格",
-    "点击列标题可以排序。勾选多局可以批量收藏、添加标签和划分组别。",
+    "点场地、武器或徽章可追加筛选。表格中单击列名切换显示，长按拖动换位，点表头排序。",
   ],
   [
     ".coopFilters,.coopStageCard",

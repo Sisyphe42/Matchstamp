@@ -204,7 +204,7 @@ try {
     .nth(1)
     .locator(".ia-link")
     .click();
-  const picks = page.getByRole("checkbox", { name: /^选择 sample-/ });
+  const picks = page.locator(".battleCard").getByRole("checkbox");
   await picks.nth(0).check();
   await page.getByRole("button", { name: "作为 A 组" }).click();
   await picks.nth(1).check();

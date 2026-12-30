@@ -318,9 +318,8 @@ async function convert(raw: unknown) {
   const [theirs, third] = others;
   const awards = Array.isArray(d.awards)
     ? d.awards
-        .map((a) => object(a).name)
-        .filter((n): n is string => typeof n === "string" && !!n.trim())
-        .map((n) => n.trim())
+        .map(object)
+        .filter((a) => typeof a.name === "string" && a.name.trim())
     : undefined;
   const xMatch = object(d.xMatch),
     bankaraMatch = object(d.bankaraMatch),

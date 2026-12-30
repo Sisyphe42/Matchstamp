@@ -96,6 +96,15 @@ try {
   await tile.first().click();
   await expect(matches).toHaveCount(4);
   await expect(matches.locator(".bcStage").first()).toBeVisible();
+  const drillChips = p.locator(".drillBar .chip");
+  await matches.first().locator(".bcLocation b button").click();
+  await matches.first().locator(".bcMeta b button").click();
+  await expect(drillChips).toHaveCount(2);
+  await expect(drillChips.first()).toContainText("海女美术大学");
+  await drillChips.last().click();
+  await expect(matches).toHaveCount(4);
+  await drillChips.first().click();
+  await expect(matches).toHaveCount(4);
   await matches.first().locator(".bcOpen").click();
   const score = p.locator(".matchScore");
   await expect(score.locator(".scoreScene")).toBeVisible();

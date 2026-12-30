@@ -1,8 +1,14 @@
+import {
+  BattleFlags,
+  FilterHit,
+  MedalCounts,
+  type Append,
+} from "./BattleFilter";
 import type { CSSProperties } from "react";
-import { Check, NotebookPen, Timer, Video } from "lucide-react";
+import { Check, ArrowUpRight, Timer } from "lucide-react";
 import { Fav } from "./Home";
 import { RuleIcon } from "./RuleIcon";
-import { LobbyIcon, MedalIcon, RankTierIcon, SpecialIcon } from "./GameIcons";
+import { LobbyIcon, RankTierIcon, SpecialIcon } from "./GameIcons";
 import { WeaponSticker } from "./Stickers";
 import { weaponKit } from "./weaponKits";
 import { stageImage, stageName } from "./stageArt";
@@ -14,12 +20,13 @@ import "./battleCards.css";
 type Props = {
   a: Actions;
   page: Battle[];
+  append: Append;
   linked: Set<string>;
   selected: Set<string>;
   toggle: (id: string, checked: boolean) => void;
 };
 
-function Result({ b }: { b: Battle }) {
+function Result({ b, append }: { b: Battle; append: Append }) {
   const result =
     b.result === "win" ? "WIN!" : b.result === "lose" ? "LOSE..." : "未定";
   const unit = b.scoreUnit || "";
@@ -28,16 +35,30 @@ function Result({ b }: { b: Battle }) {
   return (
     <span className="bcResult">
       <span className={"bcOutcome " + b.result}>
-        {result}
-        {b.ko && <b>KO</b>}
+        <FilterHit field="result" b={b} append={append}>
+          {result}
+        </FilterHit>
+        {b.ko && (
+          <FilterHit field="ko" b={b} append={append}>
+            <b>KO</b>
+          </FilterHit>
+        )}
       </span>
       {b.ours != null && b.theirs != null && (
-        <span className="bcScore" role="img" aria-label={label} title={label}>
-          {b.ours}
-          {suffix}
-          <i>:</i>
-          {b.theirs}
-          {suffix}
+        <span className="bcScore">
+          <FilterHit
+            b={b}
+            append={append}
+            field="score"
+            label={label}
+            title={"追加筛选 · " + label}
+          >
+            {b.ours}
+            {suffix}
+            <i>:</i>
+            {b.theirs}
+            {suffix}
+          </FilterHit>
         </span>
       )}
     </span>
@@ -71,16 +92,23 @@ function cardRankTierClass(rank?: string): string {
   return "";
 }
 
-export function BattleCards({ a, page, linked, selected, toggle }: Props) {
+export function BattleCards({
+  a,
+  page,
+  linked,
+  selected,
+  toggle,
+  append,
+}: Props) {
   return (
     <div className="battleCards">
       {page.map((b) => {
-        const stage =
-          stageName(b.stage, b.extra?.["地图键"]) || b.title || "场地待补";
+        const hit = { b, append };
+        const stageNameText = stageName(b.stage, b.extra?.["地图键"]);
+        const stage = stageNameText || b.title || "场地待补";
         const scene = stageImage(b.stage, b.extra?.["地图键"]);
         const stamp = b.time ? day(b.time) + " " + clock(b.time) : "时间待补";
         const name = modeName(b.mode);
-        const hasNotes = Boolean(b.notes?.trim());
         const hasMedia = linked.has(b.id);
         const kit = weaponKit(b.weapon);
         const stats = [
@@ -135,42 +163,53 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
               } as CSSProperties
             }
           >
-            <button className="bcOpen" onClick={() => a.detail(b.id)}>
+            <div className="bcBody" onClick={() => a.detail(b.id)}>
               <span className="bcScene">
                 {scene && (
-                  <img className="bcStage" loading="lazy" alt="" src={scene} />
+                  <FilterHit
+                    {...hit}
+                    field="stage"
+                    label={"筛选场地 " + stage}
+                    title={"追加筛选 · " + stage}
+                  >
+                    <img
+                      className="bcStage"
+                      loading="lazy"
+                      alt=""
+                      src={scene}
+                    />
+                  </FilterHit>
                 )}
-                <Result b={b} />
+                <Result {...hit} />
                 <span className="bcSceneTitle">
-                  <RuleIcon mode={b.mode} />
+                  <FilterHit {...hit} field="mode">
+                    <RuleIcon mode={b.mode} />
+                  </FilterHit>
                   <span className="bcLocation">
-                    <span title={name}>{name}</span>
-                    <b title={stage}>{stage}</b>
+                    <span>
+                      <FilterHit {...hit} field="mode">
+                        {name}
+                      </FilterHit>
+                    </span>
+                    <b>
+                      <FilterHit
+                        {...hit}
+                        field={!stageNameText && b.title ? "title" : "stage"}
+                        title={"追加筛选 · " + stage}
+                      >
+                        {stage}
+                      </FilterHit>
+                    </b>
                   </span>
                   <span className="bcInfo">
-                    {(hasMedia || hasNotes) && (
-                      <span className="bcFlags">
-                        {hasNotes && (
-                          <span role="img" aria-label="有笔记" title="有笔记">
-                            <NotebookPen size={15} />
-                          </span>
-                        )}
-                        {hasMedia && (
-                          <span
-                            role="img"
-                            aria-label="已关联素材"
-                            title="已关联素材"
-                          >
-                            <Video size={16} />
-                          </span>
-                        )}
-                      </span>
-                    )}
+                    <BattleFlags {...hit} media={hasMedia} card />
                     {b.duration != null && (
-                      <span className="bcDuration" title="对局时长">
-                        <Timer size={14} aria-hidden="true" />
-                        {duration(b.duration)}
-                      </span>
+                      <FilterHit {...hit} field="duration">
+                        <span className="bcDuration">
+                          <Timer size={14} aria-hidden="true" />
+                          {duration(b.duration)}
+                        </span>
+                      </FilterHit>
                     )}
                   </span>
                 </span>
@@ -179,14 +218,18 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
                 </span>
               </span>
               <span className="bcMeta">
-                <b title={b.weapon}>
-                  <WeaponSticker name={b.weapon} inline />
-                  {b.weapon || "武器待补"}
+                <b>
+                  <FilterHit {...hit} field="weapon">
+                    <WeaponSticker name={b.weapon} inline />
+                    {b.weapon || "武器待补"}
+                  </FilterHit>
                 </b>
                 {b.time ? (
-                  <span className="bcTime">
-                    <span>{day(b.time)}</span> {clock(b.time)}
-                  </span>
+                  <FilterHit {...hit} field="time">
+                    <span className="bcTime">
+                      <span>{day(b.time)}</span> {clock(b.time)}
+                    </span>
+                  </FilterHit>
                 ) : (
                   <span className="bcTime">{stamp}</span>
                 )}
@@ -194,43 +237,45 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
               {hasRich && (
                 <span className="bcRich">
                   {lobbyLabel && (
-                    <span className="bcChip bcLobby" title={lobbyLabel}>
-                      <LobbyIcon lobby={b.lobby} size={14} />
-                      {lobbyLabel}
-                    </span>
+                    <FilterHit {...hit} field="lobby">
+                      <span className="bcChip bcLobby">
+                        <LobbyIcon lobby={b.lobby} size={14} />
+                        {lobbyLabel}
+                      </span>
+                    </FilterHit>
                   )}
                   {rank && (
-                    <span
-                      className={
-                        "bcChip bcRank" +
-                        cardRankTierClass(rank) +
-                        (b.rankUp ? " bcRankUp" : "")
-                      }
-                      title={b.rankUp ? `${rank} · 升段战` : rank}
-                    >
-                      <RankTierIcon kind="anarchy" size={14} />
-                      {rank}
-                    </span>
+                    <FilterHit {...hit} field="rank">
+                      <span
+                        className={
+                          "bcChip bcRank" +
+                          cardRankTierClass(rank) +
+                          (b.rankUp ? " bcRankUp" : "")
+                        }
+                        title={b.rankUp ? `${rank} · 升段战` : rank}
+                      >
+                        <RankTierIcon kind="anarchy" size={14} />
+                        {rank}
+                      </span>
+                    </FilterHit>
                   )}
                   {powerTag && (
-                    <span
-                      className="bcChip bcPower"
-                      title={`${b.powerKind || "战力"} ${powerVal}`}
-                    >
-                      <RankTierIcon
-                        kind={cardPowerIconKind(b.powerKind)}
-                        size={14}
-                      />
-                      {powerTag}
-                    </span>
+                    <FilterHit {...hit} field="power">
+                      <span
+                        className="bcChip bcPower"
+                        title={`${b.powerKind || "战力"} ${powerVal}`}
+                      >
+                        <RankTierIcon
+                          kind={cardPowerIconKind(b.powerKind)}
+                          size={14}
+                        />
+                        {powerTag}
+                      </span>
+                    </FilterHit>
                   )}
                   {medalCount > 0 && (
-                    <span
-                      className="bcChip bcMedals"
-                      title={b.medals!.join(" · ")}
-                    >
-                      <MedalIcon tier="gold" size={14} />
-                      {medalCount} 徽章
+                    <span className="bcChip bcMedals">
+                      <MedalCounts {...hit} />
                     </span>
                   )}
                 </span>
@@ -238,21 +283,40 @@ export function BattleCards({ a, page, linked, selected, toggle }: Props) {
               <span className="bcStats">
                 {stats.map(([label, value], si) => (
                   <span key={label}>
-                    {si === 3 && kit?.special ? (
-                      <span className="bcStatSp">
-                        <SpecialIcon name={kit.special} size={14} />
-                        {label}
-                      </span>
-                    ) : (
-                      label
-                    )}
-                    <strong>{value ?? "—"}</strong>
+                    <FilterHit
+                      {...hit}
+                      field={
+                        ["kills", "assists", "deaths", "specials", "ink"][si]
+                      }
+                    >
+                      {si === 3 && kit?.special ? (
+                        <span className="bcStatSp">
+                          <SpecialIcon name={kit.special} size={14} />
+                          {label}
+                        </span>
+                      ) : (
+                        label
+                      )}
+                      <strong>{value ?? "—"}</strong>
+                    </FilterHit>
                   </span>
                 ))}
               </span>
               {!eligible(b) && (
-                <span className="bcIssue">{b.issue || "未纳入常规统计"}</span>
+                <span className="bcIssue">
+                  <FilterHit {...hit} field="status">
+                    {b.issue || "未纳入常规统计"}
+                  </FilterHit>
+                </span>
               )}
+            </div>
+            <button
+              className="bcOpen"
+              aria-label={"查看对局 " + stage + " " + stamp}
+              title="查看详情"
+              onClick={() => a.detail(b.id)}
+            >
+              <ArrowUpRight size={18} />
             </button>
             <label
               className="bcCheck"

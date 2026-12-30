@@ -1,3 +1,11 @@
+import {
+  BattleFlags,
+  FilterHit,
+  MedalCounts,
+  type Append,
+} from "./BattleFilter";
+import { medalCounts, medalTier, tierLabels } from "./medals";
+import { OrderOptions, ordered } from "./OrderOptions";
 import { ReviewList } from "./ReviewList";
 import { detachNote } from "./highlights";
 import { HighlightNotes } from "./HighlightLibrary";
@@ -37,7 +45,6 @@ import {
   Copy,
   LayoutGrid,
   List,
-  NotebookPen,
   Trash2,
   Pencil,
   Video,
@@ -86,10 +93,6 @@ function safeColor(color?: string): string | undefined {
   const c = color?.trim();
   if (!c) return;
   return /^(?:#[0-9a-f]{3,8}|rgba?\([\d.,\s/%]+\))$/i.test(c) ? c : undefined;
-}
-
-function medalTier(name: string): "gold" | "silver" {
-  return /第一名|金/.test(name) ? "gold" : "silver";
 }
 
 function rankTierClass(rank?: string): string {
@@ -646,13 +649,22 @@ export function Detail({
             )}
             {rich.medals && (
               <div className="richMedals">
-                {rich.medals.map((m) => (
-                  <span key={m} className={"richMedal " + medalTier(m)}>
-                    <MedalIcon tier={medalTier(m)} size={32} />
-                    <span className="richMedalText">{m}</span>
-                    <span className="richMedalTab" aria-hidden="true" />
-                  </span>
-                ))}
+                {rich.medals.map((m, i) => {
+                  const tier = medalTier(b, i);
+                  return (
+                    <span
+                      key={m}
+                      className={"richMedal " + tier}
+                      title={tierLabels[tier] + "徽章"}
+                    >
+                      {tier !== "unknown" && (
+                        <MedalIcon tier={tier} size={32} />
+                      )}
+                      <span className="richMedalText">{m}</span>
+                      <span className="richMedalTab" aria-hidden="true" />
+                    </span>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -788,6 +800,7 @@ const fields = {
   deaths: "阵亡",
   specials: "特殊",
   ink: "涂地",
+  medals: "徽章",
   lobby: "队列",
   version: "版本",
   session: "场次",
@@ -802,21 +815,25 @@ export function Battles({
   rows,
   sessions,
   compare,
+  append: addFilter,
+  linked,
   notes = false,
 }: {
   a: Actions;
   rows: Battle[];
   sessions: Map<string, string>;
   compare: (x: string[], y: string[]) => void;
+  append: Append;
+  linked: Set<string>;
   notes?: boolean;
 }) {
   const { profile: p } = a;
   const viewKey = "ink-battle-cards:" + p.id;
   const [cards, showCards] = useState(() => {
     try {
-      return localStorage.getItem(viewKey) === "1";
+      return a.practice || localStorage.getItem(viewKey) !== "0";
     } catch {
-      return false;
+      return true;
     }
   });
   function changeView(next: boolean) {
@@ -833,18 +850,32 @@ export function Battles({
     [group, setGroup] = useState<string[]>([]),
     [sort, setSort] = useState<[Key, number][]>([["time", -1]]);
   const [undo, history] = useState<BulkChange[]>([]);
-  const hidden = (p.prefs.columns as string[]) || [
-    "version",
-    "lobby",
-    "session",
-    "source",
-    "title",
-  ];
-  const cols = keys.filter((k) => !hidden.includes(k));
+  const append: Append = (b, k, v) => {
+    move(0);
+    addFilter(b, k, v);
+  };
+  const order = ordered(keys, p.prefs.columnOrder);
+  const hidden = Array.isArray(p.prefs.columns)
+    ? [
+        ...new Set<string>([
+          ...p.prefs.columns,
+          ...(p.prefs.columnOrder ? [] : ["medals"]),
+        ]),
+      ]
+    : ["issue", "medals", "version", "lobby", "session", "source", "title"];
+  const cols = order.filter((k) => !hidden.includes(k));
   const sorted = useMemo(
     () =>
       [...rows].sort((a, b) => {
         for (const [k, s] of sort) {
+          if (k === "medals") {
+            const x = medalCounts(a),
+              y = medalCounts(b);
+            const diff =
+              x.gold - y.gold || x.silver - y.silver || x.unknown - y.unknown;
+            if (diff) return s * diff;
+            continue;
+          }
           const l = k === "session" ? sessions.get(a.id) : a[k],
             r = k === "session" ? sessions.get(b.id) : b[k];
           if (l === r) continue;
@@ -867,9 +898,6 @@ export function Battles({
   const page = sorted.slice(start, start + 50),
     sel = new Set(selected),
     picked = sorted.filter((b) => sel.has(b.id));
-  const linked = new Set(
-    p.media.flatMap((m) => m.links.map((l) => l.battleId)),
-  );
   function toggle(id: string, checked: boolean) {
     checked ? sel.add(id) : sel.delete(id);
     select([...sel]);
@@ -993,26 +1021,21 @@ export function Battles({
         </div>
       ) : (
         <details>
-          <summary>显示列与排序　·　点击列名排序，按住 Shift 追加</summary>
-          <div className="row wrap">
-            {keys.map((k) => (
-              <label key={k}>
-                <input
-                  type="checkbox"
-                  checked={cols.includes(k)}
-                  disabled={cols.length === 1 && cols.includes(k)}
-                  onChange={() =>
-                    a.update((d) => {
-                      d.prefs.columns = cols.includes(k)
-                        ? [...hidden, k]
-                        : hidden.filter((h) => h !== k);
-                    })
-                  }
-                />
-                {fields[k]}
-              </label>
-            ))}
-          </div>
+          <summary>显示列与排序</summary>
+          <small className="muted">
+            单击切换，长按拖动调整列顺序。点击表头排序，按住 Shift 追加。
+          </small>
+          <OrderOptions
+            items={order}
+            label={(k) => fields[k]}
+            hidden={hidden}
+            onChange={(order, hidden) =>
+              a.update((d) => {
+                d.prefs.columnOrder = order;
+                d.prefs.columns = hidden;
+              })
+            }
+          />
         </details>
       )}
       {Boolean(undo.length || picked.length || group.length) && (
@@ -1081,6 +1104,7 @@ export function Battles({
           selected={sel}
           linked={linked}
           toggle={toggle}
+          append={append}
         />
       ) : (
         <div className="scroll battleTableWrap">
@@ -1137,13 +1161,10 @@ export function Battles({
             <tbody>
               {page.map((b) => {
                 const stageImg = stageImage(b.stage, b.extra?.["地图键"]);
-                const stageText =
-                  stageName(b.stage, b.extra?.["地图键"]) ||
-                  b.title ||
-                  "未命名";
+                const stageNameText = stageName(b.stage, b.extra?.["地图键"]);
+                const stageText = stageNameText || b.title || "未命名";
                 const rankVal = b.rankAfter ?? b.rankBefore;
                 const powerVal = b.powerAfter ?? b.powerBefore;
-                const hasNote = Boolean(b.notes?.trim());
                 const hasMedia = linked.has(b.id);
                 return (
                   <tr
@@ -1177,123 +1198,143 @@ export function Battles({
                             statIdx != null ? `btNum btNum-${k}` : `btCol-${k}`
                           }
                         >
-                          {k === "result" ? (
-                            <div className="btResultCell">
-                              <Result b={b} />
+                          {k === "medals" ? (
+                            <MedalCounts b={b} append={append} />
+                          ) : k === "result" ? (
+                            <span className="btResultCell">
+                              <FilterHit b={b} append={append} field="result">
+                                <Result b={b} />
+                              </FilterHit>
                               {(rankVal || powerVal != null) && (
                                 <span className="btResultSub">
                                   {rankVal && (
-                                    <span
-                                      className={
-                                        "btMiniRank " + rankTierClass(rankVal)
-                                      }
+                                    <FilterHit
+                                      b={b}
+                                      append={append}
+                                      field="rank"
                                     >
-                                      {rankVal}
-                                    </span>
+                                      <span
+                                        className={
+                                          "btMiniRank " + rankTierClass(rankVal)
+                                        }
+                                      >
+                                        {rankVal}
+                                      </span>
+                                    </FilterHit>
                                   )}
                                   {powerVal != null && (
-                                    <span className="btMiniPower">
-                                      {Math.round(powerVal)}
-                                    </span>
+                                    <FilterHit
+                                      b={b}
+                                      append={append}
+                                      field="power"
+                                    >
+                                      <span className="btMiniPower">
+                                        {Math.round(powerVal)}
+                                      </span>
+                                    </FilterHit>
                                   )}
                                 </span>
                               )}
-                            </div>
-                          ) : k === "weapon" ? (
-                            <span className="btWeaponCell">
-                              <WeaponSticker name={b.weapon} inline />
-                              <span>{b.weapon || "—"}</span>
-                            </span>
-                          ) : k === "mode" ? (
-                            <span className="btModeCell">
-                              <RuleIcon mode={b.mode} />
-                              <span>{modeName(b.mode)}</span>
                             </span>
                           ) : k === "stage" ? (
-                            <div className="btStageCell">
-                              <button
-                                className="deepLink btStageBtn"
-                                onClick={() => a.detail(b.id)}
+                            <span className="btStageCell">
+                              <FilterHit
+                                b={b}
+                                append={append}
+                                field={
+                                  !stageNameText && b.title ? "title" : "stage"
+                                }
+                                title={"追加筛选 · " + stageText}
                               >
-                                {stageImg && (
-                                  <img
-                                    className="btStageThumb"
-                                    src={stageImg}
-                                    alt=""
-                                    loading="lazy"
-                                    decoding="async"
-                                    width={44}
-                                    height={24}
-                                  />
-                                )}
-                                <span className="btStageName">{stageText}</span>
-                              </button>
-                              {(hasNote || hasMedia) && (
-                                <span className="btStageFlags">
-                                  {hasNote && (
-                                    <span title="有复盘笔记">
-                                      <NotebookPen
-                                        size={12}
-                                        aria-hidden="true"
-                                      />
-                                    </span>
-                                  )}
-                                  {hasMedia && (
-                                    <span title="已关联素材">
-                                      <Video size={12} aria-hidden="true" />
-                                    </span>
-                                  )}
-                                </span>
-                              )}
-                            </div>
-                          ) : k === "time" ? (
-                            <span className="btTimeCell">
-                              {day(b.time)} {clock(b.time)}
-                            </span>
-                          ) : k === "ko" ? (
-                            b.ko == null ? (
-                              "—"
-                            ) : b.ko ? (
-                              <span className="btKo isKo">KO</span>
-                            ) : (
-                              <span className="btKo">否</span>
-                            )
-                          ) : k === "session" ? (
-                            sessions.get(b.id) || "—"
-                          ) : k === "lobby" ? (
-                            <span className="btLobbyCell">
-                              <LobbyIcon lobby={b.lobby} size={15} />
-                              <span>{lobbyName(b.lobby)}</span>
-                            </span>
-                          ) : k === "specials" ? (
-                            (() => {
-                              const rowKit = weaponKit(b.weapon);
-                              return (
-                                <span className="btSpecialCell">
-                                  {rowKit?.special ? (
-                                    <SpecialIcon
-                                      name={rowKit.special}
-                                      size={17}
+                                <span className="btStageBtn">
+                                  {stageImg && (
+                                    <img
+                                      className="btStageThumb"
+                                      src={stageImg}
+                                      alt=""
+                                      loading="lazy"
+                                      decoding="async"
+                                      width={44}
+                                      height={24}
                                     />
-                                  ) : (
-                                    <StatSticker index={3} />
                                   )}
-                                  <span>{b.specials ?? "—"}</span>
+                                  <span className="btStageName">
+                                    {stageText}
+                                  </span>
                                 </span>
-                              );
-                            })()
-                          ) : k === "ink" ? (
-                            b.ink != null ? (
-                              `${b.ink}p`
-                            ) : (
-                              "—"
-                            )
-                          ) : k === "duration" ? (
-                            duration(b.duration)
-                          ) : k === "issue" ? (
-                            b.issue || (eligible(b) ? "有效" : "待确认")
+                              </FilterHit>
+                              <BattleFlags
+                                b={b}
+                                append={append}
+                                media={hasMedia}
+                              />
+                            </span>
                           ) : (
-                            (b[k] ?? "—")
+                            <FilterHit
+                              b={b}
+                              append={append}
+                              field={k === "issue" ? "status" : k}
+                            >
+                              {k === "weapon" ? (
+                                <span className="btWeaponCell">
+                                  <WeaponSticker name={b.weapon} inline />
+                                  <span>{b.weapon || "—"}</span>
+                                </span>
+                              ) : k === "mode" ? (
+                                <span className="btModeCell">
+                                  <RuleIcon mode={b.mode} />
+                                  <span>{modeName(b.mode)}</span>
+                                </span>
+                              ) : k === "time" ? (
+                                <span className="btTimeCell">
+                                  {day(b.time)} {clock(b.time)}
+                                </span>
+                              ) : k === "ko" ? (
+                                b.ko == null ? (
+                                  "—"
+                                ) : b.ko ? (
+                                  <span className="btKo isKo">KO</span>
+                                ) : (
+                                  <span className="btKo">否</span>
+                                )
+                              ) : k === "session" ? (
+                                sessions.get(b.id) || "—"
+                              ) : k === "lobby" ? (
+                                <span className="btLobbyCell">
+                                  <LobbyIcon lobby={b.lobby} size={15} />
+                                  <span>{lobbyName(b.lobby)}</span>
+                                </span>
+                              ) : k === "specials" ? (
+                                (() => {
+                                  const rowKit = weaponKit(b.weapon);
+                                  return (
+                                    <span className="btSpecialCell">
+                                      {rowKit?.special ? (
+                                        <SpecialIcon
+                                          name={rowKit.special}
+                                          size={17}
+                                        />
+                                      ) : (
+                                        <StatSticker index={3} />
+                                      )}
+                                      <span>{b.specials ?? "—"}</span>
+                                    </span>
+                                  );
+                                })()
+                              ) : k === "ink" ? (
+                                b.ink != null ? (
+                                  `${b.ink}p`
+                                ) : (
+                                  "—"
+                                )
+                              ) : k === "duration" ? (
+                                duration(b.duration)
+                              ) : k === "issue" ? (
+                                b.issue || (eligible(b) ? "有效" : "待确认")
+                              ) : (
+                                (b[k] ?? "—")
+                              )}
+                            </FilterHit>
                           )}
                         </td>
                       );

@@ -79,6 +79,7 @@ try {
   await button("确认导入", modal).click();
   await expect(modal).toHaveCount(0);
   await button("对局").click();
+  await button("表格").click();
   await expect(page.getByText("对局记录 · 100", { exact: true })).toBeVisible();
   if (!process.argv[2]) {
     await button("查看").click();
@@ -158,7 +159,7 @@ try {
   await button("关闭", modal).click();
   await button("对局").click();
   await expect(page.getByText("对局记录 · 1", { exact: true })).toBeVisible();
-  await button("查看").click();
+  await page.getByRole("button", { name: /^查看对局 / }).click();
   await expect(page.getByPlaceholder("这局有哪些值得回看的地方？")).toHaveValue(
     "撤销导入后仍在",
   );

@@ -1,3 +1,4 @@
+import { medalOptions } from "./medals";
 import { localizeImportedProfile } from "./splatTerms";
 import { ReviewList } from "./ReviewList";
 import { AiLauncher, type LaunchReview } from "./ai/context";
@@ -11,6 +12,7 @@ import { workspacePages, type WorkspacePage } from "./pages";
 import { Rotations } from "./rotations/Rotations";
 import type { Scope } from "./core";
 import {
+  appendField,
   filterRows,
   sortRows,
   sessionIndex,
@@ -218,24 +220,39 @@ const fields: Record<string, string> = {
   version: "版本",
   result: "结果",
   ko: "结束方式",
+  medals: "徽章",
   tags: "标签",
   source: "来源",
   status: "状态",
   session: "场次",
 };
 const def: Scope = { period: "latest", kind: "standard" };
+const quickLabels: Record<string, string> = {
+  duration: "局时（秒）",
+  kills: "击倒",
+  assists: "助攻",
+  deaths: "阵亡",
+  specials: "特殊",
+  ink: "涂地",
+  title: "标题",
+  rank: "段位",
+  power: "战力",
+  score: "比分",
+};
 const display = (k: string, v: string) =>
-  k === "mode"
-    ? modeName(v)
-    : k === "lobby"
-      ? lobbyName(v)
-      : k === "result"
-        ? v === "win"
-          ? "胜"
-          : v === "lose"
-            ? "负"
-            : "其他"
-        : v || "未知";
+  Object.hasOwn(quickLabels, k)
+    ? quickLabels[k] + " " + (v || "未知")
+    : k === "mode"
+      ? modeName(v)
+      : k === "lobby"
+        ? lobbyName(v)
+        : k === "result"
+          ? v === "win"
+            ? "胜"
+            : v === "lose"
+              ? "负"
+              : "其他"
+          : v || "未知";
 function App({ initial }: { initial: Vault }) {
   const [vault, setDb] = useState(initial),
     current = useRef(initial);
@@ -352,6 +369,7 @@ function App({ initial }: { initial: Vault }) {
   );
   const [drilled, drilling] = useState<{
     list: Set<string>;
+    filters?: Scope;
     label: string;
     scroll: number;
     page: WorkspacePage;
@@ -537,12 +555,21 @@ function App({ initial }: { initial: Vault }) {
     [sorted, p.prefs.gap],
   );
 
+  const linked = useMemo(
+    () => new Set(p.media.flatMap((m) => m.links.map((l) => l.battleId))),
+    [p.media],
+  );
   const hits = useMemo(
     () =>
       drilled
-        ? sorted.filter((b) => drilled.list.has(b.id))
-        : filterRows(sorted, scope, sessions),
-    [sorted, scope, sessions, drilled, page],
+        ? filterRows(
+            sorted.filter((b) => drilled.list.has(b.id)),
+            { kind: "archive", ...drilled.filters },
+            sessions,
+            linked,
+          )
+        : filterRows(sorted, scope, sessions, linked),
+    [sorted, scope, sessions, linked, drilled],
   );
   const rows = useMemo(
     () =>
@@ -1259,6 +1286,28 @@ function App({ initial }: { initial: Vault }) {
               <b>
                 {drilled.label} · {rows.length} 局
               </b>
+              {Object.entries(drilled.filters?.fields ?? {}).flatMap(
+                ([k, values]) =>
+                  values.map((v) => (
+                    <button
+                      key={k + v}
+                      className="chip"
+                      onClick={() =>
+                        drilling({
+                          ...drilled,
+                          filters: {
+                            fields: {
+                              ...drilled.filters?.fields,
+                              [k]: values.filter((x) => x !== v),
+                            },
+                          },
+                        })
+                      }
+                    >
+                      {display(k, v)} ×
+                    </button>
+                  )),
+              )}
               <button
                 className="textBtn"
                 onClick={() => setQ({ kind: "archive" })}
@@ -1469,7 +1518,11 @@ function App({ initial }: { initial: Vault }) {
                     const options = [
                       ...new Set(
                         sorted.flatMap((b) =>
-                          k === "tags" ? b.tags || [] : [value(b, k, sessions)],
+                          k === "tags"
+                            ? b.tags || []
+                            : k === "medals"
+                              ? medalOptions(b)
+                              : [value(b, k, sessions)],
                         ),
                       ),
                     ];
@@ -1611,7 +1664,21 @@ function App({ initial }: { initial: Vault }) {
               />
             ) : (
               <Battles
+                key={p.id}
                 a={a}
+                linked={linked}
+                append={(b, k, option) => {
+                  const item = option ?? value(b, k, sessions, linked);
+                  if (drilled)
+                    drilling({
+                      ...drilled,
+                      filters: appendField(drilled.filters ?? {}, k, item),
+                    });
+                  else {
+                    const next = appendField(scope, k, item);
+                    if (next !== scope) setQ(next);
+                  }
+                }}
                 rows={rows}
                 sessions={sessions}
                 compare={(x, y) => {

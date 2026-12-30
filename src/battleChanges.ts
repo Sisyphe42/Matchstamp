@@ -54,6 +54,7 @@ export const fieldNames: Record<string, string> = {
   scoreUnit: "计分单位",
   players: "队伍成员",
   medals: "徽章",
+  medalTiers: "徽章等级",
   rankBefore: "赛前段位",
   rankAfter: "赛后段位",
   rankExpChange: "段位分变化",
@@ -134,6 +135,12 @@ function summary(b: Battle, key: keyof Battle) {
       return value === "win" ? "胜" : value === "lose" ? "负" : "其他";
     case "tags":
       return b.tags?.join("、") || "无";
+    case "medalTiers":
+      return (
+        b.medalTiers
+          ?.map((t) => (t === "gold" ? "金" : t === "silver" ? "银" : "未分级"))
+          .join("、") || "无"
+      );
     case "medals":
       return b.medals?.join("、") || "无";
     case "rankExpChange":

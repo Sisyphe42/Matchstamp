@@ -59,7 +59,7 @@ const special = terms(BUNDLED_SPECIAL_ALIASES);
 const brand = terms(BUNDLED_BRAND_ALIASES);
 const ability = terms(BUNDLED_SKILL_ALIASES);
 export const gearName = terms([], gearNames);
-const medal = terms([], medalNames);
+export const medalName = terms([], medalNames);
 const uniform = terms(BUNDLED_COOP_SKIN_ALIASES);
 export const coopGradeName = terms([], {
   Apprentice: "新手",
@@ -140,7 +140,7 @@ export function localizeBattle(b: Battle) {
   if (!manual.has("stage")) b.stage = stageName(b.stage, b.stageKey);
   if (!manual.has("weapon")) b.weapon = weaponName(b.weapon);
   if (b.medals && !manual.has("medals"))
-    b.medals = [...new Set(b.medals.map(medal))];
+    b.medals = [...new Set(b.medals.map(medalName))];
   if (manual.has("players")) return;
   for (const team of b.players ?? []) {
     for (const p of team) {

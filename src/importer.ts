@@ -5,7 +5,7 @@ import {
   type ImportDecision,
 } from "./importIdentity";
 export { checkAccounts, linked } from "./importIdentity";
-import { localizeBattle } from "./splatTerms";
+import { localizeBattle, medalName } from "./splatTerms";
 import type {
   Battle,
   CloudFields,
@@ -155,13 +155,22 @@ export function parseNameplate(
     ...(hasBadges && badges ? { badges } : {}),
   };
 }
-function parseMedals(raw: unknown): string[] | undefined {
+function parseMedals(raw: unknown) {
   if (!Array.isArray(raw)) return;
-  const items = raw
-    .map((m) => statInkName(m) || statInkName(obj(m).canonical))
-    .filter(Boolean);
-  const uniq = [...new Set(items)];
-  return uniq.length ? uniq : undefined;
+  const items = new Map<string, NonNullable<Battle["medalTiers"]>[number]>();
+  for (const m of raw) {
+    const name = medalName(statInkName(m) || statInkName(obj(m).canonical));
+    if (!name) continue;
+    const rank = (text(obj(m).rank) || text(obj(m).grade)).toLowerCase();
+    if (rank === "gold" || rank === "silver") items.set(name, rank);
+    else if (!items.has(name)) items.set(name, "unknown");
+  }
+  if (!items.size) return;
+  const medalTiers = [...items.values()];
+  return {
+    medals: [...items.keys()],
+    ...(medalTiers.some((t) => t !== "unknown") ? { medalTiers } : {}),
+  };
 }
 function formatRank(rawRank: unknown, rawSPlus: unknown): string | undefined {
   const k = key(rawRank) || text(rawRank);
@@ -439,7 +448,7 @@ function parseRow(raw: unknown): Battle {
       ? (d.clout_change as number)
       : undefined,
 
-    ...(medals ? { medals } : {}),
+    ...medals,
     ...(rankBefore ? { rankBefore } : {}),
     ...(rankAfter ? { rankAfter } : {}),
     ...(rankExpChange !== undefined ? { rankExpChange } : {}),
@@ -613,6 +622,7 @@ const importKeys = [
   "version",
   "players",
   "medals",
+  "medalTiers",
   "rankBefore",
   "rankAfter",
   "rankExpChange",
@@ -740,6 +750,7 @@ function combine(old: Battle, row: Battle, merge: boolean) {
   const manual = new Set(old.extra?.["手改字段"]?.split(","));
   for (const key of importKeys) {
     if (missing(row[key])) continue;
+    if (key === "medalTiers" && !same(next.medals, row.medals)) continue;
     if (missing(old[key])) {
       if (manual.has(key)) continue;
       Object.assign(next, { [key]: row[key] });

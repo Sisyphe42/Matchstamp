@@ -93,6 +93,7 @@ export type Battle = CloudFields & {
   scoreUnit?: string;
   players?: Player[][];
   medals?: string[];
+  medalTiers?: ("gold" | "silver" | "unknown")[];
   rankBefore?: string;
   rankAfter?: string;
   rankExpChange?: number;

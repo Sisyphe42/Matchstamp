@@ -84,6 +84,7 @@ try {
   });
   await measure("打开万局对局表", async () => {
     await button("对局").click();
+    await button("表格").click();
     await waitForText("对局记录 · 10000");
   });
   const visibleRows = page.locator("tbody tr");

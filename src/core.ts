@@ -1,3 +1,4 @@
+import { medalOptions } from "./medals";
 import { localizeImportedProfile } from "./splatTerms";
 import { isEventBattle, statisticalRule } from "./battleRules";
 import { validateBackup } from "./validation";
@@ -139,8 +140,23 @@ export function sortRows(rows: Battle[]) {
     (a, b) => (b.time || 0) - (a.time || 0) || a.id.localeCompare(b.id),
   );
 }
-export function value(b: Battle, k: string, s: Map<string, string>) {
+export function value(
+  b: Battle,
+  k: string,
+  s: Map<string, string>,
+  linked?: ReadonlySet<string>,
+) {
+  if (k === "hasNotes") return b.notes?.trim() ? "有笔记" : "无笔记";
+  if (k === "hasMedia") return linked?.has(b.id) ? "已关联素材" : "未关联素材";
+  if (k === "score") {
+    if (b.ours == null || b.theirs == null) return "";
+    const unit = b.scoreUnit ?? "";
+    return b.ours + unit + " : " + b.theirs + unit;
+  }
   if (k === "mode") return statisticalRule(b);
+  if (k === "time") return day(b.time);
+  if (k === "rank") return b.rankAfter ?? b.rankBefore ?? "";
+  if (k === "power") return String(b.powerAfter ?? b.powerBefore ?? "");
   if (k === "session") return s.get(b.id) || "";
   if (k === "ko") return b.ko === undefined ? "" : b.ko ? "KO" : "非 KO";
   if (k === "status") return eligible(b) ? "有效" : b.issue || "待确认";
@@ -203,7 +219,17 @@ export function searchText(b: Battle, generic = false) {
     .join(" ")
     .toLowerCase();
 }
-export function filterRows(sorted: Battle[], q: Scope, s: Map<string, string>) {
+export function appendField(q: Scope, key: string, item: string): Scope {
+  const chosen = q.fields?.[key] ?? [];
+  if (chosen.includes(item)) return q;
+  return { ...q, fields: { ...q.fields, [key]: [...chosen, item] } };
+}
+export function filterRows(
+  sorted: Battle[],
+  q: Scope,
+  s: Map<string, string>,
+  linked?: ReadonlySet<string>,
+) {
   const fields = Object.entries(q.fields || {}).filter(([, v]) => v.length);
   let rows = sorted.filter((b) => {
     if (
@@ -226,7 +252,9 @@ export function filterRows(sorted: Battle[], q: Scope, s: Map<string, string>) {
     return fields.every(([k, v]) =>
       k === "tags"
         ? v.some((t) => b.tags?.includes(t))
-        : v.includes(value(b, k, s)),
+        : k === "medals"
+          ? medalOptions(b).some((m) => v.includes(m))
+          : v.includes(value(b, k, s, linked)),
     );
   });
   if (q.period === "today")

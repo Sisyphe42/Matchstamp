@@ -323,6 +323,7 @@ test("s3si.ts VS export projects awards, player gear/splashtag, powers, udemae d
 
   assert.deepEqual(errors, []);
   assert.deepEqual(bankara.medals, ["涂墨点数No.1", "吸引火力No.1"]);
+  assert.deepEqual(bankara.medalTiers, ["gold", "silver"]);
   assert.equal(bankara.powerKind, "蛮颓开放分");
   assert.equal(bankara.powerAfter, 1932.5);
   assert.equal(bankara.rankExpChange, -8);

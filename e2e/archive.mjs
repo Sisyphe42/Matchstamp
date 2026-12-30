@@ -34,6 +34,7 @@ try {
   await p.getByTitle("保存视图", { exact: true }).click();
   await saved(p);
   await btn(p, "对局").click();
+  await btn(p, "表格").click();
   await p.getByLabel("我的视图").selectOption("0");
   await expect(p.locator("tbody tr")).toHaveCount(20);
   await btn(p, "重置").click();
