@@ -8,7 +8,7 @@ import "./pageHelp.css";
 const intro: Record<Page, string> = {
   home: "先选时间和样本范围，再从逐局结果回看当天表现。",
   battles: "这里按局保存记录。打开详情可以看结算、记笔记和关联录像。",
-  rotations: "查看本地时间的比赛和打工排班。点一个时段即可对照当前档案的实际记录。",
+  rotations: "从上到下按本地时间看比赛和打工日程。点场地看统计，点「历史」查个人记录。",
   analysis: "先确定样本范围，再按日期、地图或武器比较。点局数可以回看原局。",
   media: "把本机素材和对局放在一起，用时间轴和书签标出关键片段。",
   notes: "集中回看收藏、笔记和书签。点一条记录可以回到对应对局或素材。",
@@ -17,7 +17,12 @@ const intro: Record<Page, string> = {
 };
 const descriptions: [string, string, string][] = [
   [
-    ".rotationSlot",
+    ".rotationMap",
+    "场地数据",
+    "查看当前档案在这张地图上各规则的胜率或通关率。展开有记录的规则就能回看原局。",
+  ],
+  [
+    ".rotationOpen",
     "个人历史",
     "按场地、规则或打工班次回看当前档案的记录。公开排班不会写入战绩。",
   ],

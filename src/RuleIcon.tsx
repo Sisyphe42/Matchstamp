@@ -14,10 +14,21 @@ const badges = new Map([
   ["涂地对战", turf],
   ["三色夺宝", tricolor],
 ]);
-export function RuleIcon({ mode }: { mode: string }) {
+export function RuleIcon({
+  mode,
+  decorative,
+}: {
+  mode: string;
+  decorative?: boolean;
+}) {
   const name = modeName(mode);
   const src = badges.get(name);
   return src ? (
-    <img className="ruleIcon" src={src} alt="" title={name} />
+    <img
+      className="ruleIcon"
+      src={src}
+      alt=""
+      title={decorative ? undefined : name}
+    />
   ) : null;
 }

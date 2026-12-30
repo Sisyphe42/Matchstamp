@@ -103,7 +103,7 @@ export function PublicData({ openRotations }: { openRotations: () => void }) {
     <details className="publicLookup">
       <summary>Splatoon3.ink 公开资料</summary>
       <button className="btn" type="button" onClick={openRotations}>
-        查看轮换与打工排班
+        查看比赛与打工日程
       </button>
       <div className="dt-fields">
         <label>

@@ -1,7 +1,8 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { communityServer } from "../communityServer";
-import { history, sameShift } from "../src/rotations/history";
+import { history, sameShift, stageStats } from "../src/rotations/history";
+import { modes, timeline } from "../src/rotations/timeline";
 import { blank } from "../src/core";
 import type { CoopShift } from "../src/model";
 import test from "node:test";
@@ -402,6 +403,166 @@ test("只查个人历史，同班次排除私人、错场、错时间及冲突�
   assert.deepEqual(history(p, vs, 0), [p.battles[0]]);
   assert.deepEqual(history(p, vs, "rule"), [p.battles[1]]);
   assert.deepEqual(p, before);
+});
+
+test("时间轴只合并起止都相同的时段，保留活动空档与蛮颓分组", () => {
+  const s = snapshot();
+  s.slots.reverse();
+  const before = structuredClone(s);
+  const { periods } = timeline(s, modes("battle", "all"), start, false);
+  assert.deepEqual(
+    periods.map((p) => (p.start - start) / hour),
+    [0, 2, 6, 10, 11, 12],
+  );
+  assert.deepEqual(
+    periods[0].slots.map((x) => x.group),
+    ["regular", "bankara_challenge", "bankara_open", "xmatch"],
+  );
+  assert.deepEqual(
+    timeline(s, modes("battle", "festival"), start, false).periods.map(
+      (p) => p.slots.length,
+    ),
+    [2, 1],
+  );
+  assert.deepEqual(
+    timeline(s, modes("battle", "bankara"), start, false).periods[0].slots.map(
+      (x) => x.rule,
+    ),
+    ["yagura", "area"],
+  );
+  assert.deepEqual(
+    timeline(s, modes("coop", "all"), start, false).periods.map(
+      (p) => p.slots.length,
+    ),
+    [3, 1],
+  );
+  assert.deepEqual(before, s);
+  const b = s.slots.find((x) => x.group === "bankara_open")!;
+  b.end -= hour;
+  const split = timeline(s, modes("battle", "bankara"), start, false);
+  assert.deepEqual(
+    split.periods.map((p) => p.end),
+    [start + hour, start + 2 * hour],
+  );
+  const switched = timeline(s, modes("battle", "bankara"), start + hour, false);
+  assert.deepEqual(
+    switched.periods.map((p) => p.end),
+    [start + 2 * hour],
+  );
+  assert.deepEqual(switched.empty.get("unpublished"), ["bankara_open"]);
+  assert.equal(
+    timeline(s, modes("battle", "bankara"), start + hour, true).periods.length,
+    2,
+  );
+});
+
+test("时间轴区分空排期、尚未公布、已公告祭典和过期缓存", () => {
+  const s = parseSchedule({
+    data: {
+      regularSchedules: sample.regularSchedules,
+      eventSchedules: { nodes: [] },
+      currentFest: time(12),
+    },
+  });
+  const view = modes("battle", "all");
+  const { empty } = timeline(s, view, start, false);
+  assert.deepEqual(empty.get("none"), ["event"]);
+  assert.deepEqual(empty.get("unpublished"), [
+    "bankara_challenge",
+    "bankara_open",
+    "xmatch",
+  ]);
+  assert.deepEqual(empty.get("festival"), modes("battle", "festival"));
+  assert.deepEqual(timeline(s, ["event"], start, true).empty.get("cached"), [
+    "event",
+  ]);
+});
+
+test("场地胜率只取这张图各规则的有效非私人对战，原始同场地历史仍可查", () => {
+  const p = blank("空档案");
+  const slot = snapshot().slots.find((s) => s.group === "regular")!;
+  const base = {
+    source: "test",
+    mode: "area",
+    lobby: "bankara_open",
+    stage: "Wahoo World",
+    weapon: "",
+    version: "",
+    result: "win" as const,
+  };
+  p.battles = [
+    { ...base, id: "win", time: 1 },
+    {
+      ...base,
+      id: "loss",
+      result: "lose",
+      stage: "",
+      extra: { 地图键: "sumeshi" },
+      time: 2,
+    },
+    {
+      ...base,
+      id: "other-lobby",
+      mode: "hoko",
+      result: "lose",
+      lobby: "xmatch",
+    },
+    { ...base, id: "turf", mode: "nawabari", lobby: "regular" },
+    { ...base, id: "unknown", result: "other" },
+    { ...base, id: "issue", issue: "待确认" },
+    { ...base, id: "private", lobby: "private" },
+    { ...base, id: "tri", mode: "tricolor" },
+    { ...base, id: "other-stage", mode: "yagura", stage: "Scorch Gorge" },
+  ];
+  const before = structuredClone(p);
+  const stats = stageStats(p, slot, 0);
+  assert.deepEqual(
+    stats.map((s) => [s.rule, s.count, s.rows.length]),
+    [
+      ["nawabari", 1, 1],
+      ["area", 1, 2],
+      ["yagura", 0, 0],
+      ["hoko", 0, 1],
+      ["asari", 0, 0],
+    ],
+  );
+  assert.deepEqual(
+    stats[1].rows.map((b) => b.id),
+    ["loss", "win"],
+  );
+  assert.equal(stageStats(p, slot, 1)[2].count, 1);
+  assert.equal(history(p, slot, 0).length, 8);
+  assert.deepEqual(p, before);
+});
+
+test("打工场地卡区分通关失败与结果缺失，按原规则聚合并排除私人打工", () => {
+  const p = blank("空档案");
+  const slot = snapshot().slots.find((s) => s.group === "coop")!;
+  assert.ok(stageStats(p, slot, 0).every((s) => s.rows.length === 0));
+  const c: CoopShift = {
+    id: "a",
+    source: "test",
+    stage: "Spawning Grounds",
+    rule: "regular",
+    cleared: true,
+  };
+  p.coops = [
+    c,
+    { ...c, id: "b", cleared: false, stage: "鲑坝" },
+    { ...c, id: "c", cleared: undefined },
+    { ...c, id: "d", private: true },
+    { ...c, id: "e", stage: "新卷堡" },
+    { ...c, id: "f", rule: "eggstra_work", cleared: false },
+  ];
+  assert.deepEqual(
+    stageStats(p, slot, 0).map((s) => [s.rule, s.count, s.rows.length]),
+    [
+      ["regular", 1, 2],
+      ["big_run", 0, 0],
+      ["eggstra_work", 0, 1],
+    ],
+  );
+  assert.equal(history(p, slot, 0).length, 4);
 });
 
 test("离线文件保留时间、剔除无关字段并拒绝回退到旧文件", () => {

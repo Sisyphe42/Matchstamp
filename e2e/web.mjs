@@ -135,7 +135,7 @@ try {
   await checkWebCredentials(browser, hosted ? site.href : undefined);
   await checkWebRotations(browser, hosted ? site.href : undefined);
   console.log(
-    "网页版通过，已验证对局、打工、轮换、素材、公开战绩导入与本机功能隔离。",
+    "网页版通过，已验证对局、打工、日程、素材、公开战绩导入与本机功能隔离。",
   );
 } finally {
   await browser.close();

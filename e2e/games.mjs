@@ -89,7 +89,7 @@ try {
     ).not.toBe("rgba(0, 0, 0, 0)");
   }
   await expect(profile).toContainText("演示档案");
-  await expect(button("轮换")).toBeVisible();
+  await expect(button("日程")).toBeVisible();
   await games();
   await expect(theme).toBeChecked();
   await expect(dialog.locator(".gameInfo")).toContainText("演示档案");
@@ -109,7 +109,7 @@ try {
     "racing",
   );
   await expect(ink).toHaveCount(0);
-  await expect(button("轮换")).toHaveCount(0);
+  await expect(button("日程")).toHaveCount(0);
   await expect(button("退出演示")).toHaveCount(0);
   await expect(profile).toContainText("0 条记录");
   await profile.click();

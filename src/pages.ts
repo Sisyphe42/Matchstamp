@@ -9,5 +9,5 @@ export const pages: Record<Page, string> = {
   settings: "资料与设置",
 };
 
-export const workspacePages = { ...pages, rotations: "轮换" };
+export const workspacePages = { ...pages, rotations: "日程" };
 export type WorkspacePage = keyof typeof workspacePages;

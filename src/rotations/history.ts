@@ -1,7 +1,9 @@
 import type { Battle, CoopShift, Profile } from "../model";
+import { isValid, wins } from "../metrics";
+import { coopModes } from "../coopRotation";
 import { coopStageCanonicalName } from "../splatTerms";
 import { stageName } from "../stageNames";
-import type { Slot } from "./schedule";
+import { rules, type Slot } from "./schedule";
 
 type Shift = Extract<Slot, { kind: "coop" }>;
 export function sameShift(slot: Shift, c: CoopShift) {
@@ -24,6 +26,12 @@ export function sameShift(slot: Shift, c: CoopShift) {
 }
 
 export type HistoryFilter = "rule" | "shift" | number;
+export function recordStage(row: Battle | CoopShift) {
+  return "mode" in row
+    ? stageName(row.stage, row.stageKey ?? row.extra?.["地图键"])
+    : coopStageCanonicalName(row.stage, row.stageKey);
+}
+
 export function history(profile: Profile, slot: Slot, filter: HistoryFilter) {
   const stage = typeof filter === "number" ? slot.stages[filter] : undefined;
   const newest = (a: Battle | CoopShift, b: Battle | CoopShift) =>
@@ -33,7 +41,7 @@ export function history(profile: Profile, slot: Slot, filter: HistoryFilter) {
       .filter((b) =>
         filter === "rule"
           ? b.mode === slot.rule
-          : stage && stageName(b.stage, b.stageKey) === stage,
+          : stage && recordStage(b) === stage,
       )
       .sort(newest);
   return (profile.coops ?? [])
@@ -41,7 +49,36 @@ export function history(profile: Profile, slot: Slot, filter: HistoryFilter) {
       if (c.private) return false;
       if (filter === "shift") return sameShift(slot, c);
       if (filter === "rule") return c.rule === slot.rule;
-      return stage && coopStageCanonicalName(c.stage, c.stageKey) === stage;
+      return stage && recordStage(c) === stage;
     })
     .sort(newest);
+}
+
+export function stageStats(profile: Profile, slot: Slot, index: number) {
+  const records = history(profile, slot, index);
+  if (slot.kind === "battle") {
+    const valid = records.filter(
+      (b): b is Battle => "mode" in b && b.lobby !== "private" && isValid(b),
+    );
+    return (["nawabari", "area", "yagura", "hoko", "asari"] as const).map(
+      (rule) => {
+        const rows = valid.filter((b) => b.mode === rule);
+        return {
+          kind: "battle",
+          rule,
+          label: rules[rule],
+          rows,
+          count: wins(rows),
+        } as const;
+      },
+    );
+  }
+  const settled = records.filter(
+    (c): c is CoopShift => !("mode" in c) && typeof c.cleared === "boolean",
+  );
+  return (["regular", "big_run", "eggstra_work"] as const).map((rule) => {
+    const rows = settled.filter((c) => c.rule === rule);
+    const count = rows.filter((c) => c.cleared).length;
+    return { kind: "coop", rule, label: coopModes[rule], rows, count } as const;
+  });
 }

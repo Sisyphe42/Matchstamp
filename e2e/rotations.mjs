@@ -112,7 +112,7 @@ const layout = async (p) =>
     await p
       .locator(".rotations")
       .evaluate((el) =>
-        [el, ...el.querySelectorAll("section,button")]
+        [el, ...el.querySelectorAll("section,button,li,header,dialog")]
           .filter((x) => x.scrollWidth > x.clientWidth + 1)
           .map((x) => x.className),
       ),
@@ -177,57 +177,156 @@ export async function checkWebRotations(browser, hosted) {
   await p.clock.install({ time: edge - 120000 });
   await p.goto(site, { timeout: 60000 });
   await p.clock.pauseAt(edge - 30000);
-  const open = () => button(p, "轮换").click();
+  const open = () => button(p, "日程").click();
   expect(calls).toBe(0);
   await open();
-  const regular = region(p, "一般比赛");
-  await expect(regular).toContainText("醋饭海洋世界");
-  await expect(regular).toContainText("2026-12-31 22:00 – 2027-01-01 00:00");
-  await expect(region(p, "蛮颓比赛（挑战）")).toContainText("真格区域");
-  await expect(region(p, "蛮颓比赛（开放）")).toContainText("真格塔楼");
-  await expect(region(p, "X 比赛")).toContainText("真格鱼虎对战");
-  await expect(region(p, "祭典比赛（挑战）")).toContainText("占地对战");
-  await expect(region(p, "祭典比赛（开放）")).toContainText("占地对战");
-  await expect(region(p, "三色夺宝比赛")).toContainText("三色夺宝对战");
-  await expect(region(p, "活动比赛")).toContainText("最强搭档争夺战");
-  await expect(region(p, "活动比赛").locator(".rotationSlot")).toHaveCount(2);
-  await p.getByLabel("轮换模式").selectOption("event");
-  await expect(p.locator(".rotationGroup")).toHaveCount(1);
-  await expect(region(p, "活动比赛")).toContainText("当前没有排期");
-  await p.getByLabel("轮换模式").selectOption("all");
-  await button(regular, "全部 3 轮").click();
-  await expect(regular.locator(".rotationSlot")).toHaveCount(3);
-  await layout(p);
-  await region(p, "蛮颓比赛（挑战）").locator(".rotationSlot").first().click();
+  const regular = region(p, "一般比赛").first();
+  const challenge = region(p, "蛮颓比赛（挑战）");
+  const periods = p.locator(".rotationTimeline > li");
+  const filters = p.getByLabel("日程模式");
+  const stage = p.getByRole("dialog", { name: "场地数据" });
   const history = p.getByRole("dialog", { name: "演示档案历史" });
+  await expect(regular).toContainText("醋饭海洋世界");
+  await expect(periods.first()).toContainText(
+    "2026-12-31 22:00 – 2027-01-01 00:00",
+  );
+  await expect(
+    periods.locator(".rotationWhen time:first-of-type").first(),
+  ).toHaveAttribute("datetime", time(-2).startTime);
+  await expect(periods.nth(1).locator(".rotationSlot")).toHaveCount(3);
+  const times = await periods.evaluateAll((items) =>
+    items.map((el) => [
+      el.querySelector("time").dateTime,
+      el.getBoundingClientRect().top,
+    ]),
+  );
+  expect(times.length).toBeGreaterThan(3);
+  for (let i = 1; i < times.length; i++) {
+    expect(Date.parse(times[i][0])).toBeGreaterThanOrEqual(
+      Date.parse(times[i - 1][0]),
+    );
+    expect(times[i][1]).toBeGreaterThan(times[i - 1][1]);
+  }
+  for (const [group, label] of [
+    ["蛮颓比赛（挑战）", "真格区域"],
+    ["蛮颓比赛（开放）", "真格塔楼"],
+    ["X 比赛", "真格鱼虎对战"],
+    ["活动比赛", "真格蛤蜊"],
+    ["祭典比赛（挑战）", "占地对战"],
+    ["祭典比赛（开放）", "占地对战"],
+    ["三色夺宝比赛", "三色夺宝对战"],
+  ]) {
+    const first = region(p, group).first();
+    await expect(first).toContainText(label);
+    const icon = first.locator("img.ruleIcon");
+    await expect(icon).toBeVisible();
+    expect(await icon.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
+  }
+  await expect(region(p, "活动比赛")).toHaveCount(2);
+  await expect(region(p, "活动比赛").first()).toContainText("最强搭档争夺战");
+  await expect(region(p, "一般比赛")).toHaveCount(3);
+  await expect(
+    region(p, "一般比赛").last().locator(".rotationMap img"),
+  ).toHaveCount(2);
+  await p.getByLabel("跳到时段").selectOption("3");
+  await expect(periods.nth(3).locator("h2")).toBeFocused();
+  await expect(periods.nth(3).locator("h2")).toBeInViewport();
+  await expect(filters).toBeInViewport();
+  await filters.selectOption("event");
+  await expect(periods).toHaveCount(2);
+  await expect(periods.first().locator("h2")).toBeInViewport();
+  await expect(p.locator(".rotationGap")).toContainText("当前没有排期");
+  await filters.selectOption("bankara");
+  await expect(periods).toHaveCount(1);
+  await expect(periods.locator(".rotationSlot")).toHaveCount(2);
+  await filters.selectOption("bankara_open");
+  await expect(periods.locator(".rotationSlot")).toHaveCount(1);
+  await expect(challenge).toHaveCount(0);
+  await filters.selectOption("all");
+  await layout(p);
+  const photo = button(challenge, "场地数据 · 海女美术大学");
+  await photo.press("Enter");
+  await expect(stage).toContainText("演示档案");
+  await expect(stage.locator(".stageCover img")).toBeVisible();
+  await expect(stage.locator(".stageLine")).toHaveCount(5);
+  const area = button(stage, "真格区域 6 胜 5 负 54.5%");
+  await expect(area).toHaveAttribute("data-selected", "true");
+  await expect(button(stage, "真格塔楼 暂无记录 —")).toBeDisabled();
+  await area.click();
+  await expect(stage.locator(".rotationRecord")).toHaveCount(11);
+  await area.click();
+  await expect(stage.locator(".rotationRecord")).toHaveCount(0);
+  await p.keyboard.press("Escape");
+  await expect(photo).toBeFocused();
+  await photo.click();
+  await area.click();
+  await stage.locator(".rotationRecord").first().click();
+  await expect(p.getByRole("dialog", { name: "对局详情" })).toBeVisible();
+  await p.keyboard.press("Escape");
+  await p.setViewportSize({ width: 360, height: 800 });
+  await layout(p);
+  await p.setViewportSize({ width: 320, height: 760 });
+  await layout(p);
+  await photo.click();
+  await layout(p);
+  await button(stage, "同场地历史").click();
+  await expect(button(history, "同场地 · 海女美术大学")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await p.keyboard.press("Escape");
+  await p.setViewportSize({ width: 1330, height: 840 });
+  await button(challenge, "蛮颓比赛（挑战）历史").click();
   await expect(history.locator(".rotationRecord").first()).toBeVisible();
   await button(history, "同场地 · 海女美术大学").click();
   await button(history, "同规则 · 真格区域").click();
   await history.locator(".rotationRecord").first().click();
   await expect(p.getByRole("dialog", { name: "对局详情" })).toBeVisible();
   await p.keyboard.press("Escape");
+  await button(regular, "场地数据 · 醋饭海洋世界").click();
   await p.clock.fastForward(30000);
-  await expect(regular.locator("[data-phase=now]")).toContainText("龙宫转运站");
+  await expect(stage.locator(".stageCover")).toHaveText("醋饭海洋世界");
+  await p.keyboard.press("Escape");
+  await expect(periods.locator('[data-group="regular"]').first()).toContainText(
+    "龙宫转运站",
+  );
+  await expect(
+    periods.filter({ has: region(p, "一般比赛") }).first(),
+  ).toHaveAttribute("data-phase", "now");
   await expect(regular).not.toContainText("醋饭海洋世界");
   expect(calls).toBe(1);
 
   await button(p, "打工").click();
   await button(p, "切换到浅色模式").click();
   const shifts = region(p, "平时的打工");
-  await expect(shifts).toContainText("随机 ×1");
-  await expect(shifts).toContainText("随机 ×4");
-  await expect(shifts).toContainText("头目联合");
-  await expect(shifts).toContainText("巨颚");
+  await expect(shifts.first()).toContainText("随机 ×1");
+  await expect(shifts.last()).toContainText("随机 ×4");
+  await expect(shifts.last()).toContainText("头目联合");
+  await expect(shifts.first()).toContainText("巨颚");
   await expect(region(p, "大型跑")).toContainText("熊先生印章武器");
   await expect(
     region(p, "大型跑").locator(".randomWeaponMark.gold"),
   ).toHaveCount(4);
-  await expect(region(p, "团队打工竞赛")).toContainText("当前没有排期");
+  await expect(
+    p.locator(".rotationMissing").filter({ hasText: "团队打工竞赛" }),
+  ).toContainText("当前没有排期");
+  await filters.selectOption("eggstra_work");
+  await expect(periods).toHaveCount(0);
+  await button(p, "查看全部打工日程").click();
+  await expect(filters).toHaveValue("all");
   await layout(p);
   await p.setViewportSize({ width: 390, height: 844 });
   await layout(p);
+  await p.setViewportSize({ width: 320, height: 760 });
+  await layout(p);
   await p.setViewportSize({ width: 1280, height: 820 });
-  await shifts.locator(".rotationSlot").first().click();
+  await button(shifts.first(), "场地数据 · 新卷堡").click();
+  await expect(stage).toContainText("通关率");
+  await expect(stage.locator(".stageLine")).toHaveCount(3);
+  await stage.locator(".stageLine button:not(:disabled)").first().click();
+  await expect(stage.locator(".rotationRecord").first()).toBeVisible();
+  await p.keyboard.press("Escape");
+  await button(shifts.first(), "平时的打工历史").click();
   await expect(button(history, "同班次")).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -249,7 +348,12 @@ export async function checkWebRotations(browser, hosted) {
 
   await button(p, "退出演示").first().click();
   await open();
-  await regular.locator(".rotationSlot").first().click();
+  await regular.locator(".rotationMap").first().click();
+  await expect(stage).toContainText("此档案还没有该场地的有效对战记录");
+  await expect(stage.locator(".stageLine button:disabled")).toHaveCount(5);
+  await expect(stage).not.toContainText("%");
+  await p.keyboard.press("Escape");
+  await button(regular, "一般比赛历史").click();
   await expect(p.getByRole("dialog", { name: "个人历史" })).toContainText(
     "没有符合条件的记录",
   );
@@ -262,7 +366,8 @@ export async function checkWebRotations(browser, hosted) {
   await p.clock.fastForward(hour);
   await expect(p.locator(".rotationSource")).toContainText("格式异常");
   await expect(p.locator(".rotationSource")).toContainText("已过期");
-  await expect(regular).toContainText("龙宫转运站");
+  await expect(regular).toContainText("醋饭海洋世界");
+  await expect(region(p, "一般比赛").nth(1)).toContainText("龙宫转运站");
   await expect(p.locator("[data-phase=now]")).toHaveCount(0);
   await context.setOffline(true);
   await expect(p.locator(".rotationSource")).toContainText("当前离线");
@@ -297,7 +402,7 @@ async function checkOffline(browser, file) {
   });
   await page.clock.install({ time: edge });
   await page.goto(pathToFileURL(resolve("dist/index.html")).href);
-  await button(page, "轮换").click();
+  await button(page, "日程").click();
   await expect(page.locator(".rotationBlank")).toContainText(
     "没有可用的排班缓存",
   );
@@ -310,12 +415,24 @@ async function checkOffline(browser, file) {
       buffer,
     });
   await load(file);
-  await expect(region(page, "一般比赛")).toContainText("12/31 11:00");
+  const periods = page.locator(".rotationTimeline > li");
+  await expect(periods.first()).toContainText("12/31 10:00");
+  await expect(region(periods.first(), "蛮颓比赛（挑战）")).toBeVisible();
+  await expect(periods.nth(1)).toContainText("12/31 11:00");
+  await expect(region(periods.nth(1), "一般比赛")).toBeVisible();
+  await region(periods.nth(1), "一般比赛")
+    .locator(".rotationMap")
+    .first()
+    .click();
+  await expect(page.getByRole("dialog", { name: "场地数据" })).toContainText(
+    "龙宫转运站",
+  );
+  await page.keyboard.press("Escape");
   await load(Buffer.from("{}"));
   await expect(page.locator(".rotationSource")).toContainText("无法读取");
   await page.reload();
-  await button(page, "轮换").click();
-  await expect(region(page, "一般比赛")).toContainText("龙宫转运站");
+  await button(page, "日程").click();
+  await expect(region(page, "一般比赛").first()).toContainText("龙宫转运站");
   await page.clock.fastForward(hour);
   await expect(page.locator(".rotationSource")).toContainText("已过期");
   await expect(page.locator(".rotations")).not.toContainText("进行中");
@@ -325,7 +442,7 @@ async function checkOffline(browser, file) {
   slot.start = Date.parse("2027-11-07T05:00:00Z");
   slot.end = Date.parse("2027-11-07T07:00:00Z");
   await load(Buffer.from(JSON.stringify(dst)));
-  await expect(region(page, "一般比赛")).toContainText(
+  await expect(page.locator(".rotationWhen").first()).toContainText(
     "01:00 GMT-4 – 02:00 GMT-5",
   );
   expect(external).toEqual([]);
@@ -338,7 +455,7 @@ if (import.meta.main) {
   });
   try {
     await checkOffline(browser, await checkWebRotations(browser));
-    console.log("轮换通过，已验证时区、切换、个人历史、异常回退与离线文件。");
+    console.log("日程通过，已验证时区、切换、个人历史、异常回退与离线文件。");
   } finally {
     await browser.close();
   }

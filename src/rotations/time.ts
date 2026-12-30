@@ -5,7 +5,7 @@ export function localTime(ms: number, year = false) {
     (year ? day(ms) : day(ms).slice(5).replace("-", "/")) + " " + clock(ms)
   );
 }
-export function range(slot: { start: number; end: number }, now: number) {
+export function timeParts(slot: { start: number; end: number }, now: number) {
   const year = [slot.start, slot.end].some(
     (t) => new Date(t).getFullYear() !== new Date(now).getFullYear(),
   );
@@ -19,17 +19,22 @@ export function range(slot: { start: number; end: number }, now: number) {
           .formatToParts(ms)
           .find((p) => p.type === "timeZoneName")?.value
       : "";
-  const end =
-    day(slot.start) === day(slot.end)
-      ? clock(slot.end)
-      : localTime(slot.end, year);
-  return (
-    localTime(slot.start, year) +
-    zone(slot.start) +
-    " – " +
-    end +
-    zone(slot.end)
-  );
+  return [slot.start, slot.end].map((ms, i) => ({
+    date:
+      i && day(slot.start) === day(slot.end)
+        ? ""
+        : year
+          ? day(ms)
+          : day(ms).slice(5).replace("-", "/"),
+    time: clock(ms),
+    zone: zone(ms),
+  }));
+}
+
+export function range(slot: { start: number; end: number }, now: number) {
+  return timeParts(slot, now)
+    .map(({ date, time, zone }) => (date ? date + " " : "") + time + zone)
+    .join(" – ");
 }
 
 export function remaining(end: number, now: number) {

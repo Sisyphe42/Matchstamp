@@ -1,29 +1,16 @@
 import { useRef, useState } from "react";
-import {
-  CalendarClock,
-  ChevronDown,
-  Download,
-  History,
-  Upload,
-} from "lucide-react";
+import { CalendarClock, Download, Upload } from "lucide-react";
 import { download } from "../core";
-import { CoopBossIcon, CoopRuleIcon, LobbyIcon } from "../GameIcons";
-import { WeaponSticker } from "../Stickers";
-import { stageImage } from "../stageArt";
-import { coopModes, supplyMode, randomSlot } from "../coopRotation";
-import { fresh, type Snapshot } from "./cache";
+import { CoopRuleIcon, LobbyIcon } from "../GameIcons";
+import { fresh } from "./cache";
 import { canReadSchedule, scheduleCache } from "./client";
-import {
-  battles,
-  groups,
-  phase,
-  rules,
-  type Group,
-  type Slot,
-} from "./schedule";
+import { groups, phase, type Slot } from "./schedule";
+import { modes, timeline, type Filter, type Period } from "./timeline";
 import { useSchedule } from "./useSchedule";
 import { RotationHistory, type HistoryProps } from "./RotationHistory";
-import { localTime, range, remaining } from "./time";
+import { RotationSlot, type Selection } from "./RotationSlot";
+import { StageCard } from "./StageCard";
+import { localTime, range, remaining, timeParts } from "./time";
 
 const reasons = {
   limit: "来源限流",
@@ -91,7 +78,7 @@ function Source({ data }: { data: ReturnType<typeof useSchedule> }) {
         {!canReadSchedule && (
           <p>
             此入口不联网。可在 Matchstamp 本机版或 HTTPS
-            网页版的「轮换」页导出排班，再在此读取。
+            网页版的「日程」页导出排班，再在此读取。
           </p>
         )}
         {canReadSchedule && !busy && (error || offline) && (
@@ -103,7 +90,7 @@ function Source({ data }: { data: ReturnType<typeof useSchedule> }) {
           </p>
         )}
         {stale && (
-          <p className="rotationWarning">仅供查阅，无法确认当前轮换。</p>
+          <p className="rotationWarning">仅供查阅，无法确认当前日程。</p>
         )}
         {data.fileError && <p className="rotationWarning">{data.fileError}</p>}
         {snapshot && !scheduleCache.persistent() && (
@@ -114,260 +101,207 @@ function Source({ data }: { data: ReturnType<typeof useSchedule> }) {
   );
 }
 
-function Stages({ slot }: { slot: Slot }) {
-  return (
-    <span className="rotationStages">
-      {slot.stages.length ? (
-        slot.stages.map((stage, i) => {
-          const image = stageImage(stage);
-          return (
-            <span className="rotationMap" key={i}>
-              {image && <img alt="" src={image} />}
-              <b>{stage}</b>
-            </span>
-          );
-        })
-      ) : (
-        <span className="rotationMap">
-          <b>场地尚未公布</b>
-        </span>
-      )}
-    </span>
-  );
-}
-
-function Loadout({ slot }: { slot: Extract<Slot, { kind: "coop" }> }) {
-  const mode = supplyMode(slot.weapons);
-  return (
-    <span className="rotationSupply">
-      <span className="rotationWeapons">
-        {slot.weapons.map((name, i) => (
-          <span key={i}>
-            <WeaponSticker name={name} inline />
-            <span>
-              {mode !== "grizzco" && randomSlot(name) === "rare"
-                ? "熊先生印章武器"
-                : randomSlot(name)
-                  ? "随机"
-                  : name}
-            </span>
-          </span>
-        ))}
-      </span>
-      <span className="rotationKing">
-        {mode !== "regular" && <strong>{coopModes[mode]}</strong>}
-        {slot.boss ? (
-          <>
-            <CoopBossIcon name={slot.boss} size={24} />
-            头目鲑鱼 · {slot.boss}
-          </>
-        ) : (
-          slot.rule !== "eggstra_work" && "头目鲑鱼尚未公布"
-        )}
-      </span>
-    </span>
-  );
-}
-
-type View = { now: number; stale: boolean; open: (s: Slot) => void };
-function RotationSlot({
-  slot,
+function PeriodHeader({
+  period,
   now,
   stale,
-  open,
-  compact,
-}: View & { slot: Slot; compact: boolean }) {
-  const state = phase(slot, now);
-  const label = stale ? "缓存" : state === "now" ? "进行中" : "接下来";
-  const title = slot.kind === "battle" ? rules[slot.rule] : "";
-  const supply = slot.kind === "coop" ? supplyMode(slot.weapons) : "regular";
+}: {
+  period: Period;
+  now: number;
+  stale: boolean;
+}) {
+  const active = !stale && phase(period, now) === "now";
   return (
-    <button
-      className={"rotationSlot" + (compact ? " compact" : "")}
-      data-phase={stale ? "stale" : state}
-      onClick={() => open(slot)}
-      title="查看当前档案的历史"
-      aria-label={[
-        groups[slot.group],
-        label,
-        range(slot, now),
-        title,
-        slot.kind === "battle" ? slot.event : slot.weapons.join("、"),
-        supply !== "regular" ? coopModes[supply] : "",
-        slot.stages.join("、"),
-        slot.kind === "coop" ? slot.boss : "",
-        "查看历史",
-      ]
-        .filter(Boolean)
-        .join(" · ")}
-    >
-      <span className="rotationWhen">
-        <strong>{label}</strong>
-        <span>{range(slot, now)}</span>
-        {!stale && state === "now" && <b>{remaining(slot.end, now)}</b>}
-      </span>
-      {slot.kind === "battle" && (
-        <span className="rotationRule">
-          {slot.event && <b>{slot.event} · </b>}
-          {title}
-        </span>
-      )}
-      <Stages slot={slot} />
-      {slot.kind === "coop" && <Loadout slot={slot} />}
-      <span className="rotationOpen">
-        <History size={14} />
-        历史
-      </span>
-    </button>
-  );
-}
-
-function RotationGroup({
-  group,
-  snapshot,
-  ...view
-}: View & { group: Group; snapshot: Snapshot }) {
-  const [expanded, toggle] = useState(false);
-  const rows = snapshot.slots.filter(
-    (slot) => slot.group === group && (view.stale || slot.end > view.now),
-  );
-  const coop = !Object.hasOwn(battles, group);
-  const noCurrent = !view.stale && rows.length > 0 && rows[0].start > view.now;
-  const limit = coop ? rows.length : 2;
-  const announced =
-    snapshot.festival &&
-    snapshot.festival.end > view.now &&
-    (group.startsWith("splatfest_") || group === "tricolor")
-      ? snapshot.festival
-      : undefined;
-  const absent =
-    !snapshot.known.includes(group) ||
-    snapshot.slots.some((s) => s.group === group);
-  return (
-    <section
-      className={"rotationGroup" + (rows.length ? "" : " unscheduled")}
-      aria-label={groups[group]}
-    >
-      <header>
-        {coop ? (
-          <CoopRuleIcon
-            rule={
-              group === "big_run" || group === "eggstra_work"
-                ? group
-                : "regular"
-            }
-            size={27}
-          />
-        ) : (
-          <LobbyIcon
-            lobby={group === "tricolor" ? "splatfest_open" : group}
-            size={24}
-          />
-        )}
-        <h2>{groups[group]}</h2>
-        {noCurrent && <small>当前没有排期</small>}
-        {rows.length > limit && (
-          <button aria-expanded={expanded} onClick={() => toggle(!expanded)}>
-            {expanded ? "收起" : "全部 " + rows.length + " 轮"}
-            <ChevronDown size={15} />
-          </button>
-        )}
-      </header>
-      {!rows.length ? (
-        <p>
-          {view.stale
-            ? "缓存中没有可查阅的时段"
-            : announced
-              ? "祭典 " + range(announced, view.now) + " · 轮换尚未公布"
-              : absent
-                ? "后续轮换尚未公布"
-                : "当前没有排期"}
-        </p>
-      ) : (
-        <div className="rotationPeriods">
-          {rows.slice(0, expanded ? rows.length : limit).map((s, i) => (
-            <RotationSlot
-              key={s.start + "-" + i}
-              slot={s}
-              compact={!coop && i > 0}
-              {...view}
+    <header className="rotationWhen">
+      <h2 tabIndex={-1}>
+        {timeParts(period, now).map(({ date, time, zone }, i) => (
+          <span key={i}>
+            {i === 1 && <span className="rotationDash"> – </span>}
+            <time
+              dateTime={new Date(i ? period.end : period.start).toISOString()}
+            >
+              {date && <span>{date} </span>}
+              <b>{time}</b>
+              {zone}
+            </time>
+          </span>
+        ))}
+      </h2>
+      {stale ? (
+        <strong>缓存已过期</strong>
+      ) : active ? (
+        <>
+          <strong>进行中</strong>
+          <span className="rotationLeft">{remaining(period.end, now)}</span>
+          <span className="rotationProgress" aria-hidden="true">
+            <span
+              style={{
+                width:
+                  ((now - period.start) / (period.end - period.start)) * 100 +
+                  "%",
+              }}
             />
-          ))}
-          {!view.stale && (rows.length === 1 || expanded || coop) && (
-            <p>后续轮换尚未公布</p>
-          )}
-        </div>
-      )}
-    </section>
+          </span>
+        </>
+      ) : null}
+    </header>
   );
 }
 
 export function Rotations(props: HistoryProps) {
   const data = useSchedule();
   const { snapshot, now } = data;
-  const [kind, change] = useState<"battle" | "coop">("battle");
-  const [filter, choose] = useState<Group | "all">("all");
-  const [selected, open] = useState<Slot>();
-  const options = (Object.keys(groups) as Group[]).filter(
-    (g) => Object.hasOwn(battles, g) === (kind === "battle"),
-  );
-  const visible = filter === "all" ? options : [filter];
+  const [kind, change] = useState<Slot["kind"]>("battle");
+  const [filter, choose] = useState<Filter>("all");
+  const [selected, open] = useState<Selection>();
+  const page = useRef<HTMLDivElement>(null);
   const stale = !!snapshot && !fresh(snapshot, now);
-  const priority = (group: Group) =>
-    snapshot?.slots.some((s) => s.group === group && (stale || s.end > now))
-      ? 0
-      : 1;
+  const result =
+    snapshot && timeline(snapshot, modes(kind, filter), now, stale);
+  const periods = result?.periods ?? [];
+  const close = () => open(undefined);
+  function selectMode(next: Filter) {
+    choose(next);
+    const root = page.current;
+    if (root && root.getBoundingClientRect().top < 0) root.scrollIntoView();
+  }
   return (
-    <div className="rotations" data-kind={kind}>
+    <div className="rotations" data-kind={kind} ref={page}>
       <div className="rotationTools">
-        <div className="rotationFilters" role="group" aria-label="轮换类型">
+        <div className="rotationFilters" role="group" aria-label="日程类型">
           {(["battle", "coop"] as const).map((k) => (
             <button
               key={k}
+              aria-label={k === "battle" ? "对战" : "打工"}
               aria-pressed={kind === k}
               onClick={() => {
                 change(k);
-                choose("all");
+                selectMode("all");
               }}
             >
-              {k === "battle" ? "对战" : "打工"}
+              {k === "battle" ? (
+                <>
+                  <LobbyIcon lobby="regular" size={21} />
+                  对战
+                </>
+              ) : (
+                <>
+                  <CoopRuleIcon rule="regular" size={22} />
+                  打工
+                </>
+              )}
             </button>
           ))}
         </div>
         <select
-          aria-label="轮换模式"
+          aria-label="日程模式"
           value={filter}
-          onChange={(event) => choose(event.target.value as Group | "all")}
+          onChange={(event) => selectMode(event.target.value as Filter)}
         >
           <option value="all">全部模式</option>
-          {options.map((g) => (
+          {kind === "battle" && (
+            <>
+              <option value="bankara">蛮颓比赛（全部）</option>
+              <option value="festival">祭典（全部）</option>
+            </>
+          )}
+          {modes(kind, "all").map((g) => (
             <option key={g} value={g}>
               {groups[g]}
             </option>
           ))}
         </select>
-        <div className="spacer" />
-        <span>
+        {periods.length > 1 && (
+          <select
+            aria-label="跳到时段"
+            className="rotationJump"
+            value=""
+            onChange={(event) => {
+              const heading =
+                page.current?.querySelectorAll<HTMLElement>(".rotationWhen h2")[
+                  Number(event.target.value)
+                ];
+              heading?.focus({ preventScroll: true });
+              heading?.scrollIntoView({ block: "start" });
+            }}
+          >
+            <option disabled value="">
+              跳到时段
+            </option>
+            {periods.map((period, i) => (
+              <option key={period.start + "-" + period.end} value={i}>
+                {range(period, now)}
+              </option>
+            ))}
+          </select>
+        )}
+        <span className="rotationZone">
           <CalendarClock size={16} />
           本地时间 · {Intl.DateTimeFormat().resolvedOptions().timeZone}
         </span>
       </div>
       <Source data={data} />
-      {snapshot ? (
-        <div className="rotationGrid">
-          {visible
-            .sort((a, b) => priority(a) - priority(b))
-            .map((group) => (
-              <RotationGroup
-                key={group}
-                group={group}
-                snapshot={snapshot}
-                now={now}
-                stale={stale}
-                open={open}
-              />
-            ))}
-        </div>
+      {snapshot && result ? (
+        <>
+          {periods.length > 0 && (
+            <>
+              {!stale && periods[0].start > now && (
+                <p className="rotationGap">
+                  当前没有排期，以下为已公布的时段。
+                </p>
+              )}
+              <ol className="rotationTimeline" aria-label="日程时间轴">
+                {periods.map((period) => (
+                  <li
+                    key={period.start + "-" + period.end}
+                    data-phase={stale ? "stale" : phase(period, now)}
+                  >
+                    <PeriodHeader period={period} now={now} stale={stale} />
+                    <div className="rotationPeriod">
+                      {period.slots.map((slot, i) => (
+                        <RotationSlot
+                          key={slot.group + i}
+                          slot={slot}
+                          open={open}
+                        />
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              {!stale && <p className="rotationEnd">后续日程尚未公布</p>}
+            </>
+          )}
+          {!!result.empty.size && (
+            <div
+              className={!periods.length ? "rotationBlank" : undefined}
+              role="status"
+            >
+              {!periods.length && <CalendarClock size={44} />}
+              {[...result.empty].map(([status, names]) => (
+                <div className="rotationMissing" key={status}>
+                  <b>{names.map((g) => groups[g]).join("、")}</b>
+                  <span>
+                    {status === "cached"
+                      ? "缓存中没有可查阅的时段"
+                      : status === "festival" && snapshot.festival
+                        ? "祭典 " +
+                          range(snapshot.festival, now) +
+                          " · 具体日程尚未公布"
+                        : status === "none"
+                          ? "当前没有排期"
+                          : "后续日程尚未公布"}
+                  </span>
+                </div>
+              ))}
+              {!periods.length && filter !== "all" && (
+                <button className="btn" onClick={() => selectMode("all")}>
+                  查看全部{kind === "battle" ? "对战" : "打工"}日程
+                </button>
+              )}
+            </div>
+          )}
+        </>
       ) : (
         !data.busy && (
           <div className="rotationBlank">
@@ -377,11 +311,21 @@ export function Rotations(props: HistoryProps) {
           </div>
         )
       )}
-      {selected && (
+      {selected?.view === "stage" && (
+        <StageCard
+          {...props}
+          slot={selected.slot}
+          index={selected.stage}
+          close={close}
+          showHistory={() => open({ ...selected, view: "history" })}
+        />
+      )}
+      {selected?.view === "history" && (
         <RotationHistory
           {...props}
-          slot={selected}
-          close={() => open(undefined)}
+          slot={selected.slot}
+          stage={selected.stage}
+          close={close}
         />
       )}
     </div>

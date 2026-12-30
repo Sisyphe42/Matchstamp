@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Modal, Result } from "../Home";
+import { RuleIcon } from "../RuleIcon";
 import { lobbyName, modeName } from "../labels";
 import { coopRuleName } from "../coopRotation";
-import type { Profile } from "../model";
+import type { Battle, CoopShift, Profile } from "../model";
 import { groups, rules, type Slot } from "./schedule";
-import { history, type HistoryFilter } from "./history";
+import { history, recordStage, type HistoryFilter } from "./history";
 import { localTime, range } from "./time";
 
 export type HistoryProps = {
@@ -20,11 +21,11 @@ export function RotationHistory({
   openCoop,
   slot,
   close,
-}: HistoryProps & { slot: Slot; close: () => void }) {
+  stage,
+}: HistoryProps & { slot: Slot; close: () => void; stage?: number }) {
   const [filter, setFilter] = useState<HistoryFilter>(
-    slot.kind === "coop" ? "shift" : "rule",
+    stage ?? (slot.kind === "coop" ? "shift" : "rule"),
   );
-  const [limit, more] = useState(20);
   const rows = useMemo(
     () => history(profile, slot, filter),
     [profile, slot, filter],
@@ -53,10 +54,7 @@ export function RotationHistory({
             <button
               key={key}
               aria-pressed={filter === key}
-              onClick={() => {
-                setFilter(key);
-                more(20);
-              }}
+              onClick={() => setFilter(key)}
             >
               {label}
             </button>
@@ -72,43 +70,75 @@ export function RotationHistory({
               ? "此档案没有参加该班次的记录。"
               : "此档案没有符合条件的记录。"}
         </p>
-        {rows.slice(0, limit).map((row) => (
-          <button
-            key={row.id}
-            className="rotationRecord"
-            onClick={() => {
-              close();
-              ("mode" in row ? detail : openCoop)(row.id);
-            }}
-          >
-            {"mode" in row ? (
-              <Result b={row} />
-            ) : (
-              <b>
-                {row.cleared == null ? "未知" : row.cleared ? "通关" : "未通关"}
-              </b>
-            )}
-            <span>
-              <strong>
-                {row.stage} ·{" "}
-                {"mode" in row ? modeName(row.mode) : coopRuleName(row)}
-              </strong>
-              <small>
-                {row.time ? localTime(row.time, true) : "时间未知"}
-                {"mode" in row
-                  ? " · " + lobbyName(row.lobby) + " · " + row.weapon
-                  : ""}
-              </small>
-            </span>
-            <ChevronRight size={16} />
-          </button>
-        ))}
-        {rows.length > limit && (
-          <button className="btn" onClick={() => more(limit + 20)}>
-            显示更多记录
-          </button>
-        )}
+        <Records
+          key={filter}
+          rows={rows}
+          close={close}
+          detail={detail}
+          openCoop={openCoop}
+        />
       </div>
     </Modal>
+  );
+}
+
+export function Records({
+  rows,
+  close,
+  detail,
+  openCoop,
+}: Pick<HistoryProps, "detail" | "openCoop"> & {
+  rows: (Battle | CoopShift)[];
+  close: () => void;
+}) {
+  const [limit, more] = useState(20);
+  return (
+    <>
+      {rows.slice(0, limit).map((row) => (
+        <button
+          key={row.id}
+          className="rotationRecord"
+          onClick={() => {
+            close();
+            ("mode" in row ? detail : openCoop)(row.id);
+          }}
+        >
+          {"mode" in row ? (
+            <Result b={row} />
+          ) : (
+            <b>
+              {row.cleared == null ? "未知" : row.cleared ? "通关" : "未通关"}
+            </b>
+          )}
+          <span>
+            <strong>
+              {recordStage(row) || "场地未知"} ·{" "}
+              {"mode" in row ? (
+                <>
+                  <RuleIcon mode={row.mode} decorative />
+                  {Object.hasOwn(rules, row.mode)
+                    ? rules[row.mode as keyof typeof rules]
+                    : modeName(row.mode)}
+                </>
+              ) : (
+                coopRuleName(row)
+              )}
+            </strong>
+            <small>
+              {row.time ? localTime(row.time, true) : "时间未知"}
+              {"mode" in row
+                ? " · " + lobbyName(row.lobby) + " · " + row.weapon
+                : ""}
+            </small>
+          </span>
+          <ChevronRight size={16} />
+        </button>
+      ))}
+      {rows.length > limit && (
+        <button className="btn" onClick={() => more(limit + 20)}>
+          显示更多记录
+        </button>
+      )}
+    </>
   );
 }
