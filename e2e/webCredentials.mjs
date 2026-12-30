@@ -257,7 +257,13 @@ export async function checkWebCredentials(browser, hosted) {
     let calls = 0;
     Object.defineProperties(navigator.storage, {
       persisted: { value: async () => false },
-      persist: { value: async () => ++calls === 2 },
+      persist: {
+        value: async () => {
+          if (++calls === 2)
+            throw new DOMException("Unavailable", "SecurityError");
+          return calls === 3;
+        },
+      },
     });
     const open = indexedDB.open.bind(indexedDB);
     indexedDB.open = (name, ...args) => {
@@ -271,9 +277,17 @@ export async function checkWebCredentials(browser, hosted) {
   await button("软件设置", page).click();
   const limits = page.getByRole("region", { name: "网页版功能与限制" });
   await button("申请持久存储", limits).click();
-  await expect(limits).toContainText("未批准");
+  const result = page.getByRole("dialog", { name: "持久存储" });
+  await expect(result).toContainText("未批准");
+  await button("知道了", result).click();
   await button("申请持久存储", limits).click();
+  await expect(result).toContainText("申请失败");
+  await page.keyboard.press("Escape");
+  await button("申请持久存储", limits).click();
+  await expect(result).toContainText("已启用持久存储");
+  await button("知道了", result).click();
   await expect(limits).toContainText("已启用持久存储");
+  await expect(button("申请持久存储", limits)).toHaveCount(0);
   await enter("Sendou 查询");
   await expect(modal).toContainText("只能临时使用");
   await modal.getByLabel("Sendou 读取令牌").fill(sendou);

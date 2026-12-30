@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Cable,
   Database,
@@ -468,12 +468,14 @@ const MOTION_OPTIONS: readonly { pref: MotionPref; label: string }[] = [
 ];
 
 function BrowserStorage() {
+  const dialog = useRef<HTMLDialogElement>(null);
   const [status, setStatus] = useState<
     | "checking"
     | "available"
     | "requesting"
     | "granted"
     | "denied"
+    | "failed"
     | "unsupported"
   >("checking");
   useEffect(() => {
@@ -501,10 +503,11 @@ function BrowserStorage() {
   }, []);
   async function request() {
     setStatus("requesting");
+    dialog.current?.showModal();
     try {
       setStatus((await navigator.storage.persist()) ? "granted" : "denied");
     } catch {
-      setStatus("unsupported");
+      setStatus("failed");
     }
   }
   const note = {
@@ -513,6 +516,7 @@ function BrowserStorage() {
     requesting: "正在申请持久存储…",
     granted: "已启用持久存储，手动清理网站数据仍会删除记录。",
     denied: "浏览器未批准持久存储，请定期备份。",
+    failed: "申请失败，请检查浏览器是否允许保存网站数据后重试。",
     unsupported: "当前环境无法申请持久存储，请定期备份。",
   }[status];
   return (
@@ -526,6 +530,7 @@ function BrowserStorage() {
       </div>
       {(status === "available" ||
         status === "denied" ||
+        status === "failed" ||
         status === "requesting") && (
         <button
           type="button"
@@ -537,6 +542,24 @@ function BrowserStorage() {
           申请持久存储
         </button>
       )}
+      <dialog
+        className="sheet storageResult"
+        ref={dialog}
+        aria-label="持久存储"
+      >
+        <div className="sheetContent">
+          <div className="sheetBody">
+            <h2>持久存储</h2>
+            <p role="status">{note}</p>
+            <p className="muted">
+              浏览器可能自动决定是否批准，无需弹出权限提示。请定期在「档案资料」备份，另存凭证和原片。
+            </p>
+            <form method="dialog">
+              <button className="btn">知道了</button>
+            </form>
+          </div>
+        </div>
+      </dialog>
     </div>
   );
 }

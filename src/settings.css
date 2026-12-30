@@ -969,3 +969,6 @@
     font-size: 18px;
   }
 }
+
+dialog.storageResult { width: min(420px, 92vw); }
+.storageResult form { text-align: right; }
