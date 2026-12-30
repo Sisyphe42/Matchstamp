@@ -37,12 +37,14 @@ export function range(slot: { start: number; end: number }, now: number) {
     .join(" – ");
 }
 
-export function remaining(end: number, now: number) {
+export function remaining(end: number, now: number, prefix = "剩余") {
   const minutes = Math.ceil((end - now) / 60_000);
   const hours = Math.floor(minutes / 60);
-  return (
-    "剩余 " +
-    (hours ? hours + " 小时 " : "") +
-    (minutes % 60 || !hours ? (minutes % 60) + " 分钟" : "")
-  );
+  return [
+    prefix,
+    hours ? hours + " 小时" : "",
+    minutes % 60 || !hours ? (minutes % 60) + " 分钟" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }

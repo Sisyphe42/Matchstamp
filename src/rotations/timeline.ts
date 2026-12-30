@@ -10,6 +10,7 @@ import {
 export type Filter = Group | "all" | "bankara" | "festival";
 type Interval = Pick<Slot, "start" | "end">;
 export type EventPeriod = Interval & {
+  eventKey: string;
   slots: [BattleSlot];
   sessions: BattleSlot[];
 };
@@ -64,10 +65,11 @@ export function timeline(
       prev.slots.push(slot);
     else periods.push({ start, end, slots: [slot] });
   }
-  for (const sessions of events.values()) {
+  for (const [eventKey, sessions] of events) {
     const anchor = sessions.find((s) => stale || now < s.end);
     if (!anchor) continue;
     periods.push({
+      eventKey,
       start: anchor.start,
       end: anchor.end,
       slots: [anchor],

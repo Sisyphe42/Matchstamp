@@ -8,7 +8,6 @@
 :root[data-color="light"] .rotations {
   --event: #ae1455;
 }
-.rotations[data-tab="event"],
 .eventSchedule {
   --signal: var(--event);
 }
@@ -83,9 +82,7 @@
   background: var(--solid);
   border-color: var(--solid);
 }
-.rotations:is([data-kind="coop"], [data-tab="event"])
-  .rotationTools
-  [aria-pressed="true"] {
+.rotations[data-kind="coop"] .rotationTools [aria-pressed="true"] {
   background: var(--signal);
   color: var(--canvas);
   border-color: var(--signal);
@@ -598,7 +595,7 @@
 }
 .eventBody {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(378px, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(400px, 1fr);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -613,80 +610,220 @@
   border-top: 0;
 }
 .eventTimes {
-  padding: 7px 12px;
+  --rail: 109px;
+  padding: 9px 14px 9px 10px;
   margin: 0;
   list-style: none;
   display: grid;
   align-content: center;
   container: times / inline-size;
-}
-.eventTimes li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 118px minmax(0, 1fr) 50px;
-  align-items: center;
-  gap: 3px 8px;
-  padding: 7px 6px;
-  font-size: 13px;
-  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.eventTimes li + li {
-  border-top: 1px dashed var(--line);
+.eventSession,
+.eventBreak {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: calc(var(--rail) - 17px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 40px;
+  padding: 6px 9px;
+  font-size: 13px;
+  color: var(--muted);
 }
-.eventTimes li + li:has(.eventDate) {
-  border-top-style: solid;
+.eventSession::after,
+.eventBreak::after,
+.eventSession::before,
+.eventBreak::before {
+  content: "";
+  position: absolute;
+  left: var(--rail);
+  transform: translateX(-50%);
+}
+.eventSession::after,
+.eventBreak::after {
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--line);
+  z-index: -1;
+}
+.eventTimes li:first-child .eventSession::after {
+  top: 50%;
+}
+.eventTimes li:last-child .eventSession::after {
+  bottom: 50%;
+}
+.eventSession::before,
+.eventBreak::before {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--muted);
+  background: var(--surface);
+}
+.eventStamp,
+.eventBreak span:first-child {
+  padding-right: 10px;
+  text-align: right;
+  font-weight: 600;
+}
+.eventStamp {
+  display: grid;
+  gap: 2px;
+}
+[data-session="now"] .eventStamp {
+  grid-row: 1 / span 2;
+}
+.eventDate span,
+.eventEndDate {
+  white-space: nowrap;
+}
+.eventRange,
+.eventBreak span:last-child,
+.eventProgress {
+  grid-column: 2;
+  margin-left: 18px;
 }
 .eventRange {
-  grid-column: 2;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 13px;
 }
-.eventRange:last-child {
+.eventRange:last-child,
+.eventBreak span:last-child,
+.eventProgress {
   grid-column-end: -1;
 }
 .eventRange time {
   white-space: nowrap;
 }
-.eventTimes [data-session="past"] .eventRange {
-  color: inherit;
+.eventClock {
+  font-size: 17px;
+  font-weight: 700;
 }
-.eventTimes li:has(b) {
-  background: color-mix(in srgb, var(--event) 12%, transparent);
-  color: var(--event);
-  border-radius: 5px;
+.ink-mode .eventClock {
+  font: 22px/1 var(--game-title);
+  vertical-align: -1px;
 }
-.eventTimes li:has(b) .eventRange {
-  color: inherit;
-}
-.eventTimes b,
-.eventTimes small {
-  text-align: center;
+.eventSession b,
+.eventSession small {
+  justify-self: end;
+  font-size: 13px;
   white-space: nowrap;
-  font-size: 12px;
 }
-.eventTimes b {
-  color: var(--canvas);
-  background: var(--event);
-  padding: 2px 5px;
+.eventSession b {
+  color: var(--signal);
+  padding: 2px 8px;
   border-radius: 4px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
-.eventTimes [data-session="now"] {
-  --event: var(--accent);
+.ink-mode .eventSession b {
+  font: 15px/1.25 var(--game-title);
+  transform: skew(-6deg);
 }
-@container times (width < 350px) {
+[data-session="past"] .eventRange {
+  color: inherit;
+}
+[data-session="past"] .eventSession::before {
+  border-color: var(--line);
+  background: var(--line);
+}
+.eventSession:has(b) .eventRange {
+  color: var(--signal);
+}
+.eventSession:has(b)::before {
+  border-color: var(--signal);
+  width: 17px;
+  height: 17px;
+}
+[data-session="now"] .eventSession,
+.eventBreak {
+  --signal: var(--accent);
+  color: var(--signal);
+}
+[data-session="now"] .eventSession {
+  padding-block: 9px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--signal) 11%, transparent);
+}
+[data-session="now"] .eventSession b,
+[data-session="now"] .eventSession::before,
+.eventBreak::before {
+  background: var(--signal);
+  color: var(--canvas);
+  border-color: var(--signal);
+}
+.ink-mode [data-session="now"] .eventSession::before {
+  width: 31px;
+  height: 31px;
+  mask: var(--art-head-a) center / contain no-repeat;
+  border: none;
+  border-radius: 0;
+}
+.eventProgress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.eventProgress .rotationLeft {
+  font-size: 13px;
+}
+.eventBreak {
+  min-height: 30px;
+  font-weight: bold;
+}
+.eventBreak::before {
+  width: 20px;
+  height: 4px;
+  border-radius: 4px;
+  border: none;
+}
+@container times (width < 375px) {
   .eventTimes li {
-    grid-template-columns: minmax(0, 1fr) 50px;
-    padding: 6px;
+    --rail: 15px;
   }
-  .eventDate {
-    grid-column: 1/-1;
+  .eventSession,
+  .eventBreak {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: 34px 6px;
+    column-gap: 6px;
+  }
+  .eventStamp,
+  .eventBreak span:first-child {
+    text-align: left;
+    font-size: 12px;
+    padding: 0;
+  }
+  .eventStamp,
+  [data-session="now"] .eventStamp {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 10px;
+  }
+  .eventRange,
+  .eventProgress {
+    grid-column-start: 1;
+    margin: 0;
+  }
+  .eventBreak span:last-child {
+    margin: 0;
     font-size: 12px;
   }
-  .eventRange {
-    grid-column-start: 1;
-    font-size: 14px;
+}
+@container times (width < 270px) {
+  .ink-mode .eventClock {
+    font-size: 18px;
+  }
+  .eventSession b,
+  .ink-mode .eventSession b {
+    padding-inline: 5px;
+    font-size: 13px;
   }
   .eventRange time {
     white-space: normal;
@@ -921,13 +1058,13 @@
     grid-column: 1/-1;
     grid-row: 1;
     justify-self: end;
-    max-width: calc(100% - 315px);
+    max-width: calc(100% - 215px);
   }
   .rotationTools .rotationFilters {
     grid-column: 1/-1;
     grid-row: 1;
     justify-self: start;
-    width: min(310px, 100%);
+    width: min(210px, 100%);
     flex-wrap: nowrap;
   }
   .rotations .rotationTools .rotationFilters button {
@@ -936,9 +1073,6 @@
     padding-inline: 3px;
     gap: 4px;
     font-size: 15px;
-  }
-  .rotations .rotationTools .rotationFilters button:nth-child(2) {
-    flex-grow: 1.3;
   }
   .rotationTools select,
   .rotationTools .rotationJump {

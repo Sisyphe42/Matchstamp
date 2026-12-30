@@ -1,6 +1,7 @@
 import { LobbyIcon } from "../GameIcons";
 import { RuleIcon } from "../RuleIcon";
-import { day } from "../labels";
+import { clock, day } from "../labels";
+import { PeriodProgress } from "./PeriodProgress";
 import { HistoryButton, Stages, type Selection } from "./RotationSlot";
 import { groups, phase, rules } from "./schedule";
 import type { EventPeriod } from "./timeline";
@@ -22,6 +23,7 @@ export function EventSchedule({
     slots: [slot],
   } = period;
   const next = !stale && sessions.find((s) => s.start > now);
+  const between = !stale && slot !== sessions[0] && slot.start > now;
   const title = slot.event ?? groups.event.title;
   return (
     <section className="eventSchedule" aria-label={groups.event.label}>
@@ -54,28 +56,50 @@ export function EventSchedule({
                 data-session={state}
                 aria-current={state === "now" ? "time" : undefined}
               >
-                <span className={first ? "eventDate" : "sr-only"}>
-                  {from.date} {weekday}
-                </span>
-                <span className="eventRange">
-                  <time dateTime={new Date(start).toISOString()}>
-                    {from.time}
-                    {from.zone}
-                  </time>
-                  {" – "}
-                  <time dateTime={new Date(end).toISOString()}>
-                    {to.date && to.date + " "}
-                    {to.time}
-                    {to.zone}
-                  </time>
-                </span>
-                {state === "now" ? (
-                  <b title={remaining(end, now)}>进行中</b>
-                ) : next === session ? (
-                  <b>下一场</b>
-                ) : state === "past" ? (
-                  <small>已结束</small>
-                ) : null}
+                {between && slot === session && (
+                  <div className="eventBreak">
+                    <span>现在 {clock(now)}</span>
+                    <span>{remaining(start, now, "距下一场")}</span>
+                  </div>
+                )}
+                <div className="eventSession">
+                  <span
+                    className={
+                      first || state === "now" ? "eventStamp" : "sr-only"
+                    }
+                  >
+                    <span className={first ? "eventDate" : "sr-only"}>
+                      <span>{from.date}</span> {weekday}
+                    </span>
+                    {state === "now" && <span> 现在 {clock(now)}</span>}
+                  </span>
+                  <span className="eventRange">
+                    <time dateTime={new Date(start).toISOString()}>
+                      <span className="eventClock">{from.time}</span>
+                      {from.zone}
+                    </time>
+                    {" – "}
+                    <time dateTime={new Date(end).toISOString()}>
+                      {to.date && (
+                        <span className="eventEndDate">{to.date} </span>
+                      )}
+                      <span className="eventClock">{to.time}</span>
+                      {to.zone}
+                    </time>
+                  </span>
+                  {state === "now" ? (
+                    <>
+                      <b>进行中</b>
+                      <span className="eventProgress">
+                        <PeriodProgress period={session} now={now} />
+                      </span>
+                    </>
+                  ) : next === session ? (
+                    <b>下一场</b>
+                  ) : state === "past" ? (
+                    <small>已结束</small>
+                  ) : null}
+                </div>
               </li>
             );
           })}

@@ -137,6 +137,8 @@ async function checkFonts(p, themed, shifts = false) {
           [".rotationWhen strong", [chinese]],
           ["[data-group=regular] h3", [chinese]],
           [".eventSchedule h2", [chinese]],
+          [".eventRange .eventClock", [latin]],
+          [".eventSession b", [chinese]],
           ["[data-group=bankara_challenge] h3", [chinese]],
           [".rotationRule", [chinese]],
           [".rotationQueue", [chinese]],
@@ -183,7 +185,7 @@ const layout = async (p) =>
         [
           el,
           ...el.querySelectorAll(
-            "section,button,li,header,dialog,.rotationTools,.rotationSource,.rotationSupply,.rotationWeapons,.rotationKing,.eventTimes,.eventRange",
+            "section,button,li,header,dialog,.rotationTools,.rotationSource,.rotationSupply,.rotationWeapons,.rotationKing,.eventTimes,.eventRange,.eventSession,.eventBreak",
           ),
         ]
           .filter((x) => x.scrollWidth > x.clientWidth + 1)
@@ -328,8 +330,13 @@ export async function checkWebRotations(browser, hosted) {
   await expect(pair.locator(".eventRange").nth(4)).toHaveText(
     "23:00 – 2027-01-02 01:00",
   );
-  await expect(fog.locator('[aria-current="time"]')).toContainText("进行中");
-  await expect(fog.getByText("下一场")).toHaveCount(1);
+  const active = fog.locator('[aria-current="time"]');
+  await expect(active).toContainText("进行中");
+  await expect(active.locator(".eventStamp")).toContainText("现在 23:59");
+  await expect(active.locator(".rotationLeft")).toHaveText("剩余 1 分钟");
+  await expect(active.locator(".rotationProgress")).toBeVisible();
+  await expect(fog.locator(".eventBreak")).toHaveCount(0);
+  await expect(fog.getByText("下一场", { exact: true })).toHaveCount(1);
   await expect(region(p, "一般比赛")).toHaveCount(3);
   await expect(
     region(p, "一般比赛").last().locator(".rotationMap img"),
@@ -341,7 +348,10 @@ export async function checkWebRotations(browser, hosted) {
   await filters.selectOption("event");
   await expect(periods).toHaveCount(2);
   await expect(periods.first().locator("h2")).toBeInViewport();
-  await expect(button(p, "活动比赛")).toHaveAttribute("aria-pressed", "true");
+  const types = p.getByRole("group", { name: "日程类型" });
+  await expect(types.getByRole("button")).toHaveCount(2);
+  await expect(button(types, "对战")).toHaveAttribute("aria-pressed", "true");
+  await expect(filters).toHaveValue("event");
   await p.getByLabel("跳到活动").selectOption("1");
   await expect(pair.locator("h2")).toBeFocused();
   await button(pair, "场地数据 · 醋饭海洋世界").click();
@@ -429,15 +439,26 @@ export async function checkWebRotations(browser, hosted) {
   ).toHaveAttribute("data-phase", "now");
   await expect(regular).not.toContainText("醋饭海洋世界");
   expect(calls).toBe(1);
-  await button(p, "活动比赛").click();
-  await expect(p.locator(".rotationGap")).toContainText("当前没有排期");
+  await filters.selectOption("event");
+  await expect(fog.locator(".eventBreak")).toContainText("现在 00:00");
+  await expect(fog.locator(".eventBreak")).toContainText("距下一场 4 小时");
+  await expect(pair.locator(".eventBreak")).toHaveCount(0);
+  await expect(fog.locator(".rotationProgress")).toHaveCount(0);
+  await expect(fog.locator(".eventTimes li")).toHaveCount(2);
   await expect(events.first()).toContainText("最强搭档争夺战");
   await expect(fog).toContainText("已结束");
-  await expect(fog.getByText("下一场")).toHaveCount(1);
+  await expect(fog.getByText("下一场", { exact: true })).toHaveCount(1);
   await expect(events.locator('[aria-current="time"]')).toHaveCount(0);
   for (const width of [1100, 768, 390, 320]) {
     await p.setViewportSize({ width, height: 820 });
     await layout(p);
+    expect(
+      await pair
+        .locator(".eventDate > span")
+        .evaluateAll((dates) =>
+          dates.every((date) => date.getClientRects().length === 1),
+        ),
+    ).toBe(true);
     expect(
       await pair
         .locator(".eventRange")
@@ -561,6 +582,7 @@ export async function checkWebRotations(browser, hosted) {
   await expect(region(p, "一般比赛").nth(1)).toContainText("龙宫转运站");
   await expect(p.locator("[data-phase=now]")).toHaveCount(0);
   await expect(events).toHaveCount(2);
+  await expect(events.locator(".eventBreak, .eventProgress")).toHaveCount(0);
   await expect(events.locator(".eventTimes b, .eventTimes small")).toHaveCount(
     0,
   );
@@ -651,6 +673,47 @@ async function checkShiftVariants(page, file, load) {
   await load(file);
 }
 
+async function checkEventSwitch(page, file, load) {
+  const plan = JSON.parse(file.toString());
+  const { slots } = plan.snapshot;
+  const event = slots.find((s) => s.group === "event");
+  const minute = 60_000;
+  plan.snapshot.slots = [
+    ...slots.filter((s) => s.group !== "event"),
+    { ...event, start: edge, end: edge + 6 * minute },
+    { ...event, start: edge + 9 * minute, end: edge + 12 * minute },
+  ];
+  await page.clock.pauseAt(edge + 5 * minute);
+  await load(Buffer.from(JSON.stringify(plan)));
+  const mode = page.getByLabel("日程模式");
+  await mode.selectOption("event");
+  const card = region(page, "活动比赛");
+  const times = card.locator(".eventTimes li");
+  const history = card.locator(".rotationOpen");
+  await expect(card).toHaveCount(1);
+  await expect(times).toHaveCount(2);
+  await expect(times.first()).toHaveAttribute("aria-current", "time");
+  await expect(times.first()).toContainText("剩余 1 分钟");
+  await history.focus();
+  await page.clock.fastForward(minute);
+  await expect(times.first()).toContainText("已结束");
+  await expect(history).toBeFocused();
+  await expect(card.locator(".eventBreak")).toContainText("距下一场 3 分钟");
+  await page.clock.fastForward(2 * minute);
+  await expect(card.locator(".eventBreak")).toContainText("距下一场 1 分钟");
+  await page.clock.fastForward(minute);
+  await expect(card.locator(".eventBreak")).toHaveCount(0);
+  await expect(times.last()).toHaveAttribute("aria-current", "time");
+  await expect(times.last()).toContainText("剩余 3 分钟");
+  await expect(card.getByText("下一场", { exact: true })).toHaveCount(0);
+  await expect(history).toBeFocused();
+  await page.clock.fastForward(3 * minute);
+  await expect(card).toHaveCount(0);
+  await expect(page.locator(".rotationMissing")).toContainText("尚未公布");
+  await mode.selectOption("all");
+  await load(file);
+}
+
 async function checkOffline(browser, file) {
   const page = await browser.newPage({
     reducedMotion: "reduce",
@@ -689,6 +752,7 @@ async function checkOffline(browser, file) {
   );
   await checkFonts(page, true);
   await page.keyboard.press("Escape");
+  await checkEventSwitch(page, file, load);
   await checkShiftVariants(page, file, load);
   await button(page, "切换游戏").click();
   await page.getByLabel("游戏主题", { exact: true }).uncheck();

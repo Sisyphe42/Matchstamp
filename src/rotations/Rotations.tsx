@@ -11,7 +11,8 @@ import { RotationHistory, type HistoryProps } from "./RotationHistory";
 import { RotationSlot, type Selection } from "./RotationSlot";
 import { StageCard } from "./StageCard";
 import { EventSchedule } from "./EventSchedule";
-import { localTime, range, remaining, timeParts } from "./time";
+import { localTime, range, timeParts } from "./time";
+import { PeriodProgress } from "./PeriodProgress";
 
 const reasons = {
   limit: "来源限流",
@@ -143,16 +144,7 @@ function PeriodHeader({
       ) : active ? (
         <>
           <strong>进行中</strong>
-          <span className="rotationLeft">{remaining(period.end, now)}</span>
-          <span className="rotationProgress" aria-hidden="true">
-            <span
-              style={{
-                width:
-                  ((now - period.start) / (period.end - period.start)) * 100 +
-                  "%",
-              }}
-            />
-          </span>
+          <PeriodProgress period={period} now={now} />
         </>
       ) : null}
     </header>
@@ -164,8 +156,7 @@ export function Rotations(props: HistoryProps) {
   const { snapshot, now } = data;
   const [kind, change] = useState<Slot["kind"]>("battle");
   const [filter, choose] = useState<Filter>("all");
-  const tab = filter === "event" ? "event" : kind;
-  const jump = tab === "event" ? "跳到活动" : "跳到时段";
+  const jump = filter === "event" ? "跳到活动" : "跳到时段";
   const [selected, open] = useState<Selection>();
   const page = useRef<HTMLDivElement>(null);
   const stale = !!snapshot && !fresh(snapshot, now);
@@ -179,34 +170,23 @@ export function Rotations(props: HistoryProps) {
     if (root && root.getBoundingClientRect().top < 0) root.scrollIntoView();
   }
   return (
-    <div className="rotations" data-kind={kind} data-tab={tab} ref={page}>
+    <div className="rotations" data-kind={kind} ref={page}>
       <div className="rotationTools">
         <div className="rotationFilters" role="group" aria-label="日程类型">
-          {(["battle", "event", "coop"] as const).map((k) => (
+          {(["battle", "coop"] as const).map((k) => (
             <button
               key={k}
-              aria-label={
-                k === "battle"
-                  ? "对战"
-                  : k === "event"
-                    ? groups.event.label
-                    : "打工"
-              }
-              aria-pressed={tab === k}
+              aria-label={k === "battle" ? "对战" : "打工"}
+              aria-pressed={kind === k}
               onClick={() => {
-                change(k === "coop" ? "coop" : "battle");
-                selectMode(k === "event" ? k : "all");
+                change(k);
+                selectMode("all");
               }}
             >
               {k === "battle" ? (
                 <>
                   <LobbyIcon lobby="regular" size={21} />
                   对战
-                </>
-              ) : k === "event" ? (
-                <>
-                  <LobbyIcon lobby="event" size={22} />
-                  {groups.event.title}
                 </>
               ) : (
                 <>
@@ -217,26 +197,24 @@ export function Rotations(props: HistoryProps) {
             </button>
           ))}
         </div>
-        {tab !== "event" && (
-          <select
-            aria-label="日程模式"
-            value={filter}
-            onChange={(event) => selectMode(event.target.value as Filter)}
-          >
-            <option value="all">全部模式</option>
-            {kind === "battle" && (
-              <>
-                <option value="bankara">蛮颓比赛（全部）</option>
-                <option value="festival">祭典（全部）</option>
-              </>
-            )}
-            {modes(kind, "all").map((g) => (
-              <option key={g} value={g}>
-                {groups[g].label}
-              </option>
-            ))}
-          </select>
-        )}
+        <select
+          aria-label="日程模式"
+          value={filter}
+          onChange={(event) => selectMode(event.target.value as Filter)}
+        >
+          <option value="all">全部模式</option>
+          {kind === "battle" && (
+            <>
+              <option value="bankara">蛮颓比赛（全部）</option>
+              <option value="festival">祭典（全部）</option>
+            </>
+          )}
+          {modes(kind, "all").map((g) => (
+            <option key={g} value={g}>
+              {groups[g].label}
+            </option>
+          ))}
+        </select>
         {periods.length > 1 && (
           <select
             aria-label={jump}
@@ -274,19 +252,18 @@ export function Rotations(props: HistoryProps) {
         <>
           {periods.length > 0 && (
             <>
-              {!stale && periods[0].start > now && (
+              {!stale && periods[0].start > now && filter !== "event" && (
                 <p className="rotationGap">
                   当前没有排期，以下为已公布的时段。
                 </p>
               )}
               <ol className="rotationTimeline" aria-label="日程时间轴">
-                {periods.map((period, i) => (
+                {periods.map((period) => (
                   <li
                     key={
-                      period.start +
-                      "-" +
-                      period.end +
-                      (period.sessions ? "-event-" + i : "")
+                      period.sessions
+                        ? period.eventKey
+                        : period.start + "-" + period.end
                     }
                     data-phase={stale ? "stale" : phase(period, now)}
                   >
