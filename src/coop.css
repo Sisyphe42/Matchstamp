@@ -335,15 +335,32 @@
 /* Filters */
 .coopFilters {
   font-size: 13px;
+  gap: 8px 12px;
 }
 .coopSeg {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 2px;
   padding: 3px;
   border-radius: 10px;
   background: var(--well);
   max-width: 100%;
+}
+.coopFilterLabel {
+  padding: 0 10px 0 7px;
+  margin-right: 4px;
+  border-right: 1px solid var(--scroll);
+  color: var(--muted);
+  font-weight: 700;
+  line-height: 1.5;
+}
+.coopRules {
+  flex-basis: 100%;
+  background: none;
+}
+.coopSeg button {
+  white-space: nowrap;
 }
 .coopSeg button,
 .coopFavFilter {
@@ -420,19 +437,29 @@
   width: 100%;
   min-width: 0;
   display: grid;
-  grid-template-columns:
-    96px minmax(180px, 1.35fr) 108px 132px 92px 132px 124px;
+  grid-template-columns: 90px minmax(0, 1fr) 96px 132px 102px 94px 128px;
+  grid-template-areas: "result stage grade weapons hazard eggs meta";
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 8px;
   border-radius: 9px;
   text-align: left;
 }
 .coopRowStatus {
+  grid-area: result;
   justify-content: center;
   width: 100%;
+  min-height: 26px;
+  padding-inline: 4px;
+}
+.coopOutcomeArt small {
+  margin-left: 5px;
+  color: inherit;
+  font-size: 10px;
+  letter-spacing: 0;
 }
 .coopRowStageCol {
+  grid-area: stage;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -466,17 +493,16 @@
   min-width: 0;
 }
 .coopStageName {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 13.5px;
   font-weight: 700;
   color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.3;
 }
 .coopRowSubTags {
   gap: 5px;
-  flex-wrap: nowrap;
-  overflow: hidden;
 }
 .coopRowSubTags .coopRuleTag,
 .coopRowSubTags .coopKing {
@@ -491,14 +517,18 @@
   flex: none;
 }
 .coopRowGrade {
+  grid-area: grade;
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 4px;
   font-size: 13px;
   font-weight: 800;
   color: var(--ink);
-  white-space: nowrap;
+  text-align: center;
+}
+.coopRowGrade .gradeDeltaArrow {
+  flex: none;
 }
 .gradeDeltaArrow {
   color: var(--muted);
@@ -510,6 +540,7 @@
   color: var(--coop-clear, #006440);
 }
 .coopWeaponRack {
+  grid-area: weapons;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -553,9 +584,10 @@
   display: block;
 }
 .coopRowHazard {
+  grid-area: hazard;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
   gap: 1px;
   font-size: 13px;
   color: var(--ink);
@@ -567,6 +599,7 @@
   color: var(--muted);
 }
 .coopRowEggPod {
+  grid-area: eggs;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -586,6 +619,7 @@
   font-variant-numeric: tabular-nums;
 }
 .coopRowMetaEnd {
+  grid-area: meta;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -612,32 +646,47 @@
   .coopSummary {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+@container coop-board (935px < width <= 1040px) {
   .coopRowOpen {
-    grid-template-columns: 132px minmax(0, 1fr) 128px;
-    gap: 8px 10px;
+    grid-template-columns: 86px minmax(0, 1fr) 88px 132px 80px 90px 120px;
+    column-gap: 8px;
   }
-  .coopRowGrade,
-  .coopWeaponRack,
-  .coopRowHazard,
-  .coopRowMetaEnd {
-    grid-column: span 1;
-  }
-  .coopRowGrade {
-    justify-content: flex-start;
-  }
-  .coopWeaponRack {
-    justify-self: start;
+}
+@container coop-board (max-width: 935px) {
+  .coopRowOpen {
+    grid-template-columns: 96px minmax(0, 1fr) 132px 94px 128px;
+    grid-template-areas:
+      "result stage weapons eggs meta"
+      "grade  stage hazard  eggs meta";
+    gap: 4px 8px;
   }
   .coopRowHazard {
     flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
+    justify-content: start;
     gap: 4px;
   }
+}
+@container coop-board (max-width: 740px) {
+  .coopRowOpen {
+    grid-template-columns: 96px minmax(0, 1fr) 132px 94px;
+    grid-template-areas:
+      "result stage weapons eggs"
+      "grade  stage hazard  eggs"
+      "meta   meta  meta    meta";
+    row-gap: 6px;
+  }
   .coopRowMetaEnd {
-    grid-column: 1 / -1;
-    flex-direction: row;
+    flex-flow: row wrap;
     justify-content: space-between;
+  }
+  .coopRules {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .coopRules .coopFilterLabel {
+    text-align: center;
+    border: 0;
   }
 }
 @container coop-board (max-width: 580px) {
@@ -648,35 +697,77 @@
   .coopFilterStatus {
     margin-left: 0;
   }
+  .coopSeg button {
+    padding-inline: 4px;
+  }
+}
+@container coop-board (max-width: 535px) {
   .coopRow {
     align-items: start;
+    gap: 2px;
   }
   .coopRowOpen {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) 94px;
+    grid-template-areas:
+      "stage   result"
+      "stage   grade"
+      "weapons eggs"
+      "hazard  eggs"
+      "meta    meta";
     padding-inline: 6px;
   }
-  .coopRowStatus {
-    justify-self: start;
-    width: auto;
-  }
-  .coopRowStageCol {
-    grid-column: 1 / -1;
-  }
   .coopWeaponRack {
-    grid-column: 1 / -1;
-  }
-  .coopRowHazard {
-    grid-area: 3 / 2;
-  }
-  .coopRowEggPod {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    gap: 12px;
+    justify-self: start;
   }
   .coopSeg {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
+  }
+  .coopOutcomes {
+    grid-template-columns: auto repeat(3, 1fr) auto;
+  }
+  .coopFilterLabel {
+    padding-inline: 4px;
+    border: 0;
+  }
+  .coopFilters select {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .coopSearch {
+    flex-basis: 100%;
+  }
+}
+@container coop-board (max-width: 400px) or (535px < width <= 620px) {
+  .coopStagePhoto,
+  .coopStageEmblem {
+    display: none;
+  }
+}
+@container coop-board (max-width: 400px) {
+  .coopRow {
+    position: relative;
+    display: block;
+  }
+  .coopRow .coopFav {
+    position: absolute;
+    right: 0;
+    top: 5px;
+  }
+  .coopRowOpen {
+    grid-template-areas:
+      "stage   stage"
+      "result  grade"
+      "weapons eggs"
+      "hazard  eggs"
+      "meta    meta";
+  }
+  .coopRowStageCol {
+    padding-right: 36px;
+  }
+  .coopRowStatus {
+    max-width: 96px;
   }
 }
 

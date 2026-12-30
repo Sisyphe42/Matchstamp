@@ -32,10 +32,6 @@
 .coopRowHazard .coopHazardLabel {
   font-size: 11px;
 }
-.coopRowHazard {
-  justify-content: flex-end;
-  gap: 2px;
-}
 .coopScore .coopHazard {
   font-size: 12px;
 }
@@ -77,7 +73,7 @@
     gap: 2px;
   }
 }
-@container coop-board (max-width: 980px) {
+@container coop-board (max-width: 1040px) {
   .coopRowHazard .coopHazardLabel img {
     display: none;
   }

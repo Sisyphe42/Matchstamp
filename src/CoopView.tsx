@@ -119,11 +119,20 @@ function shiftOutcomeLabel(c: CoopShift): string {
   return c.cleared == null ? "—" : "Failure";
 }
 
+function failedWave(c: CoopShift) {
+  if (c.cleared !== false) return;
+  const limit = c.rule === "eggstra_work" ? 5 : 3;
+  const wave = c.clearedWaves != null
+    ? c.clearedWaves + 1
+    : c.waves?.find((w) => w.cleared === false)?.num;
+  if (wave != null && wave >= 1 && wave <= limit) return wave;
+}
+
 function shiftStatusText(c: CoopShift): string {
   if (c.cleared == null) return "结果未知";
   if (c.cleared) return "通关";
-  if (c.clearedWaves != null) return `WAVE ${c.clearedWaves + 1} 失败`;
-  return "失败";
+  const wave = failedWave(c);
+  return wave ? `WAVE ${wave} 失败` : "失败";
 }
 
 function gradeText(shift: CoopShift) {
@@ -758,7 +767,8 @@ export function CoopView({
               ))}
             </div>
           )}
-          <div className="coopSeg" role="group" aria-label="规则筛选">
+          <div className="coopSeg coopRules" role="group" aria-label="规则筛选">
+            <span className="coopFilterLabel">规则</span>
             {(privateOnly ? baseModes : publicModes).map((k) => (
               <button
                 key={k}
@@ -775,7 +785,8 @@ export function CoopView({
             ))}
           </div>
 
-          <div className="coopSeg" role="group" aria-label="结果筛选">
+          <div className="coopSeg coopOutcomes" role="group" aria-label="结果筛选">
+            <span className="coopFilterLabel">结果</span>
             {(
               [
                 ["all", "全部"],
@@ -862,6 +873,7 @@ export function CoopView({
           <div className="coopList">
             {page.map((c) => {
               const mode = coopMode(c);
+              const wave = failedWave(c);
               const stageName = coopStageCanonicalName(c.stage);
               const hasNote = Boolean(c.notes?.trim() || c.tags?.length);
               return (
@@ -879,6 +891,7 @@ export function CoopView({
                     >
                       <span className="coopOutcomeArt" aria-hidden="true">
                         {shiftOutcomeLabel(c)}
+                        {wave && <small>W{wave}</small>}
                       </span>
                       <span className="coopOutcomeText">
                         {shiftStatusText(c)}
@@ -890,6 +903,16 @@ export function CoopView({
                       <span className="coopRowStageInfo">
                         <span className="coopStageName" title={stageName}>
                           {stageName}
+                          {hasNote && (
+                            <span
+                              className="coopNoteFlag"
+                              title={c.notes?.trim() || c.tags?.join(" · ")}
+                              role="img"
+                              aria-label="含笔记或标签"
+                            >
+                              <NotebookPen size={13} aria-hidden="true" />
+                            </span>
+                          )}
                         </span>
                         <span className="coopRowSubTags">
                           <span className={"coopRuleTag " + mode}>
@@ -904,16 +927,6 @@ export function CoopView({
                             >
                               <CoopBossIcon name={c.king} size={16} />
                               {c.king || "头目鲑鱼"}
-                            </span>
-                          )}
-                          {hasNote && (
-                            <span
-                              className="coopNoteFlag"
-                              title={c.notes?.trim() || c.tags?.join(" · ")}
-                              role="img"
-                              aria-label="含笔记或标签"
-                            >
-                              <NotebookPen size={13} aria-hidden="true" />
                             </span>
                           )}
                         </span>

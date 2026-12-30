@@ -7,7 +7,7 @@ const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL ?? "msedge",
 });
 const desktop = { width: 1440, height: 960 };
-const widths = [320, 360, 600, 768, 1440];
+const widths = [320, 360, 480, 600, 768, 1100, 1280, 1440];
 const FORBIDDEN_TERMS =
   /漂浮巨轮|生筋子学院|常规打工|爆弹|潜鱼|高塔(?!鱼)|金蛋|红蛋|搬运车|巨大龙卷风|全员阵亡|最近一班/;
 
@@ -94,7 +94,7 @@ async function contrast(scope, selectors) {
 async function fits(page, detail = false) {
   const targets = detail
     ? "html, dialog[open], .sheetBody, .coopDetailBody, .coopWaveTable, .coopCrewTable, .pcBody, .coopWeapons, .coopGear"
-    : "html";
+    : "html, .coopRowOpen, .coopFilters, .coopRowStageInfo";
   for (const width of widths) {
     await page.setViewportSize({ width, height: desktop.height });
     const overflow = await page
@@ -109,6 +109,15 @@ async function fits(page, detail = false) {
       );
     expect(overflow, `${width}px 横向溢出`).toEqual([]);
     if (!detail) {
+      if (width === 1280) {
+        const centers = await page.locator(".coopRowOpen").first().evaluate(
+          (row) => [...row.children].map((el) => {
+            const box = el.getBoundingClientRect();
+            return box.y + box.height / 2;
+          }),
+        );
+        expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
+      }
       const invalid = await page
         .locator(".coopWeaponRack")
         .evaluateAll((racks) =>
@@ -245,6 +254,9 @@ async function checkNoForbiddenTerms(scope, label) {
 async function checkRows(board) {
   const rows = board.locator(".coopList > .coopRow");
   await expect(rows).toHaveCount(12);
+  await expect(board.locator(".coopFilterLabel")).toHaveText(["规则", "结果"]);
+  await expect(rows.locator(".coopOutcomeArt small")).toHaveText(["W3", "W3", "W2"]);
+  await expect(rows.locator(".coopRowStatus.fail").first()).toContainText("WAVE 3 失败");
   await expect(
     rows.first().locator(".coopWeaponSlot:nth-child(4):empty"),
   ).toBeVisible();
@@ -625,7 +637,7 @@ async function verify(color, theme) {
   expect(errors).toEqual([]);
   await page.close();
   console.log(
-    `PASS ${color} / ${theme} · 官方译名、列对齐、工作服名牌、对比度、五档宽度、强制颜色`,
+    `PASS ${color} / ${theme} · 官方译名、列对齐、工作服名牌、对比度、${widths.length} 档宽度、强制颜色`,
   );
 }
 
