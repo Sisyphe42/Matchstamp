@@ -15,10 +15,10 @@ import { localTime, range, timeParts } from "./time";
 import { PeriodProgress } from "./PeriodProgress";
 
 const reasons = {
-  limit: "来源限流",
+  limit: "请求过于频繁",
   timeout: "读取超时",
-  network: "暂时无法连接排班来源",
-  invalid: "来源排班已过期、内容不完整或格式异常",
+  network: "暂时无法获取排班",
+  invalid: "排班已过期、内容不完整或格式异常",
 };
 
 function Source({
@@ -51,11 +51,6 @@ function Source({
     <div className="rotationSource">
       <div className="row">
         <div className="row wrap">
-          <span>
-            {snapshot?.provider === "spla3"
-              ? "Spla3 API · 备用来源"
-              : "Splatoon3.ink"}
-          </span>
           {updated && (
             <span>
               更新于{" "}

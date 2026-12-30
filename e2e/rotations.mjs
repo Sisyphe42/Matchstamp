@@ -613,16 +613,23 @@ export async function checkWebRotations(browser, hosted) {
   await p.clock.fastForward(hour + 1000);
   await expect(p.locator(".rotationSource")).toContainText("缓存有效");
   expect(calls).toBe(3);
-  await expect(p.locator(".rotationSource")).toContainText("Spla3 API");
+  await expect(p.locator(".rotationSource")).not.toContainText(
+    /Spla3|Splatoon3\.ink|备用来源/,
+  );
+  expect(
+    await p.evaluate(
+      () => JSON.parse(localStorage.getItem("matchstamp:schedules:v1")).snapshot.provider,
+    ),
+  ).toBe("spla3");
   await p.evaluate(() => localStorage.removeItem("matchstamp:schedules:v1"));
   await p.reload({ timeout: 60000 });
   await open();
-  await expect(p.locator(".rotationSource")).toContainText("来源限流");
+  await expect(p.locator(".rotationSource")).toContainText("请求过于频繁");
   await expect(p.locator(".rotationBlank")).toContainText("没有可用的排班缓存");
   await p.reload({ timeout: 60000 });
   await open();
   await p.clock.fastForward(hour + 1000);
-  await expect(p.locator(".rotationSource")).toContainText("来源限流");
+  await expect(p.locator(".rotationSource")).toContainText("请求过于频繁");
   expect(calls).toBe(4);
   expect(direct).toBe(1);
   expect(errors).toEqual([]);
