@@ -1,5 +1,5 @@
 import { verifyImport, type ImportDecision } from "./importIdentity";
-import { coopGradeName, localizeCoop } from "./splatTerms";
+import { coopGradeName, coopStageCanonicalName, localizeCoop } from "./splatTerms";
 import { suppliedRandom } from "./coopRotation";
 export {
   coopStageCanonicalName,
@@ -40,21 +40,24 @@ export type CoopPlanItem = {
 };
 export type CoopStageSummary = {
   stage: string;
+  known: number;
   total: number;
   cleared: number;
-  avgGolden: number;
+  avgGolden: number | null;
 };
 export type CoopSummary = {
   total: number;
   cleared: number;
   known: number;
   clearRate: number;
-  avgGolden: number;
-  maxGolden: number;
-  avgHazard: number;
+  avgGolden: number | null;
+  maxGolden: number | null;
+  avgHazard: number | null;
   rewards?: { points: number; samples: number };
   kingSeen: number;
+  kingKnown: number;
   kingDefeated: number;
+  hasScaleRecord: boolean;
   scales: { bronze: number; silver: number; gold: number };
   stages: CoopStageSummary[];
 };
@@ -1128,11 +1131,19 @@ export function coopSummary(
   let hazardCount = 0;
   const rewards = { points: 0, samples: 0 };
   let kingSeen = 0;
+  let kingKnown = 0;
+  let hasScaleRecord = false;
   let kingDefeated = 0;
   const scales = { bronze: 0, silver: 0, gold: 0 };
   const stageMap = new Map<
     string,
-    { total: number; cleared: number; goldenSum: number; goldenCount: number }
+    {
+      total: number;
+      known: number;
+      cleared: number;
+      goldenSum: number;
+      goldenCount: number;
+    }
   >();
 
   for (const c of coops) {
@@ -1152,33 +1163,39 @@ export function coopSummary(
       hazardCount++;
     }
     if (c.king || c.kingDefeated !== undefined) kingSeen++;
+    if (c.kingDefeated != null) kingKnown++;
     if (c.kingDefeated === true) kingDefeated++;
     if (c.scales) {
+      if (Object.values(c.scales).some((n) => n != null)) hasScaleRecord = true;
       scales.bronze += c.scales.bronze ?? 0;
       scales.silver += c.scales.silver ?? 0;
       scales.gold += c.scales.gold ?? 0;
     }
-    const st = stageMap.get(c.stage) ?? {
+    const stage = coopStageCanonicalName(c.stage);
+    const st = stageMap.get(stage) ?? {
       total: 0,
+      known: 0,
       cleared: 0,
       goldenSum: 0,
       goldenCount: 0,
     };
     st.total++;
+    if (c.cleared != null) st.known++;
     if (c.cleared) st.cleared++;
     if (c.goldenEggs !== undefined) {
       st.goldenSum += c.goldenEggs;
       st.goldenCount++;
     }
-    stageMap.set(c.stage, st);
+    stageMap.set(stage, st);
   }
 
   const stages: CoopStageSummary[] = Array.from(stageMap.entries())
     .map(([stage, s]) => ({
       stage,
       total: s.total,
+      known: s.known,
       cleared: s.cleared,
-      avgGolden: s.goldenCount ? s.goldenSum / s.goldenCount : 0,
+      avgGolden: s.goldenCount ? s.goldenSum / s.goldenCount : null,
     }))
     .sort((a, b) => b.total - a.total || a.stage.localeCompare(b.stage));
 
@@ -1187,12 +1204,14 @@ export function coopSummary(
     cleared,
     known,
     clearRate: known ? cleared / known : 0,
-    avgGolden: goldenCount ? goldenSum / goldenCount : 0,
-    maxGolden,
-    avgHazard: hazardCount ? hazardSum / hazardCount : 0,
+    avgGolden: goldenCount ? goldenSum / goldenCount : null,
+    maxGolden: goldenCount ? maxGolden : null,
+    avgHazard: hazardCount ? hazardSum / hazardCount : null,
     ...(rewards.samples ? { rewards } : {}),
     kingSeen,
+    kingKnown,
     kingDefeated,
+    hasScaleRecord,
     scales,
     stages,
   };

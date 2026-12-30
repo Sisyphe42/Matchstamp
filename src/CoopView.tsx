@@ -135,6 +135,49 @@ function shiftStatusText(c: CoopShift): string {
   return wave ? `WAVE ${wave} 失败` : "失败";
 }
 
+function GradeBadge({ shift }: { shift: CoopShift }) {
+  const full = 99;
+  const points = shift.gradePoint;
+  const level =
+    points == null ? undefined : Math.min(full, Math.max(0, points));
+  const label = gradeText(shift);
+  const date = shift.time
+    ? " · " + day(shift.time) + " " + clock(shift.time)
+    : "";
+  return (
+    <span className="coopGradeBadge" title={"最近记录的评价 · " + label + date}>
+      <span className="coopGradeName">
+        <span className="sr-only">最新评价 </span>
+        {shift.grade} {points != null && <b>{points}</b>}
+      </span>
+      {level != null && (
+        <span
+          className="coopGradeTrack"
+          role="progressbar"
+          aria-label="打工评价"
+          aria-valuenow={level}
+          aria-valuemin={0}
+          aria-valuemax={full}
+          aria-valuetext={label}
+        >
+          <span
+            className="coopGradeLiquid"
+            style={{ width: (level / full) * 100 + "%" }}
+          >
+            <svg
+              viewBox="0 0 160 6"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path d="M0 3 Q10 0 20 2 T40 3 T60 3 Q70 6 80 3 Q90 0 100 2 T120 3 T140 3 Q150 6 160 3 V6 H0 Z" />
+            </svg>
+          </span>
+        </span>
+      )}
+    </span>
+  );
+}
+
 function gradeText(shift: CoopShift) {
   return [shift.grade, shift.gradePoint].filter((v) => v != null).join(" ");
 }
@@ -548,49 +591,15 @@ export function CoopView({
     [filteredWithoutStage, stage],
   );
 
-  const summary = useMemo(
-    () => coopSummary(filtered, privateOnly),
-    [filtered, privateOnly],
+  const allStages = useMemo(
+    () => coopSummary(filteredWithoutStage, privateOnly),
+    [filteredWithoutStage, privateOnly],
   );
-  const stageStats = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        total: number;
-        known: number;
-        cleared: number;
-        goldenSum: number;
-        goldenCount: number;
-      }
-    >();
-    for (const c of filteredWithoutStage) {
-      const name = coopStageCanonicalName(c.stage);
-      const st = map.get(name) ?? {
-        total: 0,
-        known: 0,
-        cleared: 0,
-        goldenSum: 0,
-        goldenCount: 0,
-      };
-      st.total++;
-      if (c.cleared != null) st.known++;
-      if (c.cleared) st.cleared++;
-      if (c.goldenEggs !== undefined) {
-        st.goldenSum += c.goldenEggs;
-        st.goldenCount++;
-      }
-      map.set(name, st);
-    }
-    return Array.from(map.entries())
-      .map(([name, s]) => ({
-        stage: name,
-        total: s.total,
-        known: s.known,
-        cleared: s.cleared,
-        avgGolden: s.goldenCount ? s.goldenSum / s.goldenCount : 0,
-      }))
-      .sort((x, y) => y.total - x.total || x.stage.localeCompare(y.stage));
-  }, [filteredWithoutStage]);
+  const stageStats = allStages.stages;
+  const summary = useMemo(
+    () => (stage ? coopSummary(filtered, privateOnly) : allStages),
+    [stage, filtered, privateOnly, allStages],
+  );
   const start = Math.max(
     0,
     Math.min(
@@ -616,7 +625,9 @@ export function CoopView({
     favOnly ||
     Boolean(query.trim());
 
-  const latestGrade = sortedAll.find((c) => c.grade);
+  const latestGrade =
+    sortedAll.find((c) => c.grade && c.rule === "regular") ??
+    sortedAll.find((c) => c.grade);
   const resetFilters = () => {
     setRule("all");
     setStage("");
@@ -626,31 +637,13 @@ export function CoopView({
     setOffset(0);
   };
 
-  if (coops.length === 0) {
-    return (
-      <section className="panel empty">
-        <Waves size={34} />
-        <h2>还没有打工记录</h2>
-        <button className="btn primary" onClick={openImport}>
-          <Upload size={15} />
-          导入打工记录
-        </button>
-      </section>
-    );
-  }
-
   return (
     <div className="coopView">
       <section className="panel coopBoard">
         <div className="coopBoardHead">
           <img className="coopBrandTag" alt="" src={salmonLogo} />
           <h2>打工历史 · {filtered.length}</h2>
-          {latestGrade && (
-            <span className="coopGradeBadge">
-              <span className="sr-only">最新评价 </span>
-              {gradeText(latestGrade)}
-            </span>
-          )}
+          {latestGrade && <GradeBadge shift={latestGrade} />}
           <button className="btn" onClick={openImport}>
             <Upload size={15} />
             导入打工记录
@@ -664,7 +657,9 @@ export function CoopView({
               打工次数
             </span>
             <strong>{summary.total}</strong>
-            <small>{summary.cleared} 场通关</small>
+            <small>
+              {summary.known ? summary.cleared + " 场通关" : "暂无通关记录"}
+            </small>
           </div>
           <div className="coopStatCard">
             <span className="coopStatLabel">
@@ -675,7 +670,9 @@ export function CoopView({
               {summary.known ? `${(summary.clearRate * 100).toFixed(1)}%` : "—"}
             </strong>
             <small>
-              {summary.cleared} / {summary.known}
+              {summary.known
+                ? summary.cleared + " / " + summary.known
+                : "暂无结果"}
             </small>
           </div>
           <div className="coopStatCard">
@@ -683,10 +680,8 @@ export function CoopView({
               <EggIcon kind="golden" size={16} />
               平均金鲑鱼卵
             </span>
-            <strong>
-              {summary.total ? summary.avgGolden.toFixed(1) : "—"}
-            </strong>
-            <small>最高 {summary.maxGolden}</small>
+            <strong>{summary.avgGolden?.toFixed(1) ?? "—"}</strong>
+            <small>最高 {summary.maxGolden ?? "—"}</small>
           </div>
           <div className="coopStatCard">
             <span className="coopStatLabel">
@@ -694,7 +689,9 @@ export function CoopView({
               平均危险度
             </span>
             <strong>
-              {summary.avgHazard > 0 ? `${summary.avgHazard.toFixed(1)}%` : "—"}
+              {summary.avgHazard != null
+                ? `${summary.avgHazard.toFixed(1)}%`
+                : "—"}
             </strong>
             <small>常规上限 333%</small>
           </div>
@@ -706,10 +703,17 @@ export function CoopView({
               />
               击退头目鲑鱼
             </span>
-            <strong>{summary.kingDefeated}</strong>
-            <small>出现 {summary.kingSeen} 次</small>
+            <strong>{summary.kingKnown ? summary.kingDefeated : "—"}</strong>
+            <small>
+              {summary.kingSeen
+                ? "出现 " + summary.kingSeen + " 次"
+                : "暂无遇敌记录"}
+            </small>
           </div>
-          <ScaleSummary scales={summary.scales} />
+          <ScaleSummary
+            scales={summary.scales}
+            recorded={summary.hasScaleRecord}
+          />
         </div>
 
         {summary.rewards && (
@@ -738,12 +742,10 @@ export function CoopView({
                     setOffset(0);
                   }}
                 >
-                  {photo && (
-                    <span className="coopStageBanner" aria-hidden="true">
-                      <img src={photo} alt="" loading="lazy" />
-                      <span className="coopStageCount">{s.total}场打工</span>
-                    </span>
-                  )}
+                  <span className="coopStageBanner" aria-hidden="true">
+                    {photo && <img src={photo} alt="" loading="lazy" />}
+                  </span>
+                  <span className="coopStageCount">{s.total} 场打工</span>
                   <span className="coopStageBody">
                     <span className="coopStageTitle" title={s.stage}>
                       <CoopStageIcon stage={s.stage} size={18} />
@@ -753,7 +755,7 @@ export function CoopView({
                       <span>{s.known ? rate + "% 通关" : "结果未知"}</span>
                       <span className="coopStageEgg">
                         <EggIcon kind="golden" size={13} />
-                        {s.avgGolden.toFixed(1)}
+                        {s.avgGolden?.toFixed(1) ?? "—"}
                       </span>
                     </span>
                     <span className="coopStageBar" aria-hidden="true">
@@ -766,7 +768,7 @@ export function CoopView({
           </div>
         )}
 
-        <div className="coopFilters">
+        <div className="coopFilters" hidden={!coops.length}>
           {(privateOnly || coops.some((c) => c.private)) && (
             <div className="coopSeg" role="group" aria-label="打工范围">
               {[false, true].map((v) => (
@@ -886,7 +888,11 @@ export function CoopView({
           </span>
         </div>
 
-        {page.length > 0 ? (
+        {!coops.length ? (
+          <p role="status" className="muted">
+            还没有打工记录
+          </p>
+        ) : page.length ? (
           <div className="coopList">
             {page.map((c) => {
               const mode = coopMode(c);
@@ -1002,28 +1008,29 @@ export function CoopView({
           </div>
         )}
 
-        <nav className="row between wrap" aria-label="打工记录分页">
-          <span className="muted">
-            {filtered.length ? start + 1 : 0} – {start + page.length} /{" "}
-            {filtered.length}
-          </span>
-          <div className="row">
-            <button
-              className="btn"
-              disabled={!start}
-              onClick={() => setOffset(Math.max(0, start - PAGE_SIZE))}
-            >
-              上一页
-            </button>
-            <button
-              className="btn"
-              disabled={start + PAGE_SIZE >= filtered.length}
-              onClick={() => setOffset(start + PAGE_SIZE)}
-            >
-              下一页
-            </button>
-          </div>
-        </nav>
+        {page.length > 0 && (
+          <nav className="row between wrap" aria-label="打工记录分页">
+            <span className="muted">
+              {start + 1} – {start + page.length} / {filtered.length}
+            </span>
+            <div className="row">
+              <button
+                className="btn"
+                disabled={!start}
+                onClick={() => setOffset(Math.max(0, start - PAGE_SIZE))}
+              >
+                上一页
+              </button>
+              <button
+                className="btn"
+                disabled={start + PAGE_SIZE >= filtered.length}
+                onClick={() => setOffset(start + PAGE_SIZE)}
+              >
+                下一页
+              </button>
+            </div>
+          </nav>
+        )}
       </section>
 
       {activeShift && (

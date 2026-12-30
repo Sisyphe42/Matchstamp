@@ -672,8 +672,8 @@ export function Home({
                   <EggIcon kind="golden" size={14} />
                   平均金鲑鱼卵
                 </span>
-                <strong>{cs.avgGolden.toFixed(1)}</strong>
-                <small>最高 {cs.maxGolden}</small>
+                <strong>{cs.avgGolden?.toFixed(1) ?? "—"}</strong>
+                <small>最高 {cs.maxGolden ?? "—"}</small>
               </div>
               <div className="coopCardItem">
                 <span className="coopCardLabel">
@@ -681,14 +681,18 @@ export function Home({
                   击退头目鲑鱼
                 </span>
                 <strong>
-                  {cs.kingDefeated} / {cs.kingSeen}
+                  {cs.kingKnown ? cs.kingDefeated : "—"} / {cs.kingSeen}
                 </strong>
                 <small>
                   {cs.kingSeen ? `遇敌 ${cs.kingSeen} 次` : "暂无遇敌"}
                 </small>
               </div>
-              <ScaleSummary scales={cs.scales} home />
-            </div>
+              <ScaleSummary
+                  scales={cs.scales}
+                  recorded={cs.hasScaleRecord}
+                  home
+                />
+              </div>
             <button
               type="button"
               className="coopLatestBar"

@@ -32,12 +32,14 @@ export function ScalesInline({ scales }: { scales?: CoopScales }) {
 
 export function ScaleSummary({
   scales,
+  recorded,
   home = false,
 }: {
   scales: Required<CoopScales>;
+  recorded: boolean;
   home?: boolean;
 }) {
-  if (!hasScales(scales)) return null;
+  const total = scales.gold + scales.silver + scales.bronze;
   return (
     <div className={home ? "coopCardItem" : "coopStatCard"}>
       <span className={home ? "coopCardLabel" : "coopStatLabel"}>
@@ -48,9 +50,9 @@ export function ScaleSummary({
         鳞片
       </span>
       <strong>
-        <ScalesInline scales={scales} />
+        {total > 0 ? <ScalesInline scales={scales} /> : recorded ? 0 : "—"}
       </strong>
-      <small>共 {scales.gold + scales.silver + scales.bronze} 枚</small>
+      <small>{recorded ? `共 ${total} 枚` : "暂无记录"}</small>
     </div>
   );
 }

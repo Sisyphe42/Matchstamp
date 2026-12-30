@@ -286,7 +286,11 @@ async function checkRows(board) {
     .getByRole("button", { name: "失败", exact: true });
   await failed.click();
   await expect(board.locator(".coopSummary .coopScales")).toHaveCount(0);
-  await expect(board.locator(".coopSummary")).not.toContainText("鳞片");
+  await expect(board.locator(".coopSummary > .coopStatCard")).toHaveCount(6);
+  await expect(board.locator(".coopSummary")).toContainText("鳞片");
+  await expect(
+    board.locator(".coopSummary .coopStatCard:last-child strong"),
+  ).toHaveText("—");
   await expect(failed).toHaveAttribute("aria-pressed", "true");
   await expect(rows).toHaveCount(3);
   await expect(count).not.toHaveText(initial);
@@ -427,6 +431,25 @@ async function verify(color, theme) {
   await expect(board.locator(".coopFilters input")).toHaveAccessibleName(/\S/);
   await checkNoForbiddenTerms(board, `${color}/${theme} 列表`);
   await checkListAlignment(board);
+  const grade = board.getByRole("progressbar", { name: "打工评价" });
+  await expect(grade).toHaveAttribute("aria-valuetext", "传说 260");
+  await expect(grade).toHaveAttribute("aria-valuenow", "99");
+  await expect(grade.locator(".coopGradeLiquid")).toBeVisible();
+  const photos = board.locator(".coopStageBanner img");
+  await expect(photos.first()).toBeVisible();
+  expect(
+    await photos.evaluateAll((imgs) =>
+      imgs.every((img) => {
+        const rect = img.getBoundingClientRect();
+        const card = img.closest("button");
+        return (
+          Math.abs(card.clientHeight - rect.height) < 2 &&
+          Math.abs(card.clientWidth - rect.width) < 2 &&
+          getComputedStyle(img).objectFit === "cover"
+        );
+      }),
+    ),
+  ).toBe(true);
   const rules = board.getByRole("group", { name: "规则筛选" });
   for (const name of ["随机 ×1", "随机 ×4", "熊先生印章武器"]) {
     await rules.getByRole("button", { name }).click();
@@ -676,6 +699,8 @@ async function checkImportedShifts() {
       stage: "新卷堡",
       clear_waves: 0,
       king_smell: 0,
+      title_after: { name: { zh_CN: "达人" } },
+      title_exp_after: 40,
       danger_rate: 333,
       players: [{ name: "队友" }, { name: "本人", me: true }, { name: "队友二" }],
       job_point: 0,
@@ -699,7 +724,12 @@ async function checkImportedShifts() {
   ].map((shift, id) => ({ ...shift, id: id + 1, user: { id: 1 } }));
   await page.goto(url);
   await button("退出演示").click();
-  await button("导入").click();
+  await button("对局").click();
+  await button("打工").click();
+  await expect(page.locator(".coopSummary .coopStatCard")).toHaveCount(6);
+  await expect(page.locator(".coopFilters")).toBeHidden();
+  await expect(page.getByText("还没有打工记录")).toBeVisible();
+  await button("导入打工记录").click();
   await page.locator("dialog.dt-importer input[type=file]").setInputFiles({
     name: "shifts.json",
     mimeType: "application/json",
@@ -708,6 +738,24 @@ async function checkImportedShifts() {
   await button("确认导入").click();
   await button("对局").click();
   await button("打工 3").click();
+  const board = page.locator(".coopBoard");
+  const meter = board.getByRole("progressbar", { name: "打工评价" });
+  await expect(meter).toHaveAttribute("aria-valuenow", "40");
+  const fraction = await meter.evaluate(
+    (el) => el.firstElementChild.clientWidth / el.clientWidth,
+  );
+  expect(fraction).toBeCloseTo(40 / 99, 1);
+  const filters = page.getByLabel("搜索打工记录");
+  await filters.fill("未匹配到任何场次");
+  await expect(board.locator(".coopSummary .coopStatCard strong")).toHaveText([
+    "0",
+    "—",
+    "—",
+    "—",
+    "—",
+    "—",
+  ]);
+  await filters.fill("");
   const shift = (stage) =>
     page.locator(".coopRowOpen").filter({ hasText: stage });
   const pay = page.locator(".coopPay");

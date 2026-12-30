@@ -540,10 +540,12 @@ test("commitCoopImport, undoCoopBatch, coopSummary, and backup validation round-
     cleared: 0,
     known: 0,
     clearRate: 0,
-    avgGolden: 0,
-    maxGolden: 0,
-    avgHazard: 0,
+    avgGolden: null,
+    maxGolden: null,
+    avgHazard: null,
     kingSeen: 0,
+    kingKnown: 0,
+    hasScaleRecord: false,
     kingDefeated: 0,
     scales: { bronze: 0, silver: 0, gold: 0 },
     stages: [],
@@ -840,4 +842,41 @@ test("按完整队伍跨波配发推断，不从本人或额外波次的武器�
     classify(...Array(4).fill(["A", "A", "A", "Grizzco Roller"])),
     "regular",
   );
+});
+
+test("打工汇总区分实测零值、部分结果和未提供的字段", () => {
+  const base = {
+    stage: "新卷堡",
+    id: "empty",
+    rule: "regular",
+    source: "演示",
+  } as const;
+  const missing = coopSummary([base]);
+  assert.equal(missing.avgGolden, null);
+  assert.equal(missing.stages[0].avgGolden, null);
+  assert.equal(missing.maxGolden, null);
+  assert.equal(missing.avgHazard, null);
+  assert.equal(missing.hasScaleRecord, false);
+  const known = coopSummary([
+    base,
+    {
+      ...base,
+      id: "zero",
+      hazardLevel: 0,
+      goldenEggs: 0,
+      cleared: false,
+      kingDefeated: false,
+      scales: { bronze: 0 },
+    },
+    { ...base, id: "king", king: "横纲" },
+  ]);
+  assert.equal(known.stages[0].known, 1);
+  assert.equal(known.stages[0].avgGolden, 0);
+  assert.equal(known.avgGolden, 0);
+  assert.equal(known.maxGolden, 0);
+  assert.equal(known.avgHazard, 0);
+  assert.equal(known.kingSeen, 2);
+  assert.equal(known.kingKnown, 1);
+  assert.equal(known.kingDefeated, 0);
+  assert.equal(known.hasScaleRecord, true);
 });

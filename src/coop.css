@@ -27,6 +27,9 @@
   gap: 8px;
   min-width: 0;
 }
+.coopFilters[hidden] {
+  display: none;
+}
 .coopBoardHead {
   gap: 10px 12px;
 }
@@ -51,7 +54,6 @@
 }
 
 .coopStatus,
-.coopGradeBadge,
 .coopRuleTag,
 .coopKing,
 .coopFailReason {
@@ -68,7 +70,6 @@
   background: var(--well);
   white-space: nowrap;
 }
-.coopGradeBadge,
 .coopRuleTag.grizzco,
 .coopRuleTag.eggstra_work {
   color: var(--warning);
@@ -235,6 +236,9 @@
   }
 }
 .coopStageCard {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(132px, 16cqw, 168px);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -244,11 +248,10 @@
   transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 .coopStageBanner {
-  position: relative;
-  display: block;
-  height: 54px;
-  overflow: hidden;
-  background: var(--well);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #343436;
 }
 .coopStageBanner img {
   width: 100%;
@@ -257,9 +260,8 @@
   display: block;
 }
 .coopStageCount {
-  position: absolute;
-  right: 6px;
-  bottom: 5px;
+  align-self: end;
+  margin: 7px 8px 12px;
   padding: 1px 6px;
   border-radius: 99px;
   font-size: 11px;
@@ -271,14 +273,25 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 10px 10px;
-  flex: 1;
+  padding: 3px 10px 10px;
+  margin-top: auto;
   min-width: 0;
+  background: rgb(10 11 15 / 72%);
+  box-shadow: 0 -10px 16px 1px rgb(10 11 15 / 70%);
+  text-shadow: 0 1px 3px #000;
+}
+.coopStageBody :is(.coopStageTitle, .coopStageMeta) {
+  color: #fff;
+}
+.coopStageBody .coopStageBar {
+  background: #ffffff47;
+}
+.coopStageBody .coopStageBar i {
+  background: #75eea5;
 }
 .coopStageTitle {
   width: 100%;
   gap: 5px;
-  color: var(--ink);
   font-size: 13px;
 }
 .coopStageTitle b {
@@ -289,6 +302,7 @@
 }
 .coopStageMeta {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 6px;
@@ -634,15 +648,7 @@
   font-size: 11px;
 }
 
-@container coop-board (width > 980px) {
-  .coopSummary:has(> :nth-child(5):last-child) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
 @container coop-board (max-width: 980px) {
-  .coopSummary:has(> :nth-child(5):last-child) .isPointCard {
-    grid-column: span 2;
-  }
   .coopSummary {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -827,12 +833,61 @@
   border-radius: 6px;
   background: #232524;
 }
+.coopGradeBadge {
+  display: inline-grid;
+  gap: 4px;
+  min-width: min(100%, clamp(124px, 17cqw, 176px));
+  max-width: 100%;
+  padding: 6px 11px 8px;
+  background: #22140f;
+  color: #73f594;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: bold;
+  line-height: 1.15;
+}
 .ink-mode .coopGradeBadge {
-  background: #1c1612;
-  color: #c5f72e;
   border: 2px solid var(--edge-ink);
+  font: 16px/1.15 var(--game-title);
+}
+.coopGradeName b {
+  font: 15px/1 "Archivo Black", sans-serif;
+}
+.coopGradeTrack {
+  display: block;
+  height: 12px;
+  background: #533229;
   border-radius: 99px;
-  padding: 3px 11px;
+  overflow: hidden;
+}
+.coopGradeLiquid {
+  display: block;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  color: #ff7048;
+  background: linear-gradient(transparent 4px, currentColor 4px, #ee4935);
+}
+.coopGradeLiquid svg {
+  position: absolute;
+  width: 200%;
+  height: 6px;
+  inset: -1px auto auto 0;
+  fill: currentColor;
+  animation: coopRipple 4.8s linear infinite;
+}
+.coopGradeLiquid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 7% 54%, #fff8 1px, transparent 1.6px),
+    radial-gradient(circle at 11% 64%, #fff6 0.6px, transparent 1.2px),
+    radial-gradient(circle at 74% 55%, #fff7 1px, transparent 1.6px),
+    radial-gradient(circle at 93% 53%, #fff6 1.5px, transparent 2px);
+}
+@keyframes coopRipple {
+  to { transform: translateX(-50%); }
 }
 .ink-mode .coopSummary .coopStatCard {
   position: relative;
@@ -1688,6 +1743,17 @@
 }
 
 @media (forced-colors: active) {
+  .coopStageBanner {
+    display: none;
+  }
+  .coopGradeTrack {
+    border: 1px solid CanvasText;
+  }
+  .coopGradeLiquid {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: Highlight;
+  }
   .coopView :is(.coopStageBar, .coopWaveBar, .coopBossBar) {
     border: 1px solid CanvasText;
     height: 8px;
