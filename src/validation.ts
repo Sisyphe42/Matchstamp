@@ -414,6 +414,7 @@ function validProfile(value: unknown): value is Profile {
       id,
       name: string,
       demo: maybe(flag),
+      demoRulesAdded: maybe(flag),
       game: maybe(isCustomGame),
       prefs: preferences,
       aiReviews: maybe(unique(review)),

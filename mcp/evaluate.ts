@@ -72,7 +72,7 @@ export async function evaluateDemo(invoke: Query) {
     .filter((g) => g.count >= 10)
     .sort((a, b) => b.rate! - a.rate!)[0].key;
   const stage = (await groups("stage", { weapon: best })).sort(
-    (a, b) => b.losses - a.losses,
+    (a, b) => b.losses - a.losses || b.count - a.count,
   )[0];
   const days = (await groups("date")).sort((a, b) =>
     b.key.localeCompare(a.key),

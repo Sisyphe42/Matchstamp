@@ -30,13 +30,13 @@ const btn = (p, name) => p.getByRole("button", { name, exact: true }).first();
 const saved = (p) => expect(p.locator(".local")).toHaveText("已保存到本地");
 try {
   const p = await open();
-  await expect(p.locator(".timeline button")).toHaveCount(20);
+  await expect(p.locator(".timeline button")).toHaveCount(30);
   await p.getByTitle("保存视图", { exact: true }).click();
   await saved(p);
   await btn(p, "对局").click();
   await btn(p, "表格").click();
   await p.getByLabel("我的视图").selectOption("0");
-  await expect(p.locator("tbody tr")).toHaveCount(20);
+  await expect(p.locator("tbody tr")).toHaveCount(30);
   await btn(p, "重置").click();
   await expect(p.locator("tbody tr")).toHaveCount(50);
   const row = p.locator("tbody tr").first();

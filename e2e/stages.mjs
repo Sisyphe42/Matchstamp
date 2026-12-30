@@ -72,7 +72,7 @@ try {
   await expect(matches.first().getByRole("checkbox")).toBeChecked();
   await click("清空选择");
   await click("下一页");
-  await expect(matches).toHaveCount(10);
+  await expect(matches).toHaveCount(50);
   await click("总览", p.locator(".rail"));
   await p.getByLabel("时间范围").selectOption("latest");
   await click("展开", gallery);
@@ -91,7 +91,7 @@ try {
   await click("收起", gallery);
   await select.selectOption("area");
   await expect(tile).toHaveCount(2);
-  await expect(p.locator(".timeline button")).toHaveCount(20);
+  await expect(p.locator(".timeline button")).toHaveCount(30);
   await expect(tile.first()).toContainText("海女美术大学");
   await tile.first().click();
   await expect(matches).toHaveCount(4);

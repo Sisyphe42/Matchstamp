@@ -40,7 +40,7 @@ try {
     expect(overflow).toEqual([]);
   };
 
-  await expect(timeline).toHaveCount(20);
+  await expect(timeline).toHaveCount(30);
   await expect(bars).toHaveCount(20);
   await expect(home.locator(".timeline [tabindex='0']")).toHaveCount(1);
   await home.locator(".sourceBtn").focus();
@@ -53,25 +53,26 @@ try {
   await press("End");
   await expect(timeline.last()).toBeFocused();
   await press("ArrowLeft");
-  await expect(timeline.nth(18)).toBeFocused();
-  await checkDialog(timeline.nth(18));
+  await expect(timeline.nth(28)).toBeFocused();
+  await checkDialog(timeline.nth(28));
   await press("Home");
   await expect(timeline.first()).toBeFocused();
   await press("Tab");
   await expect(home.locator(".timelineCaption button")).toBeFocused();
 
+  await home.getByRole("button", { name: "查看较早对局" }).click();
   await bars.first().focus();
   await press("ArrowRight");
   await page.setViewportSize({ width: 320, height: 820 });
-  await expect(home.locator(".plotPages")).toContainText("1–5 / 20 局");
+  await expect(home.locator(".plotPages")).toContainText("1–5 / 30 局");
   const readout = home.locator(".plotReadout");
-  await expect(readout).toContainText(/负.*真格鱼虎.*金眼鲷美术馆/);
+  await expect(readout).toContainText(/胜.*真格蛤蜊.*金眼鲷美术馆/);
   await fits(readout);
   await checkDialog(bars.nth(1));
   await press("Tab");
   await expect(readout).toHaveText("从早到晚");
   await timeline.last().focus();
-  await expect(bars.last()).toHaveAccessibleName(/第 20 局/);
+  await expect(bars.last()).toHaveAccessibleName(/第 30 局/);
   await bars.last().click();
   await expect(dialog).toBeVisible();
   await press("Escape");
@@ -81,7 +82,7 @@ try {
   await metrics.last().click();
   await expect(metrics.last()).toHaveAttribute("aria-pressed", "true");
   await expect(home.getByRole("heading", { name: "逐局涂地量" })).toBeVisible();
-  await expect(bars.last()).toHaveAccessibleName(/第 20 局.*涂地量/);
+  await expect(bars.last()).toHaveAccessibleName(/第 30 局.*涂地量/);
   const earlier = home.getByRole("button", { name: "查看较早对局" });
   const later = home.getByRole("button", { name: "查看较新对局" });
   await expect(later).toBeDisabled();
@@ -94,7 +95,7 @@ try {
     await earlier.click();
   }
   expect(indices.map(Number)).toEqual(
-    Array.from({ length: 20 }, (_, i) => i + 1),
+    Array.from({ length: 30 }, (_, i) => i + 1),
   );
   await expect(earlier).toBeFocused();
   await later.click();
@@ -135,7 +136,7 @@ try {
   ).toBeVisible();
   await expect(
     home.locator(".mapTile").first().locator(".mapRun i"),
-  ).toHaveText(["胜", "胜", "胜", "胜"]);
+  ).toHaveText(["胜", "胜", "负", "胜", "胜", "胜", "胜"]);
   await page.getByLabel("时间范围").selectOption("all");
   await expect(timeline).toHaveCount(30);
   await home.locator(".plotActions summary").click();

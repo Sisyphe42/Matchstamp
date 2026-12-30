@@ -17,7 +17,7 @@ import type { Battle, CoopShift, Player, Profile } from "./model";
 import type { Vault } from "./storage";
 import { gameId, recordCount } from "./games";
 import { example } from "./core";
-import { demoCoops, demoViews } from "./demoData";
+import { demoCoops, demoRuleBattles, demoViews } from "./demoData";
 import {
   coopBossCanonicalName,
   coopEventCanonicalName,
@@ -301,6 +301,8 @@ export function upgradeDemoProfile(p: Profile): Profile {
   );
   const needsViews = p.prefs.views === undefined;
   const needsBattles = p.battles.some(needsBattleEnrichment);
+  const addRules =
+    !p.demoRulesAdded && p.battles.some((b) => isSampleBattleId(b.id));
 
   let battles = p.battles;
   if (needsBattles) {
@@ -310,6 +312,13 @@ export function upgradeDemoProfile(p: Profile): Profile {
       const ref = refById.get(b.id);
       return ref ? mergeSampleBattle(b, ref) : b;
     });
+  }
+
+  if (addRules) {
+    const existing = new Set(battles.map((b) => b.id));
+    battles = battles.concat(
+      demoRuleBattles().filter((b) => !existing.has(b.id)),
+    );
   }
 
   let coops = p.coops;
@@ -413,11 +422,12 @@ export function upgradeDemoProfile(p: Profile): Profile {
     if (next.some((c, i) => c !== p.coops?.[i])) coops = next;
   }
 
-  if (coops === p.coops && !needsViews && !needsBattles) return p;
+  if (coops === p.coops && !needsViews && battles === p.battles) return p;
 
   return {
     ...p,
     battles,
+    ...(addRules ? { demoRulesAdded: true } : {}),
     ...(coops !== p.coops ? { coops } : {}),
     ...(needsViews ? { prefs: { ...p.prefs, views: demoViews() } } : {}),
   };

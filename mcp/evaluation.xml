@@ -8,12 +8,12 @@
     <answer>5</answer>
   </qa_pair>
   <qa_pair>
-    <question>在使用至少十局的武器中，找出胜率最高的那一把。用它在哪张图输掉的局数最多？只答地图名。</question>
-    <answer>金眼鲷美术馆</answer>
+    <question>在使用至少十局的武器中，找出胜率最高的那一把。用它在哪张图输掉的局数最多？负场相同取这把武器出场次数较多的地图。只答地图名。</question>
+    <answer>鳗鲶区</answer>
   </qa_pair>
   <qa_pair>
-    <question>我最近有对局的两个自然日一共赢了多少场对局？不要包括打工。</question>
-    <answer>26</answer>
+    <question>我最近有对局的两个自然日一共赢了多少场有效对战？按胜率统计口径，排除三色夺宝和打工。</question>
+    <answer>38</answer>
   </qa_pair>
   <qa_pair>
     <question>危险度最高的那次打工，第二波实际交付的金鲑鱼卵比配额多几个？</question>

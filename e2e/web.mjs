@@ -97,7 +97,7 @@ try {
     }
   }
   await expect(page).toHaveTitle("Matchstamp");
-  await expect(page.locator(".profile")).toContainText("72 条记录");
+  await expect(page.locator(".profile")).toContainText("112 条记录");
   async function checkImage(selector, stage = false) {
     const image = page.locator(selector).first();
     await expect(image).toBeVisible();

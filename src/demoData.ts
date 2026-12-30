@@ -98,7 +98,7 @@ function demoMedals(row: Battle, i: number): string[] {
           ? "塔楼推进第一名"
           : row.mode === "hoko"
             ? "鱼虎搬运第一名"
-            : "目标推进第一名";
+            : "真格蛤蜊运送时间 No.1";
     push(modeMedal);
   }
   if ((row.assists ?? 0) >= 3) push("最多助攻第一名");
@@ -466,7 +466,7 @@ const DEMO_REVIEWS: Record<
   },
 };
 
-export function enrichDemoBattle(row: Battle, i: number): Battle {
+function enrichDemoBattle(row: Battle, i: number): Battle {
   const win = row.result === "win";
   const rank = demoRankInfo(i, win);
   const power = demoPowerProgression(i, win);
@@ -500,6 +500,171 @@ export function enrichDemoBattle(row: Battle, i: number): Battle {
       team.map((player, si) => enrichPlayer(player, i, ti, si, row)),
     ),
   };
+}
+
+const weapons = [
+  "斯普拉射击枪",
+  "斯普拉滚筒",
+  "电动马达滚筒",
+  "新叶射击枪",
+  "窄域标记枪",
+  "桶装旋转枪",
+];
+
+function demoPlayers(row: Battle, i: number, sizes = [4, 4]): Player[][] {
+  return sizes.map((size, t) =>
+    Array.from({ length: size }, (_, n) => {
+      const me = !n && !t;
+      return {
+        name: me ? "我" : "选手 " + (n + 1 + t * 4),
+        me,
+        weapon: me ? row.weapon : weapons[(i + n + t) % 6],
+        kills: me ? row.kills : (i + n + t) % 9,
+        assists: me ? row.assists : n,
+        deaths: me ? row.deaths : 2 + ((i + n * t) % 7),
+        specials: me ? row.specials : n + 1,
+        ink: me ? row.ink : 630 + 17 * n + 12 * t,
+        disconnected: false,
+      };
+    }),
+  );
+}
+
+export function demoBattles(): Battle[] {
+  const stages = [
+    "海女美术大学",
+    "真鲭跨海大桥",
+    "鬼头刀 SPA 度假区",
+    "鱼露遗迹",
+    "竹蛏疏洪道",
+    "金眼鲷美术馆",
+  ];
+
+  const open = Array.from({ length: 60 }, (_, i): Battle => {
+    const j = i % 20,
+      win = demoWinAt(i);
+    const mode = ["area", "yagura", "hoko"][Math.floor(i / 7) % 3];
+    const w = weapons[[0, 1, 0, 2, 3, 0, 1, 0, 0, 1][i % 10]],
+      k = [7, 4, 2, 8, 4, 10, 6, 3, 6, 8, 11, 5, 4, 7, 9, 5, 6, 1, 7, 12][j],
+      d = [4, 2, 7, 4, 6, 3, 5, 7, 4, 5, 6, 8, 7, 2, 5, 8, 4, 6, 5, 3][j],
+      a = i % 5,
+      ko = i % 3 === 0;
+    const row: Battle = {
+      id: "sample-" + i,
+      source: "演示",
+      time: new Date(2026, 8, 10 + Math.floor(i / 20), 18, j * 7).getTime(),
+      duration: ko ? 90 + ((i * 23) % 180) : 300 + (i % 23),
+      mode,
+      lobby: "bankara_open",
+      stage: stages[(Math.floor(i / 7) % 3) * 2 + (j % 2)],
+      weapon: w,
+      version: "5.0.0",
+      result: win ? "win" : "lose",
+      ko,
+      kills: k,
+      assists: a,
+      deaths: d,
+      specials: (j % 4) + 1,
+      ink: 574 + ((i * 73) % 607),
+      ours: win ? (ko ? 100 : 85) : 32,
+      theirs: win ? 42 : ko ? 100 : 88,
+      scoreUnit: "分",
+    };
+
+    row.players = demoPlayers(row, i);
+    return enrichDemoBattle(row, i);
+  });
+  return open.concat(demoRuleBattles());
+}
+
+type DemoSet = [
+  day: number,
+  hour: number,
+  mode: string,
+  lobby: string,
+  stages: [string, string],
+];
+
+const demoSets: DemoSet[] = [
+  [8, 13, "asari", "xmatch", ["十路通高架桥下", "贝见亭"]],
+  [8, 16, "nawabari", "regular", ["鳗鲶区", "比目鱼住宅区"]],
+  [9, 20, "yagura", "private", ["座头购物中心", "旗鱼机场"]],
+  [11, 21, "nawabari", "splatfest_open", ["鲟鱼造船厂", "臭鱼干温泉"]],
+  [11, 22, "tricolor", "splatfest", ["蛮颓大巨蛋", "蛮颓大巨蛋"]],
+  [12, 11, "area", "event", ["鬼蝠鲼玛利亚号", "葱鲔鱼煤矿场"]],
+  [12, 14, "asari", "bankara_challenge", ["竹蛏疏洪道", "金眼鲷美术馆"]],
+  [12, 16, "nawabari", "regular", ["鱼露遗迹", "真鲭跨海大桥"]],
+];
+
+export function demoRuleBattles(): Battle[] {
+  return demoSets.flatMap(([day, hour, mode, queue, stages], set) =>
+    Array.from({ length: 5 }, (_, j): Battle => {
+      const i = set * 5 + j;
+      const lobby =
+        queue === "splatfest_open" && j >= 3 ? "splatfest_challenge" : queue;
+      const tri = mode === "tricolor";
+      const turf = mode === "nawabari" || tri;
+      const attack = tri && j % 2 === 1;
+      const win = [true, false, true, false, true][(set + j) % 5];
+      const ko = !turf && j % 3 === 0;
+      const high = tri ? 38.2 + j : turf ? 49.5 + j : ko ? 100 : 81 + j;
+      const low = tri ? 29.1 - j : turf ? 41.3 - j : 36 + j;
+      const [ours, theirs] = win ? [high, low] : [low, high];
+      const [a, b] = TEAM_COLORS[i % TEAM_COLORS.length];
+      const row: Battle = {
+        id: "sample-rule-" + i,
+        source: "演示",
+        time: new Date(2026, 8, day, hour, j * 8).getTime(),
+        duration: turf ? 180 : ko ? 108 + j * 29 : 300 + j * 3,
+        mode,
+        lobby,
+        stage: stages[j % 2],
+        weapon: weapons[(i + 1) % 4],
+        version: "5.0.0",
+        result: win ? "win" : "lose",
+        ...(turf ? {} : { ko }),
+        kills: (win ? 6 : 2) + (i % 5),
+        assists: i % 4,
+        deaths: 2 + j,
+        specials: 1 + (i % 3),
+        ink: 670 + ((i * 61) % 595),
+        ours,
+        theirs,
+        scoreUnit: turf ? "%" : "分",
+        teams: [{ color: a }, { color: b }],
+      };
+      if (tri) {
+        row.third = 25.4;
+        row.issue = "三队比赛";
+        row.teams = [
+          {
+            color: "#dc6128",
+            name: "日出",
+            role: attack ? "attacker" : "defender",
+          },
+          {
+            color: "#624ae8",
+            name: "星夜",
+            role: attack ? "defender" : "attacker",
+          },
+          { color: "#a3d830", name: "午后", role: "attacker" },
+        ];
+      } else if (lobby === "event") {
+        row.eventName = "跳跃大作战";
+      } else if (lobby === "xmatch") {
+        row.powerKind = "X 战力";
+        const power = [1880, 1900, 1887, 1909, 1892, 1915];
+        row.powerBefore = power[j];
+        row.powerAfter = power[j + 1];
+      }
+      row.medals = demoMedals(row, i);
+      const sizes = tri ? (attack ? [2, 4, 2] : [4, 2, 2]) : undefined;
+      row.players = demoPlayers(row, i, sizes).map((team, t) =>
+        team.map((player, n) => enrichPlayer(player, i, t, n, row)),
+      );
+      return row;
+    }),
+  );
 }
 
 type CoopSeed = {

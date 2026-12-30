@@ -93,7 +93,7 @@ async function switchGame(title) {
 
 try {
   await page.goto(url);
-  await expect(page.locator(".profile")).toContainText("72 条记录");
+  await expect(page.locator(".profile")).toContainText("112 条记录");
   await page.evaluate(() => {
     const value = JSON.stringify({
       username: "player",
@@ -209,7 +209,7 @@ try {
   await expect(region.locator(".settingsMetricCell strong")).toHaveText([
     "2",
     "3",
-    "72",
+    "112",
     "2",
   ]);
   await show("档案资料");
@@ -291,7 +291,7 @@ try {
     );
   }
   await expect(button("清空补录断点")).toHaveCount(0);
-  await expect(region).toContainText("60 局对战 · 12 次打工");
+  await expect(region).toContainText("100 局对战 · 12 次打工");
   if (preview) {
     await click("切换到档案 我的档案");
     await open();

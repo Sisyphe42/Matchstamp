@@ -172,7 +172,7 @@ async function appFlow(p) {
   await act(p, "prefs", "[data-guide=preferences]");
   await act(p, "app-end", ".tourNext");
   await expect(layer(p)).toHaveCount(0);
-  await expect(p.locator(".profile")).toContainText("72 条记录");
+  await expect(p.locator(".profile")).toContainText("112 条记录");
   expect(await p.evaluate(() => window.practiceWrites)).toEqual([]);
   await expect(btn(p, "Matchstamp 入门")).toHaveCount(0);
   await expect(btn(p, "斯普拉遁 3 入门")).toBeFocused();
@@ -274,13 +274,13 @@ async function gameFlow(p) {
   await expect(p.locator(".dt-save")).toContainText("将写入 1 条");
   await act(p, "confirm", ".dt-save .primary");
   await step(p, "game-end");
-  await expect(p.locator(".profile")).toContainText("73 条记录");
+  await expect(p.locator(".profile")).toContainText("113 条记录");
   await expect(p.locator(".tourActions button")).toHaveCount(preview ? 4 : 2);
   await click(p, ".tourNext");
   await expect(p.locator(".guideWelcome")).toHaveCount(0);
   expect(await p.evaluate(() => window.practiceWrites)).toEqual([]);
   await p.reload();
-  await expect(p.locator(".profile")).toContainText("72 条记录");
+  await expect(p.locator(".profile")).toContainText("112 条记录");
   await expect(p.locator(".guideWelcome")).toHaveCount(0);
   await expect(
     await p.evaluate(() => localStorage.getItem("matchstamp:schedules:v1")),

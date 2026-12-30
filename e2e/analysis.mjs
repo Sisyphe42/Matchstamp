@@ -134,19 +134,19 @@ try {
   await expect(page.locator(".shell.ink-mode")).toHaveCount(1);
   await verifyBothColors(true);
   await run("表现趋势");
-  await expect(view.locator(".ia-plot button")).toHaveCount(20);
+  await expect(view.locator(".ia-plot button")).toHaveCount(30);
   await run("按日");
   await expect(view.locator(".ia-plot button")).toHaveCount(1);
   await view.getByLabel("趋势指标").selectOption("deaths");
   await view.getByText("查看图表数据").click();
   await expect(view.locator("tbody tr")).toHaveCount(1);
   await run("累计");
-  await expect(view.locator("tbody tr .ia-val")).toHaveText("101");
+  await expect(view.locator("tbody tr .ia-val")).toHaveText("141");
   await run("逐局");
   await view.locator(".ia-stats .ia-val").first().click();
   const modal = page.getByRole("dialog", { name: "指标口径" });
   await expect(modal).toContainText("Wilson");
-  await expect(modal).toContainText("已纳入 20 局");
+  await expect(modal).toContainText("已纳入 30 局");
   await page.keyboard.press("Escape");
   await expect(modal).toHaveCount(0);
   await run("每分钟");
@@ -154,7 +154,8 @@ try {
   await expect(grid.locator("tbody tr")).toHaveCount(6);
   const headers = grid.locator("th");
   const rules = ["真格区域", "真格塔楼", "真格鱼虎", "真格蛤蜊", "涂地对战"];
-  await expect(headers).toHaveText(["地图", "全部", ...rules]);
+  const demoRules = [...rules, "活动比赛"];
+  await expect(headers).toHaveText(["地图", "全部", ...demoRules]);
   await expect(grid.locator("tbody td[style]").first()).toHaveCSS(
     "box-shadow",
     /inset/,
@@ -185,6 +186,7 @@ try {
     "真格区域",
     "真格蛤蜊",
     "涂地对战",
+    "活动比赛",
   ]);
   await run("规则与队列");
   await expect(headers).toHaveText([
@@ -194,11 +196,12 @@ try {
     "真格区域",
     "真格蛤蜊",
     "涂地对战",
+    "活动比赛",
   ]);
   await run("恢复默认");
   await run("显示规则");
   await run("地图矩阵");
-  await expect(headers).toHaveText(["地图", "全部", ...rules]);
+  await expect(headers).toHaveText(["地图", "全部", ...demoRules]);
   await view.getByLabel("矩阵指标").selectOption("ko");
   await expect(grid.locator("tbody .ia-val").first()).toContainText("%");
   await run("规则与队列");
@@ -211,7 +214,7 @@ try {
   await view.getByLabel("终局规则").selectOption("area");
   await expect(view.locator("tbody tr")).toHaveCount(7);
   await run("A/B 对比");
-  await expect(button("重合 · 20")).toBeEnabled();
+  await expect(button("重合 · 30")).toBeEnabled();
   await run("最近 10 局与前 10 局");
   await expect(button("重合 · 0")).toBeDisabled();
   await expect(button("A · 10 局")).toBeEnabled();

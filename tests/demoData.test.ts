@@ -12,6 +12,7 @@ import {
 } from "../src/core";
 import { upgradeDemoProfile, upgradeVault } from "../src/AppSettings";
 import { demoCoops } from "../src/demoData";
+import { statisticalRule } from "../src/battleRules";
 import { lobbies, modes } from "../src/labels";
 import {
   BUNDLED_BRAND_ALIASES,
@@ -29,13 +30,13 @@ import weaponNames from "../src/weaponNames.json" with { type: "json" };
 test("demo profile passes strict validateBackup round-trip", () => {
   const demo = example();
   const restored = validateBackup(backup(demo));
-  assert.equal(restored.battles.length, 60);
+  assert.equal(restored.battles.length, 100);
   assert.equal(restored.coops?.length, 12);
   assert.equal(restored.media.length, 2);
   assert.equal((restored.prefs.views as unknown[] | undefined)?.length, 2);
 });
 
-test("demo battles preserve zero-regression baseline statistics and E2E invariants", () => {
+test("latest demo day covers every standard rule and preserves the review examples", () => {
   const demo = example();
   const sorted = sortRows(demo.battles);
   const sessions = sessionIndex(sorted, 30);
@@ -45,11 +46,15 @@ test("demo battles preserve zero-regression baseline statistics and E2E invarian
     sessions,
   );
 
-  assert.equal(demo.battles.length, 60);
-  assert.equal(latest.length, 20);
+  assert.equal(demo.battles.length, 100);
+  assert.equal(latest.length, 30);
   assert.equal(
     latest.reduce((sum, b) => sum + (b.deaths ?? 0), 0),
-    101,
+    141,
+  );
+  assert.deepEqual(
+    new Set(latest.map(statisticalRule)),
+    new Set(["area", "yagura", "hoko", "asari", "nawabari"]),
   );
   assert.equal(new Set(latest.map((b) => b.stage)).size, 6);
   assert.equal(new Set(latest.map((b) => b.weapon)).size, 4);
@@ -67,9 +72,71 @@ test("demo battles preserve zero-regression baseline statistics and E2E invarian
   assert.equal(demo.battles[1].favorite, false);
 });
 
-test("all 60 demo battles include rich rank, power, medals, teams, replay codes, gear and reviews", () => {
+test("demo covers each mode, events and three-team results with appropriate squads", () => {
+  const battles = validateBackup(backup(example())).battles;
+  assert.deepEqual(
+    new Set(battles.map(statisticalRule)),
+    new Set([...Object.keys(modes), "event"]),
+  );
+  for (const key of new Set(battles.map(statisticalRule))) {
+    const results = battles
+      .filter((b) => statisticalRule(b) === key)
+      .map((b) => b.result);
+    assert.deepEqual(new Set(results), new Set(["win", "lose"]));
+  }
+  for (const b of battles) {
+    assert.equal(b.players?.flat().length, 8);
+    assert.equal(b.players?.flat().filter((p) => p.me).length, 1);
+    assert.equal(b.players?.length, b.teams?.length);
+    assert.ok(b.medals?.length);
+    assert.ok(b.players?.flat().every((p) => p.gear?.length === 3));
+    if (b.mode === "tricolor") {
+      assert.equal(typeof b.third, "number");
+      assert.deepEqual(b.players?.map((t) => t.length).sort(), [2, 2, 4]);
+      assert.equal(b.teams?.filter((t) => t.role === "defender").length, 1);
+    }
+    if (b.mode === "nawabari" || b.mode === "tricolor") {
+      assert.equal(b.duration, 180);
+      assert.equal(b.scoreUnit, "%");
+      assert.equal(b.ko, undefined);
+      assert.equal(b.rankAfter, undefined);
+    }
+  }
+});
+
+test("demo expansion respects existing records, deleted examples and personal profiles", () => {
+  const p = example();
+  p.id = "demo-splatoon3";
+  delete p.demoRulesAdded;
+  const firstExtra = { ...p.battles[60], notes: "自定义记录" };
+  p.battles = [...p.battles.slice(1, 60), firstExtra];
+  const demo = upgradeDemoProfile(p);
+  assert.equal(demo.battles.length, 99);
+  assert.equal(
+    demo.battles.find((b) => b.id === firstExtra.id),
+    firstExtra,
+  );
+  assert.equal(
+    demo.battles.some((b) => b.id === "sample-0"),
+    false,
+  );
+  demo.battles.pop();
+  const reloaded = validateBackup(backup(demo));
+  assert.equal(upgradeDemoProfile(reloaded), reloaded);
+  assert.equal(reloaded.battles.length, 98);
+  for (const untouched of [
+    { ...p, demo: false },
+    { ...p, id: "personal" },
+    { ...p, battles: [] },
+  ]) {
+    assert.equal(upgradeDemoProfile(untouched), untouched);
+  }
+});
+
+test("the 60 open series demo battles include rich rank, power, medals, teams, replay codes, gear and reviews", () => {
   const demo = example();
-  const battles = demo.battles;
+  const battles = demo.battles.filter((b) => b.lobby === "bankara_open");
+  assert.equal(battles.length, 60);
 
   assert.equal(battles[0].rankBefore, "S+2");
   assert.equal(battles[59].rankAfter, "S+5");
@@ -399,7 +466,7 @@ test("demo media replay codes, marks and preset views avoid stage keyword collis
 
 test("upgradeVault losslessly upgrades legacy demo-splatoon3 even with media and user edits", () => {
   const fresh = example();
-  const strippedBattles = fresh.battles.map((b) => {
+  const strippedBattles = fresh.battles.slice(0,60).map((b) => {
     const copy = { ...b };
     delete copy.rankBefore;
     delete copy.rankAfter;
@@ -435,6 +502,7 @@ test("upgradeVault losslessly upgrades legacy demo-splatoon3 even with media and
   const legacyDemo = {
     ...fresh,
     id: "demo-splatoon3",
+    demoRulesAdded: undefined,
     name: "我的演示改名",
     coops: undefined,
     battles: strippedBattles,
@@ -468,7 +536,7 @@ test("upgradeVault losslessly upgrades legacy demo-splatoon3 even with media and
 
   const demo = upgraded.profiles[1];
   assert.equal(demo.coops?.length, 12);
-  assert.equal(demo.battles.length, 60);
+  assert.equal(demo.battles.length, 100);
   assert.equal(demo.name, "我的演示改名");
   assert.equal(demo.media.length, 1);
   assert.equal(demo.media[0].id, "demo-film-1");
@@ -478,7 +546,7 @@ test("upgradeVault losslessly upgrades legacy demo-splatoon3 even with media and
   assert.equal(demo.prefs.dense, true);
   assert.equal((demo.prefs.views as unknown[])?.length, 2);
 
-  for (const b of demo.battles) {
+  for (const b of demo.battles.slice(0,60)) {
     assert.ok(b.rankBefore && b.rankAfter);
     assert.equal(typeof b.rankExpChange, "number");
     assert.equal(b.powerKind, "蛮颓开放分");

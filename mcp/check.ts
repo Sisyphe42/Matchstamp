@@ -184,7 +184,7 @@ try {
   const initial = await share();
   assert.equal((await fetch(url)).status, 401);
   const context = await initial.invoke("get_context");
-  assert.equal(context.battles, 60);
+  assert.equal(context.battles, 100);
   assert.equal(context.coops, 12);
   assert.equal(context.profile, undefined);
   const capabilities = context.mediaCapabilities as Record<

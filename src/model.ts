@@ -302,6 +302,7 @@ export type Profile = {
   id: string;
   name: string;
   demo?: boolean;
+  demoRulesAdded?: boolean;
   battles: Battle[];
   coops?: CoopShift[];
   media: Media[];

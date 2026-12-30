@@ -376,7 +376,10 @@ export async function checkWebRotations(browser, hosted) {
   );
   await expect(history).toContainText("没有能确认属于该活动的记录");
   await button(history, "活动比赛 · 真格区域").click();
-  await expect(history.locator(".rotationRecord")).toHaveCount(0);
+  await expect(history.locator(".rotationRecord")).toHaveCount(5);
+  await expect(
+    history.locator(".rotationRecord").filter({ hasText: "跳跃大作战" }),
+  ).toHaveCount(5);
   await p.keyboard.press("Escape");
   await button(p, "对战").click();
   await filters.selectOption("bankara");
@@ -573,7 +576,7 @@ export async function checkWebRotations(browser, hosted) {
   expect(file.toString()).not.toMatch(
     /must-not-persist|演示档案|userIcon|profiles/,
   );
-  await expect(p.locator(".profile")).toContainText("72 条记录");
+  await expect(p.locator(".profile")).toContainText("112 条记录");
 
   await button(p, "退出演示").first().click();
   await open();
