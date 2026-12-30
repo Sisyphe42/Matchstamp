@@ -124,8 +124,9 @@
 }
 .bcResult {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  max-width: calc(100% - 80px);
+  max-width: calc(100% - 118px);
   transform: skew(-8deg);
   background: #141412e8;
   border-radius: 5px;
@@ -134,6 +135,8 @@
 }
 .bcOutcome {
   display: flex;
+  flex-grow: 1;
+  justify-content: center;
   align-items: center;
   gap: 6px;
   padding: 0 10px;
@@ -159,6 +162,9 @@
   font-variant-numeric: tabular-nums;
 }
 .bcScore {
+  flex-grow: 1;
+  text-align: center;
+  padding-block: 4px;
   margin-inline: 9px 11px;
   overflow: hidden;
   white-space: nowrap;
@@ -251,6 +257,9 @@
   right: 88px;
 }
 @container (max-width: 310px) {
+  .bcResult {
+    max-width: calc(100% - 82px);
+  }
   .battleCard .bcOpen {
     top: 49px;
     right: 10px;
@@ -490,14 +499,16 @@
   .bcOutcome {
     padding-inline: 7px;
   }
+  .ink-mode .bcStats strong {
+    font-size: 15px;
+  }
+}
+@container (max-width: 340px) {
   .ink-mode :is(.bcOutcome b, .bcScore) {
     font-size: 12px;
   }
   .bcScore {
     margin-inline: 6px;
-  }
-  .ink-mode .bcStats strong {
-    font-size: 15px;
   }
 }
 @media (max-width: 440px) {
@@ -530,7 +541,7 @@
   }
 }
 
-/* Dual-team ink clash bar & SplatNet 3 card accents (.ink-mode only) */
+/* Team ink bar and card accents */
 .bcInkBar {
   display: none;
 }

@@ -67,6 +67,30 @@ try {
   };
   await checkTimeAndSpecials(card);
   await checkFacet(p.locator(".bcScore button"), "比分");
+  const tri = p.locator(".battleCard").filter({ hasText: "三色夺宝" }).first();
+  const score = tri.locator(".bcScore button");
+  await expect(score).toHaveAttribute("aria-label", /第三队 25\.4%/);
+  await expect(tri.locator(".bcInkBar i")).toHaveCount(3);
+  await p.setViewportSize({ width: 320, height: 800 });
+  await tri.scrollIntoViewIfNeeded();
+  await p.evaluate(() => document.fonts.ready);
+  expect(await score.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await checkFacet(score, /比分 .*% : .*% : 25\.4%/);
+  await tri.locator(".bcOpen").click();
+  const scores = p.locator(".matchScore h3 b");
+  await expect(scores).toHaveCount(3);
+  expect(
+    await scores.evaluateAll(
+      (items) =>
+        new Set(items.map((el) => Math.round(el.getBoundingClientRect().top)))
+          .size,
+    ),
+  ).toBe(1);
+  await expect(p.locator(".scoreGauge i")).toHaveCount(3);
+  await p.keyboard.press("Escape");
+  await p.setViewportSize({ width: 1420, height: 900 });
   await checkFacet(p.locator(".bcFlags [aria-label='有笔记']"), "有笔记");
   await checkFacet(
     p.locator(".bcFlags [aria-label='已关联素材']"),

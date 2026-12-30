@@ -381,6 +381,11 @@
   text-align: right;
   text-shadow: 1px 2px var(--print-shadow);
 }
+.battleDetailBody .matchScore h3.scoreTricolor {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  gap: 0 6px;
+}
 .matchScore h3 span {
   grid-column: 1/-1;
   font-size: 14px;
@@ -569,6 +574,14 @@
   overflow: hidden;
   background: var(--track);
   box-shadow: 0 3px 0 var(--edge-ink);
+}
+.ink-mode .scoreThree i {
+  background-image: repeating-linear-gradient(
+    -55deg,
+    transparent 0 7px,
+    #ffffff20 7px 10px
+  );
+  box-shadow: inset 2px 0 var(--edge-ink);
 }
 .ink-mode .scoreGaugeOurs {
   width: var(--our-pct, 50%);

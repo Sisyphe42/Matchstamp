@@ -61,6 +61,26 @@ test("clicking score, notes and linked media keeps each condition independent", 
   assert.deepEqual(filterRows(rows, media, sessions, linked), [row]);
 });
 
+test("tricolor filters include the third score and accept old two-team views", () => {
+  const sessions = new Map<string, string>();
+  const rows = [25.4, 26, 0].map(
+    (third) =>
+      ({
+        mode: "tricolor",
+        ours: 25.1,
+        theirs: 42.2,
+        third,
+        scoreUnit: "%",
+      }) as Battle,
+  );
+  const filter = (score: string) =>
+    filterRows(rows, { kind: "archive", fields: { score: [score] } }, sessions);
+  assert.deepEqual(filter("25.1% : 42.2%"), rows);
+  assert.equal(value(rows[0], "score", sessions), "25.1% : 42.2% : 25.4%");
+  assert.deepEqual(filter(value(rows[0], "score", sessions)), [rows[0]]);
+  assert.deepEqual(filter("25.1% : 42.2% : 0%"), [rows[2]]);
+});
+
 test("adding filters keeps the original scope, unions a field and intersects fields", () => {
   const sessions = new Map<string, string>();
   const b = {

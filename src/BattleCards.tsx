@@ -6,6 +6,7 @@ import {
   TimeFilters,
   type Append,
 } from "./BattleFilter";
+import { teamInk, TricolorBar } from "./BattleScore";
 import type { CSSProperties } from "react";
 import { Check, ArrowUpRight, Timer } from "lucide-react";
 import { Fav } from "./Home";
@@ -33,7 +34,10 @@ function Result({ b, append }: { b: Battle; append: Append }) {
     b.result === "win" ? "WIN!" : b.result === "lose" ? "LOSE..." : "未定";
   const unit = b.scoreUnit || "";
   const suffix = unit === "分" ? "" : unit;
-  const label = `我方 ${b.ours}${unit}，对方 ${b.theirs}${unit}`;
+  const label =
+    b.third == null
+      ? `我方 ${b.ours}${unit}，对方 ${b.theirs}${unit}`
+      : `我方 ${b.ours}${unit}，第二队 ${b.theirs}${unit}，第三队 ${b.third}${unit}`;
   return (
     <span className="bcResult">
       <span className={"bcOutcome " + b.result}>
@@ -60,17 +64,18 @@ function Result({ b, append }: { b: Battle; append: Append }) {
             <i>:</i>
             {b.theirs}
             {suffix}
+            {b.third != null && (
+              <>
+                <i>:</i>
+                {b.third}
+                {suffix}
+              </>
+            )}
           </FilterHit>
         </span>
       )}
     </span>
   );
-}
-
-function safeCardInk(color: string | undefined, fallback: string): string {
-  const c = color?.trim();
-  if (c && /^(?:#[0-9a-f]{3,8}|rgba?\([\d.,\s/%]+\))$/i.test(c)) return c;
-  return fallback;
 }
 
 function cardPowerIconKind(
@@ -141,8 +146,8 @@ export function BattleCards({
         const hasRich = Boolean(
           lobbyLabel || rank || powerTag || medalCount > 0,
         );
-        const ourInk = safeCardInk(b.teams?.[0]?.color, "#c7f432");
-        const theirInk = safeCardInk(b.teams?.[1]?.color, "#ff4f79");
+        const ourInk = teamInk(b, 0);
+        const theirInk = teamInk(b, 1);
         const scoreTotal =
           b.ours != null && b.theirs != null ? b.ours + b.theirs : 0;
         const ourPct =
@@ -216,7 +221,11 @@ export function BattleCards({
                   </span>
                 </span>
                 <span className="bcInkBar" aria-hidden="true">
-                  <i style={{ width: `${ourPct.toFixed(1)}%` }} />
+                  {b.third != null ? (
+                    <TricolorBar b={b} />
+                  ) : (
+                    <i style={{ width: `${ourPct.toFixed(1)}%` }} />
+                  )}
                 </span>
               </span>
               <span className="bcMeta">

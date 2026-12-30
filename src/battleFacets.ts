@@ -7,6 +7,13 @@ export function specialWeapon(b: Battle) {
   return weaponKit(b.weapon, me?.sub, me?.special)?.special ?? "";
 }
 
+export function scoreOption(b: Battle, includeThird = true) {
+  if (b.ours == null || b.theirs == null) return "";
+  const scores = [b.ours, b.theirs];
+  if (includeThird && b.third != null) scores.push(b.third);
+  return scores.map((n) => n + (b.scoreUnit ?? "")).join(" : ");
+}
+
 export const margins = [0, 5, 10, 15, 30, 60];
 export const defaultMargin = 15;
 

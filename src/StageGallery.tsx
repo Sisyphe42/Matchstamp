@@ -4,6 +4,7 @@ import type { Actions, Battle } from "./model";
 import { modeName, day, clock, duration } from "./labels";
 import { grouped, winLoss, wins } from "./metrics";
 import { stageName, stageImage } from "./stageArt";
+import { teamInk, TricolorBar } from "./BattleScore";
 import { RuleIcon } from "./RuleIcon";
 import { statisticalRule } from "./battleRules";
 import { WeaponSticker } from "./Stickers";
@@ -182,12 +183,6 @@ export function Moment({ b }: { b: Battle }) {
   );
 }
 
-function safeInkColor(color: string | undefined, fallback: string): string {
-  const c = color?.trim();
-  if (c && /^(?:#[0-9a-f]{3,8}|rgba?\([\d.,\s/%]+\))$/i.test(c)) return c;
-  return fallback;
-}
-
 export function MatchScore({
   b,
   select,
@@ -197,8 +192,8 @@ export function MatchScore({
 }) {
   const unit = b.scoreUnit || "";
   const hasScore = b.ours != null && b.theirs != null;
-  const ourInk = safeInkColor(b.teams?.[0]?.color, "#c7f432");
-  const theirInk = safeInkColor(b.teams?.[1]?.color, "#ff4f79");
+  const ourInk = teamInk(b, 0);
+  const theirInk = teamInk(b, 1);
   const ourTeamInk = b.players?.[0]?.some((p) => p.ink != null)
     ? b.players[0].reduce((s, p) => s + (p.ink ?? 0), 0)
     : undefined;
@@ -210,7 +205,8 @@ export function MatchScore({
     ourTeamInk != null && theirTeamInk != null
       ? ourTeamInk + theirTeamInk
       : 0;
-  const showGauge = hasScore || inkTotal > 0;
+  const threeTeams = b.third != null;
+  const showGauge = hasScore || (!threeTeams && inkTotal > 0);
   const ourPct =
     hasScore && total > 0
       ? Math.max(4, Math.min(96, ((b.ours ?? 0) / total) * 100))
@@ -276,8 +272,8 @@ export function MatchScore({
           })}
         </div>
       </div>
-      <h3>
-        <span>我方 / 对方</span>
+      <h3 className={threeTeams ? "scoreTricolor" : undefined}>
+        <span>{threeTeams ? "我方 / 第二队 / 第三队" : "我方 / 对方"}</span>
         <b>
           {b.ours ?? "—"}
           {b.ours != null ? unit : ""}
@@ -287,8 +283,22 @@ export function MatchScore({
           {b.theirs ?? "—"}
           {b.theirs != null ? unit : ""}
         </b>
+        {threeTeams && (
+          <>
+            <i>/</i>
+            <b>
+              {b.third}
+              {unit}
+            </b>
+          </>
+        )}
       </h3>
-      {showGauge && (
+      {showGauge && threeTeams && (
+        <div className="scoreGauge scoreThree" aria-hidden="true">
+          <TricolorBar b={b} />
+        </div>
+      )}
+      {showGauge && !threeTeams && (
         <div className="scoreGaugeRow">
           {ourGaugeLabel && (
             <span className="scoreGaugeVal ours">{ourGaugeLabel}</span>

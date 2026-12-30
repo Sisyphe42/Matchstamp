@@ -1,4 +1,4 @@
-import { readDuration, specialWeapon } from "./battleFacets";
+import { readDuration, scoreOption, specialWeapon } from "./battleFacets";
 import { medalOptions } from "./medals";
 import { localizeImportedProfile } from "./splatTerms";
 import { isEventBattle, statisticalRule } from "./battleRules";
@@ -83,11 +83,7 @@ export function value(
 ) {
   if (k === "hasNotes") return b.notes?.trim() ? "有笔记" : "无笔记";
   if (k === "hasMedia") return linked?.has(b.id) ? "已关联素材" : "未关联素材";
-  if (k === "score") {
-    if (b.ours == null || b.theirs == null) return "";
-    const unit = b.scoreUnit ?? "";
-    return b.ours + unit + " : " + b.theirs + unit;
-  }
+  if (k === "score") return scoreOption(b);
   if (k === "mode") return statisticalRule(b);
   if (k === "time") return day(b.time);
   if (k === "specialWeapon") return specialWeapon(b);
@@ -203,6 +199,9 @@ export function filterRows(
       }
       if (k === "tags") return v.some((t) => b.tags?.includes(t));
       if (k === "medals") return medalOptions(b).some((m) => v.includes(m));
+      // Older saved filters stored only the first two tricolor scores.
+      if (k === "score" && b.third != null && v.includes(scoreOption(b, false)))
+        return true;
       return v.includes(value(b, k, s, linked));
     });
   });
