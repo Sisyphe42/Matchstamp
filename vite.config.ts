@@ -16,8 +16,8 @@ async function localRuntime({
   middlewares.use(attachRuntime(httpServer, true).middleware);
 }
 
-function notices(id: string, packages: string[]) {
-  const text = packages
+function packageLicenses(packages: string[]) {
+  return packages
     .map((name) => {
       const dir = "node_modules/" + name + "/";
       const version = JSON.parse(
@@ -29,9 +29,11 @@ function notices(id: string, packages: string[]) {
       );
       return name + " " + version + "\n" + license;
     })
-    .join("\n\n")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;");
+    .join("\n\n");
+}
+
+function notices(id: string, license: string) {
+  const text = license.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
   return '<template id="' + id + '">' + text + "</template>";
 }
 
@@ -135,18 +137,24 @@ export default defineConfig(({ mode, command, isPreview }) => {
               .replace(
                 "</body>",
                 () =>
-                  notices("third-party-licenses", [
-                    "react",
-                    "react-dom",
-                    "scheduler",
-                    "lucide-react",
-                    "immer",
-                    "pako",
-                    "idb-keyval",
-                    ...(mcp ? ["zod"] : []),
-                    "@fontsource/archivo-black",
-                  ]) +
-                  notices("splatoon-licenses", ["@hacceuee/s3-pixel-icons"]) +
+                  notices(
+                    "third-party-licenses",
+                    packageLicenses([
+                      "react",
+                      "react-dom",
+                      "scheduler",
+                      "lucide-react",
+                      "immer",
+                      "pako",
+                      "idb-keyval",
+                      ...(mcp ? ["zod"] : []),
+                      "@fontsource/archivo-black",
+                    ]),
+                  ) +
+                  notices(
+                    "splatoon-licenses",
+                    readFileSync("docs/licenses/SplatoonFonts.txt", "utf8"),
+                  ) +
                   "</body>",
               );
           },

@@ -5,12 +5,9 @@
     format("woff2");
   font-weight: 400;
 }
-.pxIcon {
+.hiIcon {
   display: inline-block;
   vertical-align: middle;
-  flex-shrink: 0;
-  object-fit: contain;
-  image-rendering: pixelated;
 }
 [data-skin="ink"] {
   --night: #25185c;
@@ -415,10 +412,6 @@
   height: 38px;
   object-fit: contain;
 }
-.statSticker,
-.gameButton i img {
-  image-rendering: pixelated;
-}
 .inlineWeapon {
   display: none;
 }
@@ -814,10 +807,6 @@
 .ink-mode .coopLatestBar:not(:disabled):hover {
   border-color: var(--edge-ink);
   background: var(--salmon-bg);
-}
-
-:root[data-color="light"] :is(.coopCardItem, .coopLatestBar) .pxIcon {
-  filter: drop-shadow(0 1px 0 #14141288);
 }
 
 :is(.shell, dialog) {

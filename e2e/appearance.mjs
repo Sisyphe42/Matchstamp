@@ -124,6 +124,15 @@ try {
     await expect(sheet).toBeVisible();
     const row = sheet.locator(".roster tr.mine").first();
     await expect(row).toContainText("947p");
+    const onSurface = appearance === "dark" ? /invert\(1\)/ : "none";
+    await expect(sheet.locator(".quickStats .specialHiIcon")).toHaveCSS(
+      "filter",
+      onSurface,
+    );
+    await expect(
+      sheet.locator(".roster tr:not(.mine) .specialHiIcon").first(),
+    ).toHaveCSS("filter", onSurface);
+    await expect(row.locator(".specialHiIcon")).toHaveCSS("filter", "none");
     const roster = sheet.getByRole("table", { name: /我方.*成员战绩/ });
     await expect(roster.getByRole("columnheader")).toHaveCount(7);
     for (const width of [320, 360, 390, 600, 620, 768, 1216]) {

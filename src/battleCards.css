@@ -181,7 +181,6 @@
   width: 39px;
   flex-shrink: 0;
   object-fit: contain;
-  image-rendering: pixelated;
   margin: 0;
   filter: drop-shadow(0 2px 2px #0b0b0aaa);
 }
@@ -339,11 +338,8 @@
   text-overflow: ellipsis;
 }
 .bcChip svg,
-.bcChip .pxIcon {
+.bcChip .hiIcon {
   flex-shrink: 0;
-}
-.bcChip .pxIcon {
-  image-rendering: pixelated;
 }
 .bcChip.bcLobby {
   background: var(--well);
@@ -553,6 +549,18 @@
 }
 .ink-mode .bcSceneTitle {
   text-shadow: 0 1px 0 #0b0b0a;
+}
+.ink-mode .bcLocation > *,
+.ink-mode .bcLobby {
+  font-family: var(--game-title);
+  font-synthesis: none;
+  font-weight: 400;
+}
+.ink-mode .bcLocation > span {
+  font-size: 15px;
+}
+.ink-mode .bcLobby {
+  font-size: 13px;
 }
 .ink-mode .bcSceneTitle .ruleIcon,
 .ink-mode .bcFlags svg {

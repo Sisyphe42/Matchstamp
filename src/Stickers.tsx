@@ -1,12 +1,12 @@
 import { randomSlot } from "./coopRotation";
 import { randomWeapon, rareRandomWeapon } from "./previewImages";
 import { resolveOfficialWeaponImage } from "./splatAssets";
-import splats from "@hacceuee/s3-pixel-icons/UI Icons/Splats.png";
-import splatted from "@hacceuee/s3-pixel-icons/UI Icons/Splatted.png";
-import squid from "@hacceuee/s3-pixel-icons/UI Icons/Inkling.png";
-import charge from "@hacceuee/s3-pixel-icons/Chunks Icons/No Frames/Chunk - Special Charge Up.png";
-import ink from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Turf War.png";
-export { default as gameBadge } from "@hacceuee/s3-pixel-icons/Game Selection Icons/Splatoon 3.png";
+import splats from "./splatAssets/battleUI/splats.png";
+import splatted from "./splatAssets/battleUI/splatted.png";
+import squid from "./splatAssets/battleUI/squid.png";
+import charge from "./splatAssets/skill/SpecialIncrease_Up.png";
+import ink from "./splatAssets/battleUI/regular.png";
+export { default as gameBadge } from "./splatAssets/battleUI/game.png";
 
 const metrics = [splats, squid, splatted, charge, ink];
 export function StatSticker({ index }: { index: number }) {

@@ -1,8 +1,17 @@
 @font-face {
   font-family: "Splatoon";
   font-display: swap;
-  src: url("./fonts/BlitzMain.woff2") format("woff2");
+  src: url("./fonts/BlitzMain.woff2?inline") format("woff2");
   font-weight: 400;
+}
+@font-face {
+  font-family: "Splatoon CN";
+  font-display: swap;
+  src: url("./fonts/DFP_GBZY7.woff2?inline") format("woff2");
+  font-weight: 400;
+}
+.ink-mode {
+  --game-title: "Splatoon", "Splatoon CN", "Microsoft YaHei UI", sans-serif;
 }
 :root {
   --art-cover: url("./art/fes-pc-hero-bg.png");

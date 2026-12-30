@@ -371,7 +371,7 @@ export function GameSettings({
         <>
           <SplatoonSync profiles={profiles} demo={!!profile.demo} {...sync} />
           <div className="settingsCard">
-            <LicenseNotice id="splatoon-licenses" title="像素图标许可" />
+            <LicenseNotice id="splatoon-licenses" title="游戏字体版权" />
             <SplatoonCredits />
           </div>
         </>

@@ -167,7 +167,7 @@ export function Moment({ b }: { b: Battle }) {
       <StagePhoto b={b} className="momentPhoto" />
       <div className="momentHeading">
         <RuleIcon mode={b.mode} />
-        {modeName(b.mode)}
+        <b>{modeName(b.mode)}</b>
         <span>
           {day(b.time).slice(5)} {clock(b.time)}
         </span>

@@ -9,6 +9,11 @@
 !api
 api/*
 !api/stat-uploads.ts
+!docs
+docs/*
+!docs/licenses
+docs/licenses/*
+!docs/licenses/SplatoonFonts.txt
 
 !scripts
 scripts/*
@@ -53,11 +58,13 @@ src/**
 !src/art/*.png
 !src/fonts
 !src/fonts/BlitzMain.woff2
+!src/fonts/DFP_GBZY7.woff2
 !src/stages
 !src/stages/Vss_*.png
 !src/stages/Cop_*.png
 !src/splatAssets
 !src/splatAssets/badge
+!src/splatAssets/battleUI
 !src/splatAssets/brand
 !src/splatAssets/coop
 !src/splatAssets/coopEnemy
