@@ -51,7 +51,11 @@ function Source({
     <div className="rotationSource">
       <div className="row">
         <div className="row wrap">
-          <span>Splatoon3.ink</span>
+          <span>
+            {snapshot?.provider === "spla3"
+              ? "Spla3 API · 备用来源"
+              : "Splatoon3.ink"}
+          </span>
           {updated && (
             <span>
               更新于{" "}

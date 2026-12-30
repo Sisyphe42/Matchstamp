@@ -263,6 +263,101 @@ export function parseSchedule(input: unknown): Schedule {
   return { slots, known, festival };
 }
 
+export function parseSpla3(
+  input: unknown,
+  shifts: unknown,
+  contests?: unknown,
+): Schedule {
+  const data = fields(fields(input).result);
+  const slots: Slot[] = [];
+  const known: Group[] = [];
+  const eventIds = new Map<string, number>();
+  const interval = (row: Fields) =>
+    period({ startTime: row.start_time, endTime: row.end_time });
+  for (const [key, group] of [
+    ["regular", "regular"],
+    ["bankara_open", "bankara_open"],
+    ["bankara_challenge", "bankara_challenge"],
+    ["x", "xmatch"],
+    ["event", "event"],
+    ["fest", "splatfest_open"],
+    ["fest_challenge", "splatfest_challenge"],
+  ] as const) {
+    known.push(group);
+    for (const node of list(data[key])) {
+      const time = interval(node);
+      const fest = key === "fest" || key === "fest_challenge";
+      if (
+        node.rule === null &&
+        node.stages === null &&
+        typeof node.is_fest === "boolean" &&
+        node.is_fest !== fest
+      )
+        continue;
+      const info = group === "event" ? fields(node.event) : undefined;
+      const entry = battle(
+        group,
+        {
+          vsRule: { rule: fields(node.rule).key },
+          vsStages: node.stages,
+          leagueMatchEvent: info && {
+            leagueMatchEventId: info.id,
+            name: info.name,
+          },
+        },
+        time,
+      );
+      if (info?.id != null) {
+        const id = label(info.id);
+        if (!eventIds.has(id)) eventIds.set(id, eventIds.size);
+        entry.eventGroup = eventIds.get(id);
+      }
+      slots.push(entry);
+      if (key === "fest" && node.is_tricolor === true) {
+        slots.push({
+          ...time,
+          kind: "battle",
+          group: "tricolor",
+          rule: "tricolor",
+          stages: list(node.tricolor_stages ?? []).map(stage),
+        });
+      }
+    }
+  }
+  known.push("tricolor", "coop", "big_run");
+  for (const [input, contest] of [
+    [shifts, false],
+    [contests, true],
+  ] as const) {
+    if (contest) {
+      if (input === undefined) continue;
+      known.push("eggstra_work");
+    }
+    for (const node of list(fields(input).results)) {
+      const rule = contest
+        ? "eggstra_work"
+        : node.is_big_run === true
+          ? "big_run"
+          : "regular";
+      slots.push(
+        shift(rule, {
+          startTime: node.start_time,
+          endTime: node.end_time,
+          setting: {
+            coopStage: node.stage,
+            boss: node.boss,
+            weapons: list(node.weapons, 5).map((w) => ({
+              name: w.name === "ランダム" ? "Random" : w.name,
+              image: { url: w.image },
+            })),
+          },
+        }),
+      );
+    }
+  }
+  return { slots, known };
+}
+
 export function phase(slot: Period, now: number) {
   return now < slot.start ? "next" : now < slot.end ? "now" : "past";
 }

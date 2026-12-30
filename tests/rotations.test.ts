@@ -769,11 +769,18 @@ test("离线文件保留时间、剔除无关字段并拒绝回退到旧文件",
 });
 
 test("本机合并匿名请求，拒绝密钥，不回传上游个人字段", async (t) => {
-  let requests = 0;
+  let requests = 0,
+    shared = 0;
   const handler = communityServer(
     async (url, options) => {
-      requests++;
       const target = new URL(String(url));
+      if (target.hostname === "matchstamp.vercel.app") {
+        shared++;
+        assert.equal(target.pathname, "/api/schedules");
+        assert.equal(options?.credentials, "omit");
+        return new Response(null, { status: 404 });
+      }
+      requests++;
       assert.equal(target.hostname, "splatoon3.ink");
       assert.equal(target.pathname, "/data/schedules.json");
       assert.equal(options?.credentials, "omit");
@@ -797,6 +804,17 @@ test("本机合并匿名请求，拒绝密钥，不回传上游个人字段", as
             ],
           },
           currentPlayer: sample.currentPlayer,
+          coopGroupingSchedule: {
+            regularSchedules: {
+              nodes: [
+                {
+                  ...single,
+                  startTime: new Date(now).toISOString(),
+                  endTime: new Date(now + hour).toISOString(),
+                },
+              ],
+            },
+          },
         },
       });
     },
@@ -841,6 +859,7 @@ test("本机合并匿名请求，拒绝密钥，不回传上游个人字段", as
   assert.deepEqual(data, await (await post()).json());
   assert.ok(!JSON.stringify(data).includes("ignored"));
   assert.equal(requests, 1);
+  assert.equal(shared, 1);
 });
 
 test("已公告祭典保留起止，未公布的场地不能从相邻轮换补造", () => {

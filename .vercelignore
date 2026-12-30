@@ -9,6 +9,7 @@
 !api
 api/*
 !api/stat-uploads.ts
+!api/schedules.ts
 !docs
 docs/*
 !docs/licenses

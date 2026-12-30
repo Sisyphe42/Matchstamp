@@ -34,21 +34,33 @@
 
 ## 联网与离线
 
-打开日程页才查询。HTTPS 网页版只直读固定的排班路径。本机版、开发和本机预览通过同源服务读取，服务合并并发请求，返回经过筛选的排班及原读取时间。两端均不发送个人记录、凭证或 Cookie，不跟随跳转。网络恢复后回到日程页可自动检查，在限流期间重新打开页面也要等待。
+只在查看日程时查询。HTTPS 网页版优先请求同站的 `GET /api/schedules`。本机版、开发页和本机预览通过本机服务读取 [Matchstamp 公开缓存](https://matchstamp.vercel.app/api/schedules)，与正式网页共用同一份排班。共享服务不可达、尚未部署或响应无效时，网页可直接读取 Splatoon3.ink，本机服务还可切换备用源。限流或有明确重试时间时等待，不改走直连。所有日程请求均不带个人记录、凭证或 Cookie，不跟随跳转。网络恢复后回到日程页可自动检查。
 
 普通离线版不联网。先在联网入口点 **导出排班**（窄屏上是更新时间右侧的下载图标），再将 `Matchstamp-schedules.json` 带到离线版，点 **读取排班文件**。只读取自己保存的文件，文件未经签名，结构校验不能证明来源。读取文件不会重置有效期，旧文件不能替换较新的排班。档案导入和排班文件互相独立。「斯普拉遁 3 入门」使用内置示例排班，练习时不联网，也不会读写排班缓存。
 
 ## 数据与缓存
 
-- Matchstamp 免费提供日程查询。排班来自 Splatoon3.ink，只取排班文件。未知活动保留来源名称，已收录的活动按标识查简体中文名。场地、武器和头目优先使用内置词表与图片，不请求返回的图片、用户图标或外链。
-- 每份排班在解析时为每个活动节点保留独立的分组编号，避免同名活动合并。编号只在这一份缓存或导出文件中有效。旧版文件缺少编号，按活动名、规则和场地组合归组，三项完全相同的同名活动可能合并。未提供名称的旧场次分开保留。
+- Matchstamp 免费提供日程查询。主源 Splatoon3.ink 一次提供完整排班。主源不可达、限流、超时或数据校验失败时，[共享服务](../api/schedules.ts)或本机服务才并行请求 Spla3 API 的对战、打工和团队打工竞赛。备用来源会在页面上注明。两方预告范围可能不同，最终数据源也可能相同。团队竞赛接口单独不可达时，该组标为尚未公布，已有未结束的排期不会被缺失的组别覆盖。
+- 未知活动保留来源名称，已收录的活动按标识查简体中文名。场地、武器和头目优先使用内置词表与图片，不请求返回的图片、用户图标或外链。
+- 主源按活动节点、备用源按活动标识分组，避免不同标识的同名活动合并。编号只在这一份缓存或导出文件中有效。旧版文件缺少编号，按活动名、规则和场地组合归组，三项完全相同的同名活动可能合并。未提供名称的旧场次分开保留。
 - 所有时段包含起点、不含终点。活动比赛逐段读取，段间不连续。祭典开放与挑战按模式分别读取，三色夺宝按来源给出的中间发表时间到结束时间显示，场地可以是一张或多张。打工的头目只采用班次公布的字段，忽略预测。绿色问号和金色问号可能同名，结合配发标识与已有图标识别区分，排班不使用个人逐波武器反推。
-- 浏览器按站点保存最近一次通过校验的排班、读取时间和重试状态。同一站点的档案共用，不进入档案备份，清除网站数据时删除。存储不可写时只保留在内存。每次成功后至少间隔一小时，合并并发读取，支持 Web Locks 时跨标签页互斥。网络故障和超时从一分钟起加倍退避，上限一小时。限流和格式异常至少等一小时，收到更长的 Retry-After 时继续等待。
-- 响应需符合 JSON 类型和 1 MiB 大小限制。本机服务请求超时为 12 秒，浏览器为 15 秒。空结果、结构异常、时间无效、常规对战时段全部结束或丢失整类有效排班时保留旧缓存。为防上游错误时返回旧文件，可见的 Age 达一小时或 Last-Modified 已早于两小时前也拒绝刷新。过期内容只作查阅，不标为正在进行。没有独立且明确允许使用的备用源时，使用最近一次有效排班，避免把过期镜像或历史战绩当成新排班。
+- [公开函数](../api/schedules.ts)只接收固定路径的匿名 GET，不接收参数和自定义上游地址。Vercel CDN 在各区域按需缓存成功响应，缓存时长从首次成功读取起算一小时。无人查询时无需刷新。同一个函数实例合并并发请求，提前逐出缓存、不同区域或冷启动仍可能多次回源。错误响应不缓存，不传回上游内容。
+- 浏览器按站点保存最近一次通过校验的排班、读取时间和重试状态。同一站点的档案共用，不进入档案备份，清除网站数据时删除。存储不可写时只保留在内存。沿用排班原始读取时间，命中共享缓存不会再延长一小时。合并并发读取，支持 Web Locks 时跨标签页互斥。网络故障和超时从一分钟起加倍退避，上限一小时。限流和格式异常至少等一小时，收到更长的 Retry-After 时继续等待。
+- 响应需符合 JSON 类型和 1 MiB 大小限制。主备两轮请求各限 5.5 秒。本机服务等共享响应最多 12.5 秒，网页等同站响应最多 13 秒，浏览器包含直连回退在内总计最多 26 秒。空结果、结构异常、时间无效、缺少有效对战或打工排班时保留旧缓存。可见的 Age 达一小时或 Last-Modified 已早于两小时前也拒绝刷新。过期内容只作查阅，不标为正在进行。
+
+## 免费托管方案
+
+当前选用 Vercel。项目已有站点和函数，沿用同源访问即可减少重复请求，无需另租 VPS、设置定时任务或分发访问密钥。
+
+| 方案 | 适用情况 | 主要限制 |
+| --- | --- | --- |
+| Vercel Hobby + CDN | 个人非商业站点，按需复用同一区域的响应 | 不保证全球每小时只读取一次，冷门缓存可能提前失效 |
+| Cloudflare Workers + Durable Objects | 需要由一个固定对象协调各区域的回源和重试，持久保存最近一次成功结果 | 免费版使用 SQLite 存储，Worker 和对象各有每日请求及计算额度，需另行配置 |
+| GitHub Actions + Pages | 公开仓库按小时生成静态 JSON，可把请求服务做成纯静态文件 | 定时任务可能延迟，公开仓库连续 60 天无活动会停用，客户端需核对文件时间 |
 
 ## 验证
 
-运行 `npm test` 检查解析、边界、历史匹配、请求合并和图标映射。运行 `npm run build:web` 和 `npm run build` 后执行 `node e2e/rotations.mjs`，用隔离浏览器和模拟排班检查时间轴顺序、活动开场、场间倒计时、末场结束与切换时的键盘焦点、跨时区读取、窄屏队列标签、规则图标、四栏与五栏配发、缺失的场地和头目、场地卡与原局跳转、空档案、缓存失效及离线文件。测试会读取浏览器实际用于绘制标题的字体名，分别核对汉字和英数字形，并确认武器名称、场地表格与简洁界面使用系统字体。运行 `node e2e/import.mjs` 可用合成战绩核对活动详情的同规则跳转，以及总览里活动与普通真格的分组局数。公开入口的 `node e2e/web.mjs` 也包含日程用例。未处于祭典、大型跑或团队打工竞赛期间时，使用结构样本验证相应模式。
+运行 `npm test` 检查解析、边界、历史匹配、请求合并、共享缓存剩余时长、主备切换、退避和图标映射。运行 `npm run build:web` 和 `npm run build` 后执行 `node e2e/rotations.mjs`，用隔离浏览器和模拟排班检查时间轴顺序、活动开场、场间倒计时、末场结束与切换时的键盘焦点、跨时区读取、窄屏队列标签、规则图标、四栏与五栏配发、缺失的场地和头目、场地卡与原局跳转、空档案、缓存失效及离线文件。测试会读取浏览器实际用于绘制标题的字体名，分别核对汉字和英数字形，并确认武器名称、场地表格与简洁界面使用系统字体。运行 `node e2e/import.mjs` 可用合成战绩核对活动详情的同规则跳转，以及总览里活动与普通真格的分组局数。公开入口的 `node e2e/web.mjs` 也包含日程用例。未处于祭典、大型跑或团队打工竞赛期间时，使用结构样本验证相应模式。
 
 ## 参考
 
@@ -66,4 +78,8 @@
 - [Splatoon3.ink 祭典时段](https://github.com/misenhower/splatoon3.ink/blob/main/src/stores/splatfests.mjs) 用于核对三色夺宝的起止时间和两种场地结构。
 - [Splatoon3.ink 简体中文词表](https://splatoon3.ink/data/locale/zh-CN.json) 用于核对头目、武器、场地和[活动名称](../src/rotations/events.json)，内置活动名以免额外请求语言包。
 - [Leanny/splat3 简体中文游戏语言文件](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/CNzh.json) 用于核实比赛和规则全名，因此日程显示「占地对战」「真格鱼虎对战」「三色夺宝对战」等游戏用语，历史匹配沿用原有标识。
+- [Spla3 API 使用说明](https://spla3.yuu26.com/)列出全规则排班、打工和团队竞赛接口及限流注意事项。按其约定设置请求标识，仅主源失败时读取。用[对战](https://spla3.yuu26.com/api/schedule)、[打工](https://spla3.yuu26.com/api/coop-grouping/schedule)和[团队打工竞赛](https://spla3.yuu26.com/api/coop-grouping-team-contest/schedule)对照字段及日语名称，复用本机词表。
+- [Vercel Hobby Plan](https://vercel.com/docs/plans/hobby)说明免费计划适用范围。[Vercel CDN Cache](https://vercel.com/docs/caching/cdn-cache)和 [Cache-Control headers](https://vercel.com/docs/caching/cache-control-headers)说明分区缓存、提前逐出和专用响应头。通过服务端剩余有效期控制 CDN 缓存，客户端仍校验原始时间。
+- [Cloudflare Workers 计费](https://developers.cloudflare.com/workers/platform/pricing/)、[Durable Objects 计费](https://developers.cloudflare.com/durable-objects/platform/pricing/)和 [Durable Objects 概念](https://developers.cloudflare.com/durable-objects/concepts/what-are-durable-objects/)用于比较免费额度和全局协调能力。需要集中限制回源频率时可将所有请求交给同一个对象。
+- [GitHub Actions 计费](https://docs.github.com/en/billing/concepts/product-billing/github-actions)、[定时触发条件](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)和 [GitHub Pages 限制](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)用于核实公开仓库标准运行器的免费范围、计划中断风险和静态站点带宽限制。
 - [Splatcord.ink API](https://splatcord.ink/info/api) 明示轮换接口尚不稳定，且使用同一上游，无法提供独立容灾，因此不作为备用请求目标。

@@ -29,7 +29,7 @@ const descriptions: [string, string, string][] = [
   [
     ".rotationSource",
     "排班更新时间",
-    "联网时每小时更新。过期缓存只供查阅，不能确认哪些比赛正在进行。",
+    "联网时优先读共享排班，缓存一小时。切到备用来源时，预告范围可能不同。过期内容仅供查阅。",
   ],
   [
     ".rtExpand",

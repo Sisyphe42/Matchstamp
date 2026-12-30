@@ -48,6 +48,23 @@ try {
     );
     expect(headers["referrer-policy"]).toBe("no-referrer");
     expect(headers["x-content-type-options"]).toBe("nosniff");
+    const schedules = new URL("/api/schedules", site);
+    const publicResult = await page.request.get(schedules.href, {
+      maxRedirects: 0,
+    });
+    expect(publicResult.status()).toBe(200);
+    const data = await publicResult.json();
+    expect(data.updated).toBeGreaterThan(Date.now() - 3600000);
+    expect(data.slots.some((slot) => slot.kind === "battle")).toBe(true);
+    expect(data.slots.some((slot) => slot.kind === "coop")).toBe(true);
+    expect(JSON.stringify(data)).not.toMatch(/currentPlayer|https:|image/);
+    await publicResult.dispose();
+    const invalid = await page.request.post(schedules.href, {
+      maxRedirects: 0,
+    });
+    expect(invalid.status()).toBe(405);
+    expect(invalid.headers()["cache-control"]).toContain("no-store");
+    await invalid.dispose();
     const relay = new URL("/api/stat-uploads", site);
     const rejected = await page.request.get(relay.href, { maxRedirects: 0 });
     expect(rejected.status()).toBe(405);
@@ -68,6 +85,7 @@ try {
       "/__matchstamp/splat-assets/index.json",
       "/.env",
       "/src/main.tsx",
+      "/api/schedules.ts",
       "/api/stat-uploads.ts",
       "/package.json",
     ]) {

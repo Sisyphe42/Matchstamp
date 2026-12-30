@@ -1,0 +1,53 @@
+import { hour } from "../src/rotations/cache";
+import { publicScheduleCache } from "../src/rotations/upstream";
+
+export const config = { runtime: "edge" };
+const schedules = publicScheduleCache(fetch);
+
+function error(status: number, retry?: number) {
+  return Response.json(null, {
+    status,
+    headers: {
+      "Cache-Control": "private, no-store",
+      ...(retry
+        ? {
+            "Retry-After": String(
+              Math.max(1, Math.ceil((retry - Date.now()) / 1000)),
+            ),
+          }
+        : {}),
+    },
+  });
+}
+export default async function handler(request: Request) {
+  const url = new URL(request.url);
+  if (url.pathname !== "/api/schedules") return error(404);
+  if (request.method !== "GET") return error(405);
+  if (
+    url.protocol !== "https:" ||
+    url.search ||
+    request.body ||
+    request.headers.has("authorization") ||
+    request.headers.has("cookie")
+  )
+    return error(400);
+
+  const { snapshot, error: reason, retry } = await schedules.refresh();
+  if (reason)
+    return error(
+      { limit: 429, invalid: 422, timeout: 504, network: 502 }[reason],
+      retry,
+    );
+  if (!snapshot) return error(502);
+  const ttl = Math.max(
+    0,
+    Math.floor((snapshot.updated + hour - Date.now()) / 1000),
+  );
+  return Response.json(snapshot, {
+    headers: {
+      "Cache-Control": "public, max-age=0, must-revalidate",
+      "Vercel-CDN-Cache-Control": "public, s-maxage=" + ttl,
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}

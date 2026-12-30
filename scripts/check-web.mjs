@@ -29,6 +29,8 @@ assert.equal(
   "frame-ancestors 'none'; " + connections,
   "Vercel 与页面的联网范围应一致",
 );
+assert(html.includes("/api/schedules"), "缺少日程共享缓存入口");
+assert(!html.includes("spla3.yuu26.com"), "备用排班应由服务读取");
 assert(html.includes("/api/stat-uploads"), "缺少上传编号核对入口");
 assert(
   !/<(?:script|link)\b[^>]+(?:src|href)="(?!data:)/i.test(html),

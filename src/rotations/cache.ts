@@ -10,8 +10,9 @@ import {
 export const hour = 3_600_000;
 export const scheduleSite = "splatoon3.ink";
 export const schedulePath = "/data/schedules.json";
+export const sharedPath = "/api/schedules";
 export const cacheKey = "matchstamp:schedules:v1";
-export type Snapshot = Schedule & { updated: number };
+export type Snapshot = Schedule & { updated: number; provider?: "spla3" };
 type Reason = "timeout" | "limit" | "invalid" | "network";
 export type State = {
   snapshot?: Snapshot;
@@ -106,6 +107,7 @@ export function readSnapshot(input: unknown, now: number): Snapshot {
   return {
     known: s.known,
     updated: s.updated,
+    ...(s.provider === "spla3" ? { provider: s.provider } : {}),
     festival: s.festival && { start: s.festival.start, end: s.festival.end },
     slots: slots.sort((a, b) => a.start - b.start),
   };
@@ -134,12 +136,9 @@ export function retryAfter(header: string | null, now: number) {
   return validTime(time) ? time : 0;
 }
 
-export async function readResponse(
-  response: Response,
-  local = false,
-): Promise<Snapshot> {
+export async function readJson(response: Response): Promise<unknown> {
   const now = Date.now();
-  if (!response.ok) {
+  if (response.status !== 200) {
     await response.body?.cancel();
     const reason =
       response.status === 429
@@ -151,13 +150,17 @@ export async function readResponse(
             : "network";
     throw new ReadFailure(
       reason,
-      retryAfter(response.headers.get("retry-after"), now),
+      Math.max(
+        reason === "limit" ? now + hour : 0,
+        retryAfter(response.headers.get("retry-after"), now),
+      ),
     );
   }
   const modified = Date.parse(response.headers.get("last-modified") ?? "");
   if (
     !response.body ||
-    !response.headers.get("content-type")?.includes("application/json") ||
+    response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
+      "application/json" ||
     Number(response.headers.get("age")) * 1000 >= hour ||
     modified <= now - 2 * hour
   ) {
@@ -179,36 +182,36 @@ export async function readResponse(
     body += decoder.decode(value, { stream: true });
   }
   try {
-    const data: unknown = JSON.parse(body + decoder.decode());
-    if (local) return readSnapshot(data, Date.now());
-    const schedule = parseSchedule(data);
-    const regular = schedule.slots.filter(
-      (slot) =>
-        slot.kind === "battle" &&
-        slot.group !== "event" &&
-        slot.group !== "tricolor",
-    );
-    if (regular.length && regular.every((slot) => slot.end <= now))
-      throw Error();
-    return { ...schedule, updated: now };
+    return JSON.parse(body + decoder.decode());
   } catch {
     throw new ReadFailure("invalid");
   }
 }
 
-function ensureCoverage(
+export async function readResponse(
+  response: Response,
+  local = false,
+): Promise<Snapshot> {
+  const data = await readJson(response);
+  const now = Date.now();
+  try {
+    const snapshot = local
+      ? readSnapshot(data, now)
+      : { ...parseSchedule(data), updated: now };
+    ensureCoverage(snapshot, undefined, now);
+    return snapshot;
+  } catch {
+    throw new ReadFailure("invalid");
+  }
+}
+
+export function ensureCoverage(
   next: Snapshot,
   prev: Snapshot | undefined,
   now: number,
 ) {
   if (!fresh(next, now)) throw new ReadFailure("invalid");
-  if (!prev) return;
-  if (
-    next.updated < prev.updated ||
-    prev.slots.some((s) => s.end > now && !next.known.includes(s.group))
-  )
-    throw new ReadFailure("invalid");
-  // An empty core schedule must not erase a usable rotation, including during festivals.
+  // Future events alone cannot establish a current battle or shift rotation.
   for (const kind of ["battle", "coop"] as const) {
     const relevant = (s: Slot) =>
       s.kind === kind &&
@@ -216,9 +219,14 @@ function ensureCoverage(
       s.group !== "eggstra_work" &&
       s.group !== "tricolor" &&
       s.end > now;
-    if (prev.slots.some(relevant) && !next.slots.some(relevant))
-      throw new ReadFailure("invalid");
+    if (!next.slots.some(relevant)) throw new ReadFailure("invalid");
   }
+  if (!prev) return;
+  if (
+    next.updated < prev.updated ||
+    prev.slots.some((s) => s.end > now && !next.known.includes(s.group))
+  )
+    throw new ReadFailure("invalid");
   for (const group of [
     "regular",
     "xmatch",
@@ -242,9 +250,29 @@ function ensureCoverage(
   }
 }
 
+export async function readShared(
+  request: () => Promise<Response>,
+  direct: () => Promise<Snapshot>,
+  previous?: Snapshot,
+) {
+  try {
+    const snapshot = await readResponse(await request(), true);
+    ensureCoverage(snapshot, previous, Date.now());
+    return snapshot;
+  } catch (failure) {
+    // Respect upstream backoff even if a direct connection is available.
+    if (
+      failure instanceof ReadFailure &&
+      (failure.reason === "limit" || failure.after > Date.now())
+    )
+      throw failure;
+    return direct();
+  }
+}
+
 type StoragePort = Pick<Storage, "getItem" | "setItem">;
 export function createScheduleCache(
-  load: () => Promise<Snapshot>,
+  load: (previous?: Snapshot) => Promise<Snapshot>,
   storage?: StoragePort,
   now = Date.now,
   locks?: LockManager,
@@ -291,7 +319,7 @@ export function createScheduleCache(
     const state = current();
     if (state.retry > now()) return state;
     try {
-      const snapshot = await load();
+      const snapshot = await load(state.snapshot);
       ensureCoverage(snapshot, state.snapshot, now());
       return save({ snapshot, retry: snapshot.updated + hour, failures: 0 });
     } catch (error) {

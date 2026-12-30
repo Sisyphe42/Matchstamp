@@ -91,6 +91,10 @@ export function coopStageCanonicalName(stage: string, key?: string) {
   return stageName(stageAlias(stage.trim()), key);
 }
 export const coopBossCanonicalName = terms(BUNDLED_COOP_ENEMY_ALIASES, {
+  ヨコヅナ: "横纲",
+  タツ: "辰龙",
+  ジョー: "巨颚",
+  オカシラ連合: "头目联合",
   Triumvirate: "头目联合",
   Snatcher: "拾蛋鱼",
   Smallfry: "小鲑鱼",

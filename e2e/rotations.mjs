@@ -201,7 +201,8 @@ export async function checkWebRotations(browser, hosted) {
     viewport: { width: 1330, height: 840 },
   });
   const errors = [];
-  let calls = 0;
+  let calls = 0,
+    direct = 0;
   const header = JSON.parse(
     readFileSync("vercel.json", "utf8"),
   ).headers[0].headers.find((x) => x.key === "Content-Security-Policy");
@@ -217,10 +218,13 @@ export async function checkWebRotations(browser, hosted) {
             headers: { [header.key]: header.value },
           });
     const headers = await req.allHeaders();
+    const shared =
+      url.origin === new URL(site).origin && url.pathname === "/api/schedules";
     if (
       url.protocol !== "https:" ||
-      url.host !== "splatoon3.ink" ||
-      url.pathname !== "/data/schedules.json" ||
+      (!shared &&
+        (url.host !== "splatoon3.ink" ||
+          url.pathname !== "/data/schedules.json")) ||
       url.search ||
       req.method() !== "GET" ||
       req.postData() ||
@@ -231,19 +235,26 @@ export async function checkWebRotations(browser, hosted) {
       errors.push(req.method() + " " + url.host + url.pathname);
       return route.abort();
     }
-    calls++;
+    if (shared) {
+      calls++;
+      if (calls === 1) return route.fulfill({ status: 404 });
+      if (calls === 2)
+        return route.fulfill({
+          status: 422,
+          headers: { "Retry-After": "3600" },
+        });
+      if (calls === 3)
+        return route.fulfill({
+          json: {
+            ...JSON.parse(file.toString()).snapshot,
+            updated: edge + 2 * hour,
+            provider: "spla3",
+          },
+        });
+      return route.fulfill({ status: 429, headers: { "Retry-After": "7200" } });
+    }
+    direct++;
     const cors = { "Access-Control-Allow-Origin": "*" };
-    if (calls === 2)
-      return route.fulfill({ json: { data: {} }, headers: cors });
-    if (calls === 4)
-      return route.fulfill({
-        status: 429,
-        headers: {
-          ...cors,
-          "Retry-After": "7200",
-          "Access-Control-Expose-Headers": "Retry-After",
-        },
-      });
     return route.fulfill({ json: response, headers: cors });
   });
   const p = await context.newPage();
@@ -383,6 +394,15 @@ export async function checkWebRotations(browser, hosted) {
   await expect(stage.locator(".stageCover img")).toBeVisible();
   await checkFonts(p, true);
   await expect(stage.locator(".stageLine")).toHaveCount(5);
+  await expect(
+    stage.locator(".stageLine button > span:first-child"),
+  ).toHaveText([
+    "真格区域",
+    "真格塔楼",
+    "真格鱼虎对战",
+    "真格蛤蜊",
+    "占地对战",
+  ]);
   await expect(stage.getByText("占地对战", { exact: true })).toBeVisible();
   const area = button(stage, "真格区域 6 胜 5 负 54.5%");
   await expect(area).toHaveAttribute("data-selected", "true");
@@ -593,6 +613,7 @@ export async function checkWebRotations(browser, hosted) {
   await p.clock.fastForward(hour + 1000);
   await expect(p.locator(".rotationSource")).toContainText("缓存有效");
   expect(calls).toBe(3);
+  await expect(p.locator(".rotationSource")).toContainText("Spla3 API");
   await p.evaluate(() => localStorage.removeItem("matchstamp:schedules:v1"));
   await p.reload({ timeout: 60000 });
   await open();
@@ -603,6 +624,7 @@ export async function checkWebRotations(browser, hosted) {
   await p.clock.fastForward(hour + 1000);
   await expect(p.locator(".rotationSource")).toContainText("来源限流");
   expect(calls).toBe(4);
+  expect(direct).toBe(1);
   expect(errors).toEqual([]);
   await context.close();
   return file;
