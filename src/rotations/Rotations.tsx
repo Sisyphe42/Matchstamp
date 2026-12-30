@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { CalendarClock, Download, Upload } from "lucide-react";
 import { download } from "../core";
 import { CoopRuleIcon, LobbyIcon } from "../GameIcons";
-import { fresh } from "./cache";
+import { fresh, type Snapshot } from "./cache";
 import { canReadSchedule, scheduleCache } from "./client";
 import { groups, phase, type Slot } from "./schedule";
 import { modes, timeline, type Filter, type Period } from "./timeline";
@@ -21,8 +21,28 @@ const reasons = {
   invalid: "来源排班已过期、内容不完整或格式异常",
 };
 
-function Source({ data }: { data: ReturnType<typeof useSchedule> }) {
+function Source({
+  data,
+  practice,
+}: {
+  data: ReturnType<typeof useSchedule>;
+  practice?: boolean;
+}) {
   const input = useRef<HTMLInputElement>(null);
+  if (practice) {
+    return (
+      <div className="rotationSource">
+        <div className="row">
+          <div className="row wrap">
+            <span>示例排班 · 练习模式</span>
+          </div>
+        </div>
+        <div role="status">
+          <p>练习使用内置示例排班，不会联网或改动排班缓存。</p>
+        </div>
+      </div>
+    );
+  }
   const { now, snapshot, busy, offline, retry, error } = data;
   const stale = snapshot && !fresh(snapshot, now);
   const updated = snapshot && new Date(snapshot.updated);
@@ -151,8 +171,8 @@ function PeriodHeader({
   );
 }
 
-export function Rotations(props: HistoryProps) {
-  const data = useSchedule();
+export function Rotations(props: HistoryProps & { practice?: Snapshot }) {
+  const data = useSchedule(props.practice);
   const { snapshot, now } = data;
   const [kind, change] = useState<Slot["kind"]>("battle");
   const [filter, choose] = useState<Filter>("all");
@@ -176,6 +196,7 @@ export function Rotations(props: HistoryProps) {
           {(["battle", "coop"] as const).map((k) => (
             <button
               key={k}
+              data-guide={k === "coop" ? "rotation-coop" : undefined}
               aria-label={k === "battle" ? "对战" : "打工"}
               aria-pressed={kind === k}
               onClick={() => {
@@ -199,6 +220,7 @@ export function Rotations(props: HistoryProps) {
         </div>
         <select
           aria-label="日程模式"
+          data-guide="rotation-mode"
           value={filter}
           onChange={(event) => selectMode(event.target.value as Filter)}
         >
@@ -247,7 +269,7 @@ export function Rotations(props: HistoryProps) {
           {Intl.DateTimeFormat().resolvedOptions().timeZone}
         </span>
       </div>
-      <Source data={data} />
+      <Source data={data} practice={!!props.practice} />
       {snapshot && result ? (
         <>
           {periods.length > 0 && (

@@ -64,9 +64,54 @@ const descriptions: [string, string, string][] = [
       : "先启动 Matchstamp 本机版，再前往本机版的软件设置。当前页面不会自行启动服务或传出档案。",
   ],
   [
+    "#runtime-ai .settingsCard,#runtime-ai",
+    "内置 AI",
+    "支持 OpenAI、Responses、Anthropic 与本机 Ollama。生成前可核对发送资料，草稿经确认才保存。",
+  ],
+  [
+    ".aiLaunch",
+    "AI 复盘",
+    "从当前记录或复盘页发起内置 AI 复盘。点击生成前不会发送资料。",
+  ],
+  [
     ".aiReviews article,.aiReviews",
     "AI 建议",
-    "外部助手的复盘建议与手写笔记分开保存。点时间跳到录像，移除建议会保留原来的笔记和解析结果。",
+    "内置 AI 与外部助手的复盘建议都与手写笔记分开保存。点时间跳到录像，移除建议会保留原来的笔记和解析结果。",
+  ],
+  [
+    ".hl-notes",
+    "手记引用的高光",
+    "这里集中展示被对局手记引用的高光片段，点按可跳到高光页面。",
+  ],
+  [
+    ".rotationFilters",
+    "切换日程类型",
+    "在「对战」与「打工」排班间切换。活动比赛在对战的模式筛选里查看。",
+  ],
+  [
+    ".rotationTools select[aria-label=日程模式]",
+    "筛选日程模式",
+    "按一般、蛮颓、X、活动、祭典或打工类型筛选时间轴。",
+  ],
+  [
+    ".rotationJump",
+    "快速跳转时段",
+    "直接定位到指定时段或活动卡片。",
+  ],
+  [
+    ".eventSchedule,.eventTimes",
+    "活动比赛时间轴",
+    "同一活动共用规则与场地，时间轴标出当前场次、空档与下一场。",
+  ],
+  [
+    ".rotationSupply,.shiftKit,.rotationKing",
+    "配发武器与头目",
+    "查看本班次配发武器、随机武器标记和已公布的头目鲑鱼。",
+  ],
+  [
+    ".rotationExport",
+    "导出排班",
+    "保存当前公开排班 JSON，供普通离线版在日程页读取。",
   ],
   [
     ".gameButton",
@@ -287,7 +332,7 @@ const descriptions: [string, string, string][] = [
 type Topic = { target?: HTMLElement; name: string; detail: string };
 type HelpPage = Page | "plugin";
 const navigation =
-  ".rail nav button,.recordTabs button,.ia-sections nav button,.settingsNav button";
+  ".rail nav button,.recordTabs button,.ia-sections nav button,.settingsNav button,.rotationFilters button,.hl-switch button";
 const activeControls =
   navigation + ",.pageHelpToggle,.pageHelpExit,.guideEntry,.rtBanner button";
 function topic(el: Element, page: HelpPage, generic: boolean): Topic {

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { cacheKey } from "./cache";
+import { cacheKey, type Snapshot } from "./cache";
 import { canReadSchedule, scheduleCache } from "./client";
 
-export function useSchedule() {
+export function useSchedule(practice?: Snapshot) {
   const [state, setState] = useState(scheduleCache.current);
   const [now, tick] = useState(Date.now);
   const [busy, setBusy] = useState(false);
@@ -10,6 +10,7 @@ export function useSchedule() {
   const [fileError, setFileError] = useState("");
   const [revision, check] = useState(0);
   useEffect(() => {
+    if (practice) return;
     let active = true;
     let timer: number;
     function sync() {
@@ -53,9 +54,9 @@ export function useSchedule() {
       window.removeEventListener("offline", sync);
       window.removeEventListener("storage", changed);
     };
-  }, [revision]);
+  }, [practice, revision]);
   async function restore(file: File) {
-    if (canReadSchedule) return;
+    if (practice || canReadSchedule) return;
     try {
       if (file.size > 1024 * 1024) throw Error();
       const data = JSON.parse(await file.text());
@@ -68,6 +69,19 @@ export function useSchedule() {
         "无法读取这份排班。请使用 Matchstamp 导出的有效文件，且不能早于已有缓存。",
       );
     }
+  }
+  if (practice) {
+    return {
+      now: practice.updated,
+      snapshot: practice,
+      retry: 0,
+      error: undefined,
+      failures: 0,
+      busy: false,
+      offline: false,
+      fileError: "",
+      restore,
+    };
   }
   return {
     now,

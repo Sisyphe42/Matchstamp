@@ -25,13 +25,13 @@ type Course = { id: Guide; title: string; summary: string; steps: Lesson[] };
 const app: Course = {
   id: "app",
   title: titles.app,
-  summary: "档案、手记、媒体与复盘",
+  summary: "档案、手记、高光与复盘",
   steps: appCourse,
 };
 const splatoon: Course = {
   id: "splatoon3",
   title: titles.splatoon3,
-  summary: "对战、分析、打工与导入",
+  summary: "对战、日程、打工与导入",
   steps: gameCourse,
 };
 function gameCourseFor(id?: string, plugin?: GamePlugin): Course | undefined {

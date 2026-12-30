@@ -34,6 +34,11 @@ export function useTourInput(
         ?.closest("dialog")
         ?.querySelector<HTMLButtonElement>(".pcCloseBtn")
         ?.click();
+    } else if (step.action === "stage-card") {
+      anchor
+        ?.closest("dialog")
+        ?.querySelector<HTMLButtonElement>(".sheetTitle button")
+        ?.click();
     } else callbacks.current.next();
   }
   useLayoutEffect(() => {
@@ -136,6 +141,16 @@ export function useTourInput(
         advance();
         return;
       }
+      if (
+        !writing &&
+        !menu &&
+        anchor &&
+        e.target instanceof HTMLFormElement &&
+        e.target.contains(anchor)
+      ) {
+        advance();
+        return;
+      }
       if (!inCard(e.target as Element)) {
         block(e);
         if (writing) hint("先给这条记录写个标题");
@@ -149,7 +164,10 @@ export function useTourInput(
         writing &&
         el.closest("button")?.type === "submit" &&
         el.closest("form") === field?.form;
-      const closeKit = step.action === "gear" && el.closest(".pcCloseBtn");
+      const closeKit =
+        (step.action === "gear" && el.closest(".pcCloseBtn")) ||
+        (step.action === "stage-card" &&
+          el.closest("dialog .sheetTitle button"));
       if (!menu && (item || save || closeKit) && step.action !== "finish") {
         if (step.action === "read") {
           block(e);
@@ -173,7 +191,14 @@ export function useTourInput(
           hint("这波已经达标了。找交付量低于配额的一行。");
         } else if (
           !text &&
-          !["scrub", "gear", "period", "select"].includes(step.action ?? "")
+          ![
+            "scrub",
+            "gear",
+            "period",
+            "select",
+            "stage-card",
+            "rotation-mode",
+          ].includes(step.action ?? "")
         ) {
           advance();
         }
@@ -207,6 +232,10 @@ export function useTourInput(
       if (step.action === "select" && e.type === "change") {
         if ((e.target as HTMLSelectElement).value) advance();
         else hint("选一个默认值继续练习");
+      }
+      if (step.action === "rotation-mode" && e.type === "change") {
+        if ((e.target as HTMLSelectElement).value === "event") advance();
+        else hint("选择「活动比赛」查看多场次时间轴");
       }
       if (text && e.type === "input") {
         if (search) setReady(false);

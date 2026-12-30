@@ -37,6 +37,10 @@ export const reopen: Partial<Record<Scene, string[]>> = {
   cards: ['[data-guide="cards"]'],
   failed: ['[data-guide="failed"]'],
   matrix: ['[data-guide="matrix"]'],
+  "stage-card": [
+    '.rotationTimeline > li:first-child .rotationSlot[data-group="bankara_challenge"] .rotationMap',
+  ],
+  "rotations-coop": ['[data-guide="rotation-coop"]'],
   review: [".dt-drop"],
 };
 
@@ -74,6 +78,8 @@ const hitSelectors: Partial<Record<NonNullable<Lesson["action"]>, string>> = {
   loss: "button",
   scrub: 'input[type="range"]',
   matrix: "button.ia-link",
+  stage: ".rotationMap",
+  "stage-card": ".stageLine > button",
   gear: ".pcMainOrb, .pcSubOrb, .pcGearCol, .pcGearVisual, .pcWeaponShowcase",
 };
 
@@ -121,6 +127,19 @@ export function describe(step: Lesson, el: HTMLElement): string {
       );
     case "matrix":
       return el.title;
+    case "stage":
+      return el.getAttribute("aria-label") ?? "";
+    case "stage-card":
+      return [...el.querySelectorAll("span, strong")]
+        .map((n) => n.textContent?.trim())
+        .filter(Boolean)
+        .join("　");
+    case "rotation-mode":
+      return (
+        (el.getAttribute("aria-label") ?? "") +
+        " · " +
+        ((el as HTMLSelectElement).selectedOptions[0]?.textContent ?? "")
+      );
     case "gear": {
       const piece = read(".pcGearPieceName");
       if (piece)
@@ -152,7 +171,15 @@ export function keyboardTargets(step: Lesson, anchor: HTMLElement) {
                 "button.ia-link:not(:disabled)",
               ),
             ]
-          : anchor.matches("input,button,select")
+          : step.action === "stage"
+            ? [...anchor.querySelectorAll<HTMLElement>(".rotationMap")]
+            : step.action === "stage-card"
+              ? [
+                  ...anchor.querySelectorAll<HTMLElement>(
+                    ".stageLine > button:not(:disabled)",
+                  ),
+                ]
+              : anchor.matches("input,button,select")
             ? [anchor]
             : [
                 ...anchor.querySelectorAll<HTMLElement>(

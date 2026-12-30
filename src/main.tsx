@@ -40,7 +40,7 @@ import {
 } from "./autoSync";
 import { MediaLibrary } from "./MediaLibrary";
 import { HighlightNotes } from "./HighlightLibrary";
-import { matchesHighlight, savedClips } from "./highlights";
+import { matchesHighlight, savedClips, suggestions } from "./highlights";
 import { forgetMedia } from "./mediaCore";
 import { produce } from "immer";
 import { get } from "idb-keyval";
@@ -100,7 +100,11 @@ import {
 import { AppSettings, upgradeVault, type RailMode } from "./AppSettings";
 import { useOnboarding, type Destination } from "./Onboarding";
 import { PageHelp } from "./PageHelp";
-import { practiceVault } from "./guidePractice";
+import {
+  practiceAcceptedHighlight,
+  practiceSchedule,
+  practiceVault,
+} from "./guidePractice";
 import type { Guide, Lesson } from "./tourSteps";
 import { loadMotionPref, saveMotionPref, type MotionPref } from "./motion";
 import { useColorMode } from "./colorMode";
@@ -236,7 +240,16 @@ function App({ initial }: { initial: Vault }) {
   const [vault, setDb] = useState(initial),
     current = useRef(initial);
   const [practice, setPractice] = useState<Vault>();
+  const practiceRef = useRef<Vault | undefined>(undefined);
+  const setPracticeState = useCallback((next: Vault | undefined) => {
+    practiceRef.current = next;
+    setPractice(next);
+  }, []);
   const [visit, setVisit] = useState(0);
+  const demoSchedule = useMemo(
+    () => (practice ? practiceSchedule() : undefined),
+    [Boolean(practice), visit],
+  );
   const db = practice ?? vault;
   const original = vault.profiles.find((x) => x.id === vault.current)!;
   const p = db.profiles.find((x) => x.id === db.current)!;
@@ -284,8 +297,9 @@ function App({ initial }: { initial: Vault }) {
     afterSave?: () => void,
     onFailure?: () => void,
   ) {
-    if (practice) {
-      setPractice((previous) => previous && produce(previous, f));
+    if (practiceRef.current) {
+      setPracticeState(produce(practiceRef.current, f));
+      afterSave?.();
       return;
     }
     if (writer.stopped) return;
@@ -322,7 +336,7 @@ function App({ initial }: { initial: Vault }) {
   );
   const [workspace, setPage] = useState<Workspace>(() => startPage(p));
   const activeTab = plugin?.tabs?.find((tab) => tabRoute(tab) === workspace);
-  const showRotations = !practice && gameId(p) === defaultGameId;
+  const showRotations = gameId(p) === defaultGameId;
   const page: WorkspacePage | "plugin" = activeTab
     ? "plugin"
     : showRotations && workspace === "rotations"
@@ -583,34 +597,70 @@ function App({ initial }: { initial: Vault }) {
       };
     }
     const { scene } = step;
-    const next =
-      practice && sameCourse && guide !== "splatoon3"
-        ? practice
+    let next =
+      practiceRef.current && sameCourse && guide !== "splatoon3"
+        ? practiceRef.current
         : practiceVault(original, guide);
+    const clip = next.profiles[0].media[0];
+    let targetHighlight: { id: string; highlight: string } | undefined;
+    if (scene === "highlights" && clip) {
+      const pending = suggestions(next.profiles[0], clip);
+      if (!pending.length) {
+        next = produce(next, (draft) => {
+          draft.profiles[0].media[0].highlights = [];
+        });
+      }
+      const firstPending = suggestions(
+        next.profiles[0],
+        next.profiles[0].media[0],
+      )[0];
+      if (firstPending)
+        targetHighlight = { id: clip.id, highlight: firstPending.id };
+    }
+    if (scene === "reel" && clip) {
+      let accepted = clip.highlights?.find((h) => h.state === "accepted");
+      if (!accepted) {
+        const added = practiceAcceptedHighlight(next.profiles[0]);
+        next = produce(next, (draft) => {
+          const media = draft.profiles[0].media[0];
+          media.highlights = [added, ...(media.highlights ?? [])];
+        });
+        accepted = added;
+      }
+      targetHighlight = { id: clip.id, highlight: accepted.id };
+    }
     const sample = next.profiles[0];
-    if (plugin && next !== practice) {
+    if (plugin && next !== practiceRef.current) {
       selectPlugin(next, sample, plugin);
       setRecordAccess(next, sample, plugin, true);
     }
-    setPractice(next);
+    setPracticeState(next);
     setVisit((n) => n + 1);
     const coop = ["coop", "failed", "shift", "crew"].includes(scene);
+    const rotation = ["rotations", "stage-card", "rotations-coop"].includes(
+      scene,
+    );
     const pg: Workspace = scene.startsWith("tab:")
       ? (scene as TabRoute)
-      : scene === "analysis" || scene === "matrix"
-        ? "analysis"
-        : coop || ["battles", "cards", "drill"].includes(scene)
-          ? "battles"
-          : scene === "settings" ||
-              scene === "preferences" ||
-              scene === "plugin-settings" ||
-              scene === "game-settings"
-            ? "settings"
-            : scene === "media" || scene === "bookmark"
-              ? "media"
-              : scene === "notes"
-                ? "notes"
-                : "home";
+      : rotation
+        ? "rotations"
+        : scene === "analysis" || scene === "matrix"
+          ? "analysis"
+          : coop || ["battles", "cards", "drill"].includes(scene)
+            ? "battles"
+            : scene === "settings" ||
+                scene === "preferences" ||
+                scene === "plugin-settings" ||
+                scene === "game-settings"
+              ? "settings"
+              : scene === "media" ||
+                  scene === "bookmark" ||
+                  scene === "highlights" ||
+                  scene === "reel"
+                ? "media"
+                : scene === "notes"
+                  ? "notes"
+                  : "home";
     go(pg);
     scopeSet(
       step.id === "period" || guide === "app"
@@ -645,6 +695,9 @@ function App({ initial }: { initial: Vault }) {
     if (scene === "editor") open({ mode: "edit" });
     if (scene === "import" || scene === "review")
       open({ mode: "import", initialSite: "file" });
+    if (targetHighlight) {
+      targeting({ ...targetHighlight, token: Date.now() });
+    }
     if (step.id === "return") {
       const media = sample.media[0];
       targeting({ id: media.id, time: media.marks[0].time, token: Date.now() });
@@ -653,7 +706,7 @@ function App({ initial }: { initial: Vault }) {
   function exitPractice(to?: Destination) {
     destination.current = to;
     dismiss();
-    setPractice(undefined);
+    setPracticeState(undefined);
     returnTo.current?.();
     returnTo.current = undefined;
   }
@@ -1476,7 +1529,13 @@ function App({ initial }: { initial: Vault }) {
             />
           )}
           {page === "rotations" && (
-            <Rotations key={p.id} profile={p} detail={detail} openCoop={openCoopShift} />
+            <Rotations
+              key={p.id + ":" + visit}
+              profile={p}
+              detail={detail}
+              openCoop={openCoopShift}
+              practice={demoSchedule}
+            />
           )}
           {page === "home" && !!shortcuts?.length && (
             <PluginShortcuts tabs={shortcuts} open={openTab} />

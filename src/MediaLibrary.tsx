@@ -445,7 +445,7 @@ function Library(props: Props) {
       />
       <div className="hl-switch" role="group" aria-label="媒体视图">
         <button aria-pressed={!highlights} onClick={() => showHighlights(undefined)}><Film size={16}/>素材库</button>
-        <button aria-pressed={!!highlights} onClick={() => showHighlights({})}><Clapperboard size={16}/>高光片段</button>
+        <button data-guide="highlights" aria-pressed={!!highlights} onClick={() => showHighlights({})}><Clapperboard size={16}/>高光片段</button>
       </div>
       {highlights ? <Highlights
         {...props}
@@ -1099,7 +1099,7 @@ function Editor({
             <button className="btn primary">保存资料</button>
           </form>
         )}
-        {practice && m.kind==="code" ? (
+        {practice && !url && m.duration != null ? (
           <div className="ml-screen guidePlayback">
             <div className="row between">
               <b>练习时间轴</b>

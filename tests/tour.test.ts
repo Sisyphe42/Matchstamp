@@ -4,7 +4,14 @@ import { placeCoach, visibleBox } from "../src/tourPosition";
 import { appCourse, gameCourse } from "../src/tourSteps";
 import { blank } from "../src/core";
 import { planImport } from "../src/importer";
-import { practiceImport, practiceVault } from "../src/guidePractice";
+import {
+  practiceAcceptedHighlight,
+  practiceImport,
+  practiceSchedule,
+  practiceVault,
+} from "../src/guidePractice";
+import { stageStats } from "../src/rotations/history";
+import { example } from "../src/core";
 
 test("the import exercise previews one duplicate and one new match", () => {
   const original = blank("个人");
@@ -33,6 +40,37 @@ test("custom game practice keeps the game and isolates private data", () => {
   assert.deepEqual(sample.prefs, {});
   assert.equal(sample.media[0].links[0].battleId, sample.battles[0].id);
   assert.deepEqual(sample.coops, []);
+  assert.equal(sample.media[0].kind, "video");
+  assert.equal(sample.media[0].highlightSignals?.length, 1);
+  assert.equal(practiceAcceptedHighlight(sample).state, "accepted");
+});
+
+test("practice schedule stays offline and matches demo stage stats", () => {
+  const demo = example();
+  const now = Date.UTC(2026, 8, 12, 12, 30);
+  const snapshot = practiceSchedule(now);
+  assert.equal(snapshot.updated, now);
+  assert.ok(
+    snapshot.slots.some(
+      (s) => s.group === "regular" && s.start <= now && now < s.end,
+    ),
+  );
+  assert.ok(snapshot.slots.some((s) => s.group === "regular" && s.start > now));
+  assert.ok(
+    snapshot.slots.filter((s) => s.group === "event").length >= 3,
+  );
+  assert.ok(
+    snapshot.slots.some((s) => s.group === "coop" && s.start <= now && now < s.end),
+  );
+  const challenge = snapshot.slots.find(
+    (s) => s.group === "bankara_challenge" && s.start <= now && now < s.end,
+  );
+  assert.ok(challenge && challenge.kind === "battle");
+  for (let i = 0; i < challenge.stages.length; i++) {
+    const stats = stageStats(demo, challenge, i);
+    const active = stats.find((row) => row.rule === challenge.rule);
+    assert.ok(active && active.rows.length > 0);
+  }
 });
 
 test("guide steps have stable unique identifiers and contiguous chapters", () => {

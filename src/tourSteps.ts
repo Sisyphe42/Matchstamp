@@ -7,6 +7,8 @@ export type Scene =
   | "search"
   | "media"
   | "bookmark"
+  | "highlights"
+  | "reel"
   | "notes"
   | "settings"
   | "game-settings"
@@ -18,6 +20,9 @@ export type Scene =
   | "analysis"
   | "matrix"
   | "drill"
+  | "rotations"
+  | "stage-card"
+  | "rotations-coop"
   | "battles"
   | "cards"
   | "coop"
@@ -44,6 +49,9 @@ export type Lesson = {
     | "players"
     | "gear"
     | "matrix"
+    | "stage"
+    | "stage-card"
+    | "rotation-mode"
     | "wave"
     | "shift"
     | "finish";
@@ -110,7 +118,7 @@ export const appCourse: Lesson[] = [
     scene: "home",
     target: ".toolbar .search",
     title: "找回刚才的记录",
-    text: "点搜索按钮，或用 Ctrl + K 打开搜索。对局、书签和素材都能在这里找。",
+    text: "点搜索按钮，或用 Ctrl + K 打开搜索。对局、高光、书签和素材都能在这里找。",
   },
   {
     id: "query",
@@ -184,6 +192,30 @@ export const appCourse: Lesson[] = [
     text: "看看进度条上的位置和时间。以后打开原录像，就能从标记处继续看。",
   },
   {
+    id: "highlights",
+    chapter: "高光与集锦",
+    scene: "media",
+    target: '[data-guide="highlights"]',
+    title: "打开高光片段",
+    text: "点「高光片段」。录像解析线索和刚才的书签会自动汇成待确认推荐。",
+  },
+  {
+    id: "accept-highlight",
+    chapter: "高光与集锦",
+    scene: "highlights",
+    target: '[data-guide="accept-highlight"]',
+    title: "确认收录一条高光",
+    text: "核对名称和区间，点「确认收录」。收录后可写片段手记、收藏或单独导出。",
+  },
+  {
+    id: "add-reel",
+    chapter: "高光与集锦",
+    scene: "reel",
+    target: '[data-guide="toggle-reel"]',
+    title: "把片段加入集锦",
+    text: "点「加入集锦」。之后可在「集锦」里调整顺序、连播试听并导出成片。",
+  },
+  {
     id: "settings",
     chapter: "备份与偏好",
     scene: "media",
@@ -199,7 +231,7 @@ export const appCourse: Lesson[] = [
     action: "read",
     next: "知道了",
     title: "换设备前先备份",
-    text: "这里可以导出当前档案，包含私人笔记。原录像要另存，恢复会新建档案。练习时不会下载文件。",
+    text: "这里可以导出当前档案，包含私人笔记、高光和已保存的 AI 建议。原录像要另存，练习时不会下载文件。",
   },
   {
     id: "prefs",
@@ -207,7 +239,7 @@ export const appCourse: Lesson[] = [
     scene: "settings",
     target: '[data-guide="preferences"]',
     title: "打开软件设置",
-    text: "点击「软件设置」。这里的外观、侧栏和动效偏好适用于所有游戏，还能重看 Matchstamp 入门。",
+    text: "点击「软件设置」。这里管理跨游戏外观、侧栏、动效和本机运行选项，也能重看 Matchstamp 入门。",
   },
   {
     id: "app-end",
@@ -309,9 +341,54 @@ export const gameCourse: Lesson[] = [
     text: "这里只列出刚才选中的对局。点「返回分析」，回到同一个地图矩阵。",
   },
   {
+    id: "rotations",
+    chapter: "日程与场地",
+    scene: "matrix",
+    target: nav("rotations"),
+    title: "查看比赛和打工日程",
+    text: "点击「日程」。这里按本地时间从上到下排列排班，公开日程不会写入个人战绩。",
+  },
+  {
+    id: "rotation-stage",
+    chapter: "日程与场地",
+    scene: "rotations",
+    target:
+      '.rotationTimeline > li:first-child .rotationSlot[data-group="bankara_challenge"] .rotationStages',
+    action: "stage",
+    title: "点场地查各规则胜率",
+    text: "移到场地卡片上查看名称，点任意一张地图打开「场地数据」。",
+  },
+  {
+    id: "stage-card",
+    chapter: "日程与场地",
+    scene: "stage-card",
+    target: ".stageCard",
+    action: "stage-card",
+    next: "回到日程",
+    title: "对照各规则胜率与原局",
+    text: "移到各规则查看当前档案的胜率，点有记录的行还能展开逐局明细。看完点「回到日程」。",
+  },
+  {
+    id: "rotation-mode",
+    chapter: "日程与场地",
+    scene: "rotations",
+    target: '[data-guide="rotation-mode"]',
+    action: "rotation-mode",
+    title: "单独查看活动比赛",
+    text: "打开模式筛选，选择「活动比赛」。同一活动的多个场次会合在一张时间轴卡片里。",
+  },
+  {
+    id: "rotation-coop",
+    chapter: "日程与场地",
+    scene: "rotations",
+    target: '[data-guide="rotation-coop"]',
+    title: "切换查看打工日程",
+    text: "点「打工」，查看各班次的场地、配发武器和已公布的头目鲑鱼。",
+  },
+  {
     id: "battles",
     chapter: "对局与打工",
-    scene: "matrix",
+    scene: "rotations-coop",
     target: nav("battles"),
     title: "切到完整对局库",
     text: "点「对局」。这里可以单独查对战记录，也能切换到打工。",
@@ -424,6 +501,6 @@ export const gameCourse: Lesson[] = [
     target: '[data-guide="import"]',
     action: "finish",
     title: "接下来，记录自己的对局",
-    text: "练习数据会清空。选择下方入口将退出练习，演示档案会先切到个人档案。确认导入或保存后才会写入真实战绩。",
+    text: "练习数据会清空。首次导入可核对本人名牌，选择下方入口会先退出练习并切到个人档案。",
   },
 ];

@@ -163,6 +163,10 @@ async function appFlow(p) {
   await step(p, "return");
   await expect(p.locator(".guidePlayback input")).toHaveValue("40");
   await click(p, ".tourNext");
+  await act(p, "highlights", '[data-guide="highlights"]');
+  await act(p, "accept-highlight", '[data-guide="accept-highlight"]');
+  await act(p, "add-reel", '[data-guide="toggle-reel"]');
+  await expect(p.locator(".hl-tabs button", { hasText: "集锦 · 1" })).toBeVisible();
   await act(p, "settings", "[data-guide=nav-settings]");
   await act(p, "backup", ".tourNext");
   await act(p, "prefs", "[data-guide=preferences]");
@@ -207,11 +211,40 @@ async function gameFlow(p) {
   await act(p, "matrix", "[data-guide=matrix]");
   await act(p, "bucket", ".ia-grid tbody .ia-link");
   await act(p, "back-analysis", ".drillBar button");
-  await step(p, "battles");
+  await step(p, "rotations");
   await expect(p.locator("[data-guide=matrix]")).toHaveAttribute(
     "aria-pressed",
     "true",
   );
+  await click(p, "[data-guide=nav-rotations]");
+  await step(p, "rotation-stage");
+  const stageMap = p
+    .locator(
+      '.rotationTimeline > li:first-child .rotationSlot[data-group="bankara_challenge"] .rotationMap',
+    )
+    .first();
+  await stageMap.hover();
+  await expect(p.locator(".tourFeedback")).toContainText("场地数据");
+  await stageMap.click();
+  await step(p, "stage-card");
+  await expect(p.locator("dialog[open] .stageCard")).toBeVisible();
+  await expect(p.locator("dialog[open] .tourCoach")).toBeVisible();
+  const stageRule = p.locator('.stageLine > button[data-selected="true"]').first();
+  await stageRule.hover();
+  await expect(p.locator(".tourFeedback")).toContainText("真格区域");
+  await stageRule.click();
+  await expect(p.locator(".stageRecords")).toBeVisible();
+  await step(p, "stage-card");
+  await click(p, ".tourNext");
+  await step(p, "rotation-mode");
+  await p.locator("[data-guide=rotation-mode]").selectOption("regular");
+  await expect(p.locator(".tourFeedback")).toContainText("活动比赛");
+  await p.locator("[data-guide=rotation-mode]").selectOption("event");
+  await step(p, "rotation-coop");
+  await expect(p.locator(".eventSchedule").first()).toBeVisible();
+  await click(p, "[data-guide=rotation-coop]");
+  await step(p, "battles");
+  await expect(p.locator(".rotationSupply").first()).toBeVisible();
   await click(p, "[data-guide=nav-battles]");
   await act(p, "cards", "[data-guide=cards]");
   await act(p, "coop", "[data-guide=coop]");
@@ -249,6 +282,9 @@ async function gameFlow(p) {
   await p.reload();
   await expect(p.locator(".profile")).toContainText("72 条记录");
   await expect(p.locator(".guideWelcome")).toHaveCount(0);
+  await expect(
+    await p.evaluate(() => localStorage.getItem("matchstamp:schedules:v1")),
+  ).toBeNull();
   await click(p, ".hero .timeline button");
   const detail = p.locator("dialog.sheet[open]");
   await expect(detail).toBeVisible();
@@ -269,7 +305,15 @@ async function restartFlow() {
   await step(p, "mark");
   await btn(p, "暂停引导").tap();
   await expect(btn(p, "继续 Matchstamp 入门")).toBeFocused();
+  await btn(p, "继续 Matchstamp 入门").tap();
+  await jump(p, "把片段加入集锦", "add-reel");
+  await btn(p, "上一步").tap();
+  await step(p, "accept-highlight");
+  await btn(p, "暂停引导").tap();
   await btn(p, "斯普拉遁 3 入门").tap();
+  await jump(p, "对照各规则胜率与原局", "stage-card");
+  await btn(p, "上一步").tap();
+  await step(p, "rotation-stage");
   await jump(p, "看看主、副技能", "gear");
   await btn(p, "上一步").tap();
   await step(p, "roster");
@@ -288,7 +332,7 @@ async function restartFlow() {
   await expect(p.locator(".guideWelcome")).toHaveCount(0);
   await settings(p);
   await btn(p, "继续 Matchstamp 入门").tap();
-  await step(p, "mark");
+  await step(p, "accept-highlight");
   await btn(p, "查看全部步骤").tap();
   await btn(p, "跳过引导").tap();
   await expect(btn(p, "Matchstamp 入门")).toBeFocused();
@@ -392,17 +436,24 @@ async function exploreFlow(touch) {
   await peek(".ia-stats .ia-val", "指标口径");
   await activate(p.locator("[data-guide=matrix]"));
   await peek(".ia-grid td:first-child .ia-link", "交叉比较");
+  await activate(btn(p, "日程"));
+  await peek(".rotationFilters", "切换日程类型");
+  await peek(".rotationSource", "排班更新时间");
   await activate(btn(p, "对局"));
   await activate(p.locator("[data-guide=coop]"));
   await peek(".coopRowOpen", "逐波复盘");
   await activate(btn(p, "媒体"));
   await peek(".ml-import button", "添加素材");
+  await activate(p.locator("[data-guide=highlights]"));
+  await peek(".hl-index", "整理高光");
   await activate(btn(p, "复盘"));
   await peek(".noteList button", "笔记与收藏");
   await activate(btn(p, "资料与设置"));
   await peek("[data-guide=backup]", "备份当前档案");
   await activate(btn(p, "游戏设置"));
-  await expect(tip).toContainText("stat.ink 战绩检查");
+  await expect(tip).toContainText(
+    url.includes("/dist-web/") ? "战绩导入和社区查询方式" : "stat.ink 战绩检查",
+  );
   await peek(".gameSettings .settingRow", "我的档案");
   await activate(btn(p, "档案资料"));
   await expect(tip).toContainText("当前档案的名称");

@@ -388,6 +388,7 @@ export function Highlights(props: Props) {
 function ClipEditor({
   row,
   profile: p,
+  practice,
   update,
   reconnectFile,
   openMedia,
@@ -534,12 +535,21 @@ function ClipEditor({
         {linked && " · " + recordName(linked, !!p.game)}
       </small>
       {!file ? (
-        <div className="hl-offline">
-          <p>原录像未连接。片段范围、标记和手记仍保留。</p>
-          <button className="btn" onClick={() => reconnectFile(m)}>
-            重连原文件
-          </button>
-        </div>
+        practice ? (
+          <div className="hl-offline">
+            <p>
+              练习时间轴无需连接原片。确认收录后可加入集锦，有真实录像时还可预览和导出
+              WebM。
+            </p>
+          </div>
+        ) : (
+          <div className="hl-offline">
+            <p>原录像未连接。片段范围、标记和手记仍保留。</p>
+            <button className="btn" onClick={() => reconnectFile(m)}>
+              重连原文件
+            </button>
+          </div>
+        )
       ) : (
         !error && <ClipPlayer file={file} {...range} videoRef={video} />
       )}
@@ -663,6 +673,7 @@ function ClipEditor({
           <button
             type="submit"
             className="btn primary"
+            data-guide="accept-highlight"
             disabled={!!error || stale || !title.trim()}
           >
             <Check />
@@ -689,6 +700,7 @@ function ClipEditor({
               <button
                 className="btn"
                 type="button"
+                data-guide="toggle-reel"
                 aria-pressed={!!queued}
                 onClick={toggleReel}
               >
