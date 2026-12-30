@@ -38,6 +38,9 @@
 npm ci
 npm run build:web
 node e2e/web.mjs
+node e2e/onboarding.mjs dist-web/index.html
+node e2e/rotations.mjs
+node e2e/highlights.mjs dist-web/index.html
 node e2e/video.mjs dist-web/index.html
 node e2e/demoUx.mjs dist-web/index.html
 ```
@@ -53,9 +56,13 @@ node e2e/demoUx.mjs dist-web/index.html
 
 ## 发布与回退
 
-使用已登录的 Vercel CLI，在干净的已合并版本上操作。第一次从新的工作目录发布时，运行 `vercel link --project matchstamp`，核对团队、项目和域名。项目关联文件只保留在本机。当前项目通过 CLI 发布，合并本地分支不会触发部署。
+Vercel 项目 `sisyphe42s-projects/matchstamp` 已关联 GitHub 仓库 `Sisyphe42/Matchstamp` 的 `main` 分支，使用 Node.js 26 与根目录 [vercel.json](../vercel.json)。推送到 `main` 会自动执行 `.vercelignore` 剔除、`npm ci --include=dev`、`npm run build:web`（含 [产物检查](../scripts/check-web.mjs)），并在构建通过后直接部署到 `https://matchstamp.vercel.app/`；其他分支或 PR 会生成受部署保护的预览部署。
 
-先运行 `vercel deploy --dry --json`，逐项检查 `files`。应包含 `src/main.tsx`、`src/previewImages.ts`、`src/stages/`、`src/art/`、`src/fonts/`、`src/splatAssets/`、`brand/favicon.ico`、`sdk/analysis.ts` 和 `scripts/check-web.mjs` 等子目录文件。`api/` 下只放行 `stat-uploads.ts`。排除环境文件、扩展素材包、录像和本机插件。CLI 放行目录时写 `!src` 等目录名，结尾的斜线会导致本项目的子目录被跳过。用干净目录验证构建后，核对两份清单的路径和内容摘要相同再上传。
+- **推送前检查**　推送 `main` 即会更新正式站点。先在本地跑完构建与验证脚本，并用 `vercel deploy --dry --json` 检查上传清单。应包含 `src/main.tsx`、`src/previewImages.ts`、`src/rotations/`、`src/stages/`、`src/art/`、`src/fonts/`、`src/splatAssets/`、`docs/licenses/SplatoonFonts.txt`、`brand/favicon.ico`、`sdk/analysis.ts` 和 `scripts/check-web.mjs` 等构建输入。`api/` 下只放行 `stat-uploads.ts`。排除环境文件、扩展素材包、录像、演示截图和本机插件。CLI 放行目录时写 `!src` 等目录名，结尾的斜线会导致子目录被跳过。
+- **推送后核对**　用 `vercel ls matchstamp` 查看最新生产部署，用 `vercel inspect <部署地址> --logs` 确认构建日志与资源校验通过，再运行 `node e2e/web.mjs https://matchstamp.vercel.app/` 验收正式域名响应头、关键页面与本机路径 404。
+- **安全与项目配置基线**　项目未设置 Vercel 环境变量，也无残留的 Protection Bypass 令牌。`gitProviderOptions.createDeployments` 为 `disabled`（仅关闭 GitHub Deployment 对象回写，不影响 Vercel 自动构建）。项目控制台启用了 `webAnalytics`，当前响应头与单页 CSP 未允许加载外部统计脚本。
+
+需要手动预发布验证或绕过 Git 触发时，仍可使用已登录的 Vercel CLI 在干净的已合并版本上操作。第一次从新的工作目录发布时，运行 `vercel link --project matchstamp`，核对团队、项目和域名。项目关联文件只保留在本机。用干净目录验证构建后，核对清单的路径和内容摘要相同再上传。
 
 1. 运行 `vercel deploy --prod --skip-domain`，记录本次部署地址。等待构建通过，核对输出目录与资源检查结果。首次部署也应保留此参数，避免提前切换正式域名。
 2. 创建 `test-results/`，用 `vercel curl / --deployment <部署地址> -- --output test-results/site.html` 获取待发布页面。与已验证的 `dist-web/index.html` 比较文件内容，确认 `/mcp`、`/__matchstamp/ai` 和 `/api/stat-uploads.ts` 均返回 404。只有 `/api/stat-uploads` 接收核对请求，GET 返回 405，同源 POST 指定合法类别但缺少密钥时返回 401，来源不符时返回 403。无需使用个人凭证。受保护的部署需要登录 CLI。

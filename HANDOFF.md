@@ -1,5 +1,13 @@
 # Matchstamp 开发交接
 
+## 2026-12-30 增量交接
+
+- **日程、高光与导入核对**：侧栏新增「日程」（`src/rotations/`），覆盖纵向时间轴、活动比赛多场次卡片、打工配发与头目重设计、场地五项规则胜率卡片、简中游戏标题字体组合及离线排班文件导出/读取；「媒体 → 高光片段」（`src/HighlightLibrary.tsx`、`src/highlights.ts`）支持本机推荐确认、手记引用、集锦排序与静音/有声 WebM 导出；导入流程支持首次名牌改名与跨批次玩家身份核对。
+- **入门引导与随页讲解**：`appCourse` 由 19 步扩至 22 步（新增「高光与集锦」章节），`gameCourse` 由 24 步扩至 29 步（新增「日程与场地」章节，使用内置离线示例排班 `practiceSchedule()`，不联网且不写入排班缓存）。`src/main.tsx` 为练习模式补充 `practiceRef` 同步更新，使高光确认收录和加入集锦可在纯内存中即时推进。`src/PageHelp.tsx` 补齐内置 AI、高光引用与日程相关说明，并允许在随页讲解期间切换对战/打工日程与素材库/高光片段。
+- **文档与总览截图**：已按最新界面重新截取 `docs/images/overview-dark.png` 与 `docs/images/overview-light.png`（1376×1015），同步更新 `README.md`、`docs/design.md`、`docs/rotations.md`、`docs/import-coverage.md` 与 `docs/vercel.md`。
+- **Vercel 自动部署现状**：项目 `sisyphe42s-projects/matchstamp` 已关联 `Sisyphe42/Matchstamp` 的 `main` 分支（Node.js 26），推送 `main` 会自动执行 `.vercelignore`、`npm ci --include=dev` 与 `npm run build:web`（含 469 项资源检查）并直推 `https://matchstamp.vercel.app/`；其他分支或 PR 会生成受保护的预览环境。项目无 Vercel 环境变量、无残留 Protection Bypass 令牌；`gitProviderOptions.createDeployments` 为 `disabled`（仅影响 GitHub Deployment 对象回写）；控制台启用了 `webAnalytics`，当前响应头与 CSP 未允许加载外部统计脚本。
+- **本轮验证**：`npm test`（256 / 256）、`npm run build`、`npm run build:web`（469 项内嵌资源校验）、`node e2e/onboarding.mjs`、`node e2e/onboarding.mjs dist-web/index.html`、`node e2e/navigation.mjs`、`node e2e/settings.mjs`、`node e2e/games.mjs`、`node e2e/demoUx.mjs`、`node e2e/rotations.mjs`、`node e2e/highlights.mjs`、`node e2e/web.mjs`、`npm run plugin:verify` 全部通过；`vercel deploy --dry --json` 检查 676 个放行文件、66 个忽略项，`missing: []`、`bad: []`。
+
 ## 网页版与本机版（2026-12-29）
 
 - [正式站点](https://matchstamp.vercel.app/)由 Vercel 的 `matchstamp` 项目托管。[发布与回退](docs/vercel.md)记录构建命令、上传清单和域名检查。网页端支持从 stat.ink 和 Splashcat 匿名导入公开战绩，使用仓库[内置游戏素材](ASSETS.md#公开网页版)。
@@ -30,15 +38,15 @@
 - `src/AppSettings.tsx` 展示软件外观、本机总量、Matchstamp 入门与通用许可。构建时按软件和游戏分别嵌入许可全文，游戏素材说明与像素图标许可放在游戏设置。
 - 构建后运行 `node e2e/settings.mjs` 检查游戏和档案切换、设置持久化、补录断点范围、键盘与窄屏布局。指定 `MATCHSTAMP_PREVIEW` 时还会拦截本机配置请求，验证自建游戏不发起检查。
 
-## Matchstamp 与斯普拉遁 3 入门（2026-12-28）
+## Matchstamp 与斯普拉遁 3 入门（2026-12-30 更新）
 
 演示档案和空档案的总览提供可选入口，自建游戏默认显示 Matchstamp 入门，也可以启用插件提供的游戏入门。已有战绩时在「资料与设置」下从「软件设置」打开 Matchstamp 入门，从「游戏设置」打开斯普拉遁 3 入门，从「插件设置」打开自建游戏的插件入门。操作说明见[第一次使用](README.md#第一次使用)。
 
-- `src/Onboarding.tsx` 管理内置和插件课程。Matchstamp 19 步与斯普拉遁 3 的 24 步定义在 `src/tourSteps.ts`。浏览器分别用 `matchreel-onboarding:app` 和 `matchreel-onboarding:splatoon3` 记住步骤 ID 和显示状态，兼容旧版数字进度。插件课程按[插件 ID 与游戏 ID](docs/game-plugins.md#升级和存储)保存进度。禁用偏好存储时，进度仅在当前页面有效。
-- `src/GuideCoach.tsx` 把提示放在当前页面或最上层弹窗。调整控件时一起检查 `data-guide`、`src/tourTargets.ts` 中的定位和重开规则。跳步只重开界面，不能重放保存动作。`src/tourLayout.ts` 跟踪滚动、尺寸和光标，`src/useTourInput.ts` 处理操作校验、焦点与快捷键。
-- `src/guidePractice.ts` 提供临时档案和查重样本。`src/main.tsx` 在内存里应用练习修改，退出时恢复工作区。继续练习只恢复步骤。结束页的手记、导入和备份入口先退出练习，再交给原有流程。
-- `src/PageHelp.tsx` 提供内置工作区和插件页面的随页讲解。允许切页、切换分类和进入练习，拦截写入和导入等操作。新增控件时核对鼠标、触摸和键盘焦点下的说明。
-- 运行 `npm run build` 后用 `node e2e/onboarding.mjs` 验证离线版。将 `MATCHSTAMP_PREVIEW` 设为本机演示服务根地址可复测联网入口。测试覆盖两条路线、随页讲解、暂停续练、跳步、触控及练习期间的数据库写入监测。同步只验证面板入口，不读取个人战绩。
+- `src/Onboarding.tsx` 管理内置和插件课程。Matchstamp 22 步与斯普拉遁 3 的 29 步定义在 `src/tourSteps.ts`（保留全部既有步骤 ID）。浏览器分别用 `matchreel-onboarding:app` 和 `matchreel-onboarding:splatoon3` 记住步骤 ID 和显示状态，兼容旧版数字进度。插件课程按[插件 ID 与游戏 ID](docs/game-plugins.md#升级和存储)保存进度。禁用偏好存储时，进度仅在当前页面有效。
+- `src/GuideCoach.tsx` 把提示放在当前页面或最上层弹窗。调整控件时一起检查 `data-guide`、`src/tourTargets.ts` 中的定位和重开规则。跳步只重开界面，不能重放保存动作。`src/tourLayout.ts` 跟踪滚动、尺寸和光标，`src/useTourInput.ts` 处理操作校验、表单提交放行、焦点与快捷键。
+- `src/guidePractice.ts` 提供临时档案、查重样本、`practiceAcceptedHighlight()` 与离线示例排班 `practiceSchedule()`。练习媒体使用视频类型并预置一条示例高光线索；`src/main.tsx` 通过 `practiceRef` 同步应用内存中的练习修改，退出时恢复工作区。继续练习只恢复步骤。结束页的手记、导入和备份入口先退出练习，再交给原有流程。
+- `src/PageHelp.tsx` 提供内置工作区（含日程、高光与内置 AI）和插件页面的随页讲解。允许切页、切换分类、切换对战/打工日程、切换素材库/高光片段和进入练习，拦截写入和导入等操作。新增控件时核对鼠标、触摸和键盘焦点下的说明。
+- 运行 `npm run build` 和 `npm run build:web` 后，分别用 `node e2e/onboarding.mjs` 与 `node e2e/onboarding.mjs dist-web/index.html` 验证离线版和网页版。将 `MATCHSTAMP_PREVIEW` 设为本机演示服务根地址可复测联网入口。测试覆盖两条路线（含高光集锦、日程场地卡、活动比赛筛选与打工日程）、随页讲解、暂停续练、跳步、触控、排班缓存隔离及练习期间的数据库写入监测。同步只验证面板入口，不读取个人战绩。
 
 ## Splashcat 云端同步与跨源去重（2026-12-28）
 
