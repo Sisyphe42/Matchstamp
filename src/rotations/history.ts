@@ -1,5 +1,11 @@
 import type { Battle, CoopShift, Profile } from "../model";
 import { isValid, wins } from "../metrics";
+import {
+  countsForStage,
+  isEventBattle,
+  matchesBattleRule,
+} from "../battleRules";
+import events from "./events.json";
 import { coopModes } from "../coopRotation";
 import { coopStageCanonicalName } from "../splatTerms";
 import { stageName } from "../stageNames";
@@ -25,7 +31,7 @@ export function sameShift(slot: Shift, c: CoopShift) {
   );
 }
 
-export type HistoryFilter = "rule" | "shift" | number;
+export type HistoryFilter = "rule" | "shift" | "event" | number;
 export function recordStage(row: Battle | CoopShift) {
   return "mode" in row
     ? stageName(row.stage, row.stageKey ?? row.extra?.["地图键"])
@@ -38,11 +44,25 @@ export function history(profile: Profile, slot: Slot, filter: HistoryFilter) {
     (b.time ?? 0) - (a.time ?? 0);
   if (slot.kind === "battle")
     return profile.battles
-      .filter((b) =>
-        filter === "rule"
-          ? b.mode === slot.rule
-          : stage && recordStage(b) === stage,
-      )
+      .filter((b) => {
+        if (stage) return recordStage(b) === stage;
+        if (filter === "rule")
+          return matchesBattleRule(b, slot.rule, slot.group === "event");
+        if (
+          filter === "event" &&
+          slot.group === "event" &&
+          slot.event &&
+          isEventBattle(b)
+        ) {
+          const id = b.eventKey?.trim();
+          const title =
+            id && Object.hasOwn(events, id)
+              ? events[id as keyof typeof events]
+              : b.eventName?.trim();
+          return title === slot.event;
+        }
+        return false;
+      })
       .sort(newest);
   return (profile.coops ?? [])
     .filter((c) => {
@@ -58,7 +78,7 @@ export function stageStats(profile: Profile, slot: Slot, index: number) {
   const records = history(profile, slot, index);
   if (slot.kind === "battle") {
     const valid = records.filter(
-      (b): b is Battle => "mode" in b && b.lobby !== "private" && isValid(b),
+      (b): b is Battle => "mode" in b && countsForStage(b) && isValid(b),
     );
     return (["nawabari", "area", "yagura", "hoko", "asari"] as const).map(
       (rule) => {

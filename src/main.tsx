@@ -2,6 +2,7 @@ import { localizeImportedProfile } from "./splatTerms";
 import { ReviewList } from "./ReviewList";
 import { AiLauncher, type LaunchReview } from "./ai/context";
 import { initialStages, stageLabel, StagePhoto } from "./StageGallery";
+import { isEventBattle, matchesBattleRule } from "./battleRules";
 import { ArtCredits } from "./InkArt";
 import { lazy, Suspense, useState, useMemo, useRef, useCallback, useEffect } from "react";
 import type { RuntimeHost } from "./runtime/session";
@@ -1901,16 +1902,19 @@ function App({ initial }: { initial: Vault }) {
             if (index >= 0 && rows[index + n]) detail(rows[index + n].id);
             else notify("已到范围边界");
           }}
-          facet={(k, v) =>
+          facet={(k, v) => {
+            const event = k === "mode" && isEventBattle(focused);
             drill(
-              (rows.includes(focused) ? rows : sorted).filter((b) =>
-                k === "stage"
-                  ? stageLabel(b) === stageLabel(focused)
-                  : value(b, k, sessions) === v,
-              ),
-              k === "stage" ? stageLabel(focused) : display(k, v),
-            )
-          }
+              (rows.includes(focused) ? rows : sorted).filter((b) => {
+                if (k === "stage") return stageLabel(b) === stageLabel(focused);
+                if (k === "mode") return matchesBattleRule(b, v, event);
+                return value(b, k, sessions) === v;
+              }),
+              k === "stage"
+                ? stageLabel(focused)
+                : (event ? lobbyName("event") + " · " : "") + display(k, v),
+            );
+          }}
         />
       )}
       {!p.game && tool && (

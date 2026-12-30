@@ -345,13 +345,17 @@ export async function checkWebRotations(browser, hosted) {
   await p.getByLabel("跳到活动").selectOption("1");
   await expect(pair.locator("h2")).toBeFocused();
   await button(pair, "场地数据 · 醋饭海洋世界").click();
-  await expect(stage.locator("[data-selected=true]")).toContainText("真格蛤蜊");
+  await expect(stage.locator("[data-selected=true]")).toHaveCount(0);
+  await expect(stage).toContainText("活动比赛、私人比赛和三色夺宝不计入");
   await p.keyboard.press("Escape");
   await button(fog, "迷雾之战历史").click();
-  await expect(button(history, "同规则 · 真格区域")).toHaveAttribute(
+  await expect(button(history, "同一活动")).toHaveAttribute(
     "aria-pressed",
     "true",
   );
+  await expect(history).toContainText("没有能确认属于该活动的记录");
+  await button(history, "活动比赛 · 真格区域").click();
+  await expect(history.locator(".rotationRecord")).toHaveCount(0);
   await p.keyboard.press("Escape");
   await button(p, "对战").click();
   await filters.selectOption("bankara");
@@ -533,7 +537,7 @@ export async function checkWebRotations(browser, hosted) {
   await button(p, "退出演示").first().click();
   await open();
   await regular.locator(".rotationMap").first().click();
-  await expect(stage).toContainText("此档案还没有该场地的有效对战记录");
+  await expect(stage).toContainText("此档案还没有可计入该场地胜率的对战记录");
   await expect(stage.locator(".stageLine button:disabled")).toHaveCount(5);
   await expect(stage).not.toContainText("%");
   await p.keyboard.press("Escape");

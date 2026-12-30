@@ -5,6 +5,7 @@ import {
   type StageView,
 } from "./StageGallery";
 import { RuleIcon } from "./RuleIcon";
+import { statisticalRule } from "./battleRules";
 import { CoopHazard } from "./CoopHazard";
 import { InkArt } from "./InkArt";
 import { BattleSeries, PerformancePlot } from "./HomeSeries";
@@ -246,7 +247,7 @@ function RuleSummary({ a: { rows, drill } }: { a: Actions }) {
             </tr>
           </thead>
           <tbody>
-            {grouped(rows, (b) => b.mode).map(([key, list]) => (
+            {grouped(rows, statisticalRule).map(([key, list]) => (
               <tr key={key}>
                 <th scope="row">
                   <span aria-hidden="true">

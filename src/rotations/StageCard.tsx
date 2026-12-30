@@ -46,7 +46,9 @@ export function StageCard({
         </div>
         {!total && (
           <p className="stageEmpty" role="status">
-            此档案还没有该场地的有效{battle ? "对战" : "打工"}记录。
+            {battle
+              ? "此档案还没有可计入该场地胜率的对战记录。"
+              : "此档案还没有该场地的有效打工记录。"}
           </p>
         )}
         <div className="stageColumns">
@@ -57,6 +59,7 @@ export function StageCard({
         {stats.map((stat) => {
           const { rule, label, count, rows } = stat;
           const n = rows.length;
+          const selected = slot.group !== "event" && rule === slot.rule;
           const open = expanded === rule;
           const rate = n ? ((count * 100) / n).toFixed(1) + "%" : "—";
           return (
@@ -65,10 +68,8 @@ export function StageCard({
                 className="stageColumns"
                 disabled={!n}
                 aria-expanded={n ? open : undefined}
-                aria-description={
-                  rule === slot.rule ? "所选日程的规则" : undefined
-                }
-                data-selected={rule === slot.rule}
+                aria-description={selected ? "所选日程的规则" : undefined}
+                data-selected={selected}
                 onClick={() => expand(open ? undefined : rule)}
               >
                 <span>
@@ -105,7 +106,7 @@ export function StageCard({
         <div className="stageFoot">
           <p>
             {battle
-              ? "只统计胜负明确的有效对局，排除私人比赛和三色夺宝。"
+              ? "统计一般、蛮颓、X 和祭典的有效对局。活动比赛、私人比赛和三色夺宝不计入。"
               : "只统计通关结果明确的非私人打工。"}
           </p>
           <button onClick={showHistory}>

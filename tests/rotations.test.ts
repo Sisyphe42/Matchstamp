@@ -3,7 +3,9 @@ import { createServer } from "node:http";
 import { communityServer } from "../communityServer";
 import { history, sameShift, stageStats } from "../src/rotations/history";
 import { modes, timeline } from "../src/rotations/timeline";
-import { blank } from "../src/core";
+import { blank, filterRows } from "../src/core";
+import { dimValue, measure, scoped } from "../src/metrics";
+import { analyze } from "../src/runtime/records";
 import type { CoopShift } from "../src/model";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -614,6 +616,105 @@ test("场地胜率只取这张图各规则的有效非私人对战，原始同�
   assert.equal(stageStats(p, slot, 1)[2].count, 1);
   assert.equal(history(p, slot, 0).length, 8);
   assert.deepEqual(p, before);
+});
+
+test("活动按独立规则统计，活动历史与普通规则互相隔离，原局玩法保留", () => {
+  const p = blank("活动");
+  const slot = snapshot().slots.find((s) => s.group === "event")!;
+  assert.ok(slot.group === "event" && slot.rule === "asari");
+  const regular = { ...slot, group: "bankara_open" } as const;
+  const base = {
+    source: "test",
+    mode: "asari",
+    lobby: "bankara_open",
+    stage: slot.stages[0],
+    weapon: "",
+    version: "",
+    result: "lose" as const,
+    ko: true,
+  };
+  const event = { ...base, lobby: "event", result: "win" as const };
+  p.battles = [
+    { ...base, id: "ordinary" },
+    { ...event, id: "a", eventKey: "PairCup" },
+    { ...event, id: "b", eventName: slot.event },
+    { ...event, id: "c" },
+    { ...event, id: "d", eventKey: "DeepFog" },
+    { ...base, id: "e", eventName: "迷雾之战" },
+    { ...event, id: "f", mode: "nawabari" },
+  ];
+  const before = structuredClone(p);
+  assert.deepEqual(
+    history(p, slot, "event").map((r) => r.id),
+    ["a", "b"],
+  );
+  assert.deepEqual(
+    history(p, slot, "rule").map((r) => r.id),
+    ["a", "b", "c", "d", "e"],
+  );
+  assert.deepEqual(
+    history(p, regular, "rule").map((r) => r.id),
+    ["ordinary"],
+  );
+  assert.equal(history(p, slot, 0).length, 7);
+  for (const s of [slot, regular]) {
+    const stats = stageStats(p, s, 0);
+    assert.deepEqual(
+      stats.flatMap((line) => line.rows.map((r) => r.id)),
+      ["ordinary"],
+    );
+    assert.equal(stats[4].count, 0);
+  }
+  assert.equal(dimValue(p.battles[1], "mode"), "event");
+  assert.deepEqual(scoped(p.battles, { mode: "asari" }), [p.battles[0]]);
+  assert.deepEqual(filterRows(p.battles, {}, new Map()), [p.battles[0]]);
+  assert.equal(
+    filterRows(
+      p.battles,
+      { kind: "valid", fields: { mode: ["event"] } },
+      new Map(),
+    ).length,
+    6,
+  );
+  assert.equal(measure(p.battles, "ko").denominator, 1);
+  const q = { kind: "battle", limit: 20, offset: 0, recent: 20 } as const;
+  assert.equal(analyze(p, { ...q, mode: "asari" }).totals.count, 1);
+  assert.equal(analyze(p, { ...q, mode: "活动比赛" }).totals.count, 6);
+  const byMode = analyze(p, { ...q, groupBy: "mode" });
+  assert.equal(byMode.groups?.items.find((x) => x.key === "event")?.count, 6);
+  assert.deepEqual(p, before);
+});
+
+test("场地统计核对队列与玩法，保留祭典双队占地和旧蛮颓记录", () => {
+  const p = blank("场地");
+  const s = snapshot().slots.find((s) => s.group === "regular")!;
+  const base = {
+    source: "test",
+    stage: s.stages[0],
+    weapon: "",
+    version: "",
+    result: "win" as const,
+  };
+  p.battles = [
+    ["bankara", "area"],
+    ["bankara_challenge", "area"],
+    ["xmatch", "area"],
+    ["splatfest", "nawabari"],
+    ["splatfest_open", "nawabari"],
+    ["splatfest_challenge", "nawabari"],
+    ["splatfest_open", "area"],
+    ["xmatch", "nawabari"],
+    ["regular", "area"],
+    ["unknown", "area"],
+    ["event", "area"],
+    ["event", "nawabari"],
+    ["private", "area"],
+    ["splatfest_open", "tricolor"],
+  ].map(([lobby, mode], i) => ({ ...base, id: String(i), lobby, mode }));
+  assert.deepEqual(
+    stageStats(p, s, 0).map((x) => x.count),
+    [3, 3, 0, 0, 0],
+  );
 });
 
 test("打工场地卡区分通关失败与结果缺失，按原规则聚合并排除私人打工", () => {

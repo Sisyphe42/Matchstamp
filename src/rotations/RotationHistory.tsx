@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Modal, Result } from "../Home";
 import { RuleIcon } from "../RuleIcon";
+import { isEventBattle } from "../battleRules";
 import { lobbyName, modeName } from "../labels";
 import { coopRuleName } from "../coopRotation";
 import type { Battle, CoopShift, Profile } from "../model";
@@ -23,8 +24,9 @@ export function RotationHistory({
   close,
   stage,
 }: HistoryProps & { slot: Slot; close: () => void; stage?: number }) {
+  const event = slot.group === "event" && slot.event;
   const [filter, setFilter] = useState<HistoryFilter>(
-    stage ?? (slot.kind === "coop" ? "shift" : "rule"),
+    stage ?? (slot.kind === "coop" ? "shift" : event ? "event" : "rule"),
   );
   const rows = useMemo(
     () => history(profile, slot, filter),
@@ -32,9 +34,10 @@ export function RotationHistory({
   );
   const options: [HistoryFilter, string][] = [];
   if (slot.kind === "coop") options.push(["shift", "同班次"]);
+  if (event) options.push(["event", "同一活动"]);
   options.push([
     "rule",
-    "同规则 · " +
+    (slot.group === "event" ? "活动比赛 · " : "同规则 · ") +
       (slot.kind === "battle" ? rules[slot.rule] : groups[slot.group].label),
   ]);
   slot.stages.forEach((stage, i) => {
@@ -70,7 +73,9 @@ export function RotationHistory({
               " 条记录"
             : filter === "shift"
               ? "此档案没有参加该班次的记录。"
-              : "此档案没有符合条件的记录。"}
+              : filter === "event"
+                ? "此档案没有能确认属于该活动的记录。"
+                : "此档案没有符合条件的记录。"}
         </p>
         <Records
           key={filter}
@@ -129,7 +134,14 @@ export function Records({
             <small>
               {row.time ? localTime(row.time, true) : "时间未知"}
               {"mode" in row
-                ? " · " + lobbyName(row.lobby) + " · " + row.weapon
+                ? " · " +
+                  (isEventBattle(row)
+                    ? [groups.event.label, row.eventName]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : lobbyName(row.lobby)) +
+                  " · " +
+                  row.weapon
                 : ""}
             </small>
           </span>

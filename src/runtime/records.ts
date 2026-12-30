@@ -1,6 +1,7 @@
 import { aggregate, dateKey, grouped, summary } from "../../sdk/analysis";
 import { coopRuleName, coopStageCanonicalName } from "../coopImport";
 import { modeName } from "../labels";
+import { statisticalRule } from "../battleRules";
 import { isValid, keys, measure } from "../metrics";
 import type { Battle, CoopShift, Profile } from "../model";
 import {
@@ -29,7 +30,7 @@ const stage = (r: Row) =>
 const label = (r: Row, generic: boolean) =>
   isBattle(r) ? (generic ? r.mode : modeName(r.mode)) : coopRuleName(r);
 
-function selected(p: Profile, q: Query) {
+function selected(p: Profile, q: Query, forAnalysis = false) {
   const coop = q.kind === "coop";
   requireAccess(!coop || !p.game, "自建游戏没有打工记录。");
   requireAccess(!coop || !q.weapon, "打工记录不支持按单一武器筛选。");
@@ -45,8 +46,16 @@ function selected(p: Profile, q: Query) {
         if (!day || (q.from && day < q.from) || (q.to && day > q.to))
           return false;
       }
+      if (q.mode) {
+        const byRule = forAnalysis && !p.game && isBattle(r);
+        const key = byRule ? statisticalRule(r) : mode(r);
+        if (
+          q.mode !== key &&
+          q.mode !== (byRule ? modeName(key) : label(r, !!p.game))
+        )
+          return false;
+      }
       return (
-        (!q.mode || q.mode === mode(r) || q.mode === label(r, !!p.game)) &&
         (!q.outcome || q.outcome === outcome(r)) &&
         (!q.stage || q.stage === r.stage || q.stage === stage(r)) &&
         (!q.weapon || (isBattle(r) && q.weapon === r.weapon))
@@ -137,7 +146,7 @@ export function analyze(
   p: Profile,
   q: Query & { groupBy?: "date" | "outcome" | "weapon" | "mode" | "stage" },
 ) {
-  const rows = selected(p, q);
+  const rows = selected(p, q, true);
   const totals = stats(rows, q.kind, !!p.game);
   const { groupBy } = q;
   if (!groupBy) return { totals };
@@ -155,7 +164,7 @@ export function analyze(
         case "outcome":
           return outcome(r);
         case "mode":
-          return mode(r);
+          return !p.game && isBattle(r) ? statisticalRule(r) : mode(r);
         case "stage":
           return stage(r);
       }
