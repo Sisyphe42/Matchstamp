@@ -152,6 +152,53 @@ try {
   await run("每分钟");
   await run("地图矩阵");
   await expect(grid.locator("tbody tr")).toHaveCount(6);
+  const headers = grid.locator("th");
+  const rules = ["真格区域", "真格塔楼", "真格鱼虎", "真格蛤蜊", "涂地对战"];
+  await expect(headers).toHaveText(["地图", "全部", ...rules]);
+  await expect(grid.locator("tbody td[style]").first()).toHaveCSS(
+    "box-shadow",
+    /inset/,
+  );
+  const tip = view.getByRole("tooltip");
+  await expect(tip).toBeHidden();
+  await button("矩阵说明").hover();
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText("50%");
+  await button("矩阵说明").focus();
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+  await expect(button("矩阵说明")).toBeFocused();
+  await page.mouse.move(0, 0);
+  await button("矩阵说明").blur();
+  await button("矩阵说明").focus();
+  await expect(tip).toBeVisible();
+  await run("显示规则");
+  const controls = view.locator(".orderOptions");
+  await controls
+    .getByRole("button", { name: "真格塔楼" })
+    .press("Alt+ArrowLeft");
+  await controls.getByRole("button", { name: "真格鱼虎" }).click();
+  await expect(headers).toHaveText([
+    "地图",
+    "全部",
+    "真格塔楼",
+    "真格区域",
+    "真格蛤蜊",
+    "涂地对战",
+  ]);
+  await run("规则与队列");
+  await expect(headers).toHaveText([
+    "队列",
+    "全部",
+    "真格塔楼",
+    "真格区域",
+    "真格蛤蜊",
+    "涂地对战",
+  ]);
+  await run("恢复默认");
+  await run("显示规则");
+  await run("地图矩阵");
+  await expect(headers).toHaveText(["地图", "全部", ...rules]);
   await view.getByLabel("矩阵指标").selectOption("ko");
   await expect(grid.locator("tbody .ia-val").first()).toContainText("%");
   await run("规则与队列");
@@ -225,6 +272,31 @@ try {
   await page.keyboard.press("Escape");
   await expect(page.locator(".shell.ink-mode")).toHaveCount(1);
 
+  await page.getByRole("button", { name: "退出演示" }).first().click();
+  await go();
+  await run("地图矩阵");
+  await expect(headers).toHaveText(["地图", "全部", ...rules]);
+  await expect(grid.locator("tbody tr")).toHaveCount(0);
+  await expect(view.locator("table").last().locator("tbody tr")).toHaveCount(
+    rules.length,
+  );
+  await run("显示规则");
+  await controls.getByRole("button", { name: "真格区域" }).click();
+  await controls
+    .getByRole("button", { name: "真格蛤蜊" })
+    .press("Alt+ArrowLeft");
+  await expect(page.locator(".local")).toHaveText("已保存到本地");
+  await page.reload();
+  await go();
+  await run("规则与队列");
+  await expect(headers).toHaveText([
+    "队列",
+    "全部",
+    "真格塔楼",
+    "真格蛤蜊",
+    "真格鱼虎",
+    "涂地对战",
+  ]);
   expect(errors).toEqual([]);
   console.log(
     "分析通过 · 深浅双色双主题 Tab 零抖动、趋势、分母、交叉表、终局、A/B、地图下钻",

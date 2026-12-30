@@ -17,7 +17,7 @@
   font: inherit;
   cursor: pointer;
 }
-.ia-analysis button:not(.btn),
+.ia-analysis button:not(.btn, .orderOptions button),
 .ia-evidence .ia-link {
   border: 0;
   background: none;
@@ -605,4 +605,44 @@
   min-width: 0;
   padding: 4px 7px;
   font-size: 13px;
+}
+
+.ia-analysis .orderOptions button {
+  font-size: 13px;
+}
+.ia-analysis .matrixInfo button {
+  display: flex;
+  padding: 5px;
+  color: var(--muted);
+}
+.ia-analysis .matrixInfo button:hover {
+  color: var(--accent);
+}
+.ia-panel header:has(.matrixInfo) {
+  position: relative;
+  margin-bottom: 16px;
+}
+.matrixInfo [role="tooltip"] {
+  position: absolute;
+  z-index: 6;
+  inset: calc(100% + 4px) auto auto 0;
+  width: min(325px, 100%);
+  padding: 10px 13px;
+  background: var(--raised);
+  color: var(--ink);
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  box-shadow: 0 5px 16px var(--shade);
+  font-size: 13px;
+  visibility: hidden;
+}
+.matrixInfo:is(:hover, :focus-within) [role="tooltip"] {
+  visibility: visible;
+}
+.ia-analysis .ia-grid .ia-val {
+  font-weight: 800;
+  font-size: 17px;
+}
+.ruleSettings {
+  padding-bottom: 8px;
 }

@@ -602,18 +602,18 @@ test("场地胜率只取这张图各规则的有效非私人对战，原始同�
   assert.deepEqual(
     stats.map((s) => [s.rule, s.count, s.rows.length]),
     [
-      ["nawabari", 1, 1],
       ["area", 1, 2],
       ["yagura", 0, 0],
       ["hoko", 0, 1],
       ["asari", 0, 0],
+      ["nawabari", 1, 1],
     ],
   );
   assert.deepEqual(
-    stats[1].rows.map((b) => b.id),
+    stats[0].rows.map((b) => b.id),
     ["loss", "win"],
   );
-  assert.equal(stageStats(p, slot, 1)[2].count, 1);
+  assert.equal(stageStats(p, slot, 1)[1].count, 1);
   assert.equal(history(p, slot, 0).length, 8);
   assert.deepEqual(p, before);
 });
@@ -663,7 +663,7 @@ test("活动按独立规则统计，活动历史与普通规则互相隔离，�
       stats.flatMap((line) => line.rows.map((r) => r.id)),
       ["ordinary"],
     );
-    assert.equal(stats[4].count, 0);
+    assert.equal(stats[3].count, 0);
   }
   assert.equal(dimValue(p.battles[1], "mode"), "event");
   assert.deepEqual(scoped(p.battles, { mode: "asari" }), [p.battles[0]]);
@@ -713,7 +713,7 @@ test("场地统计核对队列与玩法，保留祭典双队占地和旧蛮颓�
   ].map(([lobby, mode], i) => ({ ...base, id: String(i), lobby, mode }));
   assert.deepEqual(
     stageStats(p, s, 0).map((x) => x.count),
-    [3, 3, 0, 0, 0],
+    [3, 0, 0, 0, 3],
   );
 });
 

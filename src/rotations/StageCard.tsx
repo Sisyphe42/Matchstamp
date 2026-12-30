@@ -1,3 +1,4 @@
+import { winStyle } from "../ruleStats";
 import { useMemo, useState } from "react";
 import { ChevronDown, History } from "lucide-react";
 import { CoopRuleIcon } from "../GameIcons";
@@ -61,7 +62,12 @@ export function StageCard({
           const n = rows.length;
           const selected = slot.group !== "event" && rule === slot.rule;
           const open = expanded === rule;
-          const rate = n ? ((count * 100) / n).toFixed(1) + "%" : "—";
+          const rate =
+            stat.kind === "battle"
+              ? stat.win.text
+              : n
+                ? ((count * 100) / n).toFixed(1) + "%"
+                : "—";
           return (
             <div key={rule} className="stageLine">
               <button
@@ -87,7 +93,13 @@ export function StageCard({
                       : count + " / " + n
                     : "暂无记录"}
                 </span>
-                <strong>{rate}</strong>
+                <strong
+                  style={
+                    stat.kind === "battle" ? winStyle(stat.win) : undefined
+                  }
+                >
+                  {rate}
+                </strong>
                 {!!n && <ChevronDown size={16} />}
               </button>
               {open && (

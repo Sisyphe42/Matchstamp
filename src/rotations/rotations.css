@@ -951,6 +951,7 @@
   min-height: 48px;
   font-size: 14px;
 }
+.stageLine strong { padding-block:4px; text-align:center; border-radius:5px; }
 .stageLine button:disabled {
   opacity: 1;
   color: var(--muted);

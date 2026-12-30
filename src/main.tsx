@@ -1613,7 +1613,7 @@ function App({ initial }: { initial: Vault }) {
             page !== "plugin" && (
               <Generic key={drilled ? "drill" : "full"} {...a} page={page} />
             )}
-          {isData && !rows.length && page !== "battles" && (
+          {isData && !rows.length && page === "home" && (
             <section className="panel empty inkStart">
               <Database size={44} />
               <h2>
@@ -1689,7 +1689,7 @@ function App({ initial }: { initial: Vault }) {
                 }}
               />
             ))}
-          {!p.game && page === "analysis" && !!rows.length && (
+          {!p.game && page === "analysis" && (
             <Analysis {...a} compare={compare} />
           )}
           {page === "media" && (

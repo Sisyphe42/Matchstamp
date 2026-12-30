@@ -1,5 +1,5 @@
 import type { Battle, CoopShift, Profile } from "../model";
-import { isValid, wins } from "../metrics";
+import { defaultRules, ruleStats } from "../ruleStats";
 import {
   countsForStage,
   isEventBattle,
@@ -78,20 +78,13 @@ export function stageStats(profile: Profile, slot: Slot, index: number) {
   const records = history(profile, slot, index);
   if (slot.kind === "battle") {
     const valid = records.filter(
-      (b): b is Battle => "mode" in b && countsForStage(b) && isValid(b),
+      (b): b is Battle => "mode" in b && countsForStage(b),
     );
-    return (["nawabari", "area", "yagura", "hoko", "asari"] as const).map(
-      (rule) => {
-        const rows = valid.filter((b) => b.mode === rule);
-        return {
-          kind: "battle",
-          rule,
-          label: rules[rule],
-          rows,
-          count: wins(rows),
-        } as const;
-      },
-    );
+    return ruleStats(valid, defaultRules).map((stat) => ({
+      ...stat,
+      kind: "battle" as const,
+      label: rules[stat.rule],
+    }));
   }
   const settled = records.filter(
     (c): c is CoopShift => !("mode" in c) && typeof c.cleared === "boolean",

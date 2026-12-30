@@ -1,3 +1,5 @@
+import { OrderOptions, ordered } from "./OrderOptions";
+import { defaultRules, ruleStats, winStyle } from "./ruleStats";
 import { StagePhoto, stageLabel } from "./StageGallery";
 import { RuleIcon } from "./RuleIcon";
 import { WeaponSticker } from "./Stickers";
@@ -12,6 +14,8 @@ import {
 import type { ReactNode } from "react";
 import {
   ArrowRight,
+  Info,
+  SlidersHorizontal,
   LockKeyhole,
   LockKeyholeOpen,
   Copy,
@@ -113,6 +117,8 @@ type UI = {
   s: State;
   change: (patch: Partial<State>) => void;
   inspect: (m: Metric) => void;
+  rules: string[];
+  visibleRules: string[];
 };
 const Context = createContext<UI>(null!);
 const useUI = () => useContext(Context);
@@ -139,6 +145,26 @@ function Workspace(props: Props) {
   }, [props.profile, props.practice, s]);
   const filtered = useMemo(() => props.rows.filter(isValid), [props.rows]);
   const input = { ...props, rows: filtered };
+  const prefs = props.profile.prefs;
+  const rules = useMemo(
+    () =>
+      ordered(
+        [
+          ...new Set([
+            ...defaultRules,
+            ...props.profile.battles
+              .filter(isValid)
+              .map((b) => dimValue(b, "mode")),
+          ]),
+        ],
+        prefs.ruleOrder,
+      ),
+    [props.profile.battles, prefs.ruleOrder],
+  );
+  const visible = rules.filter(
+    (k) => !Array.isArray(prefs.hiddenRules) || !prefs.hiddenRules.includes(k),
+  );
+  const visibleRules = visible.length ? visible : rules;
   const special = useMemo(() => settlementCounts(filtered), [filtered]);
   const overview = [
     special.events && "活动比赛 " + special.events + " 场",
@@ -148,7 +174,9 @@ function Workspace(props: Props) {
     .filter(Boolean)
     .join(" · ");
   return (
-    <Context.Provider value={{ props: input, s, change, inspect }}>
+    <Context.Provider
+      value={{ props: input, s, change, inspect, rules, visibleRules }}
+    >
       <div className="ia-analysis">
         <div className="ia-sections">
           <nav aria-label="分析专题">
@@ -180,6 +208,8 @@ function Workspace(props: Props) {
         )}
         {s.tab === "A/B 对比" ? (
           <Compare />
+        ) : s.tab === "地图矩阵" || s.tab === "规则与队列" ? (
+          <Matrix />
         ) : !input.rows.length ? (
           <div className="panel ia-panel">
             当前范围没有有效双队胜负记录，请调整筛选。
@@ -188,10 +218,8 @@ function Workspace(props: Props) {
           <Trends />
         ) : s.tab === "终局" ? (
           <Scores />
-        ) : s.tab === "武器" ? (
-          <Weapons />
         ) : (
-          <Matrix />
+          <Weapons />
         )}
         {selected && <Evidence m={selected} close={() => inspect(undefined)} />}
       </div>
@@ -350,9 +378,16 @@ function Pager({
   ) : null;
 }
 function Breakdown({ rows, field }: { rows: Battle[]; field: Dim }) {
+  const { visibleRules } = useUI();
+  const groups =
+    field === "mode"
+      ? ruleStats(rows, visibleRules).map(
+          (stat) => [stat.rule, stat.rows] as const,
+        )
+      : grouped(rows, (r) => dimValue(r, field));
   return (
     <div className="ia-breakdown">
-      {grouped(rows, (r) => dimValue(r, field)).map(([key, list]) => (
+      {groups.map(([key, list]) => (
         <Open key={key} rows={list} label={fieldName(field, key)}>
           {fieldName(field, key)} <b>{list.length}</b>
         </Open>
@@ -616,13 +651,17 @@ function Trends() {
 }
 function Matrix() {
   const {
-    props: { rows },
+    props: { rows, update },
+    rules,
+    visibleRules: cols,
     s,
     change,
   } = useUI();
+  const [editing, setEditing] = useState(false);
+  const [hideHelp, setHideHelp] = useState(false);
   const map = s.tab === "地图矩阵";
   const field = map ? "stage" : "lobby";
-  const cols = grouped(rows, (b) => dimValue(b, "mode")).map(([k]) => k);
+  const stats = ruleStats(rows, cols);
   const groups = grouped(rows, (b) =>
     map ? stageLabel(b) : dimValue(b, field),
   );
@@ -644,27 +683,92 @@ function Matrix() {
   return (
     <section className="panel ia-panel">
       <header>
-        <h3>{map ? "地图" : "队列"} × 规则</h3>
-        {map ? (
-          <select
-            aria-label="矩阵指标"
-            value={k}
-            onChange={(e) => change({ matrix: e.target.value as Key })}
+        <div className="ia-inline">
+          <h3>{map ? "地图" : "队列"} × 规则</h3>
+          <span className="matrixInfo">
+            <button
+              type="button"
+              aria-label="矩阵说明"
+              aria-describedby="matrix-help"
+              onPointerEnter={() => setHideHelp(false)}
+              onFocus={() => setHideHelp(false)}
+              onClick={(e) => {
+                setHideHelp(false);
+                e.currentTarget.focus();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setHideHelp(true);
+              }}
+            >
+              <Info size={17} />
+            </button>
+            <span id="matrix-help" role="tooltip" hidden={hideHelp}>
+              点样本数打开对局，点指标核对口径。
+              {k === "win"
+                ? "胜率高于 50% 显示绿色，低于 50% 显示红色。偏离越多，颜色越深。少于 5 局时减淡。"
+                : k === "deaths"
+                  ? "色深按当前最大值计算，少于 5 局不着色。"
+                  : "KO 占比越高，颜色越深。少于 5 局不着色。"}
+            </span>
+          </span>
+        </div>
+        <div className="ia-inline">
+          <button
+            className="btn"
+            aria-expanded={editing}
+            onClick={() => setEditing(!editing)}
           >
-            {(["win", "ko", "deaths"] as Key[]).map((key) => (
-              <option key={key} value={key}>
-                {metricName(key, s.unit)}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <span className="muted">胜率与胜负数</span>
-        )}
+            <SlidersHorizontal size={15} />
+            显示规则
+          </button>
+          {map ? (
+            <select
+              aria-label="矩阵指标"
+              value={k}
+              onChange={(e) => change({ matrix: e.target.value as Key })}
+            >
+              {(["win", "ko", "deaths"] as Key[]).map((key) => (
+                <option key={key} value={key}>
+                  {metricName(key, s.unit)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="muted">胜率与胜负数</span>
+          )}
+        </div>
       </header>
-      <p className="muted">
-        点样本数打开对局，点指标核对口径。少于 5 局的格子不着色。
-        {k === "deaths" ? "色深按当前最大值计算。" : ""}
-      </p>
+      {editing && (
+        <div className="ruleSettings">
+          <div className="row wrap">
+            <small className="muted">
+              单击切换，长按拖动排序。仅影响分析页，「全部」仍统计所有规则。
+            </small>
+            <button
+              className="btn"
+              onClick={() =>
+                update((d) => {
+                  delete d.prefs.ruleOrder;
+                  delete d.prefs.hiddenRules;
+                })
+              }
+            >
+              恢复默认
+            </button>
+          </div>
+          <OrderOptions
+            items={rules}
+            label={modeName}
+            hidden={rules.filter((k) => !cols.includes(k))}
+            onChange={(order, hidden) =>
+              update((d) => {
+                d.prefs.ruleOrder = order;
+                d.prefs.hiddenRules = hidden;
+              })
+            }
+          />
+        </div>
+      )}
       <div className="ia-scroll">
         <table className="ia-grid">
           <thead>
@@ -681,7 +785,9 @@ function Matrix() {
           </thead>
           <tbody>
             {groups.map(([key, list]) => {
-              const cells = new Map(grouped(list, (b) => dimValue(b, "mode")));
+              const cells = new Map(
+                ruleStats(list, cols).map((stat) => [stat.rule, stat]),
+              );
               return (
                 <tr key={key}>
                   <td>
@@ -693,9 +799,13 @@ function Matrix() {
                     </Open>
                   </td>
                   {[null, ...cols].map((c) => {
-                    const bucket = c == null ? list : cells.get(c);
-                    if (!bucket) return <td key={c}>—</td>;
-                    const m = measure(bucket, k, s.unit);
+                    const stat = c == null ? undefined : cells.get(c);
+                    const bucket = stat ? stat.rows : list;
+                    if (!bucket.length) return <td key={c}>—</td>;
+                    const m =
+                      k === "win" && stat
+                        ? stat.win
+                        : measure(bucket, k, s.unit);
                     const shade =
                       m.value == null || m.used.length < 5
                         ? 0
@@ -706,9 +816,13 @@ function Matrix() {
                     return (
                       <td
                         key={c ?? "total"}
-                        style={{
-                          backgroundColor: `color-mix(in srgb, var(--accent) ${shade * 100}%, transparent)`,
-                        }}
+                        style={
+                          k === "win"
+                            ? winStyle(m)
+                            : {
+                                backgroundColor: `color-mix(in srgb, var(--accent) ${shade * 100}%, transparent)`,
+                              }
+                        }
                       >
                         <Value m={m} />
                         <br />
@@ -748,7 +862,7 @@ function Matrix() {
             </tr>
           </thead>
           <tbody>
-            {grouped(rows, (r) => dimValue(r, "mode")).map(([mode, list]) => (
+            {stats.map(({ rule: mode, rows: list }) => (
               <tr key={mode}>
                 <td>{modeName(mode)}</td>
                 <td>
@@ -911,14 +1025,18 @@ function Scores() {
     props: { rows, detail },
     s,
     change,
+    visibleRules,
   } = useUI();
-  const groups = grouped(rows, (r) => dimValue(r, "mode"));
-  const [mode, items] = groups.find(([key]) => key === s.rule) ?? groups[0];
+  const groups = ruleStats(rows, visibleRules);
+  const { rule: mode, rows: items } =
+    groups.find((g) => g.rule === s.rule) ??
+    groups.find((g) => g.rows.length) ??
+    groups[0];
   const list = [...items].sort(
     (a, b) =>
       (b.time ?? -Infinity) - (a.time ?? -Infinity) || a.id.localeCompare(b.id),
   );
-  const maxPage = Math.ceil(list.length / 30) - 1,
+  const maxPage = Math.max(0, Math.ceil(list.length / 30) - 1),
     page = Math.min(maxPage, s.page);
   const turf = mode === "nawabari";
   const known = list.filter(knowsKO);
@@ -934,7 +1052,7 @@ function Scores() {
           value={mode}
           onChange={(e) => change({ rule: e.target.value, page: 0 })}
         >
-          {groups.map(([k, g]) => (
+          {groups.map(({ rule: k, rows: g }) => (
             <option key={k} value={k}>
               {modeName(k)} · {g.length} 局
             </option>

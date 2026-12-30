@@ -105,6 +105,8 @@ const preferences = shape({
   hidden: maybe(strings),
   columns: maybe(strings),
   columnOrder: maybe(strings),
+  ruleOrder: maybe(strings),
+  hiddenRules: maybe(strings),
   dense: maybe(flag),
   gap: maybe((v) => integer(v) && v !== 0),
 });
