@@ -2,6 +2,8 @@ import {
   BattleFlags,
   FilterHit,
   MedalCounts,
+  SpecialFilters,
+  TimeFilters,
   type Append,
 } from "./BattleFilter";
 import { medalCounts, medalTier, tierLabels } from "./medals";
@@ -41,6 +43,7 @@ import {
   type CSSProperties,
 } from "react";
 import {
+  ArrowUpRight,
   Check,
   Copy,
   LayoutGrid,
@@ -51,7 +54,7 @@ import {
 } from "lucide-react";
 import type { Actions, Battle, Player } from "./model";
 import { lobbyName, modeName, day, clock, duration } from "./labels";
-import { exportRows, eligible } from "./core";
+import { exportRows, eligible, value } from "./core";
 import { Modal, Fav, Result } from "./Home";
 import "./richBattle.css";
 
@@ -810,6 +813,18 @@ const fields = {
 };
 type Key = keyof typeof fields;
 const keys = Object.keys(fields) as Key[];
+
+function cellTitle(k: Key, b: Battle, sessions: Map<string, string>) {
+  if (k === "duration") return;
+  const label =
+    k === "mode"
+      ? modeName(b.mode)
+      : k === "lobby"
+        ? lobbyName(b.lobby)
+        : value(b, k === "issue" ? "status" : k, sessions);
+  return fields[k] + " · " + (label || "—");
+}
+
 export function Battles({
   a,
   rows,
@@ -1103,6 +1118,7 @@ export function Battles({
           page={page}
           selected={sel}
           linked={linked}
+          sessions={sessions}
           toggle={toggle}
           append={append}
         />
@@ -1160,6 +1176,7 @@ export function Battles({
             </thead>
             <tbody>
               {page.map((b) => {
+                const hit = { b, append };
                 const stageImg = stageImage(b.stage, b.extra?.["地图键"]);
                 const stageNameText = stageName(b.stage, b.extra?.["地图键"]);
                 const stageText = stageNameText || b.title || "未命名";
@@ -1184,9 +1201,24 @@ export function Battles({
                     <td className="btDetailCol">
                       <button
                         className="deepLink btOpenBtn"
+                        aria-label="查看"
+                        title={
+                          "查看详情 · " +
+                          stageText +
+                          " " +
+                          day(b.time) +
+                          " " +
+                          clock(b.time)
+                        }
                         onClick={() => a.detail(b.id)}
                       >
-                        {hasMedia && <Video size={13} />}查看
+                        {hasMedia && <Video size={13} />}
+                        <span>查看</span>
+                        <ArrowUpRight
+                          size={15}
+                          className="btCompactOpen"
+                          aria-hidden="true"
+                        />
                       </button>
                     </td>
                     {cols.map((k) => {
@@ -1202,7 +1234,18 @@ export function Battles({
                             <MedalCounts b={b} append={append} />
                           ) : k === "result" ? (
                             <span className="btResultCell">
-                              <FilterHit b={b} append={append} field="result">
+                              <FilterHit
+                                {...hit}
+                                field="result"
+                                title={
+                                  "筛选结果 · " +
+                                  (b.result === "win"
+                                    ? "胜"
+                                    : b.result === "lose"
+                                      ? "负"
+                                      : "未定")
+                                }
+                              >
                                 <Result b={b} />
                               </FilterHit>
                               {(rankVal || powerVal != null) && (
@@ -1212,6 +1255,7 @@ export function Battles({
                                       b={b}
                                       append={append}
                                       field="rank"
+                                      title={"筛选段位 · " + rankVal}
                                     >
                                       <span
                                         className={
@@ -1227,6 +1271,11 @@ export function Battles({
                                       b={b}
                                       append={append}
                                       field="power"
+                                      title={
+                                        (b.powerKind || "战力") +
+                                        " · " +
+                                        powerVal
+                                      }
                                     >
                                       <span className="btMiniPower">
                                         {Math.round(powerVal)}
@@ -1244,6 +1293,7 @@ export function Battles({
                                 field={
                                   !stageNameText && b.title ? "title" : "stage"
                                 }
+                                label={stageText}
                                 title={"追加筛选 · " + stageText}
                               >
                                 <span className="btStageBtn">
@@ -1269,11 +1319,27 @@ export function Battles({
                                 media={hasMedia}
                               />
                             </span>
+                          ) : k === "time" ? (
+                            <TimeFilters
+                              {...hit}
+                              session={sessions.get(b.id)}
+                            />
+                          ) : k === "specials" ? (
+                            <SpecialFilters {...hit} />
                           ) : (
                             <FilterHit
-                              b={b}
-                              append={append}
+                              {...hit}
                               field={k === "issue" ? "status" : k}
+                              label={
+                                k === "mode"
+                                  ? modeName(b.mode)
+                                  : k === "weapon"
+                                    ? b.weapon || "武器待补"
+                                    : k === "lobby"
+                                      ? lobbyName(b.lobby)
+                                      : undefined
+                              }
+                              title={cellTitle(k, b, sessions)}
                             >
                               {k === "weapon" ? (
                                 <span className="btWeaponCell">
@@ -1284,10 +1350,6 @@ export function Battles({
                                 <span className="btModeCell">
                                   <RuleIcon mode={b.mode} />
                                   <span>{modeName(b.mode)}</span>
-                                </span>
-                              ) : k === "time" ? (
-                                <span className="btTimeCell">
-                                  {day(b.time)} {clock(b.time)}
                                 </span>
                               ) : k === "ko" ? (
                                 b.ko == null ? (
@@ -1304,23 +1366,6 @@ export function Battles({
                                   <LobbyIcon lobby={b.lobby} size={15} />
                                   <span>{lobbyName(b.lobby)}</span>
                                 </span>
-                              ) : k === "specials" ? (
-                                (() => {
-                                  const rowKit = weaponKit(b.weapon);
-                                  return (
-                                    <span className="btSpecialCell">
-                                      {rowKit?.special ? (
-                                        <SpecialIcon
-                                          name={rowKit.special}
-                                          size={17}
-                                        />
-                                      ) : (
-                                        <StatSticker index={3} />
-                                      )}
-                                      <span>{b.specials ?? "—"}</span>
-                                    </span>
-                                  );
-                                })()
                               ) : k === "ink" ? (
                                 b.ink != null ? (
                                   `${b.ink}p`

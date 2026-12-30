@@ -72,6 +72,7 @@ const filterKeys = oneOf(
   "assists",
   "deaths",
   "specials",
+  "specialWeapon",
   "ink",
   "title",
   "rank",

@@ -24,7 +24,11 @@ try {
     table = p.locator(".battleTable");
   const chips = p.locator(".scopeBar .chip:not([aria-pressed])");
   await expect(card).toBeVisible();
-  await expect(card.locator(".medalCounts")).toHaveText(/金\s*3\s*银\s*0/);
+  await expect(card.locator(".medalCounts")).toHaveText(/金\s*3$/);
+  await expect(card.locator(".medalCount.silver")).toHaveCount(0);
+  await expect(
+    p.locator(".medalCount").filter({ hasText: /\b0\b/ }),
+  ).toHaveCount(0);
   const checkFacet = async (element, label) => {
     await element.first().click();
     await expect(chips).toHaveCount(1);
@@ -33,6 +37,35 @@ try {
     await chips.click();
     await expect(chips).toHaveCount(0);
   };
+  const checkTimeAndSpecials = async (row) => {
+    const target = (k) => row.locator('[data-filter="' + k + '"]');
+    await checkFacet(target("time"), /日期 \d{4}-\d\d-\d\d/);
+    await checkFacet(target("session"), /场次 .+/);
+    await checkFacet(
+      target("specialWeapon"),
+      await target("specialWeapon").getAttribute("aria-label"),
+    );
+    await checkFacet(
+      target("specials"),
+      "使用次数 " + (await target("specials").innerText()),
+    );
+    await target("duration").click();
+    const margin = p.locator(".scopeBar .durationChip select");
+    await expect(margin).toHaveValue("15");
+    await expect(margin).toHaveAttribute("title", "04:58 至 05:28");
+    await margin.selectOption("0");
+    await expect(margin).toHaveAttribute("title", "05:13");
+    const times = p.locator('[data-filter="duration"]');
+    const exact = await times.count();
+    expect(exact).toBeGreaterThan(0);
+    await times.first().click();
+    await expect(margin).toHaveValue("0");
+    await margin.selectOption("30");
+    await expect(margin).toHaveAttribute("title", "04:43 至 05:43");
+    expect(await times.count()).toBeGreaterThan(exact);
+    await chips.click();
+  };
+  await checkTimeAndSpecials(card);
   await checkFacet(p.locator(".bcScore button"), "比分");
   await checkFacet(p.locator(".bcFlags [aria-label='有笔记']"), "有笔记");
   await checkFacet(
@@ -105,6 +138,38 @@ try {
   await btn("状态", order).tap();
   await expect(table.locator(".btCol-issue")).toHaveCount(0);
   await session.detach();
+  const firstRow = table.locator("tbody tr").first();
+  await checkTimeAndSpecials(firstRow);
+  const full = await firstRow.boundingBox();
+  const checkGap = async () => {
+    const gap = await firstRow
+      .locator(".btCheckCol input")
+      .evaluate(
+        (el) =>
+          el.getBoundingClientRect().left -
+          el.closest("tr").getBoundingClientRect().left,
+      );
+    expect(gap).toBeGreaterThanOrEqual(13);
+  };
+  await checkGap();
+  await btn("紧凑").click();
+  await expect(firstRow.locator(".btCompactOpen")).toBeVisible();
+  await expect(firstRow.locator(".btYear")).toBeHidden();
+  await expect(firstRow.locator('[data-filter="time"]')).toHaveAttribute(
+    "title",
+    /2026-09-12/,
+  );
+  for (const key of ["mode", "weapon", "stage"]) {
+    const el = firstRow.locator('[data-filter="' + key + '"]');
+    await el.hover();
+    await expect(el.locator("img")).toBeVisible();
+    await expect(el).toHaveAttribute("title", /· .+/);
+    await expect(el).toHaveText(/.+/);
+    expect(await el.innerText()).toBe("");
+  }
+  await checkGap();
+  expect((await firstRow.boundingBox()).height).toBeLessThan(full.height);
+  await btn("舒展").click();
   await checkFacet(table.locator(".btMiniRank"), "段位");
   await checkFacet(table.locator(".btMiniPower"), "战力");
   await checkFacet(

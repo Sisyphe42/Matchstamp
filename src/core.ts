@@ -1,3 +1,4 @@
+import { readDuration, specialWeapon } from "./battleFacets";
 import { medalOptions } from "./medals";
 import { localizeImportedProfile } from "./splatTerms";
 import { isEventBattle, statisticalRule } from "./battleRules";
@@ -155,6 +156,7 @@ export function value(
   }
   if (k === "mode") return statisticalRule(b);
   if (k === "time") return day(b.time);
+  if (k === "specialWeapon") return specialWeapon(b);
   if (k === "rank") return b.rankAfter ?? b.rankBefore ?? "";
   if (k === "power") return String(b.powerAfter ?? b.powerBefore ?? "");
   if (k === "session") return s.get(b.id) || "";
@@ -222,6 +224,14 @@ export function searchText(b: Battle, generic = false) {
 export function appendField(q: Scope, key: string, item: string): Scope {
   const chosen = q.fields?.[key] ?? [];
   if (chosen.includes(item)) return q;
+  if (key === "duration") {
+    const center = readDuration(item)?.seconds;
+    if (
+      center != null &&
+      chosen.some((x) => readDuration(x)?.seconds === center)
+    )
+      return q;
+  }
   return { ...q, fields: { ...q.fields, [key]: [...chosen, item] } };
 }
 export function filterRows(
@@ -231,6 +241,7 @@ export function filterRows(
   linked?: ReadonlySet<string>,
 ) {
   const fields = Object.entries(q.fields || {}).filter(([, v]) => v.length);
+  const ranges = q.fields?.duration?.map(readDuration);
   let rows = sorted.filter((b) => {
     if (
       q.kind !== "archive" &&
@@ -249,13 +260,17 @@ export function filterRows(
       (q.to && (!b.time || day(b.time) > q.to))
     )
       return false;
-    return fields.every(([k, v]) =>
-      k === "tags"
-        ? v.some((t) => b.tags?.includes(t))
-        : k === "medals"
-          ? medalOptions(b).some((m) => v.includes(m))
-          : v.includes(value(b, k, s, linked)),
-    );
+    return fields.every(([k, v]) => {
+      if (k === "duration") {
+        const seconds = b.duration;
+        return seconds == null
+          ? v.includes("")
+          : ranges?.some((r) => r && r.from <= seconds && seconds <= r.to);
+      }
+      if (k === "tags") return v.some((t) => b.tags?.includes(t));
+      if (k === "medals") return medalOptions(b).some((m) => v.includes(m));
+      return v.includes(value(b, k, s, linked));
+    });
   });
   if (q.period === "today")
     rows = rows.filter((b) => day(b.time) === day(Date.now()));

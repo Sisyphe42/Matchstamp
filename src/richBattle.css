@@ -824,8 +824,69 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.ink-mode table.battleTable.dense tbody td {
-  padding-block: 5px;
+.battleTableWrap table.battleTable.dense :is(tbody td, thead th) {
+  padding: 3px 5px;
+}
+.battleTableWrap table.battleTable :is(tbody td, thead th).btCheckCol {
+  padding-left: 15px;
+  width: 1%;
+}
+.battleTable .btCheckCol input {
+  margin: 0;
+  vertical-align: middle;
+}
+.battleTable .btOpenBtn .btCompactOpen,
+.battleTable.dense .btOpenBtn > :not(.btCompactOpen),
+.battleTable.dense .btYear,
+.battleTable.dense .medalCount:has(img) span,
+.ink-mode .battleTable.dense .btStageThumb + .btStageName,
+.ink-mode
+  .battleTable.dense
+  :is(.btModeCell, .btWeaponCell, .btLobbyCell)
+  img
+  + span {
+  display: none;
+}
+.battleTable.dense .btOpenBtn .btCompactOpen {
+  display: block;
+}
+.battleTable.dense .btResultCell {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+}
+.battleTable.dense .btResultSub {
+  flex-direction: column;
+  gap: 0;
+}
+.battleTable.dense .btStageFlags {
+  gap: 2px;
+}
+.battleTable.dense .btStageCell {
+  gap: 3px;
+}
+.battleTable.dense .medalCounts {
+  gap: 5px;
+}
+.ink-mode table.battleTable.dense .btOpenBtn {
+  padding: 2px 4px;
+  box-shadow: none;
+}
+.ink-mode table.battleTable.dense .btStageThumb {
+  width: 42px;
+  height: 23px;
+}
+.battleTable.dense .btTimeCell {
+  font-size: 12px;
+}
+.battleTable.dense .filterHit {
+  min-height: 21px;
+}
+.battleTable.dense .btResultSub .filterHit {
+  min-height: 0;
+}
+.battleTable.dense .btCol-issue {
+  max-width: 10em;
 }
 .ink-mode table.battleTable tbody tr[data-result="win"] td:first-child {
   box-shadow: inset 3.5px 0 0 var(--accent);

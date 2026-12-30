@@ -380,6 +380,24 @@ details[open] summary {
   color: var(--accent);
   font-size: 13px;
 }
+.durationChip {
+  display: inline-flex;
+  align-items: stretch;
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 7px;
+}
+.durationChip select {
+  width: auto;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0 7px 7px 0;
+  background: var(--tint);
+  color: inherit;
+  font-size: 13px;
+}
 .compactSwitch {
   display: none;
 }

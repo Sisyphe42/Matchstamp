@@ -2,15 +2,16 @@ import {
   BattleFlags,
   FilterHit,
   MedalCounts,
+  SpecialFilters,
+  TimeFilters,
   type Append,
 } from "./BattleFilter";
 import type { CSSProperties } from "react";
 import { Check, ArrowUpRight, Timer } from "lucide-react";
 import { Fav } from "./Home";
 import { RuleIcon } from "./RuleIcon";
-import { LobbyIcon, RankTierIcon, SpecialIcon } from "./GameIcons";
+import { LobbyIcon, RankTierIcon } from "./GameIcons";
 import { WeaponSticker } from "./Stickers";
-import { weaponKit } from "./weaponKits";
 import { stageImage, stageName } from "./stageArt";
 import { day, clock, duration, lobbyName, modeName } from "./labels";
 import { eligible } from "./core";
@@ -22,6 +23,7 @@ type Props = {
   page: Battle[];
   append: Append;
   linked: Set<string>;
+  sessions: Map<string, string>;
   selected: Set<string>;
   toggle: (id: string, checked: boolean) => void;
 };
@@ -96,6 +98,7 @@ export function BattleCards({
   a,
   page,
   linked,
+  sessions,
   selected,
   toggle,
   append,
@@ -110,7 +113,6 @@ export function BattleCards({
         const stamp = b.time ? day(b.time) + " " + clock(b.time) : "时间待补";
         const name = modeName(b.mode);
         const hasMedia = linked.has(b.id);
-        const kit = weaponKit(b.weapon);
         const stats = [
           ["纯击倒", b.kills],
           ["助攻", b.assists],
@@ -224,15 +226,7 @@ export function BattleCards({
                     {b.weapon || "武器待补"}
                   </FilterHit>
                 </b>
-                {b.time ? (
-                  <FilterHit {...hit} field="time">
-                    <span className="bcTime">
-                      <span>{day(b.time)}</span> {clock(b.time)}
-                    </span>
-                  </FilterHit>
-                ) : (
-                  <span className="bcTime">{stamp}</span>
-                )}
+                <TimeFilters {...hit} session={sessions.get(b.id)} card />
               </span>
               {hasRich && (
                 <span className="bcRich">
@@ -281,26 +275,23 @@ export function BattleCards({
                 </span>
               )}
               <span className="bcStats">
-                {stats.map(([label, value], si) => (
-                  <span key={label}>
-                    <FilterHit
-                      {...hit}
-                      field={
-                        ["kills", "assists", "deaths", "specials", "ink"][si]
-                      }
-                    >
-                      {si === 3 && kit?.special ? (
-                        <span className="bcStatSp">
-                          <SpecialIcon name={kit.special} size={14} />
-                          {label}
-                        </span>
-                      ) : (
-                        label
-                      )}
-                      <strong>{value ?? "—"}</strong>
-                    </FilterHit>
-                  </span>
-                ))}
+                {stats.map(([label, value], si) =>
+                  si === 3 ? (
+                    <SpecialFilters {...hit} card key={label} />
+                  ) : (
+                    <span key={label}>
+                      <FilterHit
+                        {...hit}
+                        field={
+                          ["kills", "assists", "deaths", "specials", "ink"][si]
+                        }
+                      >
+                        {label}
+                        <strong>{value ?? "—"}</strong>
+                      </FilterHit>
+                    </span>
+                  ),
+                )}
               </span>
               {!eligible(b) && (
                 <span className="bcIssue">

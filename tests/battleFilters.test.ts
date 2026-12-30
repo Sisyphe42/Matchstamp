@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appendField, filterRows, value } from "../src/core";
+import {
+  durationLabel,
+  durationOption,
+  readDuration,
+  specialWeapon,
+} from "../src/battleFacets";
+import { appendField, filterRows, sessionIndex, value } from "../src/core";
 import { medalCounts } from "../src/medals";
 import type { Battle } from "../src/model";
 
@@ -88,4 +94,75 @@ test("adding filters keeps the original scope, unions a field and intersects fie
       samples.slice(0, 2),
     );
   }
+});
+
+test("duration ranges are inclusive, preserve precise views and distinguish blanks", () => {
+  const rows = [298, 313, 328, 329, 0, undefined].map(
+    (duration) => ({ duration }) as Battle,
+  );
+  const match = (...options: string[]) =>
+    filterRows(
+      rows,
+      { kind: "archive", fields: { duration: options } },
+      new Map(),
+    );
+  const range = durationOption(313);
+  assert.deepEqual(match(range), rows.slice(0, 3));
+  assert.deepEqual(match(durationOption(313, 0)), [rows[1]]);
+  assert.deepEqual(match("313"), [rows[1]]);
+  assert.deepEqual(match(range, "0"), [...rows.slice(0, 3), rows[4]]);
+  assert.deepEqual(match(""), [rows[5]]);
+  assert.deepEqual(match("0±15"), [rows[4]]);
+  assert.equal(durationLabel(5), "00:00 至 00:20");
+  assert.equal(readDuration("10±999"), undefined);
+  const saved = { fields: { duration: ["313±30"] } };
+  assert.equal(appendField(saved, "duration", range), saved);
+});
+
+test("a special weapon can be selected independently from its use count", () => {
+  const b = {
+    weapon: "斯普拉射击枪",
+    specials: 3,
+    players: [[{ me: true, special: "螃蟹坦克" }]],
+  } as Battle;
+  const rows = [b, { ...b, specials: 0 }, { ...b, players: undefined }];
+  assert.equal(specialWeapon(b), "螃蟹坦克");
+  assert.ok(specialWeapon(rows[2]));
+  const byName = appendField(
+    { kind: "archive" },
+    "specialWeapon",
+    value(b, "specialWeapon", new Map()),
+  );
+  assert.deepEqual(filterRows(rows, byName, new Map()), rows.slice(0, 2));
+  const byUses = appendField(byName, "specials", "0");
+  assert.deepEqual(filterRows(rows, byUses, new Map()), [rows[1]]);
+});
+
+test("date and session filters follow the local day, gap and custom session name", () => {
+  const rows = [18, 16, 15, 14].map(
+    (hour, i) =>
+      ({
+        id: String(i),
+        time: new Date(2026, 8, 12, hour).getTime(),
+        duration: 300,
+        session: i === 3 ? "约战" : undefined,
+      }) as Battle,
+  );
+  const sessions = sessionIndex(rows, 55);
+  const day = appendField(
+    { kind: "archive" },
+    "time",
+    value(rows[1], "time", sessions),
+  );
+  assert.deepEqual(filterRows(rows, day, sessions), rows);
+  const group = appendField(
+    day,
+    "session",
+    value(rows[1], "session", sessions),
+  );
+  assert.deepEqual(filterRows(rows, group, sessions), rows.slice(1, 3));
+  assert.deepEqual(
+    filterRows(rows, appendField(day, "session", "约战"), sessions),
+    [rows[3]],
+  );
 });

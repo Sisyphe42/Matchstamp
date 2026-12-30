@@ -1,3 +1,4 @@
+import { FilterChip } from "./BattleFilter";
 import { medalOptions } from "./medals";
 import { localizeImportedProfile } from "./splatTerms";
 import { ReviewList } from "./ReviewList";
@@ -216,6 +217,7 @@ const fields: Record<string, string> = {
   mode: "规则",
   stage: "场地",
   weapon: "武器",
+  specialWeapon: "特殊武器",
   lobby: "队列",
   version: "版本",
   result: "结果",
@@ -232,13 +234,26 @@ const quickLabels: Record<string, string> = {
   kills: "击倒",
   assists: "助攻",
   deaths: "阵亡",
-  specials: "特殊",
+  specials: "使用次数",
   ink: "涂地",
   title: "标题",
   rank: "段位",
   power: "战力",
   score: "比分",
 };
+function fieldValues(
+  fields: NonNullable<Scope["fields"]>,
+  k: string,
+  value: string,
+  next?: string,
+) {
+  return {
+    ...fields,
+    [k]: (fields[k] ?? []).flatMap((x) =>
+      x !== value ? [x] : next == null ? [] : [next],
+    ),
+  };
+}
 const display = (k: string, v: string) =>
   Object.hasOwn(quickLabels, k)
     ? quickLabels[k] + " " + (v || "未知")
@@ -1289,23 +1304,25 @@ function App({ initial }: { initial: Vault }) {
               {Object.entries(drilled.filters?.fields ?? {}).flatMap(
                 ([k, values]) =>
                   values.map((v) => (
-                    <button
+                    <FilterChip
                       key={k + v}
-                      className="chip"
-                      onClick={() =>
+                      field={k}
+                      item={v}
+                      text={display(k, v)}
+                      change={(next) =>
                         drilling({
                           ...drilled,
                           filters: {
-                            fields: {
-                              ...drilled.filters?.fields,
-                              [k]: values.filter((x) => x !== v),
-                            },
+                            fields: fieldValues(
+                              drilled.filters?.fields ?? {},
+                              k,
+                              v,
+                              next,
+                            ),
                           },
                         })
                       }
-                    >
-                      {display(k, v)} ×
-                    </button>
+                    />
                   )),
               )}
               <button
@@ -1428,21 +1445,15 @@ function App({ initial }: { initial: Vault }) {
                 <div className="row wrap">
                   {Object.entries(f).flatMap(([k, values]) =>
                     values.map((v) => (
-                      <button
+                      <FilterChip
                         key={k + v}
-                        className="chip"
-                        onClick={() =>
-                          setQ({
-                            ...scope,
-                            fields: {
-                              ...f,
-                              [k]: values.filter((x) => x !== v),
-                            },
-                          })
+                        field={k}
+                        item={v}
+                        text={display(k, v)}
+                        change={(next) =>
+                          setQ({ ...scope, fields: fieldValues(f, k, v, next) })
                         }
-                      >
-                        {display(k, v)} ×
-                      </button>
+                      />
                     )),
                   )}
                   {scope.query && (

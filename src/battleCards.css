@@ -330,7 +330,7 @@
   font-weight: 600;
   flex-shrink: 0;
 }
-.bcTime span {
+.bcTime > button:first-child {
   font-weight: 400;
   color: var(--muted);
   margin-right: 2px;
@@ -484,10 +484,8 @@
   }
   .bcTime {
     text-align: right;
-  }
-  .bcTime span {
-    display: block;
-    margin: 0;
+    flex-direction: column;
+    align-items: end;
   }
   .bcOutcome {
     padding-inline: 7px;
@@ -670,7 +668,7 @@
   border-bottom: 1.5px dashed var(--edge-ink);
   color: var(--ink);
 }
-.ink-mode .bcTime span {
+.ink-mode .bcTime > button:first-child {
   color: var(--muted);
 }
 .ink-mode .bcChip {
@@ -760,11 +758,21 @@
 .medalCounts {
   gap: 9px;
 }
-.emptyMedal {
-  opacity: 0.65;
+.bcTime,
+.btTimeCell {
+  display: inline-flex;
+  gap: 0 5px;
 }
-.bcMeta > .filterHit {
-  flex-shrink: 0;
+.btTimeCell {
+  align-items: baseline;
+}
+.bcSpecial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.btSpecialCell .bcStatSp:has(img) > span {
+  display: none;
 }
 .bcSceneTitle > .filterHit {
   flex-shrink: 0;
