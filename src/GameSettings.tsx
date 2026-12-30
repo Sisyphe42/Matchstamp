@@ -149,7 +149,7 @@ function SplatoonSync({
               {online
                 ? "本机服务从 .env 读取密钥，仅在个人档案检查新对战与打工记录。"
                 : web
-                  ? "在「导入」中同步 stat.ink 对战和打工、Splashcat 对战，或用 Sendou 令牌查询选手和比赛。自动检查新局和 Splatoon3.ink 资料查询需要本机版。"
+                  ? "在「导入」中同步 stat.ink 对战和打工、Splashcat 对战，或用 Sendou 令牌查询选手和比赛。「日程」可匿名查看比赛和打工排班。自动检查新局需要本机版。"
                   : "自动检查需要本机服务。当前可从文件导入战绩。"}
             </small>
           </div>
@@ -371,7 +371,7 @@ export function GameSettings({
         <>
           <SplatoonSync profiles={profiles} demo={!!profile.demo} {...sync} />
           <div className="settingsCard">
-            <LicenseNotice id="splatoon-licenses" title="像素图标许可" />
+            <LicenseNotice id="splatoon-licenses" title="游戏字体版权" />
             <SplatoonCredits />
           </div>
         </>

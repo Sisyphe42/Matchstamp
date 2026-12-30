@@ -16,7 +16,7 @@ const sample = Array.from({ length: 100 }, (_, i) => ({
   user: { id: 1 },
   our_team_members: team,
   their_team_members: team.map((p) => ({ ...p, me: false })),
-  rule: { key: "area" },
+  rule: { key: i === 36 ? "yagura" : "area" },
   lobby: { key: i < 36 ? "bankara_open" : "event" },
   result: i >= 77 ? "draw" : i % 2 ? "win" : "lose",
   weapon: { key: "demo-weapon" },
@@ -80,6 +80,30 @@ try {
   await expect(modal).toHaveCount(0);
   await button("对局").click();
   await expect(page.getByText("对局记录 · 100", { exact: true })).toBeVisible();
+  if (!process.argv[2]) {
+    await button("查看").click();
+    await expect(page.locator(".metaLobby")).toContainText("活动比赛");
+    await expect(page.locator(".matchScore")).toContainText("真格区域");
+    await page.getByTitle("查看同一规则的对局").click();
+    await expect(
+      page.getByText("活动比赛 · 真格区域 · 63 局", { exact: true }),
+    ).toBeVisible();
+    await button("返回对局").click();
+    await button("总览").click();
+    await page.getByLabel("样本范围").selectOption("valid");
+    await page.getByLabel("时间范围").selectOption("all");
+    const rules = page.getByLabel("仅筛选对战地图的规则");
+    await expect(rules.locator("option")).toHaveText([
+      "全部规则",
+      "活动比赛 · 41 局",
+      "真格区域 · 36 局",
+    ]);
+    await rules.selectOption("event");
+    await expect(page.locator(".mapTile")).toHaveCount(1);
+    await expect(page.locator(".mapTile .modeTag")).toContainText("活动比赛");
+    await button("对局").click();
+    await page.getByLabel("样本范围").selectOption("archive");
+  }
   await preview();
   await expect(modal.getByText("重复 100", { exact: true })).toBeVisible();
   await expect(button("确认导入", modal)).toBeDisabled();

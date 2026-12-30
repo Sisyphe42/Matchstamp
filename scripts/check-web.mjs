@@ -13,7 +13,7 @@ for (const value of [
   assert(!html.includes(value), "网页版包含本机同步入口 " + value);
 }
 const connections =
-  "connect-src 'self' stat.ink splashcat.ink/graphql sendou.ink/api/";
+  "connect-src 'self' stat.ink splashcat.ink/graphql sendou.ink/api/ splatoon3.ink/data/schedules.json";
 assert.equal(
   html.match(
     /<meta http-equiv="Content-Security-Policy" content="[^"]*(connect-src [^"]+)"/,
@@ -38,7 +38,6 @@ for (const id of ["third-party-licenses", "splatoon-licenses"]) {
   assert(html.includes('<template id="' + id + '">'), "缺少许可 " + id);
 }
 
-const icons = "node_modules/@hacceuee/s3-pixel-icons";
 const game = ["src/fonts/BlitzMain.woff2", "src/fonts/DFP_GBZY7.woff2"];
 const faces = [...html.matchAll(/@font-face\s*\{[^}]*\}/g)].map(([css]) => css);
 for (const file of game) {
@@ -51,7 +50,7 @@ for (const file of game) {
 for (const [dir, count] of Object.entries({
   "src/art": 27,
   "src/stages": 33,
-  "src/splatAssets": 362,
+  "src/splatAssets": 393,
 })) {
   const files = readdirSync(dir, { recursive: true }).filter((name) =>
     name.endsWith(".png"),
@@ -67,9 +66,6 @@ const approved = new Set(
     "brand/favicon.ico",
     "brand/png/app-icon-180.png",
     "node_modules/@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2",
-    ...readdirSync(icons, { recursive: true })
-      .filter((name) => name.endsWith(".png") && !/^Weapons[\\/]/.test(name))
-      .map((name) => join(icons, name)),
   ].map((file) => readFileSync(file, "base64")),
 );
 for (const data of required.keys()) approved.add(data);

@@ -4,6 +4,12 @@ import { parseEnv } from "node:util";
 import { splashRequest } from "./src/splashcatRequest";
 import { isPublicStatPath, uploadKind } from "./src/statPath";
 import { isLoopback, isSendouPath } from "./src/communityHost";
+import {
+  createScheduleCache,
+  readResponse,
+  scheduleSite,
+  schedulePath,
+} from "./src/rotations/cache";
 import type { Connect } from "vite";
 
 // Read only for loopback requests. Never pass server credentials to Vite define.
@@ -81,6 +87,19 @@ export function communityServer(
   settings = () => statSettings(""),
 ): Connect.NextHandleFunction {
   const publicCache = new Map<string, { until: number; body: Buffer }>();
+  const schedules = createScheduleCache(async () =>
+    readResponse(
+      await fetcher(destination(scheduleSite, schedulePath, "")!, {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "Matchstamp/0.5 (schedule reader)",
+        },
+        credentials: "omit",
+        redirect: "error",
+        signal: AbortSignal.timeout(12_000),
+      }),
+    ),
+  );
   let readingSplash = false;
   let nextSplash = 0;
   let readingStat = false;
@@ -168,6 +187,21 @@ export function communityServer(
       ? ["https:", "", site, "graphql"].join("/")
       : destination(site, path, auth);
     if (!url) return fail(400);
+    if (site === scheduleSite && path === schedulePath) {
+      const result = await schedules.refresh();
+      if (result.error) {
+        res.setHeader(
+          "Retry-After",
+          Math.max(1, Math.ceil((result.retry - Date.now()) / 1000)),
+        );
+        return fail(
+          { invalid: 422, limit: 429, network: 502, timeout: 504 }[
+            result.error
+          ],
+        );
+      }
+      return res.end(JSON.stringify(result.snapshot));
+    }
     const cached = publicCache.get(url);
     if (cached && cached.until > Date.now()) return res.end(cached.body);
     const stat = site === "stat.ink";

@@ -5,6 +5,7 @@ import { modeName, day, clock, duration } from "./labels";
 import { grouped, winLoss, wins } from "./metrics";
 import { stageName, stageImage } from "./stageArt";
 import { RuleIcon } from "./RuleIcon";
+import { statisticalRule } from "./battleRules";
 import { WeaponSticker } from "./Stickers";
 import "./stageGallery.css";
 
@@ -40,7 +41,7 @@ export function StageGallery({
 }) {
   const { rows } = a;
   const rules = useMemo(
-    () => grouped(rows, (b) => b.mode).filter(([mode]) => !!mode),
+    () => grouped(rows, statisticalRule).filter(([mode]) => !!mode),
     [rows],
   );
   const ruleGroup = rules.find(([mode]) => mode === view.rule);
@@ -87,7 +88,7 @@ export function StageGallery({
       <div className="mapGrid" id="home-map-list">
         {groups.slice(0, view.limit).map(([name, battles]) => {
           const first = battles[0];
-          const modes = grouped(battles, (b) => b.mode);
+          const modes = grouped(battles, statisticalRule);
           const pct = Number(
             ((wins(battles) * 100) / battles.length).toFixed(1),
           );
@@ -127,9 +128,9 @@ export function StageGallery({
               <StagePhoto b={first} className="stageScenery" />
               <span className="mapTop">
                 <span className="modeTag">
-                  {modes.length === 1 && <RuleIcon mode={first.mode} />}
+                  {modes.length === 1 && <RuleIcon mode={modes[0][0]} />}
                   {modes.length === 1
-                    ? modeName(first.mode)
+                    ? modeName(modes[0][0])
                     : modes.length + " 种规则"}
                 </span>
                 <ArrowUpRight size={18} />
@@ -167,7 +168,7 @@ export function Moment({ b }: { b: Battle }) {
       <StagePhoto b={b} className="momentPhoto" />
       <div className="momentHeading">
         <RuleIcon mode={b.mode} />
-        {modeName(b.mode)}
+        <b>{modeName(b.mode)}</b>
         <span>
           {day(b.time).slice(5)} {clock(b.time)}
         </span>

@@ -890,6 +890,20 @@
 .ink-mode .coopRow {
   border-bottom: 1px dashed var(--scroll);
 }
+.ink-mode .coopStageTitle b,
+.ink-mode .coopStageName,
+.ink-mode .coopLatestBar .coopStage,
+.ink-mode .coopLatestBar .coopRuleTag,
+.ink-mode .coopRowSubTags .coopRuleTag {
+  font-family: var(--game-title);
+  font-synthesis: none;
+  font-weight: 400;
+  font-size: 15px;
+}
+.ink-mode .coopLatestBar .coopRuleTag,
+.ink-mode .coopRowSubTags .coopRuleTag {
+  font-size: 13px;
+}
 .ink-mode .coopRowOpen:not(:disabled):hover {
   background: var(--salmon-bg);
 }

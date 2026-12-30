@@ -140,9 +140,6 @@
   color: var(--muted);
   margin-top: 3px;
 }
-.guideEntry img {
-  image-rendering: pixelated;
-}
 .guideEntry > svg:last-child {
   align-self: flex-start;
 }

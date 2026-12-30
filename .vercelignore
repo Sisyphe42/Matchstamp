@@ -37,6 +37,11 @@ src/**
 !src/gearNames.json
 !src/medalNames.json
 !src/weaponNames.json
+!src/rotations
+!src/rotations/*.ts
+!src/rotations/*.tsx
+!src/rotations/*.css
+!src/rotations/events.json
 !src/ai
 !src/ai/*.ts
 !src/ai/*.tsx
@@ -59,6 +64,7 @@ src/**
 !src/stages/Cop_*.png
 !src/splatAssets
 !src/splatAssets/badge
+!src/splatAssets/battleUI
 !src/splatAssets/brand
 !src/splatAssets/coop
 !src/splatAssets/coopEnemy

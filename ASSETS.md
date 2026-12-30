@@ -4,9 +4,9 @@
 
 ## 公开网页版
 
-[网页版](docs/vercel.md)用于非商业个人复盘。它保留 Matchstamp 品牌、下文列出的 Lucide、Archivo Black、Game-icons.net 图形和署名的 s3-pixel-icons 社区图标。保留界面署名与依赖许可，图标按布局调整尺寸、投影及裁切。商用前须重新核对授权范围，尤其是 CC BY-NC 4.0。
+[网页版](docs/vercel.md)用于非商业个人复盘。网页保留 Matchstamp 标志、内置游戏图形与标题字体、Lucide、Archivo Black 和 Game-icons.net 图形。开源依赖许可和游戏字体版权信息随单文件提供。打开网页后不从外站加载图标或字体。
 
-网页版和本机版共用[内置图片](src/previewImages.ts)与[主题纹理](src/previewTextures.css)，确保导入的战绩在两个入口都能显示对应场地、配装和打工图标。[构建校验](scripts/check-web.mjs)逐一比对 `src/art` 的 27 张图、`src/stages` 的 33 张场地图、`src/splatAssets` 的 362 张图，并核对样式表里嵌入的 `BlitzMain.woff2` 和 `DFP_GBZY7.woff2` 与 `src/fonts` 中的文件一致。个人录像、单独下载的 `splat-assets/` 扩展包及未列入构建范围的本机文件不随网页发布。
+网页版和本机版共用[内置图片](src/previewImages.ts)与[主题纹理](src/previewTextures.css)，确保导入的战绩在两个入口都能显示对应场地、配装和打工图标。[构建校验](scripts/check-web.mjs)逐一比对 `src/art` 的 27 张图、`src/stages` 的 33 张场地图、`src/splatAssets` 的 393 张图，并核对样式表里嵌入的 `BlitzMain.woff2` 和 `DFP_GBZY7.woff2` 与 `src/fonts` 中的文件一致。个人录像、单独下载的 `splat-assets/` 扩展包及未列入构建范围的本机文件不随网页发布。
 
 ## Matchstamp 标志
 
@@ -19,10 +19,36 @@
 | 游戏切换、总览、复盘与武器专题 | [任天堂日本官网](https://www.nintendo.com/jp/switch/av5ja/index.html)，逐图链接见下表 | [拼贴组件](src/InkArt.tsx)、[游戏主题](src/themes.css) |
 | 地图卡、搜索缩略图、逐局预览、单局结算与地图矩阵 | [26 张场地图及多语言对照](STAGES.md) | [场地匹配](src/stageArt.ts)、[场景组件](src/StageGallery.tsx)、[对局卡片](src/BattleCards.tsx) |
 | 选手卡片装备图、铭牌底图与徽章 | [Leanny/splat3](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189)（© Nintendo，Data provided by Lean） | [本地素材解析](src/splatAssets.ts)、[选手卡片](src/PlayerCardModal.tsx)、[本地同步脚本](scripts/sync-splat-assets.mjs) |
-| 游戏徽章、规则、技能词条、队列、徽章、打工与统计图标 | [s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons) | [统计](src/Stickers.tsx)、[规则](src/RuleIcon.tsx)、[游戏图标库](src/GameIcons.tsx) |
+| 游戏切换图标、规则、比赛、技能与个人统计 | [对战图标与标题字体](#对战图标与标题字体)、[内置高精图](#装备铭牌徽章表彰章与高精图素材) | [统计](src/Stickers.tsx)、[规则](src/RuleIcon.tsx)、[图标库](src/GameIcons.tsx)、[回放标记](src/CueIcon.tsx) |
 | 打工模式、救援、场地与特殊武器 | [打工图标与纹理](#打工图标与纹理) | [模式图标](src/GameIcons.tsx)、[打工主题](src/coopTheme.css) |
 | 自建游戏的四款预设主题 | [Game-icons.net](https://game-icons.net/)，作者和原始图形链接见下方社区资源 | [预设主题](src/community.tsx) |
-| 导航、操作图标与计分/标题字体 | [Lucide](https://lucide.dev/)、[Archivo Black](https://fontsource.org/fonts/archivo-black)、[splatoon3-fonts (`BlitzMain.woff2`)](https://github.com/North-West-Wind/splatoon3-fonts) | [主界面](src/main.tsx)、[字体声明](src/themes.css)、[依赖版本](package-lock.json) |
+| 导航、操作图标与计分/标题字体 | [Lucide](https://lucide.dev/)、[Archivo Black](https://fontsource.org/fonts/archivo-black)、[Splatoon 3 Fonts](https://github.com/North-West-Wind/splatoon3-fonts) | [主界面](src/main.tsx)、[计分字体](src/themes.css)、[游戏字体](src/previewTextures.css) |
+
+## 对战图标与标题字体
+
+《斯普拉遁 3》的简中和繁中配置使用不同的中文字库。下表按游戏配置核对字形组合。L 和 S 是两份配置的后缀，不能据此判断中文笔画粗细。
+
+| 游戏配置 | 西文 | 中文 | Matchstamp 用法 |
+|---|---|---|---|
+| 简中 [BlitzMain_L](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_CNzh.Nin_NX_NVN/fcpx/BlitzMain_L.bfcpx)、[BlitzMain_S](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_CNzh.Nin_NX_NVN/fcpx/BlitzMain_S.bfcpx) | BlitzMain | 华康新综艺 W7（`DFP_GBZY7`） | 内嵌，用于场地、模式和规则标题 |
+| 繁中 [BlitzMain_L](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_TWzh.Nin_NX_NVN/fcpx/BlitzMain_L.bfcpx)、[BlitzMain_S](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_TWzh.Nin_NX_NVN/fcpx/BlitzMain_S.bfcpx) | BlitzMain | 华康华综体 W5（`DFPT_AZ5`，细字） | 仅核对字形，不打包 |
+| [简中 BlitzBold_L](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_CNzh.Nin_NX_NVN/fcpx/BlitzBold_L.bfcpx)、[繁中 BlitzBold_L](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_TWzh.Nin_NX_NVN/fcpx/BlitzBold_L.bfcpx) | BlitzBold | 简中 `DFP_GBZY9`、繁中 `DFPT_ZY9` | 用于区分粗字配置，不打包 |
+
+华康字型的[華康華綜體](https://www.dynacw.com.tw/product/product_download_detail.aspx?fid=97)产品页用于确认字体名称和 W5 字重。游戏繁中版的 [DFPT_AZ5.ttf](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/Decrypted/DFPT_AZ5.ttf) 内部名称为 `DFPHuaZongW5-B5`。按[场地词表](src/stageNames.ts)逐字检查，这一份 W5 能完整显示全部 33 个繁中场地名，但只能完整显示 1 个简中场地名，缺少「鱼」「场」「赛」等字。简中 W7 可完整显示 33 个简中场地名，因此沿用 W7，避免一个标题里混入系统字形。
+
+- [BlitzMain.woff2](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/ExtraFormat/BlitzMain.woff2) 提供英文字母、数字等字形，保留仓库已有的原文件，字体内部名称为 `Splatoon2`。
+- [华康新综艺 W7 简体版 DFP_GBZY7.ttf](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/Decrypted/DFP_GBZY7.ttf) 提供汉字。用 FontTools 4.65.0 转成 [DFP_GBZY7.woff2](src/fonts/DFP_GBZY7.woff2)，保留全部 7,703 个字符映射、字宽和字体内部名称 `DFPZongYiW7-GB`，以覆盖不同场地、武器和后续活动名称。
+
+[游戏主题](src/previewTextures.css)把两份字体直接嵌入样式表。开发预览和各版本都不要求系统预装。关掉游戏主题后标题恢复常规字形，场地数据表和逐局记录始终用常规字体。[字体版权信息](docs/licenses/SplatoonFonts.txt)保留在游戏设置中。游戏字体的对外再分发许可尚未确认。
+
+`src/splatAssets/battleUI` 收录 16 张透明 PNG，按 192 像素高度渲染。[SplatNet 3 公开前端](https://api.lp1.av5ja.srv.nintendo.net/static/js/main.8f32ce85.js) 用于确定比赛与规则的对应关系，提取祭典、鱿鱼、章鱼和墨点的矢量图形。与打工图标采用相同的本地渲染方式，避免缩放低分辨率描边图时丢失细节。
+
+| 用途 | 图形来源与处理 |
+|---|---|
+| 规则 | [真格区域](https://api.lp1.av5ja.srv.nintendo.net/static/media/area.9646e1c5924e1a4ba75f78dfff70b178.svg)、[真格塔楼](https://api.lp1.av5ja.srv.nintendo.net/static/media/yagura.bce0171fe3570f810acc0660a6b4f9c3.svg)、[真格鱼虎对战](https://api.lp1.av5ja.srv.nintendo.net/static/media/hoko.4b66a2007e10a2f09d35c97113995e87.svg)、[真格蛤蜊](https://api.lp1.av5ja.srv.nintendo.net/static/media/asari.4ac6c1b3965f6122dece4c90943338c2.svg)。场地卡、战绩和日程共用同一套图。 |
+| 比赛 | [一般比赛与占地对战](https://api.lp1.av5ja.srv.nintendo.net/static/media/regular.3eb4232dea50f0ac4572f9b74528ad64.svg)、[蛮颓比赛](https://api.lp1.av5ja.srv.nintendo.net/static/media/bankara.74016634881fdb9c06de56050f97c989.svg)、[X 比赛](https://api.lp1.av5ja.srv.nintendo.net/static/media/x.4ddb5cf1dfe052c5aaf6f6a6bdacb4e6.svg)、[活动比赛](https://api.lp1.av5ja.srv.nintendo.net/static/media/event.cdd57bd0ac316ee52e94925269881bd1.svg)、[私人比赛](https://api.lp1.av5ja.srv.nintendo.net/static/media/private.055700d3775bf4835d7e6de297df9caa.svg)。祭典图形按三种固定界面色填充，不代表实际阵营。 |
+| 统计与回放 | 从上述公开前端的击倒、阵亡图形中分别渲染鱿鱼、章鱼、击倒和阵亡标记。调色并加深色边线，方便在亮暗背景辨认。助攻配鱿鱼，特殊武器次数和结算分别复用内置能力图和金表彰章。 |
+| 三色夺宝与游戏切换 | 用三枚墨点组合三色夺宝标记，进攻和防守用 Lucide 的交叉剑与盾牌。游戏切换图标用三枚墨点与已有字体的数字 3 组合。这些是 Matchstamp 的界面标识。 |
 
 ## 打工评价字体
 
@@ -88,7 +114,7 @@
 - **副武器与特殊武器（`src/splatAssets/subspe/`，33 张）**：全部 14 种对战副武器（`Wsb_*00.png`）与 19 种特殊武器（`Wsp_*00.png`）官方高精图（用于选手详情卡片）。
 - **装备品牌（`src/splatAssets/brand/`，21 张）**：全部 21 个游戏内品牌 Logo（`B00.png`–`B99.png`）。
 - **主武器（`src/splatAssets/weapon/`）** 收录 174 把对战武器及 8 把熊先生印章武器的原生透明图。按 [Leanny/splat3 武器图](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/weapon_flat)的文件名匹配各语言名称和来源键。各版本使用相同原图，避免缩小像素贴纸后产生白边，也能区分同一武器的不同套装。
-- **鲑鱼跑（打工模式）官方高清素材（35 张）**：`src/stages/Cop_*.png` 7 张打工场地横幅、`src/splatAssets/coop/UrocoIcon_00..02.png` 3 枚鳞片、`src/splatAssets/coopEnemy/*.png` 18 张巨大鲑鱼与头目鲑鱼、`src/splatAssets/coopSkin/*.png` 7 套打工连身工作服。
+- **打工高清素材（50 张）** 包括 7 张场地横幅、3 枚鳞片、18 张巨大鲑鱼与头目鲑鱼图和 22 套[打工工作服](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/coopSkin)。按[简体中文名称表](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/CNzh.json)和[英文名称表](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/USen.json)的 `CommonMsg/Coop/CoopSkinName` 核对编号，让导入不同语言的班次都能在选手卡显示同一套服装。
 - **新增 X 徽章与涂鸦贴纸**：`Badge_XRank_Lv02.png`（`713dc7d81ca2`）、`Badge_Fest10xBattle_Win_Lv02.png`（`5bf1985dcdbf`）、`Badge_XPower_Atlantic_Lv00.png`（`120fede77873`）以及 4 张 `src/art/Emi_Sti_Decoration_{18,19,20,31}.png`（`42202afe2a9b`、`28e220e69bb9`、`fd972733faaf`、`6fec8353926b`）。
 
 | 类型 | 文件名 | 游戏内名称 / ID | SHA-256 前 12 位 |
@@ -135,11 +161,10 @@
 
 ## 社区资源
 
-- © 2023 hacceuee，[s3-pixel-icons](https://github.com/hacceuee/s3-pixel-icons)，依赖锁定为 @hacceuee/s3-pixel-icons 3.2.1。[stat.ink](https://stat.ink/index?_lang_=en-US) 也使用这套像素图。原始图像按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 署名，限非商业使用。使用了游戏徽章、5 张统计配图和 6 种规则图标，界面做了尺寸和投影调整。指标以文字为准，助攻使用 Inkling 作提示，特殊武器使用 Special Charge Up，涂地量使用 Turf War。
 - [名牌称号词表](src/byname.json)根据 [Leanny/splat3 游戏语言文件](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language)的 USen 与 CNzh 对齐称号前后两部分。完整匹配后才翻译，避免改写未知组合。
 - src/weaponNames.json 对照 [stat.ink 武器目录](https://stat.ink/api/v3/weapon)与 [Leanny/splat3 语言文件](https://github.com/Leanny/splat3/tree/main/data/language) 的 USen、CNzh 武器名。每组别名最后一项为原图文件名（不含扩展名）。四种文件名差异已显式对照，包括两个双重清洁枪套装、秩序射击枪和竹筒枪甲。
 - 通用主题采用 [Game-icons.net](https://game-icons.net/) 的 [Joystick](https://game-icons.net/1x1/delapouite/joystick.html)（Delapouite）、[Race car](https://game-icons.net/1x1/skoll/race-car.html) 与 [Chess knight](https://game-icons.net/1x1/skoll/chess-knight.html)（Skoll）、[Trophy](https://game-icons.net/1x1/lorc/trophy.html)（Lorc），采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。保留路径，调整颜色、比例、旋转、描边、阴影并配上几何背景。
-- 播放器时间轴使用上述 s3-pixel-icons 的 Splats、Splatted、Inkling、Octoling、Gold Medal 和 Turf War，调整颜色、尺寸与投影，并组合视角切换图标和连杀数字。软件侧的通用操作图标来自 Lucide，数字字体为 Archivo Black。应用在「资料与设置」保留简要署名，构建时将依赖许可证内嵌进 third-party-licenses。浏览器无须在线取图。
+- 软件操作图标来自 Lucide，数字字体为 Archivo Black。依赖许可和游戏字体版权信息分别在软件设置和《斯普拉遁 3》游戏设置提供。
 
 ## 官方对局演示
 

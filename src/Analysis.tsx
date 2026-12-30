@@ -208,7 +208,7 @@ function Evidence({ m, close }: { m: Metric; close: () => void }) {
   }, []);
   const explanation = {
     win: "胜局数 ÷ 明确胜负的局数",
-    ko: "KO 局数 ÷ KO 状态已知的真格对局数。涂地不适用。",
+    ko: "KO 局数 ÷ KO 状态已知的真格对局数。活动比赛和涂地不计入。",
     kd: "同批纯击倒总数 ÷ 阵亡总数。仅含两项均明确的比赛。",
     duration: "有效时长总秒数 ÷ 有时长的局数。",
   };
@@ -635,7 +635,7 @@ function Matrix() {
             Math.max(
               peak,
               measure(group, k, s.unit).value ?? 0,
-              ...grouped(group, (r) => r.mode).map(
+              ...grouped(group, (r) => dimValue(r, "mode")).map(
                 ([, list]) => measure(list, k, s.unit).value ?? 0,
               ),
             ),

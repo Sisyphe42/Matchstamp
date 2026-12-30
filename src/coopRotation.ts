@@ -65,6 +65,31 @@ export function randomSlot(name: string) {
     return "normal";
 }
 
+export function suppliedRandom(w: Record<string, unknown>, image: string) {
+  if (
+    w.randomKind === "grizzco" ||
+    w.id === -2 ||
+    w.__splatoon3ink_id === "6e17fbe20efecca9" ||
+    w.__splatoon3ink_id === "747937841598fff7" ||
+    /9bfe806d522fa13ddf1c43216279a90da72345e2241314855a048ef6f22821f4(?:_\d+)?\.png(?:[?#]|$)/.test(
+      image,
+    )
+  )
+    return "随机武器（稀有）";
+  if (w.randomKind === "normal" || w.id === -1) return "随机武器";
+}
+
+export function supplyMode(weapons: string[]): CoopMode {
+  const slots = weapons.map(randomSlot);
+  if (slots.length === 4 && slots.every((slot) => slot === "rare"))
+    return "grizzco";
+  if (slots.length === 4 && slots.every((slot) => slot === "normal"))
+    return "random4";
+  if (slots.filter(Boolean).length === 1 && slots.includes("normal"))
+    return "random1";
+  return "regular";
+}
+
 function byWaves(c: CoopShift): CoopMode {
   const players = c.players;
   if (players?.length !== 4 || players.some((p) => p.disconnected))
@@ -88,13 +113,8 @@ export function coopMode(c: CoopShift): CoopMode {
   if (c.rule !== "regular" || c.private) return c.rule;
   const weapons = c.suppliedWeapons;
   if (weapons?.length === 4 && weapons.every(Boolean)) {
-    const slots = weapons.map(randomSlot);
-    if (slots.every((slot) => slot === "rare")) return "grizzco";
-    if (slots.every((slot) => slot === "normal"))
-      return byTime(c) === "grizzco" ? "grizzco" : "random4";
-    if (slots.filter(Boolean).length === 1 && slots.includes("normal"))
-      return "random1";
-    return "regular";
+    const mode = supplyMode(weapons);
+    return mode === "random4" && byTime(c) === "grizzco" ? "grizzco" : mode;
   }
   return byTime(c) ?? byWaves(c);
 }

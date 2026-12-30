@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { checkWebImport } from "./webImport.mjs";
 import { checkWebCredentials } from "./webCredentials.mjs";
+import { checkWebRotations } from "./rotations.mjs";
 
 const site = process.argv[2]
   ? new URL(process.argv[2])
@@ -43,7 +44,7 @@ try {
       "frame-ancestors 'none'",
     );
     expect(headers["content-security-policy"]).toContain(
-      "connect-src 'self' stat.ink splashcat.ink/graphql sendou.ink/api/",
+      "connect-src 'self' stat.ink splashcat.ink/graphql sendou.ink/api/ splatoon3.ink/data/schedules.json",
     );
     expect(headers["referrer-policy"]).toBe("no-referrer");
     expect(headers["x-content-type-options"]).toBe("nosniff");
@@ -132,8 +133,9 @@ try {
   expect(problems).toEqual([]);
   await checkWebImport(browser, hosted ? site.href : undefined);
   await checkWebCredentials(browser, hosted ? site.href : undefined);
+  await checkWebRotations(browser, hosted ? site.href : undefined);
   console.log(
-    "网页版通过，已验证对局、打工、素材、公开战绩导入与本机功能隔离。",
+    "网页版通过，已验证对局、打工、日程、素材、公开战绩导入与本机功能隔离。",
   );
 } finally {
   await browser.close();

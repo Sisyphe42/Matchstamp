@@ -1,9 +1,9 @@
-import splats from "@hacceuee/s3-pixel-icons/UI Icons/Splats.png";
-import splatted from "@hacceuee/s3-pixel-icons/UI Icons/Splatted.png";
-import squid from "@hacceuee/s3-pixel-icons/UI Icons/Inkling.png";
-import octo from "@hacceuee/s3-pixel-icons/UI Icons/Octoling.png";
-import medal from "@hacceuee/s3-pixel-icons/UI Icons/Gold Medal.png";
-import turf from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Turf War.png";
+import splats from "./splatAssets/battleUI/splats.png";
+import splatted from "./splatAssets/battleUI/splatted.png";
+import squid from "./splatAssets/battleUI/squid.png";
+import octo from "./splatAssets/battleUI/octo.png";
+import medal from "./splatAssets/medal/IconMedal_00.png";
+import turf from "./splatAssets/battleUI/regular.png";
 import {
   Bookmark,
   ChartSpline,

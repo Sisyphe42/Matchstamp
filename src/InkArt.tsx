@@ -19,25 +19,6 @@ export function SplatoonCredits() {
         《斯普拉遁 3》美术 © Nintendo。场地、装备与铭牌等素材由
         Leanny/splat3 收录。Data provided by Lean。本应用为非官方个人预览。
       </p>
-      <p>
-        像素图标 © 2023 hacceuee，
-        <a
-          href="https://github.com/hacceuee/s3-pixel-icons"
-          target="_blank"
-          rel="noreferrer"
-        >
-          s3-pixel-icons
-        </a>{" "}
-        3.2.1，调整尺寸与投影，按{" "}
-        <a
-          href="https://creativecommons.org/licenses/by-nc/4.0/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          CC BY-NC 4.0
-        </a>{" "}
-        署名。
-      </p>
     </details>
   );
 }

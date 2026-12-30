@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createServer } from "vite";
 import {
@@ -11,6 +12,16 @@ import {
 } from "../src/core";
 import { upgradeDemoProfile, upgradeVault } from "../src/AppSettings";
 import { demoCoops } from "../src/demoData";
+import { lobbies, modes } from "../src/labels";
+import {
+  BUNDLED_BRAND_ALIASES,
+  BUNDLED_COOP_ENEMY_ALIASES,
+  BUNDLED_COOP_SKIN_ALIASES,
+  BUNDLED_SKILL_ALIASES,
+  BUNDLED_SPECIAL_ALIASES,
+  BUNDLED_SUB_ALIASES,
+  BUNDLED_WEAPON_ALIASES,
+} from "../src/splatAliases";
 import type { Vault } from "../src/storage";
 import { validateBackup } from "../src/validation";
 import weaponNames from "../src/weaponNames.json" with { type: "json" };
@@ -199,7 +210,7 @@ test("demo coops provide 12 complete Salmon Run shifts without dangling batches"
   assert.equal(notedCoops.length, 3);
 });
 
-test("demo coop weapons and bosses resolve to icons", async (t) => {
+test("bundled battle and coop artwork", async (t) => {
   const names = new Set(Object.values(weaponNames).flat());
   const shifts = demoCoops();
   const server = await createServer({
@@ -209,13 +220,56 @@ test("demo coop weapons and bosses resolve to icons", async (t) => {
     esbuild: { jsx: "automatic" },
   });
   t.after(() => server.close());
-  const { WeaponSticker } = await server.ssrLoadModule("/src/Stickers.tsx");
-  const { CoopBossIcon, TideIcon, SalmometerIcon, CoopStageIcon, RescueIcon, EggIcon, HazardMaxIcon } = await server.ssrLoadModule(
-    "/src/GameIcons.tsx",
-  );
-  const { resolveCoopScaleImage, resolveOfficialSpecialImage } = await server.ssrLoadModule(
-    "/src/splatAssets.ts",
-  );
+  const { WeaponSticker, StatSticker, gameBadge } =
+    await server.ssrLoadModule("/src/Stickers.tsx");
+  const { RuleIcon } = await server.ssrLoadModule("/src/RuleIcon.tsx");
+  const {
+    CoopBossIcon, TideIcon, SalmometerIcon, CoopStageIcon, RescueIcon,
+    EggIcon, HazardMaxIcon, LobbyIcon,
+  } = await server.ssrLoadModule("/src/GameIcons.tsx");
+  const assets = await server.ssrLoadModule("/src/splatAssets.ts");
+  const { resolveCoopScaleImage, resolveOfficialSpecialImage } = assets;
+
+  function checkImage(src: string, minSize: number) {
+    assert.match(src, /^\/src\/splatAssets\/.*\.png$/);
+    const png = readFileSync("." + src);
+    assert.ok(png.readUInt32BE(16) >= minSize, src);
+    assert.ok(png.readUInt32BE(20) >= minSize, src);
+  }
+
+  await t.test("规则、比赛和统计标记使用内置高清图", () => {
+    const rules = Object.keys(modes).map((mode) => RuleIcon({ mode }).props.src);
+    assert.equal(new Set(rules).size, rules.length);
+    for (const src of rules) checkImage(src, 128);
+    for (const lobby of Object.keys(lobbies)) {
+      checkImage(LobbyIcon({ lobby }).props.src, 128);
+    }
+    for (let index = 0; index < 5; index++) {
+      checkImage(StatSticker({ index }).props.src, 96);
+    }
+    checkImage(gameBadge, 128);
+    assert.equal(RuleIcon({ mode: "未知" }), null);
+    assert.equal(LobbyIcon({ lobby: "未知" }), null);
+  });
+
+  await t.test("各语言别名和素材编号都解析到同一张原图", () => {
+    for (const [entries, resolve, minSize] of [
+      [BUNDLED_WEAPON_ALIASES, assets.resolveOfficialWeaponImage, 256],
+      [BUNDLED_SKILL_ALIASES, assets.resolveOfficialSkillImage, 96],
+      [BUNDLED_SUB_ALIASES, assets.resolveOfficialSubImage, 64],
+      [BUNDLED_SPECIAL_ALIASES, resolveOfficialSpecialImage, 128],
+      [BUNDLED_COOP_ENEMY_ALIASES, assets.resolveCoopEnemyImage, 128],
+      [BUNDLED_COOP_SKIN_ALIASES, assets.resolveCoopSkinImage, 128],
+      [BUNDLED_BRAND_ALIASES, assets.resolveBrandImage, 64],
+    ] as const) {
+      for (const [stem, aliases] of entries) {
+        const src = resolve(stem);
+        checkImage(src, minSize);
+        assert.ok(src.endsWith("/" + stem + ".png"), stem);
+        for (const alias of aliases) assert.equal(resolve(alias), src, alias);
+      }
+    }
+  });
 
   await t.test("all weapons", () => {
     const images = new Set();

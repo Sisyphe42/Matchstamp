@@ -524,7 +524,7 @@ export function Detail({
           <span className="metaChip">{duration(b.duration)}</span>
           <span className="metaChip metaLobby">
             <LobbyIcon lobby={b.lobby} size={15} />
-            {lobbyName(b.lobby)} · {b.version || "未知版本"}
+            <span>{lobbyName(b.lobby)}</span> · {b.version || "未知版本"}
           </span>
           <Fav a={a} b={b} />
           <div className="spacer" />

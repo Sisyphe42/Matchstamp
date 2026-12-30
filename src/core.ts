@@ -1,4 +1,5 @@
 import { localizeImportedProfile } from "./splatTerms";
+import { isEventBattle, statisticalRule } from "./battleRules";
 import { validateBackup } from "./validation";
 import type { Battle, Profile } from "./model";
 import { day, lobbyName, modeName } from "./labels";
@@ -139,6 +140,7 @@ export function sortRows(rows: Battle[]) {
   );
 }
 export function value(b: Battle, k: string, s: Map<string, string>) {
+  if (k === "mode") return statisticalRule(b);
   if (k === "session") return s.get(b.id) || "";
   if (k === "ko") return b.ko === undefined ? "" : b.ko ? "KO" : "非 KO";
   if (k === "status") return eligible(b) ? "有效" : b.issue || "待确认";
@@ -207,7 +209,8 @@ export function filterRows(sorted: Battle[], q: Scope, s: Map<string, string>) {
     if (
       q.kind !== "archive" &&
       (!eligible(b) ||
-        ((q.kind || "standard") === "standard" && !standard.includes(b.lobby)))
+        ((q.kind || "standard") === "standard" &&
+          (!standard.includes(b.lobby) || isEventBattle(b))))
     )
       return false;
     if (

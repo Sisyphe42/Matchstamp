@@ -1,10 +1,11 @@
 import { modeName } from "./labels";
-import zones from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Splat Zones.png";
-import tower from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Tower Control.png";
-import rainmaker from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Rainmaker.png";
-import clams from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Clam Blitz.png";
-import turf from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Turf War.png";
-import tricolor from "@hacceuee/s3-pixel-icons/Game Modes & Lobby Icons/Tricolor Turf War.png";
+import zones from "./splatAssets/battleUI/area.png";
+import tower from "./splatAssets/battleUI/yagura.png";
+import rainmaker from "./splatAssets/battleUI/hoko.png";
+import clams from "./splatAssets/battleUI/asari.png";
+import turf from "./splatAssets/battleUI/regular.png";
+import tricolor from "./splatAssets/battleUI/tricolor.png";
+import event from "./splatAssets/battleUI/event.png";
 
 const badges = new Map([
   ["真格区域", zones],
@@ -13,11 +14,23 @@ const badges = new Map([
   ["真格蛤蜊", clams],
   ["涂地对战", turf],
   ["三色夺宝", tricolor],
+  ["活动比赛", event],
 ]);
-export function RuleIcon({ mode }: { mode: string }) {
+export function RuleIcon({
+  mode,
+  decorative,
+}: {
+  mode: string;
+  decorative?: boolean;
+}) {
   const name = modeName(mode);
   const src = badges.get(name);
   return src ? (
-    <img className="ruleIcon" src={src} alt="" title={name} />
+    <img
+      className="ruleIcon"
+      src={src}
+      alt=""
+      title={decorative ? undefined : name}
+    />
   ) : null;
 }

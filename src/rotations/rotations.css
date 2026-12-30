@@ -1,0 +1,1305 @@
+.rotations {
+  container: rotations / inline-size;
+  --signal: var(--accent);
+  --soft: var(--tint);
+  --event: #ff83b9;
+  --spine: 19px;
+}
+:root[data-color="light"] .rotations {
+  --event: #ae1455;
+}
+.eventSchedule {
+  --signal: var(--event);
+}
+.rotations[data-kind="coop"] {
+  --signal: var(--salmon);
+  --soft: var(--salmon-bg);
+}
+
+.rotationTools,
+.rotationZone,
+.rotationFilters,
+.rotationWhen,
+.rotationSlot header,
+.rotationSlot h3,
+.rotationRule,
+.stageSummary,
+.stageFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rotationTools,
+.rotationFilters,
+.rotationWhen,
+.rotationSlot header,
+.stageSummary,
+.stageFoot {
+  flex-wrap: wrap;
+}
+.rotationTools {
+  gap: 10px;
+}
+.rotationTools select {
+  min-height: 39px;
+  max-width: 100%;
+  font-weight: 600;
+}
+.rotationTools .rotationJump {
+  width: 124px;
+}
+.rotationZone {
+  margin-left: auto;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.rotationZone svg {
+  flex: none;
+}
+.rotationZone,
+.rotationSource,
+.rotationGap,
+.rotationMissing,
+.rotationEnd,
+.rotationRecord small,
+.rotationBlank p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.rotationFilters {
+  gap: 4px;
+}
+.rotationFilters button {
+  min-height: 38px;
+  padding: 7px 16px;
+  font-weight: 700;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.rotationFilters button[aria-pressed="true"] {
+  color: var(--on-solid);
+  background: var(--solid);
+  border-color: var(--solid);
+}
+.rotations[data-kind="coop"] .rotationTools [aria-pressed="true"] {
+  background: var(--signal);
+  color: var(--canvas);
+  border-color: var(--signal);
+}
+
+.ink-mode .rotationTools .rotationFilters button,
+.ink-mode .rotationWhen strong,
+.ink-mode .rotationSlot h3,
+.ink-mode .rotationRule,
+.ink-mode .eventSchedule h2,
+.ink-mode .rotationMap b,
+.ink-mode .stageCover h3 {
+  font-family: var(--game-title);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+}
+.ink-mode .rotationTools .rotationFilters {
+  flex-wrap: nowrap;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  border: 2px solid var(--edge-ink);
+  background: var(--surface);
+}
+.ink-mode .rotationTools .rotationFilters button {
+  font-size: 17px;
+  min-width: 92px;
+  min-height: 33px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 5px;
+}
+.ink-mode .rotationTools [aria-pressed="false"]:not(:hover) {
+  background: transparent;
+}
+.rotationTools .rotationFilters img {
+  filter: drop-shadow(0 1px 1px #17181599);
+}
+:root[data-color="light"] .rotationFilters [aria-pressed="true"] .coopRuleIcon {
+  filter: brightness(0) invert(1);
+}
+.rotationSource {
+  margin: 2px 0 10px;
+  line-height: 1.65;
+}
+.rotationSource .row {
+  gap: 3px 12px;
+}
+.rotationSource button {
+  flex: none;
+  margin-left: auto;
+}
+.rotationSource p {
+  margin-top: 5px;
+}
+.rotationWarning {
+  color: var(--warning);
+}
+.rotationBlank {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 52px 16px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.rotationBlank svg {
+  color: var(--signal);
+}
+.ink-mode .rotationBlank > svg {
+  transform: rotate(-6deg);
+}
+.rotationBlank .rotationMissing {
+  display: grid;
+  justify-items: center;
+  font-size: 15px;
+  background: none;
+  border: none;
+}
+.rotationBlank .rotationMissing b {
+  font-size: 18px;
+}
+
+.rotationTimeline {
+  padding: 0 0 0 var(--spine);
+  margin: 0;
+  list-style: none;
+}
+.rotationTimeline > li {
+  position: relative;
+  padding: 0 0 26px 31px;
+}
+.rotationTimeline > li::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: -20px;
+  left: -1.5px;
+  width: 3px;
+  background: var(--line);
+}
+.rotationTimeline > li:last-child::before {
+  bottom: 24px;
+}
+.rotationTimeline > [data-phase="now"]::before {
+  background: var(--signal);
+}
+.rotationWhen {
+  position: relative;
+  gap: 6px 14px;
+  min-height: 42px;
+  margin-bottom: 12px;
+}
+.rotationWhen::before {
+  content: "";
+  box-sizing: border-box;
+  position: absolute;
+  top: 13px;
+  left: -39px;
+  width: 16px;
+  height: 16px;
+  border: 4px solid var(--muted);
+  background: var(--canvas);
+  border-radius: 50%;
+}
+.rotationWhen h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-width: 0;
+  scroll-margin-top: 20px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.rotationWhen time {
+  white-space: nowrap;
+}
+.rotationWhen time span {
+  color: var(--muted);
+  font-weight: 600;
+  margin-right: 4px;
+}
+.rotationWhen time b {
+  font-size: 24px;
+  vertical-align: -1px;
+}
+.rotationDash {
+  color: var(--muted);
+  white-space: pre;
+  padding-inline: 4px;
+}
+.rotationWhen strong {
+  padding: 3px 10px;
+  background: var(--warning-bg);
+  color: var(--warning);
+  border-radius: 5px;
+}
+[data-phase="now"] .rotationWhen {
+  color: var(--signal);
+}
+[data-phase="now"] .rotationWhen strong {
+  color: var(--canvas);
+  background: var(--signal);
+}
+[data-phase="now"] .rotationWhen::before {
+  background: var(--signal);
+  border-color: var(--canvas);
+  box-shadow: 0 0 0 3px var(--signal);
+}
+.rotationLeft {
+  font-size: 14px;
+  font-weight: bold;
+}
+.rotationProgress {
+  flex: 1 1 80px;
+  max-width: 180px;
+  background: var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.rotationWhen::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px dashed var(--line);
+}
+.rotationProgress span {
+  display: block;
+  height: 6px;
+  background: var(--signal);
+}
+.ink-mode .rotationWhen time b {
+  font:
+    29px/1 "Splatoon",
+    "Archivo Black",
+    sans-serif;
+  vertical-align: -2px;
+}
+.ink-mode .rotationWhen strong {
+  font-size: 15px;
+  padding: 3px 9px;
+  transform: skew(-5deg);
+}
+.ink-mode [data-phase="now"] .rotationWhen::before {
+  width: 38px;
+  height: 38px;
+  top: 2px;
+  left: -50px;
+  border: none;
+  border-radius: 0;
+  mask: var(--art-head-a) center / contain no-repeat;
+}
+.ink-mode .rotationProgress {
+  mask: repeating-linear-gradient(-60deg, black 0 6px, transparent 6px 9px);
+}
+.rotationEnd,
+.rotationGap {
+  margin: 0 0 18px calc(var(--spine) + 31px);
+}
+.rotationMissing {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px 12px;
+  padding: 12px 16px;
+  background: var(--well);
+  border-top: 1px solid var(--line);
+}
+.rotationMissing b {
+  color: var(--ink);
+}
+.rotationPeriod {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+}
+.rotationSlot {
+  --badge: #d6f559;
+  --badge-light: #536510;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 13px;
+  padding: 0 10px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  container: slot / inline-size;
+}
+.rotationSlot[data-group^="bankara"] {
+  --badge: #ff9b6c;
+  --badge-light: #ac3c0e;
+}
+.rotationSlot[data-group="xmatch"] {
+  --badge: #51e8ba;
+  --badge-light: #086954;
+}
+.rotationSlot:is([data-group^="splatfest"], [data-group="tricolor"]) {
+  --badge: #ccacff;
+  --badge-light: #6a34a9;
+}
+:root[data-color="light"] .ink-mode .rotationSlot h3 {
+  color: var(--badge-light);
+}
+.rotationSlot header {
+  min-height: 46px;
+  padding-block: 6px;
+  gap: 5px 12px;
+}
+.rotationSlot h3 {
+  font-size: 14px;
+  gap: 6px;
+}
+.rotationSlot h3 img {
+  flex: none;
+}
+.rotationRule {
+  font-size: 15px;
+  gap: 5px;
+  white-space: nowrap;
+}
+.rotationQueue {
+  flex: none;
+  color: white;
+  background: #5836e5;
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+@media (forced-colors: active) {
+  .rotationQueue {
+    border: 1px solid currentColor;
+  }
+}
+.rotations .ruleIcon {
+  display: inline-block;
+  width: 23px;
+  height: 23px;
+  flex: none;
+  object-fit: contain;
+  margin: 0;
+  filter: drop-shadow(0 1px 1px #14172666);
+}
+.rotationOpen {
+  margin-left: auto;
+  min-height: 32px;
+  font-size: 13px;
+  gap: 4px;
+  color: var(--muted);
+}
+.rotationStages {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rotationMap,
+.rotationUnknown {
+  position: relative;
+  min-width: 0;
+  min-height: 90px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--illustration);
+  overflow: hidden;
+  isolation: isolate;
+  overflow-wrap: anywhere;
+}
+.rotationMap {
+  justify-content: space-between;
+  align-items: flex-end;
+  text-align: left;
+  min-height: clamp(96px, 25cqw, 170px);
+}
+.rotationStages > :only-child {
+  grid-column: 1/-1;
+}
+.rotationMap > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+  transition: filter 0.18s;
+}
+.rotationUnknown {
+  display: grid;
+  place-items: center;
+  color: white;
+}
+.rotationMap b,
+.rotationMap svg,
+.stageCover h3 {
+  padding: 3px 8px;
+  border-radius: 4px;
+  color: white;
+  background: #121316ed;
+  font-size: 14px;
+}
+.rotationMap b {
+  text-wrap: balance;
+}
+.rotationMap svg {
+  padding: 3px;
+  width: 23px;
+  height: 23px;
+  background: #121316cf;
+}
+.rotationMap:not(:disabled):hover {
+  background: var(--illustration);
+}
+.rotationMap:is(:hover, :focus-visible) > img {
+  filter: brightness(1.1) saturate(1.18);
+}
+.rotationMap:is(:hover, :focus-visible) svg {
+  color: var(--canvas);
+  background: var(--signal);
+}
+.ink-mode .rotationSlot {
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--edge-ink);
+  border-radius: 11px;
+  box-shadow: 0 3px var(--edge-ink);
+}
+.ink-mode .rotationSlot header {
+  min-height: 48px;
+  padding: 5px 12px;
+  gap: 6px 14px;
+}
+.ink-mode .rotationSlot h3 {
+  gap: 7px;
+  color: var(--badge);
+  font-size: clamp(16px, 3.8cqw, 19px);
+  letter-spacing: 0.05em;
+}
+.ink-mode .rotationSlot h3:has(+ .rotationRule)::after {
+  content: "";
+  height: 1em;
+  border-right: 2px solid var(--border);
+  transform: skew(-15deg);
+  margin-left: 6px;
+}
+.ink-mode .rotationRule {
+  font-size: clamp(16px, 3.55cqw, 18px);
+  gap: 7px;
+}
+.ink-mode .rotationRule .ruleIcon {
+  width: 1.4em;
+  height: 1.4em;
+}
+.ink-mode .rotationQueue {
+  margin-left: 2px;
+  padding: 3px 8px;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  transform: skew(-6deg);
+}
+.ink-mode .rotationStages {
+  gap: 3px;
+  background: var(--edge-ink);
+  border-top: 2px solid var(--edge-ink);
+}
+.ink-mode .rotationMap {
+  padding: 0;
+  border-radius: 0;
+  min-height: clamp(106px, 27cqw, 176px);
+}
+.ink-mode .rotationMap:first-child:nth-last-child(2) {
+  margin-right: -7px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+.ink-mode .rotationMap:nth-child(2):last-child {
+  margin-left: -7px;
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%);
+}
+.ink-mode .rotationMap b,
+.ink-mode .stageCover h3 {
+  width: 100%;
+  border-radius: 0;
+  padding: 30px 10px 10px;
+  letter-spacing: 0.04em;
+  text-shadow:
+    0 2px 4px #090909,
+    0 1px 1px #090909;
+  background: linear-gradient(transparent, #090a0c99 30px, #090a0ce6);
+}
+.ink-mode .rotationMap b {
+  font-size: clamp(15px, 3.9cqw, 20px);
+  text-align: center;
+}
+.ink-mode .rotationMap:first-child:nth-last-child(2) b {
+  padding-right: 20px;
+}
+.ink-mode .rotationMap:nth-child(2):last-child b {
+  padding-left: 20px;
+}
+.ink-mode .rotationMap svg {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border-radius: 6px;
+}
+@media (hover: hover) {
+  .ink-mode .rotationMap:not(:hover, :focus-visible) svg {
+    opacity: 0;
+  }
+}
+.ink-mode .rotationMap:focus-visible {
+  outline-offset: -5px;
+}
+.ink-mode .stageCover {
+  padding: 0;
+}
+.ink-mode .stageCover h3 {
+  padding: 48px 18px 16px;
+  font-size: clamp(22px, 4vw, 28px);
+}
+@media (forced-colors: active) {
+  .ink-mode .rotationMap b,
+  .ink-mode .stageCover h3 {
+    background: Canvas;
+    color: CanvasText;
+    text-shadow: none;
+    padding-block: 6px;
+  }
+}
+.eventSchedule h2 {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px;
+  color: var(--event);
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.ink-mode .eventSchedule h2 {
+  font-size: clamp(20px, 2.5cqw, 26px);
+}
+.eventSchedule .rotationRule {
+  color: var(--ink);
+}
+.eventSchedule .rotationWhen::after {
+  order: 1;
+}
+.eventSchedule .rotationOpen {
+  order: 2;
+}
+.eventBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(400px, 1fr);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.ink-mode .eventBody {
+  border: 2px solid var(--edge-ink);
+  box-shadow: 0 3px var(--edge-ink);
+}
+.eventBody .rotationStages {
+  container: slot / inline-size;
+  border-top: 0;
+}
+.eventTimes {
+  --rail: 109px;
+  padding: 9px 14px 9px 10px;
+  margin: 0;
+  list-style: none;
+  display: grid;
+  align-content: center;
+  container: times / inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.eventSession,
+.eventBreak {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: calc(var(--rail) - 17px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 40px;
+  padding: 6px 9px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.eventSession::after,
+.eventBreak::after,
+.eventSession::before,
+.eventBreak::before {
+  content: "";
+  position: absolute;
+  left: var(--rail);
+  transform: translateX(-50%);
+}
+.eventSession::after,
+.eventBreak::after {
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--line);
+  z-index: -1;
+}
+.eventTimes li:first-child .eventSession::after {
+  top: 50%;
+}
+.eventTimes li:last-child .eventSession::after {
+  bottom: 50%;
+}
+.eventSession::before,
+.eventBreak::before {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--muted);
+  background: var(--surface);
+}
+.eventStamp,
+.eventBreak span:first-child {
+  padding-right: 10px;
+  text-align: right;
+  font-weight: 600;
+}
+.eventStamp {
+  display: grid;
+  gap: 2px;
+}
+[data-session="now"] .eventStamp {
+  grid-row: 1 / span 2;
+}
+.eventDate span,
+.eventEndDate {
+  white-space: nowrap;
+}
+.eventRange,
+.eventBreak span:last-child,
+.eventProgress {
+  grid-column: 2;
+  margin-left: 18px;
+}
+.eventRange {
+  font-weight: 600;
+  color: var(--ink);
+  font-size: 13px;
+}
+.eventRange:last-child,
+.eventBreak span:last-child,
+.eventProgress {
+  grid-column-end: -1;
+}
+.eventRange time {
+  white-space: nowrap;
+}
+.eventClock {
+  font-size: 17px;
+  font-weight: 700;
+}
+.ink-mode .eventClock {
+  font: 22px/1 var(--game-title);
+  vertical-align: -1px;
+}
+.eventSession b,
+.eventSession small {
+  justify-self: end;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.eventSession b {
+  color: var(--signal);
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.ink-mode .eventSession b {
+  font: 15px/1.25 var(--game-title);
+  transform: skew(-6deg);
+}
+[data-session="past"] .eventRange {
+  color: inherit;
+}
+[data-session="past"] .eventSession::before {
+  border-color: var(--line);
+  background: var(--line);
+}
+.eventSession:has(b) .eventRange {
+  color: var(--signal);
+}
+.eventSession:has(b)::before {
+  border-color: var(--signal);
+  width: 17px;
+  height: 17px;
+}
+[data-session="now"] .eventSession,
+.eventBreak {
+  --signal: var(--accent);
+  color: var(--signal);
+}
+[data-session="now"] .eventSession {
+  padding-block: 9px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--signal) 11%, transparent);
+}
+[data-session="now"] .eventSession b,
+[data-session="now"] .eventSession::before,
+.eventBreak::before {
+  background: var(--signal);
+  color: var(--canvas);
+  border-color: var(--signal);
+}
+.ink-mode [data-session="now"] .eventSession::before {
+  width: 31px;
+  height: 31px;
+  mask: var(--art-head-a) center / contain no-repeat;
+  border: none;
+  border-radius: 0;
+}
+.eventProgress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.eventProgress .rotationLeft {
+  font-size: 13px;
+}
+.eventBreak {
+  min-height: 30px;
+  font-weight: bold;
+}
+.eventBreak::before {
+  width: 20px;
+  height: 4px;
+  border-radius: 4px;
+  border: none;
+}
+@container times (width < 375px) {
+  .eventTimes li {
+    --rail: 15px;
+  }
+  .eventSession,
+  .eventBreak {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-inline: 34px 6px;
+    column-gap: 6px;
+  }
+  .eventStamp,
+  .eventBreak span:first-child {
+    text-align: left;
+    font-size: 12px;
+    padding: 0;
+  }
+  .eventStamp,
+  [data-session="now"] .eventStamp {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 10px;
+  }
+  .eventRange,
+  .eventProgress {
+    grid-column-start: 1;
+    margin: 0;
+  }
+  .eventBreak span:last-child {
+    margin: 0;
+    font-size: 12px;
+  }
+}
+@container times (width < 270px) {
+  .ink-mode .eventClock {
+    font-size: 18px;
+  }
+  .eventSession b,
+  .ink-mode .eventSession b {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  .eventRange time {
+    white-space: normal;
+  }
+}
+@container rotations (width <= 760px) {
+  .eventBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .eventSchedule .rotationWhen {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 8px;
+  }
+  .eventSchedule h2 {
+    grid-column: 1;
+  }
+  .eventSchedule .rotationWhen::after {
+    display: none;
+  }
+  .eventSchedule .rotationOpen {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .eventSchedule .rotationRule {
+    grid-column: 1;
+    font-size: 15px;
+  }
+}
+.rotationHistory {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+.rotationHistory .rotationFilters button {
+  font-size: 13px;
+  padding: 5px 10px;
+}
+.rotationRecord {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  padding: 8px;
+}
+.rotationRecord small {
+  display: block;
+}
+.rotationRecord .ruleIcon {
+  width: 17px;
+  height: 17px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.rotations .sheetBody:has(.stageCard, .rotationHistory) {
+  padding: 0;
+}
+.stageCard {
+  padding: 0 18px 12px;
+  overflow-wrap: anywhere;
+}
+.stageCover {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  min-height: 76px;
+  align-items: flex-end;
+  margin: 0 -18px;
+  padding: 16px 18px;
+  background: var(--illustration);
+}
+.stageCover:has(img) {
+  min-height: clamp(128px, 25dvh, 240px);
+}
+.stageCover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+.stageCover h3 {
+  font-size: 21px;
+  padding: 4px 12px;
+}
+.stageSummary,
+.stageFoot {
+  justify-content: space-between;
+}
+.stageSummary {
+  margin: 14px 0 9px;
+  font-size: 14px;
+}
+.stageEmpty {
+  margin-bottom: 12px;
+  background: var(--soft);
+  color: var(--signal);
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+.stageColumns {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 95px 70px 16px;
+  text-align: right;
+  align-items: center;
+  padding: 4px 10px;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.stageColumns > :first-child {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+}
+.stageLine {
+  border-top: 1px solid var(--line);
+}
+.stageLine button.stageColumns {
+  color: var(--ink);
+  min-height: 48px;
+  font-size: 14px;
+}
+.stageLine button:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+.stageLine button[data-selected="true"] {
+  box-shadow: inset 4px 0 var(--signal);
+  background: var(--soft);
+}
+.stageLine [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.stageLine button:not(:disabled):hover {
+  color: var(--signal);
+  background: var(--soft);
+}
+.stageRecords {
+  display: grid;
+  gap: 5px;
+  background: var(--well);
+  padding: 6px;
+}
+.stageFoot {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.stageFoot p {
+  flex: 1 1 210px;
+}
+.stageFoot button {
+  font-weight: bold;
+  min-height: 36px;
+  color: var(--signal);
+  white-space: nowrap;
+}
+@container rotations (width > 760px) {
+  .rotationTools {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-block: 8px;
+    background: var(--canvas);
+  }
+  .rotationWhen h2,
+  .rotationSlot button {
+    scroll-margin-top: 78px;
+  }
+  [data-kind="battle"] .rotationSlot:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+
+    &[data-group="regular"] {
+      grid-template-columns: 184px minmax(0, 1fr);
+    }
+    header {
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 14px 8px 14px 17px;
+      gap: 10px;
+    }
+    h3::after {
+      display: none;
+    }
+    .rotationOpen {
+      margin-left: 0;
+    }
+    .rotationStages {
+      border-top: none;
+    }
+    .rotationMap {
+      min-height: clamp(144px, 18cqw, 195px);
+    }
+  }
+}
+@container rotations (width <= 880px) {
+  .rotationZone span {
+    display: none;
+  }
+}
+@container rotations (width <= 760px) {
+  .rotationWhen {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--canvas);
+    padding-block: 7px;
+  }
+  .rotationSlot button {
+    scroll-margin-top: 105px;
+  }
+  .rotationPeriod {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container rotations (width <= 760px) {
+  .rotationTools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .rotationZone {
+    grid-column: 1/-1;
+    grid-row: 1;
+    justify-self: end;
+    max-width: calc(100% - 215px);
+  }
+  .rotationTools .rotationFilters {
+    grid-column: 1/-1;
+    grid-row: 1;
+    justify-self: start;
+    width: min(210px, 100%);
+    flex-wrap: nowrap;
+  }
+  .rotations .rotationTools .rotationFilters button {
+    min-width: 0;
+    flex: 1;
+    padding-inline: 3px;
+    gap: 4px;
+    font-size: 15px;
+  }
+  .rotationTools select,
+  .rotationTools .rotationJump {
+    width: 100%;
+    padding: 6px 7px;
+    font-size: 13px;
+    min-height: 36px;
+  }
+  .rotationTools select:only-of-type {
+    grid-column: 1/-1;
+  }
+  .rotationSource {
+    margin: 6px 0;
+    font-size: 12px;
+  }
+  .rotationSource .row {
+    gap: 3px 8px;
+  }
+  .rotationSource .rotationNext {
+    display: none;
+  }
+}
+@container rotations (width <= 480px) {
+  .rotationTools .rotationFilters {
+    width: 100%;
+  }
+  .rotationZone {
+    grid-row: 2;
+    grid-column: 2;
+    max-width: 100%;
+  }
+  .rotationTools .rotationJump:only-of-type,
+  .rotationTools select:only-of-type {
+    grid-column: 1;
+  }
+  .rotationTools:has(select + select) .rotationZone {
+    grid-row: 3;
+    grid-column: 1/-1;
+    justify-self: start;
+    margin-left: 0;
+  }
+}
+@container rotations (width <= 560px) {
+  .rotationTimeline {
+    padding-left: 9px;
+  }
+  .rotationTimeline > li {
+    padding-left: 18px;
+  }
+  .rotationWhen {
+    gap: 4px 9px;
+    margin-bottom: 7px;
+  }
+  .rotationWhen h2 {
+    font-size: 14px;
+  }
+  .rotationWhen time b,
+  .ink-mode .rotationWhen time b {
+    font-size: 23px;
+  }
+  .rotationWhen::before {
+    left: -26px;
+  }
+  .ink-mode [data-phase="now"] .rotationWhen::before {
+    width: 24px;
+    height: 24px;
+    left: -30px;
+    top: 9px;
+  }
+  .rotationWhen strong,
+  .ink-mode .rotationWhen strong {
+    font-size: 14px;
+    padding: 2px 7px;
+  }
+  .rotationLeft {
+    font-size: 12px;
+  }
+  .rotationProgress {
+    flex-basis: 76px;
+  }
+  .rotationEnd,
+  .rotationGap {
+    margin-left: 27px;
+  }
+}
+@container rotations (width <= 420px) {
+  .rotationExport span,
+  .rotationWhen::after {
+    display: none;
+  }
+  .rotationExport {
+    min-height: 32px;
+    min-width: 32px;
+  }
+  .rotationZone {
+    font-size: 12px;
+  }
+  .rotationPeriod {
+    gap: 14px;
+  }
+}
+@container slot (width < 440px) {
+  .rotationSlot header {
+    gap: 5px 7px;
+  }
+  .rotationSlot h3,
+  .rotationSlot .rotationRule {
+    font-size: 13px;
+  }
+  .ink-mode .rotationSlot header {
+    padding-inline: 9px;
+    min-height: 42px;
+    gap: 5px 8px;
+  }
+  .ink-mode .rotationSlot h3 {
+    font-size: 15px;
+    gap: 5px;
+    letter-spacing: 0.02em;
+  }
+  .ink-mode .rotationSlot h3:has(+ .rotationRule)::after {
+    margin-left: 3px;
+  }
+  .ink-mode .rotationSlot .rotationRule {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .ink-mode .rotationQueue {
+    font-size: 13px;
+    padding: 2px 6px;
+  }
+  .rotationOpen {
+    padding-inline: 3px;
+  }
+  .rotationSlot .rotationRule .ruleIcon {
+    width: 21px;
+    height: 21px;
+  }
+  .rotationMap {
+    padding: 30px 7px 7px;
+  }
+  .rotationMap svg {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+  }
+  .rotationMap b {
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  .ink-mode .rotationMap b {
+    font-size: 16px;
+  }
+}
+@container slot (width < 370px) {
+  .rotationSlot .rotationOpen {
+    min-width: 30px;
+  }
+  .rotationOpen span {
+    display: none;
+  }
+  .rotationSlot h3 img {
+    max-width: 20px;
+    max-height: 20px;
+  }
+  .rotationSlot .rotationRule {
+    gap: 3px;
+    font-size: 12px;
+  }
+  .ink-mode .rotationMap b {
+    font-size: 15px;
+    letter-spacing: 0.01em;
+  }
+}
+@container slot (width < 338px) {
+  .rotationSlot header,
+  .ink-mode .rotationSlot header {
+    gap: 3px;
+  }
+  .ink-mode .rotationSlot header {
+    padding-inline: 5px;
+  }
+  .ink-mode .rotationSlot h3:has(+ .rotationRule)::after {
+    display: none;
+  }
+  .ink-mode .rotationSlot :is(h3, .rotationRule) {
+    letter-spacing: 0;
+    gap: 3px;
+    font-size: clamp(13px, 5cqw, 14px);
+  }
+  .ink-mode .rotationQueue {
+    margin: 0;
+    padding-inline: 4px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .rotationSlot h3 img,
+  .rotationSlot .rotationRule .ruleIcon {
+    max-width: 18px;
+    max-height: 18px;
+  }
+  .rotationSlot h3 {
+    gap: 3px;
+  }
+  .ink-mode .rotationMap b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 520px) {
+  .stageCard {
+    padding-inline: 10px;
+  }
+  .stageCover {
+    margin-inline: -10px;
+    padding-inline: 10px;
+  }
+  .stageColumns {
+    grid-template-columns: minmax(0, 1fr) 70px 54px 15px;
+    gap: 4px;
+    padding-inline: 7px;
+  }
+  .stageLine button.stageColumns {
+    font-size: 13px;
+  }
+  .stageColumns > :first-child {
+    gap: 5px;
+  }
+  .rotationHistory {
+    padding: 12px;
+  }
+}

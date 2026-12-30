@@ -50,7 +50,7 @@ const renamed = "星际远征 · 联合行动";
 const profile = "二号队员";
 const sync = page.getByRole("heading", { name: "stat.ink 战绩检查" });
 const gameText =
-  /斯普拉遁|stat[.]ink|Splashcat|打工|对战地图|常用武器|回放码|批次与修订|重置演示|补录断点|Nintendo|s3-pixel-icons/;
+  /斯普拉遁|stat[.]ink|Splashcat|打工|对战地图|常用武器|回放码|批次与修订|重置演示|补录断点|Nintendo|游戏字体版权/;
 const cursorKeys = () =>
   page.evaluate(() =>
     Object.keys(localStorage)
@@ -138,7 +138,7 @@ try {
   const bundled = await page.locator("#third-party-licenses").count();
   if (bundled)
     await expect(region.locator(".settingsCodeBox")).toContainText(
-      "s3-pixel-icons",
+      "DFPZongYiW7-GB",
     );
   const auto = page.getByLabel("自动检查新局", { exact: true });
   if (preview) {

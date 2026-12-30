@@ -2,6 +2,7 @@ import { aggregate, dateKey } from "../sdk/analysis";
 export { dateKey, grouped } from "../sdk/analysis";
 import type { Battle } from "./model";
 import { eligible } from "./core";
+import { isEventBattle, statisticalRule } from "./battleRules";
 
 export const performanceKeys = [
   "kills",
@@ -33,7 +34,7 @@ export function settlementCounts(rows: Battle[]) {
   const counts = { events: 0, multipliers: 0, conchClashes: 0 };
   for (const b of rows) {
     if (!isValid(b) || b.lobby === "private") continue;
-    if (b.eventName || b.eventKey || b.lobby === "event") counts.events++;
+    if (isEventBattle(b)) counts.events++;
     if (b.festDragon) counts.multipliers++;
     if (b.conchClash) counts.conchClashes++;
   }
@@ -42,7 +43,7 @@ export function settlementCounts(rows: Battle[]) {
 const positive = (n?: number): n is number => Number.isFinite(n) && n! > 0;
 const validCount = (n?: number): n is number => Number.isFinite(n) && n! >= 0;
 export const knowsKO = (b: Battle) =>
-  ["area", "asari", "hoko", "yagura"].includes(b.mode) &&
+  ["area", "asari", "hoko", "yagura"].includes(statisticalRule(b)) &&
   typeof b.ko === "boolean";
 export const wins = (list: Battle[]) =>
   list.reduce((n, r) => n + Number(r.result === "win"), 0);
@@ -182,6 +183,7 @@ export const dimensions = [
 export type Dim = (typeof dimensions)[number];
 export type Scope = Partial<Record<Dim | "from" | "to", string>>;
 export function dimValue(b: Battle, key: Dim) {
+  if (key === "mode") return statisticalRule(b) || "未知";
   if (key === "ko")
     return knowsKO(b) ? (b.ko ? "KO" : "非 KO") : "未知或不适用";
   if (key === "result") return b.result === "win" ? "胜" : "负";

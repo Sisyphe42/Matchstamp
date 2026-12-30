@@ -8,7 +8,7 @@ import {
 import type { GearPiece, Player } from "./model";
 import { playerDisplayName, type PlayerIdentity } from "./DetailParts";
 import { WeaponSticker } from "./Stickers";
-import { AbilityIcon, CrownIcon, SpecialIcon, SubIcon } from "./GameIcons";
+import { CrownIcon } from "./GameIcons";
 import {
   resolveBadgeImage,
   resolveBrandImage,
@@ -41,21 +41,17 @@ function crownLabel(crown: string): string {
 }
 
 function OfficialSkillOrb({ name, size }: { name?: string; size: number }) {
-  const official = resolveOfficialSkillImage(name);
-  if (official) {
-    return (
-      <img
-        className="pcHiIcon pcSkillImg"
-        src={official}
-        alt=""
-        title={name || "空槽"}
-        width={size}
-        height={size}
-        style={{ width: size, height: size } as CSSProperties}
-      />
-    );
-  }
-  return <AbilityIcon name={name} size={size} />;
+  return (
+    <img
+      className="pcHiIcon pcSkillImg"
+      src={resolveOfficialSkillImage(name)}
+      alt=""
+      title={name || "空槽"}
+      width={size}
+      height={size}
+      style={{ width: size, height: size }}
+    />
+  );
 }
 
 export function PlayerCardModal({
@@ -226,36 +222,28 @@ export function BattlePlayerKit({ player }: { player: Player }) {
               <WeaponSticker name={player.weapon} inline />
             )}
           </div>
-          {kit && (kit.sub || kit.special) && (
+          {kit && (subImg || specialImg) && (
             <div className="pcKitStack">
-              {kit.sub && (
+              {subImg && (
                 <span className="pcKitSlot" title={`副武器 · ${kit.sub}`}>
-                  {subImg ? (
-                    <img
-                      className="pcHiIcon pcKitImg"
-                      src={subImg}
-                      alt={kit.sub}
-                      width={32}
-                      height={32}
-                    />
-                  ) : (
-                    <SubIcon name={kit.sub} size={28} />
-                  )}
+                  <img
+                    className="pcHiIcon pcKitImg"
+                    src={subImg}
+                    alt={kit.sub}
+                    width={32}
+                    height={32}
+                  />
                 </span>
               )}
-              {kit.special && (
+              {specialImg && (
                 <span className="pcKitSlot" title={`特殊武器 · ${kit.special}`}>
-                  {specialImg ? (
-                    <img
-                      className="pcHiIcon pcKitImg"
-                      src={specialImg}
-                      alt={kit.special}
-                      width={32}
-                      height={32}
-                    />
-                  ) : (
-                    <SpecialIcon name={kit.special} size={28} />
-                  )}
+                  <img
+                    className="pcHiIcon pcKitImg"
+                    src={specialImg}
+                    alt={kit.special}
+                    width={32}
+                    height={32}
+                  />
                 </span>
               )}
             </div>
