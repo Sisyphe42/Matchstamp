@@ -974,6 +974,7 @@ export function Battles({
         <button
           className="btn"
           disabled={!rows.length}
+          data-battle-help="export"
           onClick={() => exportRows(picked.length ? picked : sorted, "csv")}
         >
           导出 CSV
@@ -981,6 +982,7 @@ export function Battles({
         <button
           className="btn"
           disabled={!rows.length}
+          data-battle-help="export"
           onClick={() => exportRows(picked.length ? picked : sorted, "json")}
         >
           导出 JSON
@@ -988,6 +990,7 @@ export function Battles({
         {!cards && (
           <button
             className="btn"
+            data-battle-help="density"
             onClick={() =>
               a.update((d) => {
                 d.prefs.dense = !d.prefs.dense;
@@ -1035,7 +1038,7 @@ export function Battles({
           </button>
         </div>
       ) : (
-        <details>
+        <details className="battleColumns">
           <summary>显示列与排序</summary>
           <small className="muted">
             单击切换，长按拖动调整列顺序。点击表头排序，按住 Shift 追加。
@@ -1054,7 +1057,10 @@ export function Battles({
         </details>
       )}
       {Boolean(undo.length || picked.length || group.length) && (
-        <div className={"row wrap notice" + (cards ? " bcBatch" : "")}>
+        <div
+          className={"row wrap notice" + (cards ? " bcBatch" : "")}
+          data-battle-help="batch"
+        >
           <b>已选 {picked.length} 局</b>
           {!!picked.length && (
             <>
@@ -1064,11 +1070,16 @@ export function Battles({
               <button className="btn" onClick={() => bulk("tags")}>
                 加标签
               </button>
-              <button className="btn" onClick={() => bulk("session")}>
+              <button
+                className="btn"
+                data-battle-help="assign"
+                onClick={() => bulk("session")}
+              >
                 分配场次
               </button>
               <button
                 className="btn"
+                data-battle-help="compare"
                 onClick={() => {
                   setGroup(picked.map((b) => b.id));
                   select([]);
@@ -1079,6 +1090,7 @@ export function Battles({
               {!!group.length && (
                 <button
                   className="btn primary"
+                  data-battle-help="compare"
                   onClick={() =>
                     compare(
                       group,
@@ -1397,7 +1409,7 @@ export function Battles({
       {!rows.length && (
         <p className="muted">没有匹配的对局。调整筛选或手记一局。</p>
       )}
-      <div className="row between">
+      <div className="row between battlePages">
         <span className="muted">
           {rows.length ? start + 1 : 0} – {start + page.length} / {rows.length}
         </span>

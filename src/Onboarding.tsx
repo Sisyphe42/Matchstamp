@@ -125,6 +125,14 @@ export function useOnboarding({
     restore: boolean;
     visit: number;
   }>();
+  const [exploring, setExploring] = useState(false);
+  const helpLesson =
+    active?.course.steps[active.index].action === "help"
+      ? (open: boolean) => {
+          setExploring(open);
+          if (!open) launch(active.course, active.index + 1, false);
+        }
+      : undefined;
   const available = game ? [app, game] : [app];
   const pending = available.filter((c) => current(c).status === "pending");
   function save(id: Guide, value: Progress) {
@@ -284,6 +292,7 @@ export function useOnboarding({
     welcome,
     appGuide: entry(app),
     gameGuide: game ? entry(game) : null,
-    coach: coach(),
+    helpLesson,
+    coach: exploring ? null : coach(),
   };
 }

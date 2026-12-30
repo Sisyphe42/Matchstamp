@@ -41,7 +41,10 @@ export function ScaleSummary({
 }) {
   const total = scales.gold + scales.silver + scales.bronze;
   return (
-    <div className={home ? "coopCardItem" : "coopStatCard"}>
+    <div
+      className={home ? "coopCardItem" : "coopStatCard"}
+      data-battle-help="scales"
+    >
       <span className={home ? "coopCardLabel" : "coopStatLabel"}>
         <ScaleIcon
           kind={scales.gold ? "gold" : scales.silver ? "silver" : "bronze"}

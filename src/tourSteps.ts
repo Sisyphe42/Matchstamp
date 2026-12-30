@@ -43,6 +43,7 @@ export type Lesson = {
     | "search"
     | "scrub"
     | "read"
+    | "help"
     | "period"
     | "select"
     | "loss"
@@ -93,6 +94,15 @@ export const appCourse: Lesson[] = [
     target: '[data-guide="active-profile"]',
     title: "进入练习档案",
     text: "每个档案单独保存战绩、素材和笔记。点带勾的练习档案继续。",
+  },
+  {
+    id: "page-help",
+    chapter: "游戏与档案",
+    scene: "home",
+    target: ".pageHelpToggle",
+    action: "help",
+    title: "试试随页讲解",
+    text: "点「随页讲解」或按 ? 开启。悬停、按 Tab 或轻触控件查看说明。按 Esc 或点「退出讲解」继续练习。",
   },
   {
     id: "edit",

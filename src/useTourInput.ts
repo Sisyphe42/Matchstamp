@@ -169,6 +169,7 @@ export function useTourInput(
         (step.action === "stage-card" &&
           el.closest("dialog .sheetTitle button"));
       if (!menu && (item || save || closeKit) && step.action !== "finish") {
+        if (step.action === "help") return;
         if (step.action === "read") {
           block(e);
           if (e.type === "click") advance();
@@ -284,6 +285,18 @@ export function useTourInput(
         return;
       }
       if (menu || !anchor) return;
+      if (
+        step.action === "help" &&
+        (e.key === "?" || e.key === "？") &&
+        !e.repeat &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey
+      ) {
+        block(e);
+        anchor.click();
+        return;
+      }
       if (
         step.id === "mark" &&
         e.key.toLowerCase() === "m" &&

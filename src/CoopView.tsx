@@ -651,7 +651,7 @@ export function CoopView({
         </div>
 
         <div className="coopSummary">
-          <div className="coopStatCard isPointCard">
+          <div className="coopStatCard isPointCard" data-battle-help="jobs">
             <span className="coopStatLabel">
               <CoopRuleIcon rule="regular" size={16} />
               打工次数
@@ -661,7 +661,7 @@ export function CoopView({
               {summary.known ? summary.cleared + " 场通关" : "暂无通关记录"}
             </small>
           </div>
-          <div className="coopStatCard">
+          <div className="coopStatCard" data-battle-help="clear">
             <span className="coopStatLabel">
               <TideIcon tide="normal" size={16} />
               通关率
@@ -675,7 +675,7 @@ export function CoopView({
                 : "暂无结果"}
             </small>
           </div>
-          <div className="coopStatCard">
+          <div className="coopStatCard" data-battle-help="eggs">
             <span className="coopStatLabel">
               <EggIcon kind="golden" size={16} />
               平均金鲑鱼卵
@@ -683,7 +683,7 @@ export function CoopView({
             <strong>{summary.avgGolden?.toFixed(1) ?? "—"}</strong>
             <small>最高 {summary.maxGolden ?? "—"}</small>
           </div>
-          <div className="coopStatCard">
+          <div className="coopStatCard" data-battle-help="hazard">
             <span className="coopStatLabel">
               <Gauge aria-hidden="true" size={16} />
               平均危险度
@@ -695,7 +695,7 @@ export function CoopView({
             </strong>
             <small>常规上限 333%</small>
           </div>
-          <div className="coopStatCard">
+          <div className="coopStatCard" data-battle-help="kings">
             <span className="coopStatLabel">
               <SalmometerIcon
                 king={filtered.find((c) => c.king)?.king}

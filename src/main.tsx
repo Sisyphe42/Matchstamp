@@ -1145,8 +1145,13 @@ function App({ initial }: { initial: Vault }) {
           <h1 tabIndex={-1}>
             {page === "plugin" ? activeTab?.label : workspacePages[page]}
           </h1>
-          {!practice && (
-            <PageHelp page={page} generic={!!p.game} tabId={activeTab?.id} />
+          {(!practice || onboarding.helpLesson) && (
+            <PageHelp
+              page={page}
+              generic={!!p.game}
+              tabId={activeTab?.id}
+              onPracticeChange={onboarding.helpLesson}
+            />
           )}
           {p.demo && (
             <button
