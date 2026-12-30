@@ -44,7 +44,12 @@ function validSlot(s: Slot) {
       Object.hasOwn(rules, s.rule) &&
       (s.group === "tricolor" ||
         (s.stages.length > 0 && s.stages.length <= 2)) &&
-      (s.event === undefined || name(s.event))
+      (s.event === undefined || name(s.event)) &&
+      (s.eventGroup === undefined ||
+        (s.group === "event" &&
+          Number.isInteger(s.eventGroup) &&
+          s.eventGroup >= 0 &&
+          s.eventGroup < 100))
     );
   return (
     s.kind === "coop" &&
@@ -87,6 +92,7 @@ export function readSnapshot(input: unknown, now: number): Snapshot {
           group: slot.group,
           rule: slot.rule,
           event: slot.event,
+          eventGroup: slot.eventGroup,
         }
       : {
           ...period,

@@ -10,6 +10,7 @@ import { useSchedule } from "./useSchedule";
 import { RotationHistory, type HistoryProps } from "./RotationHistory";
 import { RotationSlot, type Selection } from "./RotationSlot";
 import { StageCard } from "./StageCard";
+import { EventSchedule } from "./EventSchedule";
 import { localTime, range, remaining, timeParts } from "./time";
 
 const reasons = {
@@ -163,6 +164,8 @@ export function Rotations(props: HistoryProps) {
   const { snapshot, now } = data;
   const [kind, change] = useState<Slot["kind"]>("battle");
   const [filter, choose] = useState<Filter>("all");
+  const tab = filter === "event" ? "event" : kind;
+  const jump = tab === "event" ? "跳到活动" : "跳到时段";
   const [selected, open] = useState<Selection>();
   const page = useRef<HTMLDivElement>(null);
   const stale = !!snapshot && !fresh(snapshot, now);
@@ -176,23 +179,34 @@ export function Rotations(props: HistoryProps) {
     if (root && root.getBoundingClientRect().top < 0) root.scrollIntoView();
   }
   return (
-    <div className="rotations" data-kind={kind} ref={page}>
+    <div className="rotations" data-kind={kind} data-tab={tab} ref={page}>
       <div className="rotationTools">
         <div className="rotationFilters" role="group" aria-label="日程类型">
-          {(["battle", "coop"] as const).map((k) => (
+          {(["battle", "event", "coop"] as const).map((k) => (
             <button
               key={k}
-              aria-label={k === "battle" ? "对战" : "打工"}
-              aria-pressed={kind === k}
+              aria-label={
+                k === "battle"
+                  ? "对战"
+                  : k === "event"
+                    ? groups.event.label
+                    : "打工"
+              }
+              aria-pressed={tab === k}
               onClick={() => {
-                change(k);
-                selectMode("all");
+                change(k === "coop" ? "coop" : "battle");
+                selectMode(k === "event" ? k : "all");
               }}
             >
               {k === "battle" ? (
                 <>
                   <LobbyIcon lobby="regular" size={21} />
                   对战
+                </>
+              ) : k === "event" ? (
+                <>
+                  <LobbyIcon lobby="event" size={22} />
+                  {groups.event.title}
                 </>
               ) : (
                 <>
@@ -203,27 +217,29 @@ export function Rotations(props: HistoryProps) {
             </button>
           ))}
         </div>
-        <select
-          aria-label="日程模式"
-          value={filter}
-          onChange={(event) => selectMode(event.target.value as Filter)}
-        >
-          <option value="all">全部模式</option>
-          {kind === "battle" && (
-            <>
-              <option value="bankara">蛮颓比赛（全部）</option>
-              <option value="festival">祭典（全部）</option>
-            </>
-          )}
-          {modes(kind, "all").map((g) => (
-            <option key={g} value={g}>
-              {groups[g].label}
-            </option>
-          ))}
-        </select>
+        {tab !== "event" && (
+          <select
+            aria-label="日程模式"
+            value={filter}
+            onChange={(event) => selectMode(event.target.value as Filter)}
+          >
+            <option value="all">全部模式</option>
+            {kind === "battle" && (
+              <>
+                <option value="bankara">蛮颓比赛（全部）</option>
+                <option value="festival">祭典（全部）</option>
+              </>
+            )}
+            {modes(kind, "all").map((g) => (
+              <option key={g} value={g}>
+                {groups[g].label}
+              </option>
+            ))}
+          </select>
+        )}
         {periods.length > 1 && (
           <select
-            aria-label="跳到时段"
+            aria-label={jump}
             className="rotationJump"
             value=""
             onChange={(event) => {
@@ -236,10 +252,12 @@ export function Rotations(props: HistoryProps) {
             }}
           >
             <option disabled value="">
-              跳到时段
+              {jump}
             </option>
             {periods.map((period, i) => (
-              <option key={period.start + "-" + period.end} value={i}>
+              <option key={i} value={i}>
+                {period.sessions &&
+                  (period.slots[0].event ?? groups.event.title) + " · "}
                 {range(period, now)}
               </option>
             ))}
@@ -262,21 +280,37 @@ export function Rotations(props: HistoryProps) {
                 </p>
               )}
               <ol className="rotationTimeline" aria-label="日程时间轴">
-                {periods.map((period) => (
+                {periods.map((period, i) => (
                   <li
-                    key={period.start + "-" + period.end}
+                    key={
+                      period.start +
+                      "-" +
+                      period.end +
+                      (period.sessions ? "-event-" + i : "")
+                    }
                     data-phase={stale ? "stale" : phase(period, now)}
                   >
-                    <PeriodHeader period={period} now={now} stale={stale} />
-                    <div className="rotationPeriod">
-                      {period.slots.map((slot, i) => (
-                        <RotationSlot
-                          key={slot.group + i}
-                          slot={slot}
-                          open={open}
-                        />
-                      ))}
-                    </div>
+                    {period.sessions ? (
+                      <EventSchedule
+                        period={period}
+                        now={now}
+                        stale={stale}
+                        open={open}
+                      />
+                    ) : (
+                      <>
+                        <PeriodHeader period={period} now={now} stale={stale} />
+                        <div className="rotationPeriod">
+                          {period.slots.map((slot, i) => (
+                            <RotationSlot
+                              key={slot.group + i}
+                              slot={slot}
+                              open={open}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
                   </li>
                 ))}
               </ol>

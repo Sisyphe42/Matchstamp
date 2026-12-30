@@ -44,7 +44,9 @@ export function RotationHistory({
     <Modal title={profile.demo ? "演示档案历史" : "个人历史"} close={close}>
       <div className="rotationHistory">
         <h3>
-          {groups[slot.group].label} · {range(slot, Date.now())}
+          {slot.kind === "battle" && slot.group === "event"
+            ? (slot.event ?? groups.event.label)
+            : groups[slot.group].label + " · " + range(slot, Date.now())}
         </h3>
         <p className="muted">
           仅查看「{profile.name}」已有记录。公开排班不会写入战绩。

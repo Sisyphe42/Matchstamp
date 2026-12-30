@@ -57,10 +57,17 @@ const response = {
     eventSchedules: {
       nodes: [
         {
-          timePeriods: [time(3), time(7)],
+          timePeriods: [23, 11, 3, 15, 7, 27].map((n) => time(n)),
           leagueMatchSetting: {
             ...match("CLAM"),
             leagueMatchEvent: { leagueMatchEventId: "PairCup" },
+          },
+        },
+        {
+          timePeriods: [time(-0.5, 0.5), time(4)],
+          leagueMatchSetting: {
+            ...match("AREA", "Inkblot Art Academy"),
+            leagueMatchEvent: { leagueMatchEventId: "DeepFog" },
           },
         },
       ],
@@ -121,6 +128,7 @@ async function checkFonts(p, themed) {
       [".rotationFilters button", [chinese]],
       [".rotationWhen strong", [chinese]],
       ["[data-group=regular] h3", [chinese]],
+      [".eventSchedule h2", [chinese]],
       ["[data-group=bankara_challenge] h3", [chinese]],
       [".rotationRule", [chinese]],
       [".rotationQueue", [chinese]],
@@ -275,7 +283,6 @@ export async function checkWebRotations(browser, hosted) {
     ["蛮颓比赛（挑战）", "真格区域"],
     ["蛮颓比赛（开放）", "真格鱼虎对战"],
     ["X 比赛", "真格塔楼"],
-    ["活动比赛", "真格蛤蜊"],
     ["祭典比赛（挑战）", "占地对战"],
     ["祭典比赛（开放）", "占地对战"],
     ["三色夺宝比赛", "三色夺宝对战"],
@@ -299,8 +306,21 @@ export async function checkWebRotations(browser, hosted) {
       await expect(tag).toHaveCount(0);
     }
   }
-  await expect(region(p, "活动比赛")).toHaveCount(2);
-  await expect(region(p, "活动比赛").first()).toContainText("最强搭档争夺战");
+  const events = region(p, "活动比赛");
+  const pair = events.filter({ hasText: "最强搭档争夺战" });
+  const fog = events.filter({ hasText: "迷雾之战" });
+  await expect(events).toHaveCount(2);
+  await expect(pair.locator(".rotationRule")).toHaveText("真格蛤蜊");
+  await expect(pair.locator(".ruleIcon")).toBeVisible();
+  await expect(pair.locator(".rotationMap")).toHaveCount(2);
+  await expect(pair.locator(".eventTimes li")).toHaveCount(6);
+  await expect(pair.locator(".eventDate")).toHaveCount(2);
+  await expect(pair.locator(".eventRange").first()).toHaveText("03:00 – 05:00");
+  await expect(pair.locator(".eventRange").nth(4)).toHaveText(
+    "23:00 – 2027-01-02 01:00",
+  );
+  await expect(fog.locator('[aria-current="time"]')).toContainText("进行中");
+  await expect(fog.getByText("下一场")).toHaveCount(1);
   await expect(region(p, "一般比赛")).toHaveCount(3);
   await expect(
     region(p, "一般比赛").last().locator(".rotationMap img"),
@@ -312,7 +332,19 @@ export async function checkWebRotations(browser, hosted) {
   await filters.selectOption("event");
   await expect(periods).toHaveCount(2);
   await expect(periods.first().locator("h2")).toBeInViewport();
-  await expect(p.locator(".rotationGap")).toContainText("当前没有排期");
+  await expect(button(p, "活动比赛")).toHaveAttribute("aria-pressed", "true");
+  await p.getByLabel("跳到活动").selectOption("1");
+  await expect(pair.locator("h2")).toBeFocused();
+  await button(pair, "场地数据 · 醋饭海洋世界").click();
+  await expect(stage.locator("[data-selected=true]")).toContainText("真格蛤蜊");
+  await p.keyboard.press("Escape");
+  await button(fog, "迷雾之战历史").click();
+  await expect(button(history, "同规则 · 真格区域")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await p.keyboard.press("Escape");
+  await button(p, "对战").click();
   await filters.selectOption("bankara");
   await expect(periods).toHaveCount(1);
   await expect(periods.locator(".rotationSlot")).toHaveCount(2);
@@ -384,6 +416,28 @@ export async function checkWebRotations(browser, hosted) {
   ).toHaveAttribute("data-phase", "now");
   await expect(regular).not.toContainText("醋饭海洋世界");
   expect(calls).toBe(1);
+  await button(p, "活动比赛").click();
+  await expect(p.locator(".rotationGap")).toContainText("当前没有排期");
+  await expect(events.first()).toContainText("最强搭档争夺战");
+  await expect(fog).toContainText("已结束");
+  await expect(fog.getByText("下一场")).toHaveCount(1);
+  await expect(events.locator('[aria-current="time"]')).toHaveCount(0);
+  for (const width of [1100, 768, 390, 320]) {
+    await p.setViewportSize({ width, height: 820 });
+    await layout(p);
+    expect(
+      await pair
+        .locator(".eventRange")
+        .first()
+        .evaluate((el) => {
+          const [a, b] = el.querySelectorAll("time");
+          return (
+            a.getBoundingClientRect().top === b.getBoundingClientRect().top
+          );
+        }),
+    ).toBe(true);
+  }
+  await p.setViewportSize({ width: 1330, height: 840 });
 
   await button(p, "打工").click();
   await button(p, "切换到浅色模式").click();
@@ -461,6 +515,10 @@ export async function checkWebRotations(browser, hosted) {
   await expect(regular).toContainText("醋饭海洋世界");
   await expect(region(p, "一般比赛").nth(1)).toContainText("龙宫转运站");
   await expect(p.locator("[data-phase=now]")).toHaveCount(0);
+  await expect(events).toHaveCount(2);
+  await expect(events.locator(".eventTimes b, .eventTimes small")).toHaveCount(
+    0,
+  );
   await context.setOffline(true);
   await expect(p.locator(".rotationSource")).toContainText("当前离线");
   await context.setOffline(false);

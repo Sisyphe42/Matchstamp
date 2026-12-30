@@ -45,6 +45,7 @@ export type Slot = Period & { stages: string[] } & (
         group: keyof typeof battles;
         rule: Mode;
         event?: string;
+        eventGroup?: number;
       }
     | {
         kind: "coop";
@@ -54,6 +55,7 @@ export type Slot = Period & { stages: string[] } & (
         boss?: string;
       }
   );
+export type BattleSlot = Extract<Slot, { kind: "battle" }>;
 export type Schedule = { slots: Slot[]; known: Group[]; festival?: Period };
 
 const ruleKeys = new Map<string, Mode>([
@@ -115,7 +117,7 @@ function battle(
   group: keyof typeof battles,
   setting: Fields,
   time: Period,
-): Slot {
+): BattleSlot {
   const ruleField = fields(setting.vsRule);
   const rule = ruleKeys.get(label(ruleField.rule ?? ruleField.name));
   const stages = list(setting.vsStages, 2).map(stage);
@@ -223,11 +225,15 @@ export function parseSchedule(input: unknown): Schedule {
       }
     }
   }
-  for (const node of nodes(data, "eventSchedules", "event")) {
-    const periods = list(node.timePeriods);
+  for (const [eventGroup, node] of nodes(
+    data,
+    "eventSchedules",
+    "event",
+  ).entries()) {
+    const periods = list(node.timePeriods).map(period);
     if (!periods.length) throw Error();
-    for (const p of periods)
-      slots.push(battle("event", fields(node.leagueMatchSetting), period(p)));
+    const entry = battle("event", fields(node.leagueMatchSetting), periods[0]);
+    for (const time of periods) slots.push({ ...entry, ...time, eventGroup });
   }
   if (data.currentFest !== undefined) known.push("tricolor");
   if (data.currentFest != null) {

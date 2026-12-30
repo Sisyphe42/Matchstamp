@@ -43,13 +43,62 @@ function Loadout({ slot }: { slot: Extract<Slot, { kind: "coop" }> }) {
   );
 }
 
-export function RotationSlot({
-  slot,
-  open,
-}: {
+type SlotAction = {
   slot: Slot;
   open: (selection: Selection) => void;
-}) {
+};
+
+export function HistoryButton({ slot, open }: SlotAction) {
+  const label =
+    slot.kind === "battle" && slot.event
+      ? slot.event
+      : groups[slot.group].label;
+  return (
+    <button
+      className="rotationOpen"
+      onClick={() => open({ view: "history", slot })}
+      aria-haspopup="dialog"
+      aria-label={label + "历史"}
+      title="查看个人历史"
+    >
+      <History size={15} />
+      <span>历史</span>
+    </button>
+  );
+}
+
+export function Stages({ slot, open }: SlotAction) {
+  return (
+    <div className="rotationStages">
+      {slot.stages.map((stage, i) => {
+        const image = stageImage(stage);
+        return stage === "各地同时发生" ? (
+          <span className="rotationUnknown" key={i}>
+            {stage}
+          </span>
+        ) : (
+          <button
+            key={i}
+            className="rotationMap"
+            aria-label={"场地数据 · " + stage}
+            aria-haspopup="dialog"
+            title={"查看" + stage + "的场地数据"}
+            onClick={() => open({ view: "stage", slot, stage: i })}
+          >
+            {image && <img alt="" src={image} loading="lazy" />}
+            <b>{stage}</b>
+            <ChartNoAxesColumn size={17} strokeWidth={3} aria-hidden />
+          </button>
+        );
+      })}
+      {!slot.stages.length && (
+        <span className="rotationUnknown">场地尚未公布</span>
+      )}
+    </div>
+  );
+}
+
+export function RotationSlot({ slot, open }: SlotAction) {
   const { title, queue, label } = groups[slot.group];
   const showRule =
     slot.kind === "battle" &&
@@ -83,46 +132,9 @@ export function RotationSlot({
             )}
           </strong>
         )}
-        <button
-          className="rotationOpen"
-          onClick={() => open({ view: "history", slot })}
-          aria-haspopup="dialog"
-          aria-label={label + "历史"}
-          title="查看个人历史"
-        >
-          <History size={15} />
-          <span>历史</span>
-        </button>
-        {slot.kind === "battle" && slot.event && (
-          <b className="rotationEvent">{slot.event}</b>
-        )}
+        <HistoryButton slot={slot} open={open} />
       </header>
-      <div className="rotationStages">
-        {slot.stages.map((stage, i) => {
-          const image = stageImage(stage);
-          return stage === "各地同时发生" ? (
-            <span className="rotationUnknown" key={i}>
-              {stage}
-            </span>
-          ) : (
-            <button
-              key={i}
-              className="rotationMap"
-              aria-label={"场地数据 · " + stage}
-              aria-haspopup="dialog"
-              title={"查看" + stage + "的场地数据"}
-              onClick={() => open({ view: "stage", slot, stage: i })}
-            >
-              {image && <img alt="" src={image} loading="lazy" />}
-              <b>{stage}</b>
-              <ChartNoAxesColumn size={17} strokeWidth={3} aria-hidden />
-            </button>
-          );
-        })}
-        {!slot.stages.length && (
-          <span className="rotationUnknown">场地尚未公布</span>
-        )}
-      </div>
+      <Stages slot={slot} open={open} />
       {slot.kind === "coop" && <Loadout slot={slot} />}
     </section>
   );

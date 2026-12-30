@@ -405,14 +405,95 @@ test("只查个人历史，同班次排除私人、错场、错时间及冲突�
   assert.deepEqual(p, before);
 });
 
-test("时间轴只合并起止都相同的时段，保留活动空档与蛮颓分组", () => {
+test("同一活动只列一次，按实际场次排序，切场时保留全部时段", () => {
+  const event = sample.eventSchedules.nodes[0];
+  const s = readSnapshot(
+    {
+      updated: start,
+      ...parseSchedule({
+        data: {
+          eventSchedules: {
+            nodes: [
+              { ...event, timePeriods: [time(8), time(), time(4), time(4)] },
+              { ...event, timePeriods: [time(2), time(6)] },
+            ],
+          },
+        },
+      }),
+    },
+    start,
+  );
+  const view = (offset: number, stale = false) =>
+    timeline(s, ["event"], start + offset * hour, stale);
+  assert.equal(view(0).periods.length, 2);
+  assert.deepEqual(
+    view(0).periods.map((p) =>
+      p.sessions?.map((s) => (s.start - start) / hour),
+    ),
+    [
+      [0, 4, 8],
+      [2, 6],
+    ],
+  );
+  const between = view(2).periods;
+  assert.equal(between[0].start, start + 2 * hour);
+  assert.equal(between[1].start, start + 4 * hour);
+  assert.equal(between[1].end, start + 6 * hour);
+  assert.equal(between[1].sessions?.length, 3);
+  assert.equal(phase(between[1], start + 3 * hour), "next");
+  assert.equal(phase(between[1], start + 4 * hour), "now");
+  assert.equal(view(8).periods.length, 1);
+  assert.equal(view(10).periods.length, 0);
+  assert.deepEqual(view(10).empty.get("unpublished"), ["event"]);
+  assert.equal(view(10, true).periods.length, 2);
+  for (const eventGroup of [-1, 0.5, "0", 100]) {
+    assert.throws(() =>
+      readSnapshot(
+        {
+          ...s,
+          slots: [{ ...s.slots[0], eventGroup }],
+        },
+        start,
+      ),
+    );
+  }
+});
+
+test("旧排班按活动名、规则和场地合并，不混入同时段其他比赛", () => {
+  const s = snapshot();
+  for (const slot of s.slots) {
+    if (slot.kind === "battle") delete slot.eventGroup;
+  }
+  const slot = s.slots.find((s) => s.group === "event")!;
+  assert.ok(slot.kind === "battle");
+  s.slots.push(
+    { ...slot, event: "不同的活动" },
+    { ...slot, rule: "area" },
+    { ...slot, stages: ["海女美术大学"] },
+    { ...slot, group: "regular", event: undefined },
+  );
+  const { periods } = timeline(
+    readSnapshot(s, start),
+    ["regular", "event"],
+    start,
+    false,
+  );
+  const rows = periods.filter((p) => p.start === slot.start);
+  assert.equal(rows.length, 5);
+  assert.deepEqual(
+    rows.map((r) => r.sessions?.length ?? 0),
+    [0, 2, 1, 1, 1],
+  );
+});
+
+test("时间轴合并同一时段的常规比赛，保留活动空档与蛮颓分组", () => {
   const s = snapshot();
   s.slots.reverse();
   const before = structuredClone(s);
   const { periods } = timeline(s, modes("battle", "all"), start, false);
   assert.deepEqual(
     periods.map((p) => (p.start - start) / hour),
-    [0, 2, 6, 10, 11, 12],
+    [0, 2, 6, 10, 11],
   );
   assert.deepEqual(
     periods[0].slots.map((x) => x.group),

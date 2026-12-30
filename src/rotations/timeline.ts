@@ -1,13 +1,20 @@
 import {
   battles,
   groups,
+  type BattleSlot,
   type Group,
   type Schedule,
   type Slot,
 } from "./schedule";
 
 export type Filter = Group | "all" | "bankara" | "festival";
-export type Period = { start: number; end: number; slots: Slot[] };
+type Interval = Pick<Slot, "start" | "end">;
+export type EventPeriod = Interval & {
+  slots: [BattleSlot];
+  sessions: BattleSlot[];
+};
+export type Period =
+  EventPeriod | (Interval & { slots: Slot[]; sessions?: never });
 
 const festival: Group[] = ["splatfest_open", "splatfest_challenge", "tricolor"];
 export function modes(kind: Slot["kind"], filter: Filter): Group[] {
@@ -26,7 +33,7 @@ export function timeline(
   stale: boolean,
 ) {
   const slots = data.slots
-    .filter((s) => visible.includes(s.group) && (stale || s.end > now))
+    .filter((s) => visible.includes(s.group))
     .sort(
       (a, b) =>
         a.start - b.start ||
@@ -34,15 +41,43 @@ export function timeline(
         visible.indexOf(a.group) - visible.indexOf(b.group),
     );
   const periods: Period[] = [];
+  const events = new Map<string, BattleSlot[]>();
   for (const slot of slots) {
     const { start, end } = slot;
+    if (slot.kind === "battle" && slot.group === "event") {
+      // Older files have only the shared title, rule and stages.
+      const key = JSON.stringify([
+        slot.eventGroup ?? (slot.event ? null : start),
+        slot.event,
+        slot.rule,
+        slot.stages,
+      ]);
+      const sessions = events.get(key) ?? [];
+      const last = sessions.at(-1);
+      if (last?.start !== start || last.end !== end) sessions.push(slot);
+      events.set(key, sessions);
+      continue;
+    }
+    if (!stale && end <= now) continue;
     const prev = periods.at(-1);
-    if (prev?.start === start && prev.end === end) prev.slots.push(slot);
+    if (prev?.start === start && prev.end === end && !prev.sessions)
+      prev.slots.push(slot);
     else periods.push({ start, end, slots: [slot] });
   }
+  for (const sessions of events.values()) {
+    const anchor = sessions.find((s) => stale || now < s.end);
+    if (!anchor) continue;
+    periods.push({
+      start: anchor.start,
+      end: anchor.end,
+      slots: [anchor],
+      sessions,
+    });
+  }
+  periods.sort((a, b) => a.start - b.start || a.end - b.end);
   const empty = new Map<string, Group[]>();
   for (const g of visible) {
-    if (slots.some((s) => s.group === g)) continue;
+    if (periods.some((p) => p.slots.some((s) => s.group === g))) continue;
     const status = stale
       ? "cached"
       : festival.includes(g) && data.festival && data.festival.end > now
