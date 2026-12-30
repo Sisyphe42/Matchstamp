@@ -1,4 +1,5 @@
 import { readDuration, scoreOption, specialWeapon } from "./battleFacets";
+import { battleStageName } from "./stageNames";
 import { medalOptions } from "./medals";
 import { localizeImportedProfile } from "./splatTerms";
 import { isEventBattle, statisticalRule } from "./battleRules";
@@ -85,6 +86,7 @@ export function value(
   if (k === "hasMedia") return linked?.has(b.id) ? "已关联素材" : "未关联素材";
   if (k === "score") return scoreOption(b);
   if (k === "mode") return statisticalRule(b);
+  if (k === "stage") return battleStageName(b);
   if (k === "time") return day(b.time);
   if (k === "specialWeapon") return specialWeapon(b);
   if (k === "rank") return b.rankAfter ?? b.rankBefore ?? "";
@@ -197,6 +199,7 @@ export function filterRows(
           ? v.includes("")
           : ranges?.some((r) => r && r.from <= seconds && seconds <= r.to);
       }
+      if (k === "stage" && b.stage && v.includes(b.stage)) return true;
       if (k === "tags") return v.some((t) => b.tags?.includes(t));
       if (k === "medals") return medalOptions(b).some((m) => v.includes(m));
       // Older saved filters stored only the first two tricolor scores.

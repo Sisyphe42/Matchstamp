@@ -178,13 +178,6 @@ function navigationItems(showRotations: boolean, tabs: PluginTab[] = []) {
     hint?: string;
   }[] = [];
   for (const page of Object.keys(pages) as Page[]) {
-    if (page === "analysis" && showRotations)
-      items.push({
-        page: "rotations",
-        guide: "nav-rotations",
-        label: workspacePages.rotations,
-        Icon: CalendarDays,
-      });
     if (page === "settings")
       for (const tab of tabs) {
         items.push({
@@ -201,6 +194,13 @@ function navigationItems(showRotations: boolean, tabs: PluginTab[] = []) {
       label: pages[page],
       Icon: icons[page],
     });
+    if (page === "analysis" && showRotations)
+      items.push({
+        page: "rotations",
+        guide: "nav-rotations",
+        label: workspacePages.rotations,
+        Icon: CalendarDays,
+      });
   }
   return items;
 }
@@ -438,7 +438,10 @@ function App({ initial }: { initial: Vault }) {
     initialSite?: ImportSite;
   }>();
   const [recordKind, setRecordKind] = useState<"vs" | "coop">("vs");
-  const [coopTarget, setCoopTarget] = useState<string>();
+  const [coopTarget, setCoopTarget] = useState<{
+    id?: string;
+    stage?: string;
+  }>();
   const [runtimeSlot, setRuntimeSlot] = useState<HTMLDivElement | null>(null);
   const launchReview = useRef<LaunchReview>(null);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("profile");
@@ -737,7 +740,7 @@ function App({ initial }: { initial: Vault }) {
     searching("");
     if (coop) setRecordKind("coop");
     if (scene === "shift" || scene === "crew")
-      setCoopTarget(sample.coops?.find((s) => s.cleared === false)?.id);
+      setCoopTarget({ id: sample.coops?.find((s) => s.cleared === false)?.id });
     if (scene === "battle" || scene === "player")
       focusSet(sample.battles.find((b) => b.result === "lose")?.id);
     if (scene === "drill") {
@@ -800,6 +803,15 @@ function App({ initial }: { initial: Vault }) {
       setUndo(undefined);
     }
   }
+  function openStageRecords(kind: "battle" | "coop", stage: string) {
+    go("battles");
+    if (kind === "coop") {
+      setRecordKind("coop");
+      setCoopTarget({ stage });
+    } else {
+      scopeSet({ kind: "archive", fields: { stage: [stage] } });
+    }
+  }
   function openCoopShift(id: string) {
     setStageView(initialStages);
     dismiss();
@@ -807,7 +819,7 @@ function App({ initial }: { initial: Vault }) {
     drilling(undefined);
     setPage("battles");
     setRecordKind("coop");
-    setCoopTarget(id);
+    setCoopTarget({ id });
     window.scrollTo(0, 0);
   }
   function switchTo(next: Profile, add = false) {
@@ -1694,6 +1706,7 @@ function App({ initial }: { initial: Vault }) {
               profile={p}
               detail={detail}
               openCoop={openCoopShift}
+              openStageRecords={openStageRecords}
               practice={demoSchedule}
             />
           )}
@@ -1766,7 +1779,8 @@ function App({ initial }: { initial: Vault }) {
               <CoopView
                 a={a}
                 openImport={doImport}
-                initialShiftId={coopTarget}
+                initialShiftId={coopTarget?.id}
+                initialStage={coopTarget?.stage}
                 onClearInitial={() => setCoopTarget(undefined)}
               />
             ) : (

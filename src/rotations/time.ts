@@ -1,5 +1,17 @@
 import { clock, day } from "../labels";
 
+export function utcOffset(ms: number) {
+  const offset = -new Date(ms).getTimezoneOffset();
+  const minutes = Math.abs(offset);
+  const remainder = minutes % 60;
+  return (
+    "UTC" +
+    (offset < 0 ? "-" : "+") +
+    Math.floor(minutes / 60) +
+    (remainder ? ":" + String(remainder).padStart(2, "0") : "")
+  );
+}
+
 export function localTime(ms: number, year = false) {
   return (
     (year ? day(ms) : day(ms).slice(5).replace("-", "/")) + " " + clock(ms)
@@ -12,13 +24,7 @@ export function timeParts(slot: { start: number; end: number }, now: number) {
   const offset =
     new Date(slot.start).getTimezoneOffset() !==
     new Date(slot.end).getTimezoneOffset();
-  const zone = (ms: number) =>
-    offset
-      ? " " +
-        new Intl.DateTimeFormat("zh-CN", { timeZoneName: "shortOffset" })
-          .formatToParts(ms)
-          .find((p) => p.type === "timeZoneName")?.value
-      : "";
+  const zone = (ms: number) => (offset ? " " + utcOffset(ms) : "");
   return [slot.start, slot.end].map((ms, i) => ({
     date:
       i && day(slot.start) === day(slot.end)

@@ -33,7 +33,7 @@ import {
 import { BattlePlayerKit, PlayerCardModal } from "./PlayerCardModal";
 import { pickRandomInks } from "./inkPool";
 import { weaponKit } from "./weaponKits";
-import { stageImage, stageName } from "./stageArt";
+import { battleStageName, stageImage } from "./stageArt";
 import { applyChanges, changes, type BulkChange } from "./bulk";
 import {
   useEffect,
@@ -1189,8 +1189,8 @@ export function Battles({
             <tbody>
               {page.map((b) => {
                 const hit = { b, append };
-                const stageImg = stageImage(b.stage, b.extra?.["地图键"]);
-                const stageNameText = stageName(b.stage, b.extra?.["地图键"]);
+                const stageNameText = battleStageName(b);
+                const stageImg = stageImage(stageNameText);
                 const stageText = stageNameText || b.title || "未命名";
                 const rankVal = b.rankAfter ?? b.rankBefore;
                 const powerVal = b.powerAfter ?? b.powerBefore;

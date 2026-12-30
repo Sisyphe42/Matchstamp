@@ -34,25 +34,14 @@
   gap: 6px;
   flex-wrap: nowrap;
 }
-[data-kind="coop"] .rotationSlot h3,
-[data-kind="coop"] .rotationOpen {
+[data-kind="coop"] .rotationSlot h3 {
   color: white;
   background: #151716eb;
   border-radius: 6px;
   padding: 5px 9px;
-}
-[data-kind="coop"] .rotationSlot h3 {
   gap: 6px;
   font-size: clamp(15px, 1.75cqw, 19px);
   letter-spacing: 0.02em;
-}
-[data-kind="coop"] .rotationOpen {
-  pointer-events: auto;
-  border-radius: 20px;
-}
-[data-kind="coop"] .rotationOpen:not(:disabled):hover {
-  color: #1b1915;
-  background: var(--shift-color);
 }
 [data-kind="coop"] :is(.rotationMap, .rotationUnknown) {
   min-height: clamp(162px, 17.5cqw, 225px);

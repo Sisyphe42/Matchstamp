@@ -49,12 +49,20 @@
   width: 124px;
 }
 .rotationZone {
-  margin-left: auto;
-  gap: 5px;
-  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.rotationZone svg {
-  flex: none;
+.rotationTools .rotationZone {
+  margin-left: auto;
+}
+.rotationSource .rotationZone {
+  display: none;
+}
+.rotationTools select[aria-label="日程模式"] {
+  width: 168px;
+}
+.rotationJump:disabled {
+  opacity: 0.5;
 }
 .rotationZone,
 .rotationSource,
@@ -132,6 +140,9 @@
 }
 .rotationSource .row {
   gap: 3px 12px;
+}
+.rotationSource > .row {
+  min-height: 34px;
 }
 .rotationSource button {
   flex: none;
@@ -387,13 +398,6 @@
   margin: 0;
   filter: drop-shadow(0 1px 1px #14172666);
 }
-.rotationOpen {
-  margin-left: auto;
-  min-height: 32px;
-  font-size: 13px;
-  gap: 4px;
-  color: var(--muted);
-}
 .rotationStages {
   display: grid;
   flex: 1;
@@ -589,9 +593,6 @@
 }
 .eventSchedule .rotationWhen::after {
   order: 1;
-}
-.eventSchedule .rotationOpen {
-  order: 2;
 }
 .eventBody {
   display: grid;
@@ -844,23 +845,10 @@
   .eventSchedule .rotationWhen::after {
     display: none;
   }
-  .eventSchedule .rotationOpen {
-    grid-column: 2;
-    grid-row: 1;
-  }
   .eventSchedule .rotationRule {
     grid-column: 1;
     font-size: 15px;
   }
-}
-.rotationHistory {
-  display: grid;
-  gap: 12px;
-  padding: 18px;
-}
-.rotationHistory .rotationFilters button {
-  font-size: 13px;
-  padding: 5px 10px;
 }
 .rotationRecord {
   display: grid;
@@ -879,7 +867,7 @@
   vertical-align: middle;
 }
 
-.rotations .sheetBody:has(.stageCard, .rotationHistory) {
+.rotations .sheetBody:has(.stageCard) {
   padding: 0;
 }
 .stageCard {
@@ -951,7 +939,11 @@
   min-height: 48px;
   font-size: 14px;
 }
-.stageLine strong { padding-block:4px; text-align:center; border-radius:5px; }
+.stageLine strong {
+  padding-block: 4px;
+  text-align: center;
+  border-radius: 5px;
+}
 .stageLine button:disabled {
   opacity: 1;
   color: var(--muted);
@@ -983,6 +975,7 @@
   flex: 1 1 210px;
 }
 .stageFoot button {
+  margin-left: auto;
   font-weight: bold;
   min-height: 36px;
   color: var(--signal);
@@ -1018,20 +1011,12 @@
     h3::after {
       display: none;
     }
-    .rotationOpen {
-      margin-left: 0;
-    }
     .rotationStages {
       border-top: none;
     }
     .rotationMap {
       min-height: clamp(144px, 18cqw, 195px);
     }
-  }
-}
-@container rotations (width <= 880px) {
-  .rotationZone span {
-    display: none;
   }
 }
 @container rotations (width <= 760px) {
@@ -1055,17 +1040,18 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
   }
-  .rotationZone {
-    grid-column: 1/-1;
-    grid-row: 1;
-    justify-self: end;
-    max-width: calc(100% - 215px);
+  .rotationTools .rotationZone,
+  .rotationSource .rotationFresh {
+    display: none;
+  }
+  .rotationSource .rotationZone {
+    display: inline;
+    font-size: inherit;
   }
   .rotationTools .rotationFilters {
     grid-column: 1/-1;
     grid-row: 1;
-    justify-self: start;
-    width: min(210px, 100%);
+    width: 100%;
     flex-wrap: nowrap;
   }
   .rotations .rotationTools .rotationFilters button {
@@ -1075,15 +1061,12 @@
     gap: 4px;
     font-size: 15px;
   }
-  .rotationTools select,
+  .rotationTools select[aria-label="日程模式"],
   .rotationTools .rotationJump {
     width: 100%;
     padding: 6px 7px;
     font-size: 13px;
     min-height: 36px;
-  }
-  .rotationTools select:only-of-type {
-    grid-column: 1/-1;
   }
   .rotationSource {
     margin: 6px 0;
@@ -1094,26 +1077,6 @@
   }
   .rotationSource .rotationNext {
     display: none;
-  }
-}
-@container rotations (width <= 480px) {
-  .rotationTools .rotationFilters {
-    width: 100%;
-  }
-  .rotationZone {
-    grid-row: 2;
-    grid-column: 2;
-    max-width: 100%;
-  }
-  .rotationTools .rotationJump:only-of-type,
-  .rotationTools select:only-of-type {
-    grid-column: 1;
-  }
-  .rotationTools:has(select + select) .rotationZone {
-    grid-row: 3;
-    grid-column: 1/-1;
-    justify-self: start;
-    margin-left: 0;
   }
 }
 @container rotations (width <= 560px) {
@@ -1161,15 +1124,15 @@
 }
 @container rotations (width <= 420px) {
   .rotationExport span,
+  .rotationSource:has(time) .rotationImport span,
   .rotationWhen::after {
     display: none;
   }
-  .rotationExport {
+  .rotationExport,
+  .rotationSource:has(time) .rotationImport {
+    padding: 4px;
     min-height: 32px;
     min-width: 32px;
-  }
-  .rotationZone {
-    font-size: 12px;
   }
   .rotationPeriod {
     gap: 14px;
@@ -1204,9 +1167,6 @@
     font-size: 13px;
     padding: 2px 6px;
   }
-  .rotationOpen {
-    padding-inline: 3px;
-  }
   .rotationSlot .rotationRule .ruleIcon {
     width: 21px;
     height: 21px;
@@ -1228,12 +1188,6 @@
   }
 }
 @container slot (width < 370px) {
-  .rotationSlot .rotationOpen {
-    min-width: 30px;
-  }
-  .rotationOpen span {
-    display: none;
-  }
   .rotationSlot h3 img {
     max-width: 20px;
     max-height: 20px;
@@ -1300,7 +1254,14 @@
   .stageColumns > :first-child {
     gap: 5px;
   }
-  .rotationHistory {
-    padding: 12px;
+}
+@media (max-width: 350px) {
+  .stageColumns {
+    grid-template-columns: minmax(0, 1fr) 62px 49px 14px;
+    gap: 3px;
+    padding-inline: 6px;
+  }
+  .stageColumns > :first-child {
+    gap: 3px;
   }
 }

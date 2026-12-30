@@ -50,7 +50,7 @@ import type { Choice, PlanItem, Parsed } from "./importer";
 import { clock, day, lobbies, modes, modeName } from "./labels";
 import type { Actions, Battle } from "./model";
 import { RuleIcon } from "./RuleIcon";
-import { stageName } from "./stageArt";
+import { battleStageName } from "./stageArt";
 import "./data.css";
 import { diff, fieldNames, coopChangeLabels } from "./battleChanges";
 import { HistoryPanel } from "./HistoryPanel";
@@ -1053,10 +1053,7 @@ function ImportPanel(props: Props) {
                   <RuleIcon mode={i.row.mode} />
                   <div>
                     <strong>{i.row.title || modeName(i.row.mode)}</strong>
-                    <span>
-                      {stageName(i.row.stage, i.row.extra?.["地图键"]) ||
-                        "场地未记录"}
-                    </span>
+                    <span>{battleStageName(i.row) || "场地未记录"}</span>
                   </div>
                 </div>
                 <span className="dt-weapon">

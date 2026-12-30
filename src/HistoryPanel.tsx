@@ -21,7 +21,7 @@ import { coopRuleName, keepShift, undoCoopBatch } from "./coopImport";
 import { clock, day, modeName } from "./labels";
 import type { Actions, Batch, Battle, CoopShift, Revision } from "./model";
 import { RuleIcon } from "./RuleIcon";
-import { stageName } from "./stageArt";
+import { battleStageName } from "./stageArt";
 import "./history.css";
 
 type Props = Pick<Actions, "profile" | "detail" | "update"> & {
@@ -56,7 +56,7 @@ const timestamp = (time: number) => day(time) + " " + clock(time);
 const title = (b: Battle) =>
   [
     b.title || modeName(b.mode),
-    stageName(b.stage, b.extra?.["地图键"]),
+    battleStageName(b),
     b.weapon,
   ]
     .filter(Boolean)

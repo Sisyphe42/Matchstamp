@@ -2,7 +2,9 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { communityServer } from "../communityServer";
 import { history, sameShift, stageStats } from "../src/rotations/history";
+import { utcOffset } from "../src/rotations/time";
 import { modes, timeline } from "../src/rotations/timeline";
+import { battleStageName } from "../src/stageNames";
 import { blank, filterRows } from "../src/core";
 import { dimValue, measure, scoped } from "../src/metrics";
 import { analyze } from "../src/runtime/records";
@@ -23,6 +25,25 @@ import {
 import { supplyMode } from "../src/coopRotation";
 
 const start = Date.parse("2026-12-31T15:00:00Z");
+test("日程时区只显示当地 UTC 偏移，保留半小时和四分之一小时", () => {
+  const prior = process.env.TZ;
+  try {
+    for (const [zone, label] of [
+      ["Asia/Singapore", "UTC+8"],
+      ["Asia/Kathmandu", "UTC+5:45"],
+      ["Asia/Kolkata", "UTC+5:30"],
+      ["America/St_Johns", "UTC-3:30"],
+      ["Etc/UTC", "UTC+0"],
+    ]) {
+      process.env.TZ = zone;
+      assert.equal(utcOffset(start), label);
+    }
+  } finally {
+    if (prior == null) delete process.env.TZ;
+    else process.env.TZ = prior;
+  }
+});
+
 const time = (offset = 0) => ({
   startTime: new Date(start + offset * hour).toISOString(),
   endTime: new Date(start + (offset + 2) * hour).toISOString(),
@@ -591,7 +612,7 @@ test("场地胜率只取这张图各规则的有效非私人对战，原始同�
       lobby: "xmatch",
     },
     { ...base, id: "turf", mode: "nawabari", lobby: "regular" },
-    { ...base, id: "unknown", result: "other" },
+    { ...base, id: "unknown", result: "other", stage: "", stageKey: "sumeshi" },
     { ...base, id: "issue", issue: "待确认" },
     { ...base, id: "private", lobby: "private" },
     { ...base, id: "tri", mode: "tricolor" },
@@ -614,7 +635,25 @@ test("场地胜率只取这张图各规则的有效非私人对战，原始同�
     ["loss", "win"],
   );
   assert.equal(stageStats(p, slot, 1)[1].count, 1);
-  assert.equal(history(p, slot, 0).length, 8);
+  const all = history(p, slot, 0);
+  assert.equal(all.length, 8);
+  const records = (stage: string) =>
+    filterRows(
+      p.battles,
+      { kind: "archive", fields: { stage: [stage] } },
+      new Map(),
+    );
+  assert.deepEqual(
+    records(slot.stages[0])
+      .map((b) => b.id)
+      .sort(),
+    all.map((b) => b.id).sort(),
+  );
+  assert.ok(
+    records(slot.stages[0]).every((b) => battleStageName(b) === slot.stages[0]),
+  );
+  assert.equal(records("Wahoo World").length, 6);
+  assert.deepEqual(records(""), []);
   assert.deepEqual(p, before);
 });
 

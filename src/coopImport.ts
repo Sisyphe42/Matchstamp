@@ -1171,7 +1171,7 @@ export function coopSummary(
       scales.silver += c.scales.silver ?? 0;
       scales.gold += c.scales.gold ?? 0;
     }
-    const stage = coopStageCanonicalName(c.stage);
+    const stage = coopStageCanonicalName(c.stage, c.stageKey);
     const st = stageMap.get(stage) ?? {
       total: 0,
       known: 0,

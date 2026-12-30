@@ -3,7 +3,7 @@ import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
 import type { Actions, Battle } from "./model";
 import { modeName, day, clock, duration } from "./labels";
 import { grouped, winLoss, wins } from "./metrics";
-import { stageName, stageImage } from "./stageArt";
+import { battleStageName, stageImage } from "./stageArt";
 import { teamInk, TricolorBar } from "./BattleScore";
 import { RuleIcon } from "./RuleIcon";
 import { statisticalRule } from "./battleRules";
@@ -12,16 +12,15 @@ import "./stageGallery.css";
 
 export type StageView = { rule: string; limit: number };
 export const initialStages: StageView = { rule: "", limit: 3 };
-export const stageLabel = (b: Battle) =>
-  stageName(b.stage, b.extra?.["地图键"]) || "场地待补";
+export const stageLabel = (b: Battle) => battleStageName(b) || "场地待补";
 export function StagePhoto({
   b,
   className,
 }: {
-  b: Pick<Battle, "stage" | "extra">;
+  b: Pick<Battle, "stage" | "stageKey" | "extra">;
   className: string;
 }) {
-  const src = stageImage(b.stage, b.extra?.["地图键"]);
+  const src = stageImage(battleStageName(b));
   return src ? (
     <img className={className} src={src} alt="" loading="lazy" />
   ) : null;

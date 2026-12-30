@@ -2,7 +2,7 @@ import { LobbyIcon } from "../GameIcons";
 import { RuleIcon } from "../RuleIcon";
 import { clock, day } from "../labels";
 import { PeriodProgress } from "./PeriodProgress";
-import { HistoryButton, Stages, type Selection } from "./RotationSlot";
+import { Stages, type Selection } from "./RotationSlot";
 import { groups, phase, rules } from "./schedule";
 import type { EventPeriod } from "./timeline";
 import { remaining, timeParts } from "./time";
@@ -37,7 +37,6 @@ export function EventSchedule({
           {rules[slot.rule]}
         </span>
         {stale && <strong>缓存已过期</strong>}
-        <HistoryButton slot={slot} open={open} />
       </header>
       <div className="eventBody">
         <Stages slot={slot} open={open} />

@@ -271,7 +271,12 @@ export async function checkWebRotations(browser, hosted) {
   const periods = p.locator(".rotationTimeline > li");
   const filters = p.getByLabel("日程模式");
   const stage = p.getByRole("dialog", { name: "场地数据" });
-  const history = p.getByRole("dialog", { name: "演示档案历史" });
+  const zone = p.locator(".rotationZone:visible");
+  const source = p.locator(".rotationSource");
+  await expect(
+    p.locator('[data-guide="nav-analysis"] + [data-guide="nav-rotations"]'),
+  ).toHaveCount(1);
+  await expect(zone).toHaveText("UTC+8");
   await expect(regular).toContainText("醋饭海洋世界");
   await expect(regular.locator("h3")).toHaveText("一般比赛");
   const turf = regular.locator("h3 > img.lobbyIcon:first-child");
@@ -369,20 +374,21 @@ export async function checkWebRotations(browser, hosted) {
   await expect(stage.locator("[data-selected=true]")).toHaveCount(0);
   await expect(stage).toContainText("活动比赛、私人比赛和三色夺宝不计入");
   await p.keyboard.press("Escape");
-  await button(fog, "迷雾之战历史").click();
-  await expect(button(history, "同一活动")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(history).toContainText("没有能确认属于该活动的记录");
-  await button(history, "活动比赛 · 真格区域").click();
-  await expect(history.locator(".rotationRecord")).toHaveCount(5);
-  await expect(
-    history.locator(".rotationRecord").filter({ hasText: "跳跃大作战" }),
-  ).toHaveCount(5);
-  await p.keyboard.press("Escape");
+  await expect(fog.getByRole("button", { name: /历史/ })).toHaveCount(0);
+  await expect(fog.locator(".rotationMap").first()).toBeVisible();
   await button(p, "对战").click();
+  const jump = p.locator(".rotationJump");
+  const jumpLayout = () =>
+    jump.evaluate((el) => [
+      el.offsetLeft,
+      el.offsetTop,
+      el.offsetWidth,
+      el.offsetHeight,
+    ]);
+  const jumpBounds = await jumpLayout();
   await filters.selectOption("bankara");
+  await expect(jump).toBeDisabled();
+  expect(await jumpLayout()).toEqual(jumpBounds);
   await expect(periods).toHaveCount(1);
   await expect(periods.locator(".rotationSlot")).toHaveCount(2);
   await filters.selectOption("bankara_open");
@@ -391,6 +397,7 @@ export async function checkWebRotations(browser, hosted) {
   await layout(p);
   await filters.selectOption("all");
   await layout(p);
+  await expect(jump).toBeEnabled();
   const photo = button(challenge, "场地数据 · 海女美术大学");
   await photo.press("Enter");
   await expect(stage).toContainText("演示档案");
@@ -426,30 +433,67 @@ export async function checkWebRotations(browser, hosted) {
     await p.setViewportSize({ width, height: 760 });
     await layout(p);
     await expect(longest.locator(".lobbyIcon")).toBeVisible();
+    await expect(
+      p.locator(".rotations").getByRole("button", { name: /历史/ }),
+    ).toHaveCount(0);
+    await expect(zone).toHaveText("UTC+8");
+    const narrow = await p
+      .locator(".rotations")
+      .evaluate((el) => el.clientWidth <= 760);
+    if (narrow) {
+      await expect(source.locator(".rotationFresh")).toBeHidden();
+      const tabRect = await types.boundingBox();
+      const lastRect = await jump.boundingBox();
+      expect(tabRect.x + tabRect.width).toBeCloseTo(
+        lastRect.x + lastRect.width,
+        0,
+      );
+      const centers = await source
+        .locator("time, .rotationZone, .rotationExport")
+        .evaluateAll((nodes) =>
+          nodes.map((el) => {
+            const rect = el.getBoundingClientRect();
+            return rect.y + rect.height / 2;
+          }),
+        );
+      expect(centers, "单行时间栏 · " + width).toHaveLength(3);
+      expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(4);
+    } else {
+      await expect(source.locator(".rotationFresh")).toBeVisible();
+      await expect(p.locator(".rotationTools > .rotationZone")).toBeVisible();
+    }
     expect(
       await longest.locator("header").evaluate((el) => {
         const top = (s) => el.querySelector(s).getBoundingClientRect().top;
-        return Math.abs(top(".rotationQueue") - top(".rotationOpen"));
+        return Math.abs(top(".rotationQueue") - top("h3"));
       }),
       "日程标题换行 · " + width,
     ).toBeLessThan(14);
   }
   await photo.click();
   await layout(p);
-  await button(stage, "同场地历史").click();
-  await expect(button(history, "同场地 · 海女美术大学")).toHaveAttribute(
-    "aria-pressed",
-    "true",
+  const ruleHeights = await stage
+    .locator(".stageLine button > span:first-child")
+    .evaluateAll((labels) => labels.map((el) => el.clientHeight));
+  expect(
+    Math.max(...ruleHeights),
+    "320 像素下规则名保持单行",
+  ).toBeLessThanOrEqual(26);
+  await button(stage, "去对局").click();
+  await expect(stage).toHaveCount(0);
+  await expect(p.locator(".scopeBar .chip")).toHaveText("海女美术大学 ×");
+  await expect(p.getByLabel("样本范围")).toHaveValue("archive");
+  await expect(p.locator(".battleCard")).toHaveCount(11);
+  await expect(p.locator(".battleCard .bcLocation b button")).toHaveText(
+    Array(11).fill("海女美术大学"),
   );
-  await p.keyboard.press("Escape");
-  await p.setViewportSize({ width: 1330, height: 840 });
-  await button(challenge, "蛮颓比赛（挑战）历史").click();
-  await expect(history.locator(".rotationRecord").first()).toBeVisible();
-  await button(history, "同场地 · 海女美术大学").click();
-  await button(history, "同规则 · 真格区域").click();
-  await history.locator(".rotationRecord").first().click();
+  await p.locator(".battleCard .bcOpen").first().click();
   await expect(p.getByRole("dialog", { name: "对局详情" })).toBeVisible();
   await p.keyboard.press("Escape");
+  await p.locator(".scopeBar .chip").click();
+  await expect(p.locator(".scopeBar .chip")).toHaveCount(0);
+  await p.setViewportSize({ width: 1330, height: 840 });
+  await open();
   await button(regular, "场地数据 · 醋饭海洋世界").click();
   await p.clock.fastForward(30000);
   await expect(stage.locator(".stageCover")).toHaveText("醋饭海洋世界");
@@ -544,27 +588,26 @@ export async function checkWebRotations(browser, hosted) {
     });
   const timeOnTop = await shifts
     .first()
-    .locator(".rotationOpen")
+    .locator("h3")
     .evaluate((button) => {
       const { left, top, width, height } = button.getBoundingClientRect();
       const hit = document.elementFromPoint(left + width / 2, top + height / 2);
       return !!hit?.closest(".rotationWhen");
     });
-  expect(timeOnTop, "滚动时吸顶时间应盖住班次标题和历史按钮").toBe(true);
+  expect(timeOnTop, "滚动时吸顶时间应盖住班次标题").toBe(true);
   await p.setViewportSize({ width: 1280, height: 820 });
   await button(shifts.first(), "场地数据 · 新卷堡").click();
   await expect(stage).toContainText("通关率");
   await expect(stage.locator(".stageLine")).toHaveCount(3);
   await stage.locator(".stageLine button:not(:disabled)").first().click();
   await expect(stage.locator(".rotationRecord").first()).toBeVisible();
-  await p.keyboard.press("Escape");
-  await button(shifts.first(), "平时的打工历史").click();
-  await expect(button(history, "同班次")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await button(history, "同规则 · 平时的打工").click();
-  await history.locator(".rotationRecord").first().click();
+  await expect(
+    shifts.first().getByRole("button", { name: /历史/ }),
+  ).toHaveCount(0);
+  await button(stage, "去对局").click();
+  await expect(p.getByLabel("场地筛选")).toHaveValue("新卷堡");
+  await expect(p.locator(".coopRowOpen").first()).toContainText("新卷堡");
+  await p.locator(".coopRowOpen").first().click();
   await expect(p.getByRole("dialog", { name: "打工详情" })).toBeVisible();
   await p.keyboard.press("Escape");
   await open();
@@ -584,15 +627,17 @@ export async function checkWebRotations(browser, hosted) {
   await expect(stage).toContainText("此档案还没有可计入该场地胜率的对战记录");
   await expect(stage.locator(".stageLine button:disabled")).toHaveCount(5);
   await expect(stage).not.toContainText("%");
-  await p.keyboard.press("Escape");
-  await button(regular, "一般比赛历史").click();
-  const personal = p.getByRole("dialog", { name: "个人历史" });
-  await expect(button(personal, "同规则 · 占地对战")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(personal).toContainText("没有符合条件的记录");
-  await p.keyboard.press("Escape");
+  await button(stage, "去对局").click();
+  await expect(p.locator(".scopeBar .chip")).toContainText("龙宫转运站");
+  await expect(p.locator(".battleCard")).toHaveCount(0);
+  await open();
+  await button(p, "打工").click();
+  await button(shifts.first(), "场地数据 · 新卷堡").click();
+  await button(stage, "去对局").click();
+  await expect(p.getByLabel("场地筛选")).toHaveValue("新卷堡");
+  await expect(p.locator(".coopSummary > div")).toHaveCount(6);
+  await button(p, "重置筛选").click();
+  await expect(p.locator(".coopView")).toContainText("还没有打工记录");
   await expect(p.locator(".profile")).toContainText("0 条记录");
   await p.reload({ timeout: 60000 });
   await open();
@@ -621,7 +666,9 @@ export async function checkWebRotations(browser, hosted) {
   );
   expect(
     await p.evaluate(
-      () => JSON.parse(localStorage.getItem("matchstamp:schedules:v1")).snapshot.provider,
+      () =>
+        JSON.parse(localStorage.getItem("matchstamp:schedules:v1")).snapshot
+          .provider,
     ),
   ).toBe("spla3");
   await p.evaluate(() => localStorage.removeItem("matchstamp:schedules:v1"));
@@ -721,15 +768,15 @@ async function checkEventSwitch(page, file, load) {
   await mode.selectOption("event");
   const card = region(page, "活动比赛");
   const times = card.locator(".eventTimes li");
-  const history = card.locator(".rotationOpen");
+  const stageButton = card.locator(".rotationMap").first();
   await expect(card).toHaveCount(1);
   await expect(times).toHaveCount(2);
   await expect(times.first()).toHaveAttribute("aria-current", "time");
   await expect(times.first()).toContainText("剩余 1 分钟");
-  await history.focus();
+  await stageButton.focus();
   await page.clock.fastForward(minute);
   await expect(times.first()).toContainText("已结束");
-  await expect(history).toBeFocused();
+  await expect(stageButton).toBeFocused();
   await expect(card.locator(".eventBreak")).toContainText("距下一场 3 分钟");
   await page.clock.fastForward(2 * minute);
   await expect(card.locator(".eventBreak")).toContainText("距下一场 1 分钟");
@@ -738,7 +785,7 @@ async function checkEventSwitch(page, file, load) {
   await expect(times.last()).toHaveAttribute("aria-current", "time");
   await expect(times.last()).toContainText("剩余 3 分钟");
   await expect(card.getByText("下一场", { exact: true })).toHaveCount(0);
-  await expect(history).toBeFocused();
+  await expect(stageButton).toBeFocused();
   await page.clock.fastForward(3 * minute);
   await expect(card).toHaveCount(0);
   await expect(page.locator(".rotationMissing")).toContainText("尚未公布");
@@ -762,6 +809,7 @@ async function checkOffline(browser, file) {
     "没有可用的排班缓存",
   );
   await expect(page.locator(".rotationSource")).toContainText("此入口不联网");
+  await expect(page.locator(".rotationZone:visible")).toHaveText("UTC-5");
   const input = page.getByLabel("排班文件", { exact: true });
   const load = (buffer) =>
     input.setInputFiles({
@@ -811,7 +859,7 @@ async function checkOffline(browser, file) {
   slot.end = Date.parse("2027-11-07T07:00:00Z");
   await load(Buffer.from(JSON.stringify(dst)));
   await expect(page.locator(".rotationWhen").first()).toContainText(
-    "01:00 GMT-4 – 02:00 GMT-5",
+    "01:00 UTC-4 – 02:00 UTC-5",
   );
   expect(external).toEqual([]);
   await page.close();
@@ -823,7 +871,9 @@ if (import.meta.main) {
   });
   try {
     await checkOffline(browser, await checkWebRotations(browser));
-    console.log("日程通过，已验证时区、切换、个人历史、异常回退与离线文件。");
+    console.log(
+      "日程通过，已验证时区、切换、场地直达对局、异常回退与离线文件。",
+    );
   } finally {
     await browser.close();
   }

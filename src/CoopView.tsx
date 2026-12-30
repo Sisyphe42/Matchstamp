@@ -75,7 +75,7 @@ export function shiftSearchText(c: CoopShift) {
     c.jobPoint,
     c.jobScore,
     c.kingMeter,
-    coopStageCanonicalName(c.stage),
+    coopStageCanonicalName(c.stage, c.stageKey),
     coopRuleName(mode),
     mode === "random1"
       ? "单绿 绿问号"
@@ -208,7 +208,7 @@ function CoopStageThumb({ stage }: { stage: string }) {
 }
 
 function CoopFav({ a, shift }: { a: Actions; shift: CoopShift }) {
-  const stage = coopStageCanonicalName(shift.stage);
+  const stage = coopStageCanonicalName(shift.stage, shift.stageKey);
   return (
     <button
       type="button"
@@ -396,7 +396,7 @@ function CoopDetail({
   filterStage: (stage: string) => void;
 }) {
   const { leave, editor } = useDetailNotes(a, shift);
-  const stage = coopStageCanonicalName(shift.stage);
+  const stage = coopStageCanonicalName(shift.stage, shift.stageKey);
   const title = `${stage} · ${coopRuleName(shift)}`;
   const rawFailure = !shift.cleared ? shift.extra?.["失败原因"] : undefined;
   const failure = rawFailure ? coopFailReasonName(rawFailure) : undefined;
@@ -515,19 +515,21 @@ export function CoopView({
   a,
   openImport,
   initialShiftId,
+  initialStage,
   onClearInitial,
 }: {
   a: Actions;
   openImport: () => void;
   initialShiftId?: string;
+  initialStage?: string;
   onClearInitial?: () => void;
 }) {
   const coops = a.profile.coops ?? [];
   const [rule, setRule] = useState<"all" | CoopMode>("all");
   const [privateOnly, setPrivateOnly] = useState(
-    () => coops.length > 0 && coops.every((c) => c.private),
+    () => !initialStage && coops.length > 0 && coops.every((c) => c.private),
   );
-  const [stage, setStage] = useState("");
+  const [stage, setStage] = useState(initialStage ?? "");
   const [outcome, setOutcome] = useState<"all" | "cleared" | "failed" | "king">(
     "all",
   );
@@ -537,13 +539,14 @@ export function CoopView({
   const [activeId, setActiveId] = useState<string>();
 
   useEffect(() => {
+    if (initialStage) onClearInitial?.();
     if (!initialShiftId) return;
     if (coops.some((c) => c.id === initialShiftId)) {
       setPrivateOnly(!!coops.find((c) => c.id === initialShiftId)?.private);
       setActiveId(initialShiftId);
       onClearInitial?.();
     }
-  }, [initialShiftId, coops, onClearInitial]);
+  }, [initialShiftId, initialStage, coops, onClearInitial]);
 
   const sortedAll = useMemo(
     () =>
@@ -559,7 +562,9 @@ export function CoopView({
     () =>
       Array.from(
         new Set(
-          sortedAll.map((c) => coopStageCanonicalName(c.stage)).filter(Boolean),
+          sortedAll
+            .map((c) => coopStageCanonicalName(c.stage, c.stageKey))
+            .filter(Boolean),
         ),
       ).sort((x, y) => x.localeCompare(y, "zh")),
     [sortedAll],
@@ -585,7 +590,7 @@ export function CoopView({
     () =>
       stage
         ? filteredWithoutStage.filter(
-            (c) => coopStageCanonicalName(c.stage) === stage,
+            (c) => coopStageCanonicalName(c.stage, c.stageKey) === stage,
           )
         : filteredWithoutStage,
     [filteredWithoutStage, stage],
@@ -768,7 +773,7 @@ export function CoopView({
           </div>
         )}
 
-        <div className="coopFilters" hidden={!coops.length}>
+        <div className="coopFilters" hidden={!coops.length && !stage}>
           {(privateOnly || coops.some((c) => c.private)) && (
             <div className="coopSeg" role="group" aria-label="打工范围">
               {[false, true].map((v) => (
@@ -855,6 +860,9 @@ export function CoopView({
             }}
           >
             <option value="">全部场地</option>
+            {stage && !stages.includes(stage) && (
+              <option value={stage}>{stage}</option>
+            )}
             {stages.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -888,7 +896,7 @@ export function CoopView({
           </span>
         </div>
 
-        {!coops.length ? (
+        {!coops.length && !stage ? (
           <p role="status" className="muted">
             还没有打工记录
           </p>
@@ -897,7 +905,7 @@ export function CoopView({
             {page.map((c) => {
               const mode = coopMode(c);
               const wave = failedWave(c);
-              const stageName = coopStageCanonicalName(c.stage);
+              const stageName = coopStageCanonicalName(c.stage, c.stageKey);
               const hasNote = Boolean(c.notes?.trim() || c.tags?.length);
               return (
                 <div key={c.id} className="coopRow">

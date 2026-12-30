@@ -1,3 +1,5 @@
+import type { Battle } from "./model";
+
 const stages = [
   [
     "AutoWalk",
@@ -405,4 +407,10 @@ export function resolveStage(stage: string, key?: string) {
 
 export function stageName(stage: string, key?: string): string {
   return resolveStage(stage, key)?.name ?? stage;
+}
+
+export function battleStageName(
+  b: Pick<Battle, "stage" | "stageKey" | "extra">,
+) {
+  return stageName(b.stage, b.stageKey || b.extra?.["地图键"]);
 }

@@ -8,7 +8,7 @@ import {
 import events from "./events.json";
 import { coopModes } from "../coopRotation";
 import { coopStageCanonicalName } from "../splatTerms";
-import { stageName } from "../stageNames";
+import { battleStageName } from "../stageNames";
 import { rules, type Slot } from "./schedule";
 
 type Shift = Extract<Slot, { kind: "coop" }>;
@@ -34,7 +34,7 @@ export function sameShift(slot: Shift, c: CoopShift) {
 export type HistoryFilter = "rule" | "shift" | "event" | number;
 export function recordStage(row: Battle | CoopShift) {
   return "mode" in row
-    ? stageName(row.stage, row.stageKey ?? row.extra?.["地图键"])
+    ? battleStageName(row)
     : coopStageCanonicalName(row.stage, row.stageKey);
 }
 

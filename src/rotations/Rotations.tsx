@@ -7,11 +7,10 @@ import { canReadSchedule, scheduleCache } from "./client";
 import { groups, phase, type Slot } from "./schedule";
 import { modes, timeline, type Filter, type Period } from "./timeline";
 import { useSchedule } from "./useSchedule";
-import { RotationHistory, type HistoryProps } from "./RotationHistory";
 import { RotationSlot, type Selection } from "./RotationSlot";
-import { StageCard } from "./StageCard";
+import { StageCard, type StageActions } from "./StageCard";
 import { EventSchedule } from "./EventSchedule";
-import { localTime, range, timeParts } from "./time";
+import { localTime, range, timeParts, utcOffset } from "./time";
 import { PeriodProgress } from "./PeriodProgress";
 
 const reasons = {
@@ -20,6 +19,17 @@ const reasons = {
   network: "暂时无法获取排班",
   invalid: "排班已过期、内容不完整或格式异常",
 };
+
+function Zone({ now }: { now: number }) {
+  return (
+    <span
+      className="rotationZone"
+      title={Intl.DateTimeFormat().resolvedOptions().timeZone}
+    >
+      {utcOffset(now)}
+    </span>
+  );
+}
 
 function Source({
   data,
@@ -35,6 +45,7 @@ function Source({
         <div className="row">
           <div className="row wrap">
             <span>示例排班 · 练习模式</span>
+            <Zone now={data.now} />
           </div>
         </div>
         <div role="status">
@@ -59,10 +70,16 @@ function Source({
                   updated.getTime(),
                   updated.getFullYear() !== new Date(now).getFullYear(),
                 )}
-              </time>{" "}
-              · {stale ? "已过期" : "缓存有效"}
+              </time>
+              {stale ? (
+                " · 已过期"
+              ) : (
+                <span className="rotationFresh"> · 缓存有效</span>
+              )}
             </span>
           )}
+          {busy && !updated && <span role="status">正在匿名读取公开排班…</span>}
+          <Zone now={now} />
           {canReadSchedule && resume && !error && !offline && (
             <span className="rotationNext">{resume} 后自动更新</span>
           )}
@@ -97,15 +114,19 @@ function Source({
                 event.target.value = "";
               }}
             />
-            <button className="btn" onClick={() => input.current?.click()}>
+            <button
+              className="btn rotationImport"
+              aria-label="读取排班文件"
+              title="读取排班文件"
+              onClick={() => input.current?.click()}
+            >
               <Upload size={15} />
-              读取排班文件
+              <span>读取排班文件</span>
             </button>
           </>
         )}
       </div>
       <div role="status">
-        {busy && <p>正在匿名读取公开排班…</p>}
         {!canReadSchedule && (
           <p>
             此入口不联网。可在 Matchstamp 本机版或 HTTPS
@@ -170,7 +191,7 @@ function PeriodHeader({
   );
 }
 
-export function Rotations(props: HistoryProps & { practice?: Snapshot }) {
+export function Rotations(props: StageActions & { practice?: Snapshot }) {
   const data = useSchedule(props.practice);
   const { snapshot, now } = data;
   const [kind, change] = useState<Slot["kind"]>("battle");
@@ -236,37 +257,32 @@ export function Rotations(props: HistoryProps & { practice?: Snapshot }) {
             </option>
           ))}
         </select>
-        {periods.length > 1 && (
-          <select
-            aria-label={jump}
-            className="rotationJump"
-            value=""
-            onChange={(event) => {
-              const heading =
-                page.current?.querySelectorAll<HTMLElement>(".rotationWhen h2")[
-                  Number(event.target.value)
-                ];
-              heading?.focus({ preventScroll: true });
-              heading?.scrollIntoView({ block: "start" });
-            }}
-          >
-            <option disabled value="">
-              {jump}
+        <select
+          disabled={periods.length <= 1}
+          aria-label={jump}
+          className="rotationJump"
+          value=""
+          onChange={(event) => {
+            const heading =
+              page.current?.querySelectorAll<HTMLElement>(".rotationWhen h2")[
+                Number(event.target.value)
+              ];
+            heading?.focus({ preventScroll: true });
+            heading?.scrollIntoView({ block: "start" });
+          }}
+        >
+          <option disabled value="">
+            {jump}
+          </option>
+          {periods.map((period, i) => (
+            <option key={i} value={i}>
+              {period.sessions &&
+                (period.slots[0].event ?? groups.event.title) + " · "}
+              {range(period, now)}
             </option>
-            {periods.map((period, i) => (
-              <option key={i} value={i}>
-                {period.sessions &&
-                  (period.slots[0].event ?? groups.event.title) + " · "}
-                {range(period, now)}
-              </option>
-            ))}
-          </select>
-        )}
-        <span className="rotationZone" title="本地时间">
-          <CalendarClock size={16} />
-          <span>本地时间 · </span>
-          {Intl.DateTimeFormat().resolvedOptions().timeZone}
-        </span>
+          ))}
+        </select>
+        <Zone now={now} />
       </div>
       <Source data={data} practice={!!props.practice} />
       {snapshot && result ? (
@@ -354,20 +370,11 @@ export function Rotations(props: HistoryProps & { practice?: Snapshot }) {
           </div>
         )
       )}
-      {selected?.view === "stage" && (
+      {selected && (
         <StageCard
           {...props}
           slot={selected.slot}
           index={selected.stage}
-          close={close}
-          showHistory={() => open({ ...selected, view: "history" })}
-        />
-      )}
-      {selected?.view === "history" && (
-        <RotationHistory
-          {...props}
-          slot={selected.slot}
-          stage={selected.stage}
           close={close}
         />
       )}

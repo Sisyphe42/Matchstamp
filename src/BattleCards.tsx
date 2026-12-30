@@ -13,7 +13,7 @@ import { Fav } from "./Home";
 import { RuleIcon } from "./RuleIcon";
 import { LobbyIcon, RankTierIcon } from "./GameIcons";
 import { WeaponSticker } from "./Stickers";
-import { stageImage, stageName } from "./stageArt";
+import { battleStageName, stageImage } from "./stageArt";
 import { day, clock, duration, lobbyName, modeName } from "./labels";
 import { eligible } from "./core";
 import type { Actions, Battle } from "./model";
@@ -112,9 +112,9 @@ export function BattleCards({
     <div className="battleCards">
       {page.map((b) => {
         const hit = { b, append };
-        const stageNameText = stageName(b.stage, b.extra?.["地图键"]);
+        const stageNameText = battleStageName(b);
         const stage = stageNameText || b.title || "场地待补";
-        const scene = stageImage(b.stage, b.extra?.["地图键"]);
+        const scene = stageImage(stageNameText);
         const stamp = b.time ? day(b.time) + " " + clock(b.time) : "时间待补";
         const name = modeName(b.mode);
         const hasMedia = linked.has(b.id);

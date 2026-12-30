@@ -1,6 +1,6 @@
 import { pictures } from "./previewImages";
 import { resolveStage } from "./stageNames";
-export { stageName } from "./stageNames";
+export { battleStageName, stageName } from "./stageNames";
 
 export function stageImage(stage: string, key?: string): string | undefined {
   const stem = resolveStage(stage, key)?.stem;

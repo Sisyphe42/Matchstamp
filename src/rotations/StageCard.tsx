@@ -1,27 +1,32 @@
 import { winStyle } from "../ruleStats";
 import { useMemo, useState } from "react";
-import { ChevronDown, History } from "lucide-react";
+import { ChevronDown, ArrowRight } from "lucide-react";
 import { CoopRuleIcon } from "../GameIcons";
 import { Modal } from "../Home";
 import { RuleIcon } from "../RuleIcon";
 import { stageImage } from "../stageArt";
-import { Records, type HistoryProps } from "./RotationHistory";
+import { Records, type RecordActions } from "./StageRecords";
 import { stageStats } from "./history";
+import type { Profile } from "../model";
 import type { Slot } from "./schedule";
+
+export type StageActions = RecordActions & {
+  profile: Profile;
+  openStageRecords: (kind: Slot["kind"], stage: string) => void;
+};
 
 export function StageCard({
   profile,
   slot,
   index,
   close,
-  showHistory,
+  openStageRecords,
   detail,
   openCoop,
-}: HistoryProps & {
+}: StageActions & {
   slot: Slot;
   index: number;
   close: () => void;
-  showHistory: () => void;
 }) {
   const [expanded, expand] = useState<string>();
   const stage = slot.stages[index];
@@ -121,9 +126,13 @@ export function StageCard({
               ? "统计一般、蛮颓、X 和祭典的有效对局。活动比赛、私人比赛和三色夺宝不计入。"
               : "只统计通关结果明确的非私人打工。"}
           </p>
-          <button onClick={showHistory}>
-            <History size={15} />
-            同场地历史
+          <button
+            className="btn"
+            onClick={() => openStageRecords(slot.kind, stage)}
+            title={"查看" + stage + (battle ? "的全部对战" : "的公开打工")}
+          >
+            去对局
+            <ArrowRight size={16} />
           </button>
         </div>
       </div>

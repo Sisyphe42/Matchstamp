@@ -1,4 +1,4 @@
-import { ChartNoAxesColumn, CircleHelp, History } from "lucide-react";
+import { ChartNoAxesColumn, CircleHelp } from "lucide-react";
 import {
   CoopRuleIcon,
   CoopStageIcon,
@@ -11,9 +11,7 @@ import { stageImage } from "../stageArt";
 import { coopModes, supplyMode, randomSlot } from "../coopRotation";
 import { groups, rules, type Slot } from "./schedule";
 
-export type Selection =
-  | { view: "stage"; slot: Slot; stage: number }
-  | { view: "history"; slot: Slot; stage?: number };
+export type Selection = { slot: Slot; stage: number };
 
 function Loadout({ slot }: { slot: Extract<Slot, { kind: "coop" }> }) {
   const { weapons, boss, rule } = slot;
@@ -64,25 +62,6 @@ type SlotAction = {
   open: (selection: Selection) => void;
 };
 
-export function HistoryButton({ slot, open }: SlotAction) {
-  const label =
-    slot.kind === "battle" && slot.event
-      ? slot.event
-      : groups[slot.group].label;
-  return (
-    <button
-      className="rotationOpen"
-      onClick={() => open({ view: "history", slot })}
-      aria-haspopup="dialog"
-      aria-label={label + "历史"}
-      title="查看个人历史"
-    >
-      <History size={15} />
-      <span>历史</span>
-    </button>
-  );
-}
-
 export function Stages({ slot, open }: SlotAction) {
   return (
     <div className="rotationStages">
@@ -99,7 +78,7 @@ export function Stages({ slot, open }: SlotAction) {
             aria-label={"场地数据 · " + stage}
             aria-haspopup="dialog"
             title={"查看" + stage + "的场地数据"}
-            onClick={() => open({ view: "stage", slot, stage: i })}
+            onClick={() => open({ slot, stage: i })}
           >
             {image && <img alt="" src={image} loading="lazy" />}
             <b>
@@ -153,7 +132,6 @@ export function RotationSlot({ slot, open }: SlotAction) {
             )}
           </strong>
         )}
-        <HistoryButton slot={slot} open={open} />
       </header>
       <Stages slot={slot} open={open} />
       {slot.kind === "coop" && <Loadout slot={slot} />}
