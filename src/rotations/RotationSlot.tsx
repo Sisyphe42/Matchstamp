@@ -1,5 +1,10 @@
-import { ChartNoAxesColumn, History } from "lucide-react";
-import { CoopBossIcon, CoopRuleIcon, LobbyIcon } from "../GameIcons";
+import { ChartNoAxesColumn, CircleHelp, History } from "lucide-react";
+import {
+  CoopRuleIcon,
+  CoopStageIcon,
+  LobbyIcon,
+  SalmometerIcon,
+} from "../GameIcons";
 import { RuleIcon } from "../RuleIcon";
 import { WeaponSticker } from "../Stickers";
 import { stageImage } from "../stageArt";
@@ -11,35 +16,46 @@ export type Selection =
   | { view: "history"; slot: Slot; stage?: number };
 
 function Loadout({ slot }: { slot: Extract<Slot, { kind: "coop" }> }) {
-  const mode = supplyMode(slot.weapons);
+  const { weapons, boss, rule } = slot;
+  const mode = supplyMode(weapons);
+  const allRandom = mode === "grizzco" || mode === "random4";
   return (
-    <span className="rotationSupply">
-      <span className="rotationWeapons">
-        {slot.weapons.map((name, i) => (
-          <span key={i}>
-            <WeaponSticker name={name} inline />
-            <span>
-              {mode !== "grizzco" && randomSlot(name) === "rare"
-                ? "熊先生印章武器"
-                : randomSlot(name)
-                  ? "随机"
-                  : name}
-            </span>
-          </span>
-        ))}
-      </span>
-      <span className="rotationKing">
-        {mode !== "regular" && <strong>{coopModes[mode]}</strong>}
-        {slot.boss ? (
-          <>
-            <CoopBossIcon name={slot.boss} size={24} />
-            头目鲑鱼 · {slot.boss}
-          </>
-        ) : (
-          slot.rule !== "eggstra_work" && "头目鲑鱼尚未公布"
-        )}
-      </span>
-    </span>
+    <div className="rotationSupply" data-supply={mode}>
+      <div className="shiftKit">
+        <h4>
+          配发武器
+          {mode !== "regular" && <strong>{coopModes[mode]}</strong>}
+        </h4>
+        <ol className="rotationWeapons" aria-label="配发武器">
+          {weapons.map((name, i) => {
+            const random = randomSlot(name);
+            const label =
+              random === "rare" ? coopModes.grizzco : random ? "随机" : name;
+            return (
+              <li key={i} title={label}>
+                <span className="shiftWeaponArt" aria-hidden="true">
+                  <WeaponSticker name={name} inline />
+                </span>
+                <span className={allRandom ? "sr-only" : undefined}>
+                  {label}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      {(boss || rule !== "eggstra_work") && (
+        <div className="rotationKing">
+          <h4>头目鲑鱼</h4>
+          {boss && ["横纲", "辰龙", "巨颚", "头目联合"].includes(boss) ? (
+            <SalmometerIcon king={boss} size={78} />
+          ) : (
+            <CircleHelp aria-hidden size={42} />
+          )}
+          <strong>{boss ?? "尚未公布"}</strong>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -86,7 +102,12 @@ export function Stages({ slot, open }: SlotAction) {
             onClick={() => open({ view: "stage", slot, stage: i })}
           >
             {image && <img alt="" src={image} loading="lazy" />}
-            <b>{stage}</b>
+            <b>
+              {slot.kind === "coop" && (
+                <CoopStageIcon stage={stage} size={34} />
+              )}
+              {stage}
+            </b>
             <ChartNoAxesColumn size={17} strokeWidth={3} aria-hidden />
           </button>
         );

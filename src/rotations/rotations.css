@@ -24,7 +24,6 @@
 .rotationSlot header,
 .rotationSlot h3,
 .rotationRule,
-.rotationKing,
 .stageSummary,
 .stageFoot {
   display: flex;
@@ -35,7 +34,6 @@
 .rotationFilters,
 .rotationWhen,
 .rotationSlot header,
-.rotationKing,
 .stageSummary,
 .stageFoot {
   flex-wrap: wrap;
@@ -99,7 +97,6 @@
 .ink-mode .rotationRule,
 .ink-mode .eventSchedule h2,
 .ink-mode .rotationMap b,
-.ink-mode .rotationKing strong,
 .ink-mode .stageCover h3 {
   font-family: var(--game-title);
   font-weight: 400;
@@ -427,7 +424,7 @@
 .rotationStages > :only-child {
   grid-column: 1/-1;
 }
-.rotationMap img {
+.rotationMap > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -450,8 +447,7 @@
   background: #121316ed;
   font-size: 14px;
 }
-.rotationMap b,
-.rotationWeapons > span {
+.rotationMap b {
   text-wrap: balance;
 }
 .rotationMap svg {
@@ -463,7 +459,7 @@
 .rotationMap:not(:disabled):hover {
   background: var(--illustration);
 }
-.rotationMap:is(:hover, :focus-visible) img {
+.rotationMap:is(:hover, :focus-visible) > img {
   filter: brightness(1.1) saturate(1.18);
 }
 .rotationMap:is(:hover, :focus-visible) svg {
@@ -720,81 +716,6 @@
     font-size: 15px;
   }
 }
-[data-kind="coop"] .rotationPeriod {
-  grid-template-columns: minmax(0, 1fr);
-}
-[data-kind="coop"] .rotationSlot {
-  --badge: var(--salmon);
-  --badge-light: var(--salmon);
-  display: grid;
-  grid-template-columns: 38% minmax(0, 1fr);
-}
-.ink-mode [data-kind="coop"] .rotationSlot {
-  background: linear-gradient(115deg, var(--surface) 55%, var(--soft));
-}
-[data-kind="coop"] .rotationSlot header {
-  grid-column: 1/-1;
-}
-[data-kind="coop"] .rotationMap {
-  min-height: clamp(140px, 16cqw, 194px);
-}
-.rotationSupply {
-  display: grid;
-  align-content: center;
-  gap: 10px;
-  padding: 12px;
-}
-.rotationWeapons {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  font-size: 13px;
-  line-height: 1.4;
-  border-radius: 9px;
-  background: var(--well);
-  padding: 10px;
-}
-.rotationWeapons:has(> :nth-child(5)) {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-.rotationWeapons > span {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  text-align: center;
-  overflow-wrap: anywhere;
-  justify-content: space-between;
-}
-.rotationWeapons img.hiWeapon {
-  display: block;
-  object-fit: contain;
-  width: clamp(38px, 6cqw, 62px);
-  height: clamp(38px, 6cqw, 62px);
-  margin: 0;
-  max-width: 100%;
-}
-.rotationKing {
-  justify-content: center;
-  color: var(--muted);
-  font-size: 13px;
-}
-.rotationKing strong {
-  color: var(--signal);
-}
-
-.ink-mode .rotationWeapons {
-  font-size: 14px;
-  font-weight: 600;
-  color: #f9f7ef;
-  background:
-    linear-gradient(#171815ed, #171815ed),
-    var(--art-coop-spots) center / 260px,
-    #171815;
-}
-.ink-mode .rotationKing {
-  font-size: 14px;
-}
 .rotationHistory {
   display: grid;
   gap: 12px;
@@ -989,16 +910,6 @@
   .rotationPeriod {
     grid-template-columns: minmax(0, 1fr);
   }
-  [data-kind="coop"] .rotationSlot {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  [data-kind="coop"] .rotationMap {
-    min-height: clamp(124px, 37cqw, 210px);
-  }
-  .rotationSupply {
-    gap: 6px;
-    padding: 9px;
-  }
 }
 @container rotations (width <= 760px) {
   .rotationTools {
@@ -1179,11 +1090,6 @@
   }
   .ink-mode .rotationMap b {
     font-size: 16px;
-  }
-  .rotationWeapons {
-    gap: 4px;
-    font-size: 12px;
-    padding: 6px;
   }
 }
 @container slot (width < 370px) {

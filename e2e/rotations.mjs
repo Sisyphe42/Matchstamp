@@ -115,7 +115,7 @@ const response = {
 const button = (p, name) => p.getByRole("button", { name, exact: true });
 const region = (p, name) => p.getByRole("region", { name, exact: true });
 
-async function checkFonts(p, themed) {
+async function checkFonts(p, themed, shifts = false) {
   await p.evaluate(() => document.fonts.ready);
   const session = await p.context().newCDPSession(p);
   const chinese = "DFPZongYiW7-GB";
@@ -124,20 +124,29 @@ async function checkFonts(p, themed) {
     await session.send("DOM.enable");
     await session.send("CSS.enable");
     const { root } = await session.send("DOM.getDocument");
-    for (const [selector, expected] of [
-      [".rotationFilters button", [chinese]],
-      [".rotationWhen strong", [chinese]],
-      ["[data-group=regular] h3", [chinese]],
-      [".eventSchedule h2", [chinese]],
-      ["[data-group=bankara_challenge] h3", [chinese]],
-      [".rotationRule", [chinese]],
-      [".rotationQueue", [chinese]],
-      ["[data-group=xmatch] h3", [chinese, latin]],
-      ["[data-group=bankara_open] .rotationMap b", [chinese, latin]],
-      [".stageCover h3", [chinese]],
-      [".stageLine button span:first-child", []],
-      [".stageLine button strong", []],
-    ]) {
+    const selectors = shifts
+      ? [
+          ["[data-group=coop] h3", [chinese]],
+          [".rotationMap b", [chinese]],
+          [".rotationKing h4", [chinese]],
+          [".rotationKing strong", [chinese]],
+          [".rotationWeapons li > span:last-child", []],
+        ]
+      : [
+          [".rotationFilters button", [chinese]],
+          [".rotationWhen strong", [chinese]],
+          ["[data-group=regular] h3", [chinese]],
+          [".eventSchedule h2", [chinese]],
+          ["[data-group=bankara_challenge] h3", [chinese]],
+          [".rotationRule", [chinese]],
+          [".rotationQueue", [chinese]],
+          ["[data-group=xmatch] h3", [chinese, latin]],
+          ["[data-group=bankara_open] .rotationMap b", [chinese, latin]],
+          [".stageCover h3", [chinese]],
+          [".stageLine button span:first-child", []],
+          [".stageLine button strong", []],
+        ];
+    for (const [selector, expected] of selectors) {
       const { nodeId } = await session.send("DOM.querySelector", {
         nodeId: root.nodeId,
         selector,
@@ -174,7 +183,7 @@ const layout = async (p) =>
         [
           el,
           ...el.querySelectorAll(
-            "section,button,li,header,dialog,.rotationTools,.rotationSource",
+            "section,button,li,header,dialog,.rotationTools,.rotationSource,.rotationSupply,.rotationWeapons,.rotationKing,.eventTimes,.eventRange",
           ),
         ]
           .filter((x) => x.scrollWidth > x.clientWidth + 1)
@@ -446,6 +455,18 @@ export async function checkWebRotations(browser, hosted) {
   await expect(shifts.last()).toContainText("随机 ×4");
   await expect(shifts.last()).toContainText("头目联合");
   await expect(shifts.first()).toContainText("巨颚");
+  await expect(shifts.first().locator(".rotationWeapons li")).toHaveCount(4);
+  await expect(shifts.first().locator(".randomWeaponMark")).toHaveCount(1);
+  await expect(
+    shifts.last().locator(".randomWeaponMark:not(.gold)"),
+  ).toHaveCount(4);
+  await expect(shifts.first().locator("img.coopStageBadge")).toBeVisible();
+  const boss = shifts.first().locator(".rotationKing img.salmometerIcon");
+  await expect(boss).toBeVisible();
+  expect(await boss.evaluate((img) => img.naturalWidth)).toBeGreaterThanOrEqual(
+    128,
+  );
+  await checkFonts(p, true, true);
   await expect(region(p, "大型跑")).toContainText("熊先生印章武器");
   await expect(
     region(p, "大型跑").locator(".randomWeaponMark.gold"),
@@ -462,6 +483,26 @@ export async function checkWebRotations(browser, hosted) {
   await layout(p);
   await p.setViewportSize({ width: 320, height: 760 });
   await layout(p);
+  const [from, to] = await periods
+    .first()
+    .locator(".rotationWhen time")
+    .evaluateAll((nodes) => nodes.map((e) => e.getBoundingClientRect().top));
+  expect(to).toBe(from);
+  await shifts
+    .first()
+    .locator("h3")
+    .evaluate((title) => {
+      title.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+  const timeOnTop = await shifts
+    .first()
+    .locator(".rotationOpen")
+    .evaluate((button) => {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+      return !!hit?.closest(".rotationWhen");
+    });
+  expect(timeOnTop, "滚动时吸顶时间应盖住班次标题和历史按钮").toBe(true);
   await p.setViewportSize({ width: 1280, height: 820 });
   await button(shifts.first(), "场地数据 · 新卷堡").click();
   await expect(stage).toContainText("通关率");
@@ -541,6 +582,71 @@ export async function checkWebRotations(browser, hosted) {
   return file;
 }
 
+async function checkShiftVariants(page, file, load) {
+  const extra = JSON.parse(file.toString());
+  const regular = extra.snapshot.slots.find((s) => s.group === "coop");
+  extra.snapshot.slots.push(
+    {
+      ...regular,
+      rule: "eggstra_work",
+      group: "eggstra_work",
+      stages: ["生筋子系统交流道遗址"],
+      weapons: [
+        "斯普拉蓄力狙击枪",
+        "R-PEN/5H",
+        "灭熄FF",
+        "专业模型枪MG",
+        "邦普V",
+      ],
+      boss: undefined,
+      start: edge + 108 * hour,
+      end: edge + 148 * hour,
+    },
+    {
+      ...regular,
+      stages: [],
+      weapons: ["新武器", ...regular.weapons.slice(1)],
+      boss: undefined,
+      start: edge + 148 * hour,
+      end: edge + 188 * hour,
+    },
+  );
+  const big = extra.snapshot.slots.find((s) => s.group === "big_run");
+  big.stages = ["各地同时发生"];
+  big.boss = "随机";
+  await load(Buffer.from(JSON.stringify(extra)));
+  await button(page, "打工").click();
+  const team = region(page, "团队打工竞赛");
+  const run = region(page, "大型跑");
+  const unknown = region(page, "平时的打工").last();
+  await expect(team.locator(".rotationWeapons img")).toHaveCount(5);
+  await expect(team.locator(".rotationKing")).toHaveCount(0);
+  await expect(run.locator(".rotationUnknown")).toHaveText("各地同时发生");
+  await expect(run.locator(".rotationMap")).toHaveCount(0);
+  await expect(run.locator(".rotationKing strong")).toHaveText("随机");
+  await expect(run.locator(".rotationKing img")).toHaveCount(0);
+  await expect(unknown.locator(".rotationUnknown")).toHaveText("场地尚未公布");
+  await expect(unknown.locator(".rotationKing strong")).toHaveText("尚未公布");
+  await expect(unknown.locator(".rotationKing img")).toHaveCount(0);
+  await expect(unknown.locator(".rotationWeapons li").first()).toHaveText(
+    "新武器",
+  );
+  await expect(
+    unknown.locator(".rotationWeapons li").first().locator("img"),
+  ).toHaveCount(0);
+  for (const width of [320, 390, 768, 1100, 1320]) {
+    await page.setViewportSize({ width, height: 864 });
+    await layout(page);
+  }
+  await button(team, "场地数据 · 生筋子系统交流道遗址").click();
+  await expect(page.getByRole("dialog", { name: "场地数据" })).toContainText(
+    "团队打工竞赛",
+  );
+  await page.keyboard.press("Escape");
+  await button(page, "对战").click();
+  await load(file);
+}
+
 async function checkOffline(browser, file) {
   const page = await browser.newPage({
     reducedMotion: "reduce",
@@ -579,12 +685,17 @@ async function checkOffline(browser, file) {
   );
   await checkFonts(page, true);
   await page.keyboard.press("Escape");
+  await checkShiftVariants(page, file, load);
   await button(page, "切换游戏").click();
   await page.getByLabel("游戏主题", { exact: true }).uncheck();
   await page.keyboard.press("Escape");
   await photo.click();
   await checkFonts(page, false);
   await page.keyboard.press("Escape");
+  await button(page, "打工").click();
+  await checkFonts(page, false, true);
+  await layout(page);
+  await button(page, "对战").click();
   await load(Buffer.from("{}"));
   await expect(page.locator(".rotationSource")).toContainText("无法读取");
   await page.reload();

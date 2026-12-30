@@ -113,6 +113,7 @@ import "./paper.css";
 import "./coopTheme.css";
 import "./onboarding.css";
 import "./rotations/rotations.css";
+import "./rotations/shifts.css";
 
 const icons = {
   home: LayoutDashboard,
