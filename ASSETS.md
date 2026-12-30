@@ -26,7 +26,15 @@
 
 ## 对战图标与标题字体
 
-《斯普拉遁 3》的简中配置 [BlitzMain_L](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_CNzh.Nin_NX_NVN/fcpx/BlitzMain_L.bfcpx) 和 [BlitzMain_S](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_CNzh.Nin_NX_NVN/fcpx/BlitzMain_S.bfcpx) 均将 `BlitzMain` 与 `DFP_GBZY7` 配对。场地、模式和规则标题采用这组字形，保证「鬼头刀SPA度假区」等中英混排名称与游戏一致。
+《斯普拉遁 3》的简中和繁中配置使用不同的中文字库。下表按游戏配置核对字形组合。L 和 S 是两份配置的后缀，不能据此判断中文笔画粗细。
+
+| 游戏配置 | 西文 | 中文 | Matchstamp 用法 |
+|---|---|---|---|
+| 简中 [BlitzMain_L](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_CNzh.Nin_NX_NVN/fcpx/BlitzMain_L.bfcpx)、[BlitzMain_S](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_CNzh.Nin_NX_NVN/fcpx/BlitzMain_S.bfcpx) | BlitzMain | 华康新综艺 W7（`DFP_GBZY7`） | 内嵌，用于场地、模式和规则标题 |
+| 繁中 [BlitzMain_L](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_TWzh.Nin_NX_NVN/fcpx/BlitzMain_L.bfcpx)、[BlitzMain_S](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_TWzh.Nin_NX_NVN/fcpx/BlitzMain_S.bfcpx) | BlitzMain | 华康华综体 W5（`DFPT_AZ5`，细字） | 仅核对字形，不打包 |
+| [简中 BlitzBold_L](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_CNzh.Nin_NX_NVN/fcpx/BlitzBold_L.bfcpx)、[繁中 BlitzBold_L](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_TWzh.Nin_NX_NVN/fcpx/BlitzBold_L.bfcpx) | BlitzBold | 简中 `DFP_GBZY9`、繁中 `DFPT_ZY9` | 用于区分粗字配置，不打包 |
+
+华康字型的[華康華綜體](https://www.dynacw.com.tw/product/product_download_detail.aspx?fid=97)产品页用于确认字体名称和 W5 字重。游戏繁中版的 [DFPT_AZ5.ttf](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/Decrypted/DFPT_AZ5.ttf) 内部名称为 `DFPHuaZongW5-B5`。按[场地词表](src/stageNames.ts)逐字检查，这一份 W5 能完整显示全部 33 个繁中场地名，但只能完整显示 1 个简中场地名，缺少「鱼」「场」「赛」等字。简中 W7 可完整显示 33 个简中场地名，因此沿用 W7，避免一个标题里混入系统字形。
 
 - [BlitzMain.woff2](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/ExtraFormat/BlitzMain.woff2) 提供英文字母、数字等字形，保留仓库已有的原文件，字体内部名称为 `Splatoon2`。
 - [华康新综艺 W7 简体版 DFP_GBZY7.ttf](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/Decrypted/DFP_GBZY7.ttf) 提供汉字。用 FontTools 4.65.0 转成 [DFP_GBZY7.woff2](src/fonts/DFP_GBZY7.woff2)，保留全部 7,703 个字符映射、字宽和字体内部名称 `DFPZongYiW7-GB`，以覆盖不同场地、武器和后续活动名称。
