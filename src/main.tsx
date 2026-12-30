@@ -6,7 +6,16 @@ import { AiLauncher, type LaunchReview } from "./ai/context";
 import { initialStages, stageLabel, StagePhoto } from "./StageGallery";
 import { isEventBattle, matchesBattleRule } from "./battleRules";
 import { ArtCredits } from "./InkArt";
-import { lazy, Suspense, useState, useMemo, useRef, useCallback, useEffect } from "react";
+import {
+  lazy,
+  Suspense,
+  useState,
+  useMemo,
+  useRef,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+} from "react";
 import type { RuntimeHost } from "./runtime/session";
 import type { Actions, Profile, Page, Battle } from "./model";
 import { workspacePages, type WorkspacePage } from "./pages";
@@ -393,7 +402,7 @@ function App({ initial }: { initial: Vault }) {
     [filter, filters] = useState(false),
     [search, searching] = useState(""),
     [find, searchOpen] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if (
         e.defaultPrevented ||
