@@ -36,7 +36,7 @@ function comparison(old: Battle, row: Battle) {
     ["规则", (b) => modeName(b.mode)],
     ["场地", (b) => b.stage || undefined],
     ["武器", (b) => b.weapon || undefined],
-    ["队列", (b) => lobbyName(b.lobby)],
+    ["模式", (b) => lobbyName(b.lobby)],
     ["纯击倒", (b) => b.kills],
     ["助攻", (b) => b.assists],
     ["击倒合计", (b) => b.totalKills],

@@ -41,7 +41,7 @@ function lobby(n: Fields) {
           ? "splatfest_open"
           : "splatfest";
     default:
-      throw Error("无法识别比赛队列");
+      throw Error("无法识别比赛模式");
   }
 }
 function equipment(raw: unknown) {

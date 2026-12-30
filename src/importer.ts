@@ -294,7 +294,7 @@ const pendingConfirmation = "待确认双队完整且无掉线";
 export function validity(b: Battle, confirmed = true): string | undefined {
   if (b.mode === "tricolor" || (b.players?.length ?? 0) > 2) return "三队比赛";
   if (b.result === "other") return "非常规胜负或胜负未知";
-  if (!b.lobby || !b.mode) return "缺少规则或队列";
+  if (!b.lobby || !b.mode) return "缺少规则或模式";
   if (b.players?.some((t) => t.some((p) => p.disconnected))) return "存在掉线";
   if (
     b.players &&

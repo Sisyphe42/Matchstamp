@@ -9,15 +9,30 @@ export const modes: Record<string, string> = {
 export const lobbies: Record<string, string> = {
   regular: "一般比赛",
   bankara: "蛮颓比赛",
-  splatfest: "祭典比赛",
-  bankara_open: "蛮颓 · 开放",
   bankara_challenge: "蛮颓 · 挑战",
+  bankara_open: "蛮颓 · 开放",
   xmatch: "X 比赛",
-  splatfest_challenge: "祭典 · 挑战",
-  splatfest_open: "祭典 · 开放",
   event: "活动比赛",
+  splatfest: "祭典比赛",
+  splatfest_open: "祭典 · 开放",
+  splatfest_challenge: "祭典 · 挑战",
   private: "私人比赛",
 };
+const ruleOrder = [...Object.keys(modes), "event"];
+const lobbyOrder = Object.keys(lobbies);
+
+export function filterOptions(field: string, values: string[]) {
+  const order =
+    field === "mode" ? ruleOrder : field === "lobby" ? lobbyOrder : undefined;
+  if (!order) return values;
+  return [
+    ...order.filter((key) => values.includes(key)),
+    ...values
+      .filter((key) => !order.includes(key))
+      .sort((a, b) => Number(!a) - Number(!b) || a.localeCompare(b, "zh")),
+  ];
+}
+
 export const modeName = (key: string) =>
   key === "event"
     ? lobbies.event

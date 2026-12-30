@@ -7,8 +7,46 @@ import {
   specialWeapon,
 } from "../src/battleFacets";
 import { appendField, filterRows, sessionIndex, value } from "../src/core";
+import { filterOptions } from "../src/labels";
 import { medalCounts } from "../src/medals";
 import type { Battle } from "../src/model";
+
+test("rule and mode filters keep their order across imports without inventing options", () => {
+  const rules = [
+    "area",
+    "yagura",
+    "hoko",
+    "asari",
+    "nawabari",
+    "tricolor",
+    "event",
+  ];
+  const modes = [
+    "regular",
+    "bankara",
+    "bankara_challenge",
+    "bankara_open",
+    "xmatch",
+    "event",
+    "splatfest",
+    "splatfest_open",
+    "splatfest_challenge",
+    "private",
+  ];
+  assert.deepEqual(filterOptions("mode", rules.toReversed()), rules);
+  assert.deepEqual(filterOptions("lobby", modes.toReversed()), modes);
+  assert.deepEqual(filterOptions("mode", ["", "new", "asari", "area"]), [
+    "area",
+    "asari",
+    "new",
+    "",
+  ]);
+  assert.deepEqual(filterOptions("lobby", ["xmatch", "regular"]), [
+    "regular",
+    "xmatch",
+  ]);
+  assert.deepEqual(filterOptions("stage", ["B", "A"]), ["B", "A"]);
+});
 
 test("medal rank takes precedence over localized titles and unknown names stay ungraded", () => {
   const b = {

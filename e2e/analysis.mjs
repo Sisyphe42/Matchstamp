@@ -19,7 +19,7 @@ const run = async (name) => button(name).click();
 const grid = view.locator(".ia-grid");
 const tabSpecs = [
   { name: "表现趋势", heading: "个人表现" },
-  { name: "规则与队列", heading: "队列 × 规则" },
+  { name: "规则与模式", heading: "模式 × 规则" },
   { name: "地图矩阵", heading: "地图 × 规则" },
   { name: "武器", heading: "武器使用情况" },
   { name: "终局", heading: "终局比分" },
@@ -188,9 +188,9 @@ try {
     "涂地对战",
     "活动比赛",
   ]);
-  await run("规则与队列");
+  await run("规则与模式");
   await expect(headers).toHaveText([
-    "队列",
+    "模式",
     "全部",
     "真格塔楼",
     "真格区域",
@@ -204,7 +204,7 @@ try {
   await expect(headers).toHaveText(["地图", "全部", ...demoRules]);
   await view.getByLabel("矩阵指标").selectOption("ko");
   await expect(grid.locator("tbody .ia-val").first()).toContainText("%");
-  await run("规则与队列");
+  await run("规则与模式");
   await expect(grid.locator("tbody .ia-link").nth(1)).toContainText("20 局");
   await run("武器");
   await expect(view.locator(".ia-share")).toHaveCount(4);
@@ -291,9 +291,9 @@ try {
   await expect(page.locator(".local")).toHaveText("已保存到本地");
   await page.reload();
   await go();
-  await run("规则与队列");
+  await run("规则与模式");
   await expect(headers).toHaveText([
-    "队列",
+    "模式",
     "全部",
     "真格塔楼",
     "真格蛤蜊",

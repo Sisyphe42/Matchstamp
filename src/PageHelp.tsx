@@ -172,7 +172,7 @@ const descriptions: [string, string, string][] = [
   [
     ".scopeTools select[aria-label=样本范围]",
     "样本范围",
-    "标准队列适合日常比较。要找没有计入统计的记录，去「对局」选「全部记录」。",
+    "常规模式统计一般比赛、蛮颓挑战、蛮颓开放和 X 比赛。要找没有计入统计的记录，去「对局」选「全部记录」。",
   ],
   [
     ".durationChip",
@@ -232,7 +232,7 @@ const descriptions: [string, string, string][] = [
   [
     ".hero",
     "近期战绩",
-    "胜率随当前样本变化。对比两段时间前，先确认队列和规则范围一致。",
+    "胜率随当前样本变化。对比两段时间前，先确认模式和规则范围一致。",
   ],
   [
     ".totals button,.ia-val",
@@ -382,7 +382,7 @@ const descriptions: [string, string, string][] = [
   [
     ".ia-grid td",
     "交叉比较",
-    "行表示地图或队列，列表示规则。点指标查计算口径，点局数查对局列表。",
+    "行表示地图或模式，列表示规则。点指标查计算口径，点局数查对局列表。",
   ],
   [
     ".ia-plot button,.ga-days button",

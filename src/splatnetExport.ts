@@ -60,7 +60,7 @@ function lobby(d: Fields) {
       if (id === "VsMode-6" || id === "VsMode-8") return "splatfest_open";
     }
   }
-  throw Error("无法识别 SplatNet 3 比赛队列");
+  throw Error("无法识别 SplatNet 3 比赛模式");
 }
 
 function label(raw: unknown) {

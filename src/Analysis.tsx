@@ -24,7 +24,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import type { Actions, Battle } from "./model";
-import { modeName, lobbyName, duration } from "./labels";
+import { modeName, lobbyName, duration, filterOptions } from "./labels";
 import {
   measure,
   trend,
@@ -55,7 +55,7 @@ type Comparison = { a: string[]; b: string[]; token: number };
 type Props = Actions & { compare?: Comparison };
 const tabs = [
   "表现趋势",
-  "规则与队列",
+  "规则与模式",
   "地图矩阵",
   "武器",
   "终局",
@@ -208,7 +208,7 @@ function Workspace(props: Props) {
         )}
         {s.tab === "A/B 对比" ? (
           <Compare />
-        ) : s.tab === "地图矩阵" || s.tab === "规则与队列" ? (
+        ) : s.tab === "地图矩阵" || s.tab === "规则与模式" ? (
           <Matrix />
         ) : !input.rows.length ? (
           <div className="panel ia-panel">
@@ -684,7 +684,7 @@ function Matrix() {
     <section className="panel ia-panel">
       <header>
         <div className="ia-inline">
-          <h3>{map ? "地图" : "队列"} × 规则</h3>
+          <h3>{map ? "地图" : "模式"} × 规则</h3>
           <span className="matrixInfo">
             <button
               type="button"
@@ -773,7 +773,7 @@ function Matrix() {
         <table className="ia-grid">
           <thead>
             <tr>
-              <th>{map ? "地图" : "队列"}</th>
+              <th>{map ? "地图" : "模式"}</th>
               <th>全部</th>
               {cols.map((key) => (
                 <th key={key}>
@@ -1176,7 +1176,7 @@ function Scores() {
 }
 
 const dimLabels: Record<Dim, string> = {
-  lobby: "队列",
+  lobby: "模式",
   mode: "规则",
   version: "版本",
   stage: "地图",
@@ -1274,15 +1274,18 @@ function Compare() {
     });
   }
   const options = (field: Dim) =>
-    [
-      ...new Set(
-        [...bases.a, ...bases.b]
-          .map((b) => dimValue(b, field))
-          .concat([pair.a.scope[field] || "", pair.b.scope[field] || ""]),
-      ),
-    ]
-      .filter(Boolean)
-      .sort((a, b) => a.localeCompare(b, "zh"));
+    filterOptions(
+      field,
+      [
+        ...new Set(
+          [...bases.a, ...bases.b]
+            .map((b) => dimValue(b, field))
+            .concat([pair.a.scope[field] || "", pair.b.scope[field] || ""]),
+        ),
+      ]
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, "zh")),
+    );
   return (
     <>
       <section className="panel ia-panel">

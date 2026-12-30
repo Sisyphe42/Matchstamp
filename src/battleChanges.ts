@@ -28,7 +28,7 @@ export const fieldNames: Record<string, string> = {
   stage: "地图",
   weapon: "武器",
   mode: "规则",
-  lobby: "队列",
+  lobby: "模式",
   duration: "局时",
   version: "版本",
   result: "结果",

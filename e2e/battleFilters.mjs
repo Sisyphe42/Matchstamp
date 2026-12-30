@@ -29,6 +29,31 @@ try {
   await expect(
     p.locator(".medalCount").filter({ hasText: /\b0\b/ }),
   ).toHaveCount(0);
+  await btn("筛选").click();
+  const fields = p.locator(".filters .filterRow");
+  await expect(fields.nth(0).locator("b")).toHaveText("规则");
+  await expect(fields.nth(1).locator("b")).toHaveText("模式");
+  await expect(fields.nth(0).locator("button")).toHaveText([
+    "真格区域",
+    "真格塔楼",
+    "真格鱼虎",
+    "真格蛤蜊",
+    "涂地对战",
+    "三色夺宝",
+    "活动比赛",
+  ]);
+  await expect(fields.nth(1).locator("button")).toHaveText([
+    "一般比赛",
+    "蛮颓 · 挑战",
+    "蛮颓 · 开放",
+    "X 比赛",
+    "活动比赛",
+    "祭典比赛",
+    "祭典 · 开放",
+    "祭典 · 挑战",
+    "私人比赛",
+  ]);
+  await btn("筛选").click();
   const checkFacet = async (element, label) => {
     await element.first().click();
     await expect(chips).toHaveCount(1);

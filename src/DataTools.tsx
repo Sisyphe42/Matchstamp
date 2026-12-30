@@ -922,7 +922,7 @@ function ImportPanel(props: Props) {
                 .join(" / ")}
             </p>
             <p>
-              队列　
+              模式　
               {Object.entries(lobbies)
                 .map(([k, v]) => k + " " + v)
                 .join(" / ")}

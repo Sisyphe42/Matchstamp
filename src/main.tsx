@@ -35,7 +35,14 @@ import {
   searchText,
   example,
 } from "./core";
-import { day, clock, modeName, lobbyName, duration } from "./labels";
+import {
+  day,
+  clock,
+  modeName,
+  lobbyName,
+  duration,
+  filterOptions,
+} from "./labels";
 import { coopRuleName } from "./coopImport";
 import { Home, Modal, Result } from "./Home";
 import { Battles, Detail } from "./Battles";
@@ -224,10 +231,10 @@ function newVault() {
 }
 const fields: Record<string, string> = {
   mode: "规则",
+  lobby: "模式",
   stage: "场地",
   weapon: "武器",
   specialWeapon: "特殊武器",
-  lobby: "队列",
   version: "版本",
   result: "结果",
   ko: "结束方式",
@@ -1385,7 +1392,7 @@ function App({ initial }: { initial: Vault }) {
                       setQ({ ...scope, kind: e.target.value as Scope["kind"] })
                     }
                   >
-                    <option value="standard">标准队列</option>
+                    <option value="standard">常规模式</option>
                     <option value="valid">全部双队</option>
                     {page === "battles" && (
                       <option value="archive">全部记录</option>
@@ -1556,7 +1563,7 @@ function App({ initial }: { initial: Vault }) {
                       <div key={k} className="row filterRow">
                         <b>{label}</b>
                         <div>
-                          {options.map((v) => (
+                          {filterOptions(k, options).map((v) => (
                             <button
                               key={v}
                               aria-pressed={chosen.includes(v)}
@@ -1648,7 +1655,7 @@ function App({ initial }: { initial: Vault }) {
               </h2>
               <p>
                 {sorted.length
-                  ? "检查队列、时间范围或未纳入统计的原因。"
+                  ? "检查模式、时间范围或未纳入统计的原因。"
                   : webSyncAvailable()
                     ? "从 stat.ink、Splashcat 或本地文件导入，或先手记一局。"
                     : "导入 stat.ink 个人列表 JSON，或从一条手记开始。"}

@@ -315,7 +315,7 @@ export const gameCourse: Lesson[] = [
     scene: "home",
     target: nav("analysis"),
     title: "从对局走到分析",
-    text: "点击「分析」。这里可以按时间、队列、地图和武器比较同一批样本。",
+    text: "点击「分析」。这里可以按时间、模式、地图和武器比较同一批样本。",
   },
   {
     id: "trend",

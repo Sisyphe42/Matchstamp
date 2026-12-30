@@ -804,7 +804,7 @@ const fields = {
   specials: "特殊",
   ink: "涂地",
   medals: "徽章",
-  lobby: "队列",
+  lobby: "模式",
   version: "版本",
   session: "场次",
   issue: "状态",
