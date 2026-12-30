@@ -39,7 +39,15 @@ for (const id of ["third-party-licenses", "splatoon-licenses"]) {
 }
 
 const icons = "node_modules/@hacceuee/s3-pixel-icons";
-const game = ["src/fonts/BlitzMain.woff2"];
+const game = ["src/fonts/BlitzMain.woff2", "src/fonts/DFP_GBZY7.woff2"];
+const faces = [...html.matchAll(/@font-face\s*\{[^}]*\}/g)].map(([css]) => css);
+for (const file of game) {
+  const data = "data:font/woff2;base64," + readFileSync(file, "base64");
+  assert(
+    faces.some((css) => css.includes(data)),
+    "游戏字体未直接嵌入样式表 " + file,
+  );
+}
 for (const [dir, count] of Object.entries({
   "src/art": 27,
   "src/stages": 33,

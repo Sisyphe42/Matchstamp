@@ -1032,8 +1032,10 @@
   margin-top: -12px;
   border-radius: 0 0 5px 5px;
 }
-.ink-mode .coopPay .coopGrade strong {
+.ink-mode .coopDetailBody .coopPay .coopGrade strong {
   color: var(--salmon);
+  font-family: var(--game-title);
+  font-synthesis: none;
 }
 .coopLedger {
   border: 1px solid var(--line);

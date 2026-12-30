@@ -16,7 +16,7 @@ async function localRuntime({
   middlewares.use(attachRuntime(httpServer, true).middleware);
 }
 
-function notices(id: string, packages: string[]) {
+function notices(id: string, packages: string[], extra: string[] = []) {
   const text = packages
     .map((name) => {
       const dir = "node_modules/" + name + "/";
@@ -29,6 +29,7 @@ function notices(id: string, packages: string[]) {
       );
       return name + " " + version + "\n" + license;
     })
+    .concat(extra)
     .join("\n\n")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;");
@@ -146,7 +147,9 @@ export default defineConfig(({ mode, command, isPreview }) => {
                     ...(mcp ? ["zod"] : []),
                     "@fontsource/archivo-black",
                   ]) +
-                  notices("splatoon-licenses", ["@hacceuee/s3-pixel-icons"]) +
+                  notices("splatoon-licenses", ["@hacceuee/s3-pixel-icons"], [
+                    readFileSync("docs/licenses/SplatoonFonts.txt", "utf8"),
+                  ]) +
                   "</body>",
               );
           },
