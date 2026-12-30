@@ -6,8 +6,8 @@ export function stageImage(stage: string, key?: string): string | undefined {
   const stem = resolveStage(stage, key)?.stem;
   if (!stem) return;
   return stem.startsWith("Cop_")
-    ? pictures[`./stages/${stem}.png`]
-    : pictures[`./stages/Vss_${stem}.png`];
+    ? pictures[`./stages/${stem}.webp`]
+    : pictures[`./stages/Vss_${stem}.webp`];
 }
 
 export function coopStageBadge(stage: string): string | undefined {

@@ -60,8 +60,8 @@ src/**
 !src/fonts/BlitzMain.woff2
 !src/fonts/DFP_GBZY7.woff2
 !src/stages
-!src/stages/Vss_*.png
-!src/stages/Cop_*.png
+!src/stages/Vss_*.webp
+!src/stages/Cop_*.webp
 !src/splatAssets
 !src/splatAssets/badge
 !src/splatAssets/battleUI

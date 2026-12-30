@@ -53,7 +53,9 @@ for (const [dir, count] of Object.entries({
   "src/splatAssets": 393,
 })) {
   const files = readdirSync(dir, { recursive: true }).filter((name) =>
-    name.endsWith(".png"),
+    dir === "src/stages"
+      ? /^(Vss|Cop)_[A-Za-z]+\.webp$/.test(name)
+      : name.endsWith(".png"),
   );
   assert.equal(files.length, count, dir + " 素材清单有变，请核对来源与范围");
   game.push(...files.map((name) => join(dir, name)));

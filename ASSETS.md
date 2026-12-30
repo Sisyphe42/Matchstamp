@@ -6,7 +6,7 @@
 
 [网页版](docs/vercel.md)用于非商业个人复盘。网页保留 Matchstamp 标志、内置游戏图形与标题字体、Lucide、Archivo Black 和 Game-icons.net 图形。开源依赖许可和游戏字体版权信息随单文件提供。打开网页后不从外站加载图标或字体。
 
-网页版和本机版共用[内置图片](src/previewImages.ts)与[主题纹理](src/previewTextures.css)，确保导入的战绩在两个入口都能显示对应场地、配装和打工图标。[构建校验](scripts/check-web.mjs)逐一比对 `src/art` 的 27 张图、`src/stages` 的 33 张场地图、`src/splatAssets` 的 393 张图，并核对样式表里嵌入的 `BlitzMain.woff2` 和 `DFP_GBZY7.woff2` 与 `src/fonts` 中的文件一致。个人录像、单独下载的 `splat-assets/` 扩展包及未列入构建范围的本机文件不随网页发布。
+网页版和本机版共用[内置图片](src/previewImages.ts)与[主题纹理](src/previewTextures.css)，确保导入的战绩在两个入口都能显示对应场地、配装和打工图标。[构建校验](scripts/check-web.mjs)逐一比对 `src/art` 的 27 张图、`src/stages` 的 33 张[高清场地图](STAGES.md)（WebP）、`src/splatAssets` 的 393 张图，并核对样式表里嵌入的 `BlitzMain.woff2` 和 `DFP_GBZY7.woff2` 与 `src/fonts` 中的文件一致。个人录像、单独下载的 `splat-assets/` 扩展包及未列入构建范围的本机文件不随网页发布。
 
 ## Matchstamp 标志
 
@@ -103,7 +103,7 @@
 
 ## 对战场地
 
-26 张场景图 © Nintendo，取自社区项目 [Leanny/splat3](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/stage)。详见[逐图来源、校验值与多语言对照](STAGES.md)。总览、对局卡片、详情和地图矩阵用图帮助识别地点，不能据此推断某个版本或规则下的准确布局。
+26 张对战和 7 张打工场景图 © Nintendo，取自 [Splatoon3.ink 日程中的高清场地资源](https://splatoon3.ink/data/schedules.json) 和 [Inkipedia 的场地图库](https://splatoonwiki.org/wiki/Category:Splatoon_3_stage_icons)。详见[逐图来源、校验值与多语言对照](STAGES.md)。总览、对局卡片、详情和地图矩阵用图帮助识别地点，不能据此推断某个版本或规则下的准确布局。
 
 ## 装备、铭牌、徽章、表彰章与高精图素材
 
@@ -114,7 +114,7 @@
 - **副武器与特殊武器（`src/splatAssets/subspe/`，33 张）**：全部 14 种对战副武器（`Wsb_*00.png`）与 19 种特殊武器（`Wsp_*00.png`）官方高精图（用于选手详情卡片）。
 - **装备品牌（`src/splatAssets/brand/`，21 张）**：全部 21 个游戏内品牌 Logo（`B00.png`–`B99.png`）。
 - **主武器（`src/splatAssets/weapon/`）** 收录 174 把对战武器及 8 把熊先生印章武器的原生透明图。按 [Leanny/splat3 武器图](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/weapon_flat)的文件名匹配各语言名称和来源键。各版本使用相同原图，避免缩小像素贴纸后产生白边，也能区分同一武器的不同套装。
-- **打工高清素材（50 张）** 包括 7 张场地横幅、3 枚鳞片、18 张巨大鲑鱼与头目鲑鱼图和 22 套[打工工作服](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/coopSkin)。按[简体中文名称表](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/CNzh.json)和[英文名称表](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/USen.json)的 `CommonMsg/Coop/CoopSkinName` 核对编号，让导入不同语言的班次都能在选手卡显示同一套服装。
+- **打工高清素材（50 张）** 包括 7 张[场地横幅](STAGES.md#打工场地)、3 枚鳞片、18 张巨大鲑鱼与头目鲑鱼图和 22 套[打工工作服](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/coopSkin)。按[简体中文名称表](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/CNzh.json)和[英文名称表](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/USen.json)的 `CommonMsg/Coop/CoopSkinName` 核对编号，让导入不同语言的班次都能在选手卡显示同一套服装。
 - **新增 X 徽章与涂鸦贴纸**：`Badge_XRank_Lv02.png`（`713dc7d81ca2`）、`Badge_Fest10xBattle_Win_Lv02.png`（`5bf1985dcdbf`）、`Badge_XPower_Atlantic_Lv00.png`（`120fede77873`）以及 4 张 `src/art/Emi_Sti_Decoration_{18,19,20,31}.png`（`42202afe2a9b`、`28e220e69bb9`、`fd972733faaf`、`6fec8353926b`）。
 
 | 类型 | 文件名 | 游戏内名称 / ID | SHA-256 前 12 位 |

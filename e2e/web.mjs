@@ -80,14 +80,19 @@ try {
   }
   await expect(page).toHaveTitle("Matchstamp");
   await expect(page.locator(".profile")).toContainText("72 条记录");
-  async function checkImage(selector) {
+  async function checkImage(selector, stage = false) {
     const image = page.locator(selector).first();
     await expect(image).toBeVisible();
-    await expect(image).toHaveAttribute("src", /^data:image\/png;base64,/);
+    await expect(image).toHaveAttribute(
+      "src",
+      stage ? /^data:image\/webp;base64,/ : /^data:image\/png;base64,/,
+    );
     await image.evaluate((img) => img.decode());
+    if (stage)
+      expect(await image.evaluate((img) => img.naturalWidth)).toBeGreaterThanOrEqual(800);
   }
   await checkImage(".poster .cast");
-  await checkImage(".stageScenery");
+  await checkImage(".stageScenery", true);
   await button("切换到浅色模式").click();
   await page.reload();
   await expect(button("切换到深色模式")).toBeVisible();
@@ -103,7 +108,7 @@ try {
   await page.keyboard.press("Escape");
   await page.locator(".recordTabs button", { hasText: "打工" }).click();
   await expect(page.locator(".coopRowOpen")).toHaveCount(12);
-  await checkImage(".coopStagePhoto");
+  await checkImage(".coopStagePhoto", true);
   await checkImage(".coopBrandTag");
   await page.locator(".coopRowOpen").first().click();
   await expect(page.locator(".coopWaveBar").first()).toBeVisible();

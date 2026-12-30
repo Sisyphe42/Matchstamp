@@ -27,7 +27,7 @@ export const pictures = import.meta.glob<string>(
   [
     "./splatAssets/{gear,npl,badge,medal,brand,skill,subspe,weapon,coop,coopEnemy,coopSkin}/*.png",
     "./splatAssets/coopUI/Wsp_*.png",
-    "./stages/{Vss,Cop}_*.png",
+    "./stages/{Vss,Cop}_*.webp",
     "./art/index-pc-battle-ink-*.png",
   ],
   { eager: true, import: "default", query: "?url" },
