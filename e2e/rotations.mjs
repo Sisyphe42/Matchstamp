@@ -44,7 +44,7 @@ const response = {
         {
           ...time(-1),
           bankaraMatchSettings: [
-            { bankaraMode: "OPEN", ...match("LOFT") },
+            { bankaraMode: "OPEN", ...match("GOAL", "Mahi-Mahi Resort") },
             {
               bankaraMode: "CHALLENGE",
               ...match("AREA", "Inkblot Art Academy"),
@@ -53,7 +53,7 @@ const response = {
         },
       ],
     },
-    xSchedules: { nodes: [{ ...time(-1), xMatchSetting: match("GOAL") }] },
+    xSchedules: { nodes: [{ ...time(-1), xMatchSetting: match("LOFT") }] },
     eventSchedules: {
       nodes: [
         {
@@ -107,12 +107,68 @@ const response = {
 };
 const button = (p, name) => p.getByRole("button", { name, exact: true });
 const region = (p, name) => p.getByRole("region", { name, exact: true });
+
+async function checkFonts(p, themed) {
+  await p.evaluate(() => document.fonts.ready);
+  const session = await p.context().newCDPSession(p);
+  const chinese = "DFPZongYiW7-GB";
+  const latin = "Splatoon2";
+  try {
+    await session.send("DOM.enable");
+    await session.send("CSS.enable");
+    const { root } = await session.send("DOM.getDocument");
+    for (const [selector, expected] of [
+      [".rotationFilters button", [chinese]],
+      [".rotationWhen strong", [chinese]],
+      ["[data-group=regular] h3", [chinese]],
+      ["[data-group=bankara_challenge] h3", [chinese]],
+      [".rotationRule", [chinese]],
+      [".rotationQueue", [chinese]],
+      ["[data-group=xmatch] h3", [chinese, latin]],
+      ["[data-group=bankara_open] .rotationMap b", [chinese, latin]],
+      [".stageCover h3", [chinese]],
+      [".stageLine button span:first-child", []],
+      [".stageLine button strong", []],
+    ]) {
+      const { nodeId } = await session.send("DOM.querySelector", {
+        nodeId: root.nodeId,
+        selector,
+      });
+      const { fonts } = await session.send("CSS.getPlatformFontsForNode", {
+        nodeId,
+      });
+      expect(fonts.length, selector).toBeGreaterThan(0);
+      if (themed && expected.length) {
+        expect(fonts.map((f) => f.postScriptName).sort(), selector).toEqual(
+          expected,
+        );
+        expect(
+          fonts.every((f) => f.isCustomFont),
+          selector,
+        ).toBe(true);
+      } else {
+        expect(
+          fonts.some((f) => f.isCustomFont),
+          selector,
+        ).toBe(false);
+      }
+    }
+  } finally {
+    await session.detach();
+  }
+}
+
 const layout = async (p) =>
   expect(
     await p
       .locator(".rotations")
       .evaluate((el) =>
-        [el, ...el.querySelectorAll("section,button,li,header,dialog")]
+        [
+          el,
+          ...el.querySelectorAll(
+            "section,button,li,header,dialog,.rotationTools,.rotationSource",
+          ),
+        ]
           .filter((x) => x.scrollWidth > x.clientWidth + 1)
           .map((x) => x.className),
       ),
@@ -187,6 +243,14 @@ export async function checkWebRotations(browser, hosted) {
   const stage = p.getByRole("dialog", { name: "场地数据" });
   const history = p.getByRole("dialog", { name: "演示档案历史" });
   await expect(regular).toContainText("醋饭海洋世界");
+  await expect(regular.locator("h3")).toHaveText("一般比赛");
+  const turf = regular.locator("h3 > img.lobbyIcon:first-child");
+  await expect(turf).toBeVisible();
+  expect(await turf.evaluate((img) => img.naturalWidth)).toBeGreaterThanOrEqual(
+    128,
+  );
+  await expect(regular.locator(".rotationRule")).toHaveCount(0);
+  await expect(regular).not.toContainText("占地对战");
   await expect(periods.first()).toContainText(
     "2026-12-31 22:00 – 2027-01-01 00:00",
   );
@@ -209,8 +273,8 @@ export async function checkWebRotations(browser, hosted) {
   }
   for (const [group, label] of [
     ["蛮颓比赛（挑战）", "真格区域"],
-    ["蛮颓比赛（开放）", "真格塔楼"],
-    ["X 比赛", "真格鱼虎对战"],
+    ["蛮颓比赛（开放）", "真格鱼虎对战"],
+    ["X 比赛", "真格塔楼"],
     ["活动比赛", "真格蛤蜊"],
     ["祭典比赛（挑战）", "占地对战"],
     ["祭典比赛（开放）", "占地对战"],
@@ -220,7 +284,20 @@ export async function checkWebRotations(browser, hosted) {
     await expect(first).toContainText(label);
     const icon = first.locator("img.ruleIcon");
     await expect(icon).toBeVisible();
-    expect(await icon.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
+    expect(await icon.evaluate((el) => el.naturalWidth)).toBeGreaterThanOrEqual(
+      128,
+    );
+    await expect(icon).toHaveCSS("image-rendering", "auto");
+    const [title, queue] = group.split(/[（）]/);
+    await expect(first.locator("h3")).toHaveText(title);
+    await expect(first.getByRole("heading", { name: group })).toBeVisible();
+    const tag = first.locator(".rotationRule .rotationQueue");
+    if (queue) {
+      await expect(tag).toHaveText(queue);
+      await expect(tag).toBeVisible();
+    } else {
+      await expect(tag).toHaveCount(0);
+    }
   }
   await expect(region(p, "活动比赛")).toHaveCount(2);
   await expect(region(p, "活动比赛").first()).toContainText("最强搭档争夺战");
@@ -242,13 +319,16 @@ export async function checkWebRotations(browser, hosted) {
   await filters.selectOption("bankara_open");
   await expect(periods.locator(".rotationSlot")).toHaveCount(1);
   await expect(challenge).toHaveCount(0);
+  await layout(p);
   await filters.selectOption("all");
   await layout(p);
   const photo = button(challenge, "场地数据 · 海女美术大学");
   await photo.press("Enter");
   await expect(stage).toContainText("演示档案");
   await expect(stage.locator(".stageCover img")).toBeVisible();
+  await checkFonts(p, true);
   await expect(stage.locator(".stageLine")).toHaveCount(5);
+  await expect(stage.getByText("占地对战", { exact: true })).toBeVisible();
   const area = button(stage, "真格区域 6 胜 5 负 54.5%");
   await expect(area).toHaveAttribute("data-selected", "true");
   await expect(button(stage, "真格塔楼 暂无记录 —")).toBeDisabled();
@@ -263,10 +343,19 @@ export async function checkWebRotations(browser, hosted) {
   await stage.locator(".rotationRecord").first().click();
   await expect(p.getByRole("dialog", { name: "对局详情" })).toBeVisible();
   await p.keyboard.press("Escape");
-  await p.setViewportSize({ width: 360, height: 800 });
-  await layout(p);
-  await p.setViewportSize({ width: 320, height: 760 });
-  await layout(p);
+  const longest = region(p, "蛮颓比赛（开放）");
+  for (const width of [1200, 840, 470, 412, 380, 360, 320]) {
+    await p.setViewportSize({ width, height: 760 });
+    await layout(p);
+    await expect(longest.locator(".lobbyIcon")).toBeVisible();
+    expect(
+      await longest.locator("header").evaluate((el) => {
+        const top = (s) => el.querySelector(s).getBoundingClientRect().top;
+        return Math.abs(top(".rotationQueue") - top(".rotationOpen"));
+      }),
+      "日程标题换行 · " + width,
+    ).toBeLessThan(14);
+  }
   await photo.click();
   await layout(p);
   await button(stage, "同场地历史").click();
@@ -354,9 +443,12 @@ export async function checkWebRotations(browser, hosted) {
   await expect(stage).not.toContainText("%");
   await p.keyboard.press("Escape");
   await button(regular, "一般比赛历史").click();
-  await expect(p.getByRole("dialog", { name: "个人历史" })).toContainText(
-    "没有符合条件的记录",
+  const personal = p.getByRole("dialog", { name: "个人历史" });
+  await expect(button(personal, "同规则 · 占地对战")).toHaveAttribute(
+    "aria-pressed",
+    "true",
   );
+  await expect(personal).toContainText("没有符合条件的记录");
   await p.keyboard.press("Escape");
   await expect(p.locator(".profile")).toContainText("0 条记录");
   await p.reload({ timeout: 60000 });
@@ -420,13 +512,20 @@ async function checkOffline(browser, file) {
   await expect(region(periods.first(), "蛮颓比赛（挑战）")).toBeVisible();
   await expect(periods.nth(1)).toContainText("12/31 11:00");
   await expect(region(periods.nth(1), "一般比赛")).toBeVisible();
-  await region(periods.nth(1), "一般比赛")
+  const photo = region(periods.nth(1), "一般比赛")
     .locator(".rotationMap")
-    .first()
-    .click();
+    .first();
+  await photo.click();
   await expect(page.getByRole("dialog", { name: "场地数据" })).toContainText(
     "龙宫转运站",
   );
+  await checkFonts(page, true);
+  await page.keyboard.press("Escape");
+  await button(page, "切换游戏").click();
+  await page.getByLabel("游戏主题", { exact: true }).uncheck();
+  await page.keyboard.press("Escape");
+  await photo.click();
+  await checkFonts(page, false);
   await page.keyboard.press("Escape");
   await load(Buffer.from("{}"));
   await expect(page.locator(".rotationSource")).toContainText("无法读取");

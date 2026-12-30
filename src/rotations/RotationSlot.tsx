@@ -50,39 +50,44 @@ export function RotationSlot({
   slot: Slot;
   open: (selection: Selection) => void;
 }) {
+  const { title, queue, label } = groups[slot.group];
+  const showRule =
+    slot.kind === "battle" &&
+    !(slot.group === "regular" && slot.rule === "nawabari");
   return (
     <section
       className="rotationSlot"
-      aria-label={groups[slot.group]}
+      aria-label={label}
       data-group={slot.group}
     >
       <header>
-        <h3 aria-label={groups[slot.group]}>
+        <h3 aria-label={label}>
           {slot.kind === "battle" ? (
-            slot.group !== "regular" && (
-              <LobbyIcon
-                lobby={
-                  slot.group === "tricolor" ? "splatfest_open" : slot.group
-                }
-                size={20}
-              />
-            )
+            <LobbyIcon
+              lobby={slot.group === "tricolor" ? "splatfest_open" : slot.group}
+              size={26}
+            />
           ) : (
             <CoopRuleIcon rule={slot.rule} size={24} />
           )}
-          {groups[slot.group]}
+          {title}
         </h3>
-        {slot.kind === "battle" && (
+        {showRule && (
           <strong className="rotationRule">
             <RuleIcon mode={slot.rule} decorative />
             {rules[slot.rule]}
+            {queue && (
+              <span className="rotationQueue" aria-hidden="true">
+                {queue}
+              </span>
+            )}
           </strong>
         )}
         <button
           className="rotationOpen"
           onClick={() => open({ view: "history", slot })}
           aria-haspopup="dialog"
-          aria-label={groups[slot.group] + "历史"}
+          aria-label={label + "历史"}
           title="查看个人历史"
         >
           <History size={15} />

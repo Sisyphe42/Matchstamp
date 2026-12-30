@@ -8,21 +8,25 @@ import {
 import { stageName } from "../stageNames";
 import events from "./events.json";
 
+function group(title: string, queue?: "挑战" | "开放") {
+  return { title, queue, label: queue ? `${title}（${queue}）` : title };
+}
+
 export const battles = {
-  regular: "一般比赛",
-  bankara_challenge: "蛮颓比赛（挑战）",
-  bankara_open: "蛮颓比赛（开放）",
-  xmatch: "X 比赛",
-  event: "活动比赛",
-  splatfest_open: "祭典比赛（开放）",
-  splatfest_challenge: "祭典比赛（挑战）",
-  tricolor: "三色夺宝比赛",
+  regular: group("一般比赛"),
+  bankara_challenge: group("蛮颓比赛", "挑战"),
+  bankara_open: group("蛮颓比赛", "开放"),
+  xmatch: group("X 比赛"),
+  event: group("活动比赛"),
+  splatfest_open: group("祭典比赛", "开放"),
+  splatfest_challenge: group("祭典比赛", "挑战"),
+  tricolor: group("三色夺宝比赛"),
 };
 export const groups = {
   ...battles,
-  coop: coopModes.regular,
-  big_run: coopModes.big_run,
-  eggstra_work: coopModes.eggstra_work,
+  coop: group(coopModes.regular),
+  big_run: group(coopModes.big_run),
+  eggstra_work: group(coopModes.eggstra_work),
 };
 export const rules = {
   nawabari: "占地对战",

@@ -35,7 +35,7 @@ export function RotationHistory({
   options.push([
     "rule",
     "同规则 · " +
-      (slot.kind === "battle" ? rules[slot.rule] : groups[slot.group]),
+      (slot.kind === "battle" ? rules[slot.rule] : groups[slot.group].label),
   ]);
   slot.stages.forEach((stage, i) => {
     if (stage !== "各地同时发生") options.push([i, "同场地 · " + stage]);
@@ -44,7 +44,7 @@ export function RotationHistory({
     <Modal title={profile.demo ? "演示档案历史" : "个人历史"} close={close}>
       <div className="rotationHistory">
         <h3>
-          {groups[slot.group]} · {range(slot, Date.now())}
+          {groups[slot.group].label} · {range(slot, Date.now())}
         </h3>
         <p className="muted">
           仅查看「{profile.name}」已有记录。公开排班不会写入战绩。

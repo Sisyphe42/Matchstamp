@@ -23,23 +23,33 @@ function Source({ data }: { data: ReturnType<typeof useSchedule> }) {
   const input = useRef<HTMLInputElement>(null);
   const { now, snapshot, busy, offline, retry, error } = data;
   const stale = snapshot && !fresh(snapshot, now);
+  const updated = snapshot && new Date(snapshot.updated);
   const resume = retry > now ? localTime(retry) : "";
   return (
     <div className="rotationSource">
-      <div className="row wrap">
-        <span>Splatoon3.ink</span>
-        {snapshot && (
-          <span>
-            更新于 {localTime(snapshot.updated, true)} ·{" "}
-            {stale ? "已过期" : "缓存有效"}
-          </span>
-        )}
-        {canReadSchedule && resume && !error && !offline && (
-          <span>{resume} 后自动更新</span>
-        )}
-        <div className="spacer" />
+      <div className="row">
+        <div className="row wrap">
+          <span>Splatoon3.ink</span>
+          {updated && (
+            <span>
+              更新于{" "}
+              <time dateTime={updated.toISOString()}>
+                {localTime(
+                  updated.getTime(),
+                  updated.getFullYear() !== new Date(now).getFullYear(),
+                )}
+              </time>{" "}
+              · {stale ? "已过期" : "缓存有效"}
+            </span>
+          )}
+          {canReadSchedule && resume && !error && !offline && (
+            <span className="rotationNext">{resume} 后自动更新</span>
+          )}
+        </div>
         {canReadSchedule && snapshot && (
           <button
+            className="rotationExport"
+            aria-label="导出排班"
             title="保存为离线版可读取的排班文件"
             onClick={() =>
               download(
@@ -49,7 +59,7 @@ function Source({ data }: { data: ReturnType<typeof useSchedule> }) {
             }
           >
             <Download size={15} />
-            导出排班
+            <span>导出排班</span>
           </button>
         )}
         {!canReadSchedule && (
@@ -207,7 +217,7 @@ export function Rotations(props: HistoryProps) {
           )}
           {modes(kind, "all").map((g) => (
             <option key={g} value={g}>
-              {groups[g]}
+              {groups[g].label}
             </option>
           ))}
         </select>
@@ -235,9 +245,10 @@ export function Rotations(props: HistoryProps) {
             ))}
           </select>
         )}
-        <span className="rotationZone">
+        <span className="rotationZone" title="本地时间">
           <CalendarClock size={16} />
-          本地时间 · {Intl.DateTimeFormat().resolvedOptions().timeZone}
+          <span>本地时间 · </span>
+          {Intl.DateTimeFormat().resolvedOptions().timeZone}
         </span>
       </div>
       <Source data={data} />
@@ -280,7 +291,7 @@ export function Rotations(props: HistoryProps) {
               {!periods.length && <CalendarClock size={44} />}
               {[...result.empty].map(([status, names]) => (
                 <div className="rotationMissing" key={status}>
-                  <b>{names.map((g) => groups[g]).join("、")}</b>
+                  <b>{names.map((g) => groups[g].label).join("、")}</b>
                   <span>
                     {status === "cached"
                       ? "缓存中没有可查阅的时段"
