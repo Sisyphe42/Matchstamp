@@ -552,15 +552,15 @@ export function BossCard({ boss }: { boss: CoopBossStat }) {
       </span>
       <span className="coopBossCount">
         <span className="sr-only">全队击倒 </span>
-        <b>{teamDefeated ?? "—"}</b> / <span className="sr-only">出现 </span>
-        {appearances ?? "—"}
-      </span>
-      <span className="coopPersonal">
+        <b>{teamDefeated ?? "—"}</b>
         {defeated != null && (
-          <>
-            我 <b>{defeated}</b>
-          </>
+          <span className="coopPersonal">
+            (<span className="sr-only">我击倒 </span>
+            <b>{defeated}</b>)
+          </span>
         )}
+        /<span className="sr-only">出现 </span>
+        {appearances ?? "—"}
       </span>
     </div>
   );

@@ -212,7 +212,7 @@ function CoopScore({
     .filter(Boolean)
     .join(" → ");
   const delta = shift.gradePointDelta;
-  const payout = [
+  const details = [
     [
       "排班预计头目",
       shift.king || shift.kingDefeated != null
@@ -220,12 +220,16 @@ function CoopScore({
         : shift.predictedKing,
     ],
     ["剧本码", shift.scenarioCode],
-    ["头目槽", shift.kingMeter],
-    ["打工分数", shift.jobScore],
-    ["评价倍率", shift.jobRate?.toFixed(2)],
-    ["通关奖励", shift.jobBonus],
-    ["获得点数", shift.jobPoint != null ? `${shift.jobPoint}p` : undefined],
+    ["头目槽", shift.kingMeter != null ? `${shift.kingMeter}/5` : undefined],
   ].filter(([, value]) => value != null);
+  const payout = [
+    ["打工分数", shift.jobScore, ""],
+    ["评价倍率", shift.jobRate?.toFixed(2), "×"],
+    ["通关奖励", shift.jobBonus, "+"],
+    ["获得点数", shift.jobPoint != null ? `${shift.jobPoint}p` : undefined, "="],
+  ] as const;
+  const complete = payout.every(([, value]) => value != null);
+  const recorded = payout.filter(([, value]) => value != null);
   return (
     <>
       <div className="matchScore coopScore">
@@ -285,7 +289,7 @@ function CoopScore({
           </dl>
         )}
       </div>
-      {(grade || delta != null || payout.length > 0) && (
+      {(grade || delta != null || details.length > 0 || recorded.length > 0) && (
         <div className="richStrip coopPay">
           <div className="richRow">
             {(grade || delta != null) && (
@@ -305,12 +309,25 @@ function CoopScore({
                 )}
               </span>
             )}
-            {payout.map(([label, value]) => (
+            {details.map(([label, value]) => (
               <span key={label} className="richItem">
                 <span className="richLabel">{label}</span>
                 <strong>{value}</strong>
               </span>
             ))}
+            {recorded.length > 0 && (
+              <span className="coopEquation">
+                {recorded.map(([label, value, operator]) => (
+                  <span className="richItem" key={label}>
+                    {complete && operator && (
+                      <span className="coopOperator">{operator}</span>
+                    )}
+                    <span className="richLabel">{label}</span>
+                    <strong>{value}</strong>
+                  </span>
+                ))}
+              </span>
+            )}
           </div>
         </div>
       )}

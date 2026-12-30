@@ -354,6 +354,17 @@
     background: #32211c;
     color: #fff1da;
   }
+  & .coopCrewTable {
+    border-spacing: 0;
+  }
+  & .coopCrewTable tbody {
+    row-gap: 0;
+  }
+  & .coopCrewTable tbody tr:not(.mine) {
+    background-image: none;
+    box-shadow: none;
+    clip-path: none;
+  }
   & .roster tbody tr.mine,
   & .roster tbody tr.mine td {
     background: #ffb359;
@@ -362,7 +373,17 @@
     transform: none;
     filter: none;
     box-shadow: none;
-    border-color: transparent;
+    border: 0;
+  }
+  @container teams (width > 620px) {
+    & .roster.coopCrewTable tbody tr + tr td {
+      border-top: 1px dashed var(--line);
+    }
+  }
+  @container teams (max-width: 620px) {
+    & .roster.coopCrewTable tbody tr + tr {
+      border-top: 1px dashed var(--line);
+    }
   }
   & .roster tr.mine .rosterPlayerBtn:focus-visible {
     outline: 2px solid #4f1c09;

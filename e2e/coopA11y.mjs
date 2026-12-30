@@ -93,7 +93,7 @@ async function contrast(scope, selectors) {
 
 async function fits(page, detail = false) {
   const targets = detail
-    ? "html, dialog[open], .sheetBody, .coopDetailBody, .coopWaveTable, .coopCrewTable, .pcBody, .coopWeapons, .coopGear"
+    ? "html, dialog[open], .sheetBody, .coopDetailBody, .coopPay, .coopEquation, .coopWaveTable, .coopCrewTable, .pcBody, .coopWeapons, .coopGear"
     : "html, .coopRowOpen, .coopFilters, .coopRowStageInfo";
   for (const width of widths) {
     await page.setViewportSize({ width, height: desktop.height });
@@ -296,7 +296,32 @@ async function checkRows(board) {
   await expect(rows).toHaveCount(12);
 }
 
+async function checkCrewDividers(detail, narrow = false) {
+  const rows = detail.locator(".coopCrewTable tbody tr + tr");
+  const edges = narrow ? rows : rows.locator("td");
+  const borders = await edges.evaluateAll((items) =>
+    items.map((el) => getComputedStyle(el).borderTop),
+  );
+  expect(new Set(borders).size).toBe(1);
+  expect(borders[0]).toMatch(/^1px dashed/);
+}
+
 async function checkDetailStructure(detail, theme) {
+  await expect(detail.locator(".coopEquation .richItem")).toHaveText([
+    "打工分数131",
+    "×评价倍率2.69",
+    "+通关奖励100",
+    "=获得点数452p",
+  ]);
+  const counts = detail.locator(".coopBossCount").first();
+  await expect(counts).toHaveText("全队击倒 2(我击倒 1)/出现 3");
+  if (theme === "ink-mode") {
+    await expect(detail.locator(".coopGrade strong")).toHaveCSS(
+      "font-family",
+      /Splatoon CN/,
+    );
+    await checkCrewDividers(detail);
+  }
   const mine = detail.locator(".coopCrewTable tr.mine");
   await expect(mine.locator(".rosterMeTag")).toHaveText("我");
   await expect(
@@ -641,7 +666,86 @@ async function verify(color, theme) {
   );
 }
 
+async function checkImportedShifts() {
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(6000);
+  const button = (name) =>
+    page.getByRole("button", { name, exact: true }).first();
+  const samples = [
+    {
+      stage: "新卷堡",
+      clear_waves: 0,
+      king_smell: 0,
+      danger_rate: 333,
+      players: [{ name: "队友" }, { name: "本人", me: true }, { name: "队友二" }],
+      job_point: 0,
+      job_rate: 2.15,
+      job_score: 0,
+      job_bonus: 0,
+      bosses: [
+        { name: "炸弹鱼", appearances: 2, defeated: 1, defeated_by_me: 0 },
+      ],
+    },
+    {
+      stage: "鲑坝",
+      eggstra_work: true,
+      clear_waves: 4,
+      king_smell: 5,
+      job_point: 215,
+      job_rate: 2.15,
+      bosses: [{ name: "炸弹鱼", appearances: 2, defeated: 1 }],
+    },
+    { stage: "漂浮落难船", clear_waves: null, fail_reason: "wipe_out" },
+  ].map((shift, id) => ({ ...shift, id: id + 1, user: { id: 1 } }));
+  await page.goto(url);
+  await button("退出演示").click();
+  await button("导入").click();
+  await page.locator("dialog.dt-importer input[type=file]").setInputFiles({
+    name: "shifts.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(samples)),
+  });
+  await button("确认导入").click();
+  await button("对局").click();
+  await button("打工 3").click();
+  const shift = (stage) =>
+    page.locator(".coopRowOpen").filter({ hasText: stage });
+  const pay = page.locator(".coopPay");
+  for (const width of [1280, 1330, 1440]) {
+    await page.setViewportSize({ width, height: desktop.height });
+    const overflow = await shift("新卷堡")
+      .locator(".coopRowHazard.isMax")
+      .evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow, `${width}px 危险度越界`).toBeLessThanOrEqual(1);
+  }
+  await expect(shift("新卷堡").locator(".coopOutcomeArt small")).toHaveText(
+    "W1",
+  );
+  await shift("新卷堡").click();
+  await expect(pay).toContainText("头目槽0/5");
+  await expect(pay.locator(".coopOperator")).toHaveText(["×", "+", "="]);
+  await expect(page.locator(".coopPersonal b")).toHaveText("0");
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: desktop.height });
+    await checkCrewDividers(page, width === 390);
+  }
+  await page.setViewportSize(desktop);
+  await page.keyboard.press("Escape");
+  await expect(shift("鲑坝").locator(".coopOutcomeArt small")).toHaveText("W5");
+  await shift("鲑坝").click();
+  await expect(pay).toContainText("头目槽5/5");
+  await expect(pay).toContainText("获得点数215p");
+  await expect(pay.locator(".coopOperator")).toHaveCount(0);
+  await expect(page.locator(".coopBossCount")).toHaveText("全队击倒 1/出现 2");
+  await page.keyboard.press("Escape");
+  await expect(shift("漂浮落难船").locator(".coopOutcomeArt")).toHaveText(
+    "Failure",
+  );
+  await page.close();
+}
+
 try {
+  await checkImportedShifts();
   for (const theme of ["ink-mode", "simple"]) {
     for (const color of ["dark", "light"]) {
       console.log(`Checking ${color} / ${theme}`);
