@@ -2,6 +2,7 @@ import type { Ref } from "react";
 import {
   Archive,
   HardDrive,
+  LockKeyhole,
   Pencil,
   RotateCcw,
   SlidersHorizontal,
@@ -14,14 +15,14 @@ import { day } from "./labels";
 import { forgetMedia } from "./mediaCore";
 import type { Actions, Profile } from "./model";
 import type { Vault } from "./storage";
-
-export type Saved = { name: string; q: Scope };
+import { builtInView, type Saved } from "./savedViews";
 
 type Props = {
   p: Profile;
   db: Vault;
   update: Actions["update"];
   views: Saved[];
+  removeView: (view: Saved) => void;
   notify: (message: string) => void;
   backupButton: Ref<HTMLButtonElement>;
   manage: () => void;
@@ -37,6 +38,7 @@ export function ProfileSettings({
   db,
   update,
   views,
+  removeView,
   notify,
   backupButton,
   manage,
@@ -369,21 +371,18 @@ export function ProfileSettings({
                           >
                             设为默认
                           </button>
-                          <button
-                            className="btn settingBtn"
-                            onClick={() =>
-                              update((d) => {
-                                d.prefs.views = views.filter((x) => x !== v);
-                                if (
-                                  JSON.stringify(v.q) ===
-                                  JSON.stringify(d.prefs.scope)
-                                )
-                                  delete d.prefs.scope;
-                              })
-                            }
-                          >
-                            删除
-                          </button>
+                          {builtInView(p, v) ? (
+                            <span className="viewLock" title="内置视图不能删除">
+                              <LockKeyhole size={14} /> 内置
+                            </span>
+                          ) : (
+                            <button
+                              className="btn settingBtn"
+                              onClick={() => removeView(v)}
+                            >
+                              删除
+                            </button>
+                          )}
                         </div>
                       </div>
                     ))}

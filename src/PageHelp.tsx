@@ -197,7 +197,12 @@ const descriptions: [string, string, string][] = [
   [
     ".scopeTools button[title=保存视图],.scopeTools select[aria-label=我的视图]",
     "保存筛选视图",
-    "点书签给当前样本范围、日期和筛选条件命名。下次在「我的视图」中选择名称即可恢复。",
+    "点书签保存当前范围、日期和筛选条件。选「我的视图」恢复，使用已有的自定义名称可更新条件。内置视图有锁标记。",
+  ],
+  [
+    ".scopeViews button[title=删除视图],.scopeViews button[title=内置视图不能删除]",
+    "删除筛选视图",
+    "选中自定义视图后，点垃圾桶并确认删除。内置视图已锁定。删除视图会保留当前筛选和对局记录。",
   ],
   [
     ".scopeTools button[title=撤销筛选]",

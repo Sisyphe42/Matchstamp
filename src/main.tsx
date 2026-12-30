@@ -84,6 +84,8 @@ import {
   ArrowLeft,
   Undo2,
   BookmarkPlus,
+  LockKeyhole,
+  Trash2,
   CalendarDays,
   ListFilter,
   RotateCcw,
@@ -102,7 +104,8 @@ import {
 } from "lucide-react";
 import { Generic, GenericEditor } from "./Generic";
 import { GameButton, GamePicker, ThemeSwitch, builtin } from "./GamePicker";
-import { ProfileSettings, type Saved } from "./ProfileSettings";
+import { ProfileSettings } from "./ProfileSettings";
+import { builtInView, defaultView, type Saved } from "./savedViews";
 import { GameSettings, SettingsNav, type SettingsTab } from "./GameSettings";
 import { installed, PluginSettings } from "./plugins/PluginSettings";
 import { PluginPage, pluginIcons, PluginShortcuts } from "./plugins/PluginPage";
@@ -614,6 +617,10 @@ function App({ initial }: { initial: Vault }) {
     [hits, page, p.game, drilled, sorted],
   );
   const views = (p.prefs.views as Saved[]) || [];
+  const selectedView =
+    views.find((v) => v.q === scope) ??
+    (p.prefs.scope === scope ? defaultView(views, scope) : undefined);
+  const lockedView = selectedView && builtInView(p, selectedView);
   const focused = sorted.find((b) => b.id === focus);
   function dismiss() {
     open(undefined);
@@ -1008,13 +1015,45 @@ function App({ initial }: { initial: Vault }) {
   function saveView() {
     const name = prompt("给筛选视图命名，同名将更新")?.trim();
     if (!name) return;
+    if (views.some((v) => v.name === name && builtInView(p, v))) {
+      notify("内置视图不能覆盖，请换个名称");
+      return;
+    }
+    const q = { ...scope };
+    const isDefault =
+      defaultView(views, p.prefs.scope as Scope | undefined)?.name === name;
+    scopeSet(q);
     update((d) => {
       d.prefs.views = [
-        { name, q: scope },
+        { name, q },
         ...views.filter((v) => v.name !== name),
       ];
+      if (isDefault) {
+        d.prefs.scope = q;
+        if (q.kind === "archive") d.prefs.start = "battles";
+      }
     });
     notify("视图已保存");
+  }
+  function removeView(view: Saved) {
+    if (builtInView(p, view) || !views.includes(view)) return;
+    const isDefault =
+      view === defaultView(views, p.prefs.scope as Scope | undefined);
+    if (
+      !confirm(
+        "删除视图「" +
+          view.name +
+          "」？" +
+          (isDefault ? "将同时取消该默认视图。" : "") +
+          "对局记录会保留。",
+      )
+    )
+      return;
+    update((d) => {
+      d.prefs.views = views.filter((v) => v !== view);
+      if (isDefault) delete d.prefs.scope;
+    });
+    notify("视图已删除");
   }
   const changed =
     Object.values(f).flat().length +
@@ -1356,84 +1395,129 @@ function App({ initial }: { initial: Vault }) {
           ) : (
             <div className="scopeBar">
               <div className="row wrap scopeTools">
-                <label className="scopeSelect">
-                  <CalendarDays size={16} />
-                  <select
-                    aria-label="时间范围"
-                    data-guide="period"
-                    value={qperiod}
-                    onChange={(e) => {
-                      const period = e.target.value;
-                      setQ({
-                        ...scope,
-                        period,
-                        from: "",
-                        to: "",
-                        limit: period.startsWith("n")
-                          ? Number(period.slice(1))
-                          : undefined,
-                      });
-                    }}
+                <div className="scopeRange" role="group" aria-label="筛选范围">
+                  <label className="scopeSelect">
+                    <CalendarDays size={16} />
+                    <select
+                      aria-label="时间范围"
+                      data-guide="period"
+                      value={qperiod}
+                      onChange={(e) => {
+                        const period = e.target.value;
+                        setQ({
+                          ...scope,
+                          period,
+                          from: "",
+                          to: "",
+                          limit: period.startsWith("n")
+                            ? Number(period.slice(1))
+                            : undefined,
+                        });
+                      }}
+                    >
+                      <option value="latest">最近活跃日</option>
+                      <option value="today">今天</option>
+                      <option value="session">最近一组</option>
+                      <option value="n20">最近 20 局</option>
+                      <option value="n50">最近 50 局</option>
+                      <option value="all">全部日期</option>
+                    </select>
+                  </label>
+                  <label className="scopeSelect">
+                    <ListFilter size={16} />
+                    <select
+                      aria-label="样本范围"
+                      value={scope.kind || "standard"}
+                      onChange={(e) =>
+                        setQ({
+                          ...scope,
+                          kind: e.target.value as Scope["kind"],
+                        })
+                      }
+                    >
+                      <option value="standard">常规模式</option>
+                      <option value="valid">全部双队</option>
+                      {page === "battles" && (
+                        <option value="archive">全部记录</option>
+                      )}
+                    </select>
+                  </label>
+                  <button
+                    aria-expanded={filter}
+                    className={"btn " + (changed || filter ? "active" : "")}
+                    onClick={() => filters(!filter)}
                   >
-                    <option value="latest">最近活跃日</option>
-                    <option value="today">今天</option>
-                    <option value="session">最近一组</option>
-                    <option value="n20">最近 20 局</option>
-                    <option value="n50">最近 50 局</option>
-                    <option value="all">全部日期</option>
-                  </select>
-                </label>
-                <label className="scopeSelect">
-                  <ListFilter size={16} />
-                  <select
-                    aria-label="样本范围"
-                    value={scope.kind || "standard"}
-                    onChange={(e) =>
-                      setQ({ ...scope, kind: e.target.value as Scope["kind"] })
-                    }
-                  >
-                    <option value="standard">常规模式</option>
-                    <option value="valid">全部双队</option>
-                    {page === "battles" && (
-                      <option value="archive">全部记录</option>
-                    )}
-                  </select>
-                </label>
-                <button
-                  aria-expanded={filter}
-                  className={"btn " + (changed || filter ? "active" : "")}
-                  onClick={() => filters(!filter)}
-                >
-                  <SlidersHorizontal size={15} />
-                  筛选{changed ? " " + changed : ""}
-                </button>
-                {views.length > 0 && (
+                    <SlidersHorizontal size={15} />
+                    筛选{changed ? " " + changed : ""}
+                  </button>
+                </div>
+                <div className="scopeViews" role="group" aria-label="筛选视图">
                   <select
                     aria-label="我的视图"
-                    value=""
+                    title={selectedView?.name ?? "我的视图"}
+                    disabled={!views.length}
+                    value={selectedView ? views.indexOf(selectedView) : ""}
                     onChange={(e) => {
-                      if (e.target.value !== "") {
-                        const q = views[Number(e.target.value)].q;
-                        if (q.kind === "archive") setPage("battles");
-                        setQ(q);
-                      }
+                      const q = views[Number(e.target.value)].q;
+                      if (q.kind === "archive") setPage("battles");
+                      setQ(q);
                     }}
                   >
-                    <option value="">我的视图</option>
-                    {views.map((v, i) => (
-                      <option key={i} value={i}>
-                        {v.name}
-                      </option>
-                    ))}
+                    <option value="" disabled>
+                      我的视图
+                    </option>
+                    {[true, false].map((builtin) => {
+                      const options = views.flatMap((v, i) =>
+                        builtInView(p, v) === builtin
+                          ? [
+                              <option key={i} value={i}>
+                                {v.name}
+                              </option>,
+                            ]
+                          : [],
+                      );
+                      return options.length ? (
+                        <optgroup
+                          key={String(builtin)}
+                          label={builtin ? "内置视图（只读）" : "自定义视图"}
+                        >
+                          {options}
+                        </optgroup>
+                      ) : null;
+                    })}
                   </select>
-                )}
-                <button title="保存视图" onClick={saveView}>
-                  <BookmarkPlus size={17} />
-                </button>
-                {undo && (
+                  <button title="保存视图" onClick={saveView}>
+                    <BookmarkPlus size={17} />
+                  </button>
+                  <button
+                    title={lockedView ? "内置视图不能删除" : "删除视图"}
+                    disabled={!selectedView || lockedView}
+                    onClick={() => selectedView && removeView(selectedView)}
+                  >
+                    {lockedView ? (
+                      <LockKeyhole size={16} />
+                    ) : (
+                      <Trash2 size={16} />
+                    )}
+                  </button>
+                </div>
+                <div className="scopeReadout">
+                  {scope.period === "latest" && rows[0]?.time ? (
+                    <time>{day(rows[0].time)}</time>
+                  ) : null}
+                  <span title="当前范围 / 档案总局数">
+                    <b
+                      style={{ minWidth: String(sorted.length).length + "ch" }}
+                    >
+                      {rows.length}
+                    </b>{" "}
+                    / {sorted.length} 局
+                  </span>
                   <button
                     title="撤销筛选"
+                    disabled={!undo}
                     onClick={() => {
+                      if (!undo) return;
                       if (undo.kind === "archive") setPage("battles");
                       scopeSet(undo);
                       setUndo(undefined);
@@ -1441,15 +1525,6 @@ function App({ initial }: { initial: Vault }) {
                   >
                     <Undo2 size={16} />
                   </button>
-                )}
-                <div className="spacer" />
-                <div className="scopeReadout">
-                  {scope.period === "latest" && rows[0]?.time ? (
-                    <time>{day(rows[0].time)}</time>
-                  ) : null}
-                  <span title="当前范围 / 档案总局数">
-                    <b>{rows.length}</b> / {sorted.length} 局
-                  </span>
                   <button
                     className="textBtn"
                     onClick={() =>
@@ -1984,6 +2059,7 @@ function App({ initial }: { initial: Vault }) {
                   update={update}
                   notify={notify}
                   views={views}
+                  removeView={removeView}
                   backupButton={backupButton}
                   manage={() => swOpen(true)}
                   restoreProfile={(profile) => switchTo(profile, true)}

@@ -113,7 +113,7 @@
   color: var(--accent);
 }
 .btn,
-.scopeTools > button[title],
+.scopeTools button[title],
 .scopeSelect select,
 .galleryTools select {
   box-shadow: 0 1px 2px var(--shade);
@@ -169,10 +169,60 @@ kbd {
   border-radius: 6px;
   box-shadow: 2px 2px 0 var(--edge-ink);
 }
-.scopeTools {
-  gap: 8px;
+.scopeBar:not(.drillBar) {
+  container: filters / inline-size;
 }
-.scopeTools > button[title] {
+.scopeBar > .scopeTools {
+  display: grid;
+  grid-template-columns: 362px 246px 1fr;
+  gap: 10px 16px;
+}
+.scopeRange,
+.scopeViews {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.scopeRange {
+  grid-template-columns: 134px 120px 1fr;
+}
+.scopeViews {
+  grid-template-columns: minmax(0, 1fr) 36px 36px;
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+.scopeTools select,
+.scopeRange .btn {
+  width: 100%;
+  height: 36px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scopeTools .scopeRange .btn {
+  padding-inline: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.scopeViews button[title="内置视图不能删除"] {
+  color: var(--muted);
+  background: var(--well);
+  opacity: 1;
+}
+.scopeViews button[title="删除视图"]:enabled:is(:hover, :focus-visible) {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.viewLock {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 54px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.scopeTools button[title] {
   color: var(--muted);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -211,24 +261,29 @@ kbd {
 .scopeSelect select {
   padding-left: 35px;
 }
-.scopeTools select:hover,
-.scopeTools button[title]:hover,
+.scopeTools select:enabled:hover,
+.scopeTools button[title]:enabled:hover,
 .galleryTools select:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
 .scopeReadout {
   display: flex;
-  gap: 13px;
+  gap: 9px;
+  justify-content: flex-end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
   align-items: center;
   font-size: 13px;
 }
 .scopeReadout b {
+  display: inline-block;
+  text-align: right;
   color: var(--ink);
 }
 .scopeReadout time {
-  padding-right: 13px;
+  padding-right: 9px;
   border-right: 1px solid var(--line);
 }
 .scopeBar .drillBar,
@@ -392,12 +447,6 @@ body:has(dialog[open]) {
   .scopeSelect select {
     padding-left: 9px;
   }
-  .scopeTools .spacer {
-    display: none;
-  }
-  .scopeReadout {
-    margin-left: auto;
-  }
   .scopeBar {
     margin-bottom: 12px;
   }
@@ -405,27 +454,62 @@ body:has(dialog[open]) {
     padding: 12px 16px;
   }
 }
-@media (max-width: 580px) {
-  .scopeTools > .scopeReadout {
-    width: 100%;
-    gap: 10px;
-    font-size: 12px;
+@container filters (max-width: 960px) {
+  .scopeBar > .scopeTools {
+    grid-template-columns: 362px minmax(0, 246px);
   }
-  .scopeReadout .textBtn {
+  .scopeReadout {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .scopeReadout > span {
+    order: -1;
+  }
+  .scopeReadout time {
+    border-right: none;
+    border-left: 1px solid var(--line);
+    padding-inline: 9px 0;
+  }
+  .scopeReadout button[title] {
     margin-left: auto;
   }
-  .scopeTools .btn {
-    padding: 6px 8px;
+}
+@container filters (max-width: 645px) {
+  .scopeBar > .scopeTools {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+  }
+  .scopeRange {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(70px, 0.8fr);
+  }
+  .scopeViews {
+    padding-left: 0;
+    border-left: none;
   }
   .scopeTools select {
     font-size: 12px;
   }
-  .scopeTools > button[title] {
-    width: 31px;
+  .scopeReadout {
+    gap: 6px;
+    font-size: 12px;
   }
-  .scopeTools > .scopeSelect select {
-    padding-right: 24px;
+  .scopeReadout time {
+    padding-left: 6px;
   }
+}
+@container filters (max-width: 370px) {
+  .scopeRange {
+    gap: 5px;
+  }
+  .scopeTools .scopeSelect select {
+    padding-inline: 5px 21px;
+    background-position: right 11px center, right 6px center;
+  }
+  .scopeRange .btn svg {
+    display: none;
+  }
+}
+@media (max-width: 580px) {
   .demoNote {
     font-size: 12px;
     align-items: flex-start;
@@ -438,12 +522,6 @@ body:has(dialog[open]) {
   }
   .toolbar .btn {
     padding: 5px;
-  }
-  .scopeTools > .scopeSelect select {
-    padding-left: 5px;
-  }
-  .scopeTools .btn svg {
-    display: none;
   }
   .rail nav {
     gap: 0;
