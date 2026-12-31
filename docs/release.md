@@ -89,13 +89,19 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 
 ## GitHub Release
 
-[Release 工作流](../.github/workflows/release.yml)将构建验收和公开发布分开。标签名必须为小写 `v` 加 [package.json](../package.json) 的完整版本号，例如 `v0.5.0`。工作流还会检查当前仓库与 `distribution.repository` 一致，避免桌面客户端下载到另一仓库的插件。应用版本和插件版本可以不同。
+[Release 工作流](../.github/workflows/release.yml)将构建验收和公开发布分开。**软件发行**的标签名为小写 `v` 加 [package.json](../package.json) 的完整版本号，例如 `v0.5.0`。工作流还会检查当前仓库与 `distribution.repository` 一致，避免桌面客户端下载到另一仓库的插件。应用版本和插件版本可以不同。
 
 1. 推送已有版本对应的标签后自动执行验收，也可以在 Actions 中选择 **Release → Run workflow**，选中该标签并保持 `publish` 关闭。流程复用全部 CI 任务，完成后从 Artifacts 下载 `matchstamp-release`。分支和错误版本会在构建前被拒绝。
 2. 核对桌面包的签名状态、网页版本和独立插件。获得正式发布授权后，再次运行 **Release**，选择同一标签并勾选 `publish`。工作流重新构建和验收，仅最后的发布任务拥有仓库写权限。发布任务重新校验本次附件和远端标签指向的提交，使用仓库自带的临时令牌创建 GitHub Release，不自动创建标签，不覆盖已发布的同名版本。带预发布标识的版本自动标为预发布。
 3. 从 Release 实际下载客户端，使用空白浏览器配置检查列表和网络安装。更新网页站点后另按部署文档携带正式地址运行 `node e2e/web.mjs`。创建 GitHub Release 不会主动部署 Vercel 或 Cloudflare。
 
-只有当前端包和本机清单都能验证对应插件时，桌面安装才会继续。已发布版本的插件附件应保持不变。修复代码或插件后请使用新版本和新标签重新构建。
+### 独立发布插件
+
+已发布的软件和插件附件保持不变。只更新插件时，在需要支持的稳定版宿主上修改插件并提高其 `plugin.json` 版本，保留原 ID、名称和运行模式。以宿主 `0.5.0` 和插件 `0.5.1` 为例，使用 `plugin-splatoon3-for-v0.5.0-v0.5.1`。两个版本均用三个十进制数字段。发行清单只接受 SDK v3 的内置模块，标签必须与源码中的两个版本匹配。
+
+沿用上面的验收和授权流程。提交前用目标版本的已发行客户端试装新版，确认实际宿主可用。CI 仍测试所有平台。发布任务只取该插件的 `.mspkg`，重新生成仅含该包的 `SHA256SUMS.txt`，并使用 `--latest=false` 保留软件的 Latest 入口。独立发行不会替换原软件内置的首次安装清单，也不会部署网站。下次发软件或更新预装站点时一并带上新插件。
+
+模块与宿主共享运行时，因而独立更新按**准确的宿主版本**隔离。客户端只查询已知插件和本机版本对应的标签，按插件版本从高到低核对最多五个较新的候选，跳过未发布标签、草稿和预发布。仍有候选但无法确认时提示重试。检查通过的附件信息只在本机服务内存中保留 15 分钟，超时需重新检查。下载复用软件的固定仓库、摘要及清单校验，前端再核对包体与插件清单。指定本机插件目录时只使用内置清单和该目录，不访问远端。
 
 ## 参考
 
@@ -108,7 +114,9 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 - [GitHub · Reuse workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows) 说明仓库内调用工作流的方式。发布直接复用 CI，避免单独维护另一套测试。
 - [GitHub · Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) 说明手动触发、布尔输入与任务级权限。发布采用显式选项，仅授权最后一步写入。
 - [GitHub · Git references](https://docs.github.com/en/rest/git/refs) 与 [GitHub · Git tags](https://docs.github.com/en/rest/git/tags) 说明轻量标签和附注标签对象。分别解析其提交，在上传前拦截已移动的标签。
-- [GitHub CLI · gh release create](https://cli.github.com/manual/gh_release_create) 说明 `--verify-tag` 和预发布选项。强制要求已有远端标签，避免由发布命令隐式创建。
+- [GitHub CLI · gh release create](https://cli.github.com/manual/gh_release_create) 说明 `--verify-tag`、预发布和 Latest 选项。强制要求已有远端标签，独立插件不占用软件更新入口。
+- [GitHub · List matching references](https://docs.github.com/en/rest/git/refs#list-matching-references) 说明按标签前缀筛选，便于只查询匹配宿主的插件版本。
+- [GitHub · Get a release by tag name](https://docs.github.com/en/rest/releases/releases#get-a-release-by-tag-name) 说明标签对应的发行信息。区分已公开的稳定插件与仅用于验收的标签。
 - [GitHub · Get the latest release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 说明公开稳定发行版的查询接口及返回字段。更新检查采用这个入口，并再次核对草稿和预发布标志。
 - [GitHub · Release assets](https://docs.github.com/en/rest/releases/assets) 说明附件状态、大小与摘要字段。下载前先固定目标的大小与摘要，下载后再做本地比对。
 - [GitHub · Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) 说明如何防止发布后替换标签与附件，用于界定同源摘要的信任范围。

@@ -8,6 +8,8 @@ import { join, relative, resolve } from "node:path";
 import type { Connect } from "vite";
 import { localRequest } from "../mcp/endpoint";
 import { catalogPath } from "../src/host/registry/catalog";
+import { catalogUpdates } from "./catalogUpdates";
+import { UpdateError } from "./releaseAssets";
 import {
   downloadCatalogPackage,
   InvalidPackage,
@@ -143,6 +145,7 @@ export function pluginServer(
   source?: CatalogSource,
   active = new Set<string>(),
 ): Connect.NextHandleFunction {
+  const updates = source && !source.directory ? catalogUpdates(fetcher) : undefined;
   const staged = new Map<
     string,
     { sha256: string; totalBytes: number; files: Map<string, Uint8Array> }
@@ -176,27 +179,46 @@ export function pluginServer(
       }
     }
 
-    if (reqUrl === catalogPath) {
-      if (!source || req.url !== catalogPath) return json(404, { ok: false });
+    const check = reqUrl === catalogPath + "/check";
+    const download = reqUrl === catalogPath + "/update";
+    if (reqUrl === catalogPath || check || download) {
+      if (!source || req.url !== reqUrl || (download && !updates))
+        return json(404, { ok: false });
       if (req.method !== "POST") return json(405, { ok: false });
       let id: unknown;
+      let digest = "";
       try {
         const body = await readRequestJson(req, 1024);
         if (!body || typeof body !== "object" ||
-            Object.keys(body).length !== 1 || !("id" in body) ||
+            Object.keys(body).length !== (download ? 2 : 1) || !("id" in body) ||
             typeof body.id !== "string") throw new Error();
         id = body.id;
+        if (download) {
+          if (!("sha256" in body) || typeof body.sha256 !== "string" ||
+              !SHA256_PATTERN.test(body.sha256)) throw new Error();
+          digest = body.sha256;
+        }
       } catch {
         return json(400, { ok: false });
       }
       const entry = source.entries.find((item) => item.id === id);
       if (!entry) return json(404, { ok: false });
+      const controller = new AbortController();
+      res.once("close", () => controller.abort());
       try {
-        const bytes = await downloadCatalogPackage(entry, fetcher, source.directory);
+        if (check) {
+          const latest = updates ? await updates.check(entry, controller.signal) : entry;
+          return json(200, { entry: latest });
+        }
+        const bytes = download && updates
+          ? await updates.download(entry.id, digest, controller.signal)
+          : await downloadCatalogPackage(entry, fetcher, source.directory, controller.signal);
         res.setHeader("Content-Type", "application/octet-stream");
         res.setHeader("Content-Length", bytes.byteLength);
         res.end(bytes);
       } catch (error) {
+        if (error instanceof UpdateError)
+          return json(422, { ok: false, error: error.message });
         return json(error instanceof InvalidPackage ? 422 : 502, { ok: false });
       }
       return;
@@ -263,11 +285,15 @@ export function pluginServer(
         if (!allowed) {
           return json(400, { ok: false, error: "仅允许 HTTPS 或本机回环地址" });
         }
+        const controller = new AbortController();
+        res.once("close", () => controller.abort());
         const response = await fetcher(target.href, {
           method: "GET",
           headers: { Accept: "application/octet-stream" },
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
           redirect: "error",
-          signal: AbortSignal.timeout(30_000),
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]),
         });
         if (!response.ok) {
           await response.body?.cancel();

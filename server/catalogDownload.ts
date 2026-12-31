@@ -18,10 +18,10 @@ const releaseHosts = new Set([
 ]);
 
 export function releaseAsset(entry: CatalogEntry): URL {
-  return releaseAssetURL(packageInfo.version, entry.file);
+  return releaseAssetURL("v" + packageInfo.version, entry.file);
 }
 
-function releaseAssetURL(version: string, file: string) {
+function releaseAssetURL(tag: string, file: string) {
   return new URL(
     [
       "https:",
@@ -30,7 +30,7 @@ function releaseAssetURL(version: string, file: string) {
       packageInfo.distribution.repository,
       "releases",
       "download",
-      "v" + encodeURIComponent(version),
+      encodeURIComponent(tag),
       encodeURIComponent(file),
     ].join("/"),
   );
@@ -41,7 +41,7 @@ export class InvalidPackage extends Error {}
 export async function releasedBytes(
   entry: { file: string; bytes: number },
   fetcher: typeof fetch,
-  version = packageInfo.version,
+  tag = "v" + packageInfo.version,
   signal = AbortSignal.timeout(90_000),
   progress?: (received: number) => void,
 ) {
@@ -53,7 +53,7 @@ export async function releasedBytes(
     referrerPolicy: "no-referrer",
     signal,
   } as const;
-  let response = await fetcher(releaseAssetURL(version, entry.file), options);
+  let response = await fetcher(releaseAssetURL(tag, entry.file), options);
   if ([301, 302, 303, 307, 308].includes(response.status)) {
     await response.body?.cancel();
     const asset = new URL(response.headers.get("location") ?? "");
@@ -115,6 +115,7 @@ export async function downloadCatalogPackage(
   entry: CatalogEntry,
   fetcher: typeof fetch,
   directory?: string,
+  signal?: AbortSignal,
 ) {
   if (
     !Number.isSafeInteger(entry.bytes) ||
@@ -125,7 +126,12 @@ export async function downloadCatalogPackage(
     throw new InvalidPackage();
   const bytes = directory
     ? await localBytes(entry, directory)
-    : await releasedBytes(entry, fetcher);
+    : await releasedBytes(
+        entry,
+        fetcher,
+        undefined,
+        signal && AbortSignal.any([signal, AbortSignal.timeout(90_000)]),
+      );
   try {
     verifyCatalogEntry(entry, bytes.byteLength, await sha256Hex(bytes));
   } catch {
