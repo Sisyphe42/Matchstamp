@@ -54,6 +54,11 @@ plugins/splatoon3/**
 !plugins/splatoon3/core.ts
 !plugins/splatoon3/network.ts
 !plugins/splatoon3/index.ts
+!plugins/splatoon3/i18n
+!plugins/splatoon3/i18n/*.ts
+!plugins/splatoon3/i18n/messages.json
+!plugins/splatoon3/i18n/terms.json
+!plugins/splatoon3/i18n/guide.json
 !plugins/splatoon3/model
 !plugins/splatoon3/model/*.ts
 !plugins/splatoon3/import

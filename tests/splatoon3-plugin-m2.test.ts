@@ -386,7 +386,7 @@ test("M4: removed splatoon3 skips legacy localization in both upgradeVault and r
   }
 });
 
-test("M6: .vercelignore strictly allows plugins/splatoon3/core.ts and ignores stray files", () => {
+test("M6: .vercelignore includes plugin runtime and locale files but excludes stray files", () => {
   const ruleText = readFileSync(".vercelignore", "utf8");
   assert.match(ruleText, /^plugins\/splatoon3\/\*\*$/m);
   assert.match(ruleText, /^!plugins\/splatoon3\/core\.ts$/m);
@@ -412,6 +412,15 @@ test("M6: .vercelignore strictly allows plugins/splatoon3/core.ts and ignores st
     assert.equal(isIgnored("sdk/v3/compatibility.ts"), false);
     assert.equal(isIgnored("plugins/splatoon3/index.ts"), false);
     assert.equal(isIgnored("plugins/splatoon3/plugin.json"), false);
+    for (const file of [
+      "index.ts", "game.ts", "history.ts", "useLanguage.ts",
+      "messages.json", "terms.json", "guide.json",
+    ]) {
+      const path = "plugins/splatoon3/i18n/" + file;
+      assert.equal(isIgnored(path), false, path);
+    }
+    assert.equal(isIgnored("plugins/splatoon3/i18n/scratch.json"), true);
+    assert.equal(isIgnored("plugins/splatoon3/i18n/notes.txt"), true);
     assert.equal(isIgnored("plugins/splatoon3/assets/fonts/BlitzMain.woff2"), false);
     assert.equal(isIgnored("plugins/splatoon3/data/weaponNames.json"), false);
     assert.equal(isIgnored("plugins/splatoon3/ui/Home.tsx"), false);
