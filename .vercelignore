@@ -4,6 +4,7 @@
 !worker
 worker/*
 !worker/*.ts
+!LICENSE
 !package.json
 !package-lock.json
 !tsconfig.json
@@ -62,6 +63,7 @@ plugins/splatoon3/**
 !plugins/splatoon3/data
 !plugins/splatoon3/data/*.json
 !plugins/splatoon3/licenses
+!plugins/splatoon3/licenses/Code.txt
 !plugins/splatoon3/licenses/SplatoonFonts.txt
 !plugins/splatoon3/onboarding
 !plugins/splatoon3/onboarding/*.ts

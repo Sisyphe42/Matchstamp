@@ -146,10 +146,11 @@ try {
   await page.locator(".credits summary").click();
   await expect(region).toContainText("Nintendo");
   const bundled = await page.locator("#third-party-licenses").count();
-  if (bundled)
-    await expect(region.locator(".settingsCodeBox")).toContainText(
-      "DFPZongYiW7-GB",
-    );
+  if (bundled) {
+    const notices = region.locator(".settingsCodeBox");
+    await expect(notices).toContainText("Original Matchstamp plugin code");
+    await expect(notices).toContainText("DFPZongYiW7-GB");
+  }
   const auto = page.getByLabel("自动检查新局", { exact: true });
   if (preview) {
     await auto.uncheck();
@@ -195,10 +196,11 @@ try {
       page.locator('meta[http-equiv="Content-Security-Policy"]'),
     ).toHaveAttribute("content", /connect-src 'none'/);
   }
-  if (bundled)
-    await expect(region.locator(".settingsCodeBox")).toContainText(
-      "lucide-react",
-    );
+  if (bundled) {
+    const notices = region.locator(".settingsCodeBox");
+    await expect(notices).toContainText("Matchstamp contributors");
+    await expect(notices).toContainText("lucide-react");
+  }
   await assertNoGameLeak();
   await click("浅色");
   await click("切换游戏");

@@ -465,7 +465,7 @@ export function AppSettings({
 
           <LicenseNotice
             id="third-party-licenses"
-            title="第三方开源许可"
+            title="软件与第三方许可"
             fallback="软件许可清单随构建产物嵌入单文件页面。"
           />
           {artCredits}

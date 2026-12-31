@@ -47,6 +47,7 @@ async function inspectRelease(write: boolean) {
       "发行文件集合不符，缺少 [" + missing + "]，多出 [" + extra + "]",
     );
   }
+  const license = (await readFile("LICENSE", "utf8")).replaceAll("\r\n", "\n").trim();
   const entries = [];
   let manifest: string | undefined;
   for (const name of expected) {
@@ -54,6 +55,7 @@ async function inspectRelease(write: boolean) {
     const edition = editions.find((value) => archiveName(value) === name);
     if (edition) {
       const body = readArchive(edition, bytes);
+      if (!body.includes(license)) throw new Error("缺少软件许可 " + name);
       if (edition === "web" || edition === "web-base") {
         const plugins = body
           .subarray(0, 4096)

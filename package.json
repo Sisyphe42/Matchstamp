@@ -1,6 +1,7 @@
 {
   "name": "matchstamp",
   "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "distribution": {
     "repository": "Sisyphe42/Matchstamp",

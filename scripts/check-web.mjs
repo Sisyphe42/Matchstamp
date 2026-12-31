@@ -104,6 +104,8 @@ assert(
 );
 
 const licenseIds = ["third-party-licenses"];
+const licenseText = readFileSync("LICENSE", "utf8").replaceAll("\r\n", "\n").trim();
+assert(html.includes(licenseText), "软件许可不完整");
 const game = [];
 const pluginVersions = [];
 const faces = [...html.matchAll(/@font-face\s*\{[^}]*\}/g)].map(([css]) => css);

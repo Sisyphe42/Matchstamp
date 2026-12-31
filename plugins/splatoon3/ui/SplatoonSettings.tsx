@@ -232,7 +232,10 @@ export function SplatoonGameSettingsSection({
         </div>
       </section>
       <div className="settingsCard">
-        <LicenseNotice id="splatoon-licenses" title="游戏字体版权" />
+        <LicenseNotice
+          id={["splatoon-code-license", "splatoon-licenses"]}
+          title="插件许可与游戏字体版权"
+        />
         <SplatoonCredits />
       </div>
     </>

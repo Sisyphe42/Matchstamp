@@ -18,11 +18,15 @@ export function LicenseNotice({
   title,
   fallback,
 }: {
-  id: string;
+  id: string | readonly string[];
   title: string;
   fallback?: string;
 }) {
-  const text = useMemo(() => readLicenses(id), [id]) || fallback;
+  const text = useMemo(
+    () => (typeof id === "string" ? [id] : id)
+      .map(readLicenses).filter(Boolean).join("\n\n"),
+    [id],
+  ) || fallback;
   if (!text) return null;
   return (
     <details className="settingsDisclosure">

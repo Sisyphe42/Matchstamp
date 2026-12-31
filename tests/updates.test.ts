@@ -229,6 +229,7 @@ test("Scoop reuses the versioned Windows ZIP and only offers a read-only update 
   const win = manifest.architecture["64bit"];
   const url = new URL(win.url);
   assert.equal(manifest.version, packageInfo.version);
+  assert.equal(manifest.license, "MIT");
   assert.equal(url.protocol, "https:");
   assert.equal(url.host, "github.com");
   assert.equal(

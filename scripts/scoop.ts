@@ -17,7 +17,7 @@ export function scoopManifest(zip: Uint8Array) {
     version,
     description: "Matchstamp desktop client",
     homepage,
-    license: "Unknown",
+    license: packageInfo.license,
     architecture: {
       "64bit": {
         url: [

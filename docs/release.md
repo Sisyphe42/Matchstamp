@@ -29,7 +29,7 @@ matchstamp
 
 启动器依据可执行文件旁的 Scoop 安装记录判断渠道，直接打开安装目录下的程序也一样。**检查更新**保留查询和发行说明，服务器不创建替换程序的授权，也不接收安装请求。Scoop 只管理程序文件，插件仍在软件内逐次审查更新。升级、卸载和改用 ZIP 都不清理浏览器数据或本机配置。请勿同时运行两个占用同一端口的实例。
 
-运行 `npm run build:windows` 时，根据实际 ZIP 生成 `dist-release/matchstamp.json`，其中的版本、下载仓库取自根包，下载地址固定到该版本，摘要取 ZIP 的 SHA-256。已有 ZIP 可用 `npm run package:scoop` 重新生成。清单不执行安装脚本。仓库未声明软件许可，清单用 `Unknown`，不推定再分发授权。
+运行 `npm run build:windows` 时，根据实际 ZIP 生成 `dist-release/matchstamp.json`，其中的版本、下载仓库取自根包，下载地址固定到该版本，摘要取 ZIP 的 SHA-256。已有 ZIP 可用 `npm run package:scoop` 重新生成。清单不执行安装脚本。清单从根包读取 `MIT`。软件和插件的原创代码及文档按 [MIT](../LICENSE) 许可。插件数据集、第三方素材、字体和商标另按各自声明处理，发布前逐项核对[素材与许可](../ASSETS.md)。
 
 在 Windows 安装 PowerShell 7、Git 和 Scoop 后运行 `npm run scoop:test`。也可将 `MATCHSTAMP_SCOOP_SOURCE` 指向 Scoop 源码。验收使用临时配置、独立安装根目录和回环 HTTP 服务，将同一程序作为两版测试包，实际运行安装、命令入口、插件安装、错误摘要拦截、升级和卸载，再切回 ZIP 检查档案和插件。另一个隔离浏览器配置会在安装前写入 0.1.0 的合成档案，核对自动迁移与补装插件后记录是否保留。CI 的 Windows 任务固定 Scoop 源码提交，发布后还需验证真实下载地址。
 
@@ -148,6 +148,8 @@ git push origin refs/tags/v1.0.0
 
 ## 参考
 
+- [The MIT License](https://opensource.org/license/mit) 给出原文及保留版权与许可声明的要求。选择 MIT 便于复用 SDK，网页和桌面程序内嵌全文，独立插件随包携带自己的声明。
+- [SPDX · MIT License](https://spdx.org/licenses/MIT.html) 确认标准标识为 `MIT`，供根包、插件清单和 Scoop 使用。
 - [Scoop · App Manifests](https://github.com/ScoopInstaller/Scoop/wiki/App-Manifests) 给出架构、命令入口与校验值的定义。据此只为已有的 Windows x64 ZIP 生成入口和摘要。
 - [Scoop · Creating an app manifest](https://github.com/ScoopInstaller/Scoop/wiki/Creating-an-app-manifest) 与 [scoop-update.ps1](https://github.com/ScoopInstaller/Scoop/blob/fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5/libexec/scoop-update.ps1) 说明 URL 安装及升级时复用清单来源。采用稳定发行的固定清单入口，免去另行维护 bucket 和同步摘要。
 - [Scoop · manifest.ps1](https://github.com/ScoopInstaller/Scoop/blob/fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5/lib/manifest.ps1) 定义当前和旧版安装记录文件名。读取相邻记录即可辨别受管目录，不必修改程序或运行安装脚本。

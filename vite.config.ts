@@ -181,6 +181,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
                 () =>
                   notices(
                     "third-party-licenses",
+                    readFileSync("LICENSE", "utf8").replaceAll("\r\n", "\n") + "\n" +
                     packageLicenses([
                       "react",
                       "react-dom",

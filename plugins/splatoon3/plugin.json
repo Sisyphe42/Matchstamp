@@ -90,6 +90,12 @@
     ],
     "licenses": [
       {
+        "name": "Matchstamp plugin code",
+        "file": "licenses/Code.txt",
+        "spdx": "MIT",
+        "templateId": "splatoon-code-license"
+      },
+      {
         "name": "SplatoonFonts",
         "file": "licenses/SplatoonFonts.txt",
         "templateId": "splatoon-licenses"
