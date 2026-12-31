@@ -93,8 +93,14 @@ export async function checkModelSettings(
   const model = dialog.getByLabel("模型 ID");
   const list = dialog.getByLabel("选择模型");
   const open = () => button("模型设置").click();
+  const submit = async (view: Page, action: "保存配置" | "恢复默认") => {
+    await view.getByRole("button", { name: action, exact: true }).click();
+    await expect(
+      view.getByRole("button", { name: "正在保存…", exact: true }),
+    ).toBeHidden({ timeout: 20_000 });
+  };
   const save = async () => {
-    await button("保存配置").click();
+    await submit(page, "保存配置");
     await expect(dialog).toHaveCount(0);
     await expect(button("连接内置 AI")).toBeVisible();
   };
@@ -172,7 +178,7 @@ export async function checkModelSettings(
       "local-b 已响应 · 仅文字",
     );
     await save();
-    await other.getByRole("button", { name: "保存配置" }).click();
+    await submit(other, "保存配置");
     await expect(other.getByRole("alert")).toContainText("其他窗口");
     await expect(
       other.getByRole("button", { name: "保存配置" }),
@@ -218,7 +224,7 @@ export async function checkModelSettings(
     await expect(model).toHaveValue("text-a");
     await expect(dialog.getByLabel("允许附带图片和录像静帧")).not.toBeChecked();
     page.once("dialog", (message) => message.accept());
-    await button("恢复默认").click();
+    await submit(page, "恢复默认");
     await expect(dialog).toHaveCount(0);
     await expect(section).toContainText("已恢复默认设置");
     assert.ok(
@@ -312,7 +318,7 @@ export async function checkModelSettings(
       process.platform === "win32" ? await exportFile(true) : undefined;
     const reset = async () => {
       page.once("dialog", (message) => message.accept());
-      await button("恢复默认").click();
+      await submit(page, "恢复默认");
       await expect(dialog).toHaveCount(0);
       await open();
     };
