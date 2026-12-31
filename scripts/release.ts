@@ -78,6 +78,8 @@ async function inspectRelease(write: boolean) {
         checkDesktopRelease(body, edition, packageInfo.version);
         if (
           !body.includes("/__matchstamp/updates/") ||
+          !body.includes("/__matchstamp/plugins/catalog") ||
+          body.includes("fixture mount failed") ||
           body.includes("pause-download") ||
           body.includes("refuse-port")
         )

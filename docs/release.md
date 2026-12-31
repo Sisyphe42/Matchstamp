@@ -71,7 +71,8 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 | `npm run test:offline` | 离线构建、设置、跨游戏隔离、引导、导航、受限存储 |
 | `npm run test:web` | 两种网页单文件的构建、资源检查、浏览器验收和归档 |
 | `npm run test:runtime` | 开发页、本机预览的 MCP 和内置 AI |
-| `npm run test:client` | 当前平台桌面打包、首次选择、存储不足、重启、卸载重装、自建游戏、应用更新，以及实际启动器的 MCP 和内置 AI |
+| `npm run test:client` | 当前平台桌面打包、首次选择、存储不足、重启、卸载重装、自建游戏、插件和软件更新，以及实际启动器的 MCP 和内置 AI |
+| `npm run plugin:update:test` | 桌面打包后单独验证插件升级。隔离浏览器运行打包后的页面，本机服务模拟发行源与外部直链，覆盖校验、授权、取消、回滚、多窗口写入、刷新和文件更新。 |
 | `npm run update:test` | 原生平台打包后单独验证升级。在临时目录生成旧版，模拟发行源，验收取消下载、交接失败回滚、原端口重启、文件一致性、档案和插件保留、后台退出。打包预发布版时验证它不会被当成稳定版 |
 
 [CI 工作流](../.github/workflows/ci.yml)在分支推送、拉取请求或手动运行时启动。Ubuntu 执行 `npm run ci:core`，生成网页和一份独立插件。Windows x64、macOS arm64 和 macOS x64 分别下载同一份已测试的插件，执行 `npm run ci:desktop`。桌面任务只执行 `build:app:prepared` 及后续验收，不重建插件。最后在独立任务中汇总和复核文件。通过后可在该次运行的 Artifacts 中下载 `matchstamp-release`，保留七天。CI 只有仓库读取权限。

@@ -138,6 +138,11 @@ try {
   await openManager();
   await expect(row).toContainText("发行版");
   await expect(download).toHaveCount(0);
+  await row.getByRole("button", { name: "检查更新 " + item.name }).click();
+  await expect(
+    page.getByText(item.name + " 暂无适用于此客户端的新版。"),
+  ).toBeVisible();
+  assert.equal(downloads, 4);
   page.once("dialog", (dialog) => dialog.accept());
   await button("移除插件 " + item.name).click();
   await expect(row).toHaveCount(0);

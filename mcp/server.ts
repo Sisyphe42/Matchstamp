@@ -19,10 +19,11 @@ export function createRuntimeServer(
   html: Buffer,
   catalog?: CatalogSource,
   updates?: UpdateHandler,
+  fetcher = fetch,
 ) {
   const active = new Set<string>();
   const services = localServices(catalog ? active : undefined);
-  const plugins = pluginServer(fetch, false, catalog, active);
+  const plugins = pluginServer(fetcher, false, catalog, active);
   return createListener(html, updates, services, plugins);
 }
 
