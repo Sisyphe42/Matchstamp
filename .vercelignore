@@ -33,6 +33,7 @@ sdk/*
 !mcp
 mcp/*
 !mcp/*.ts
+mcp/check*.ts
 !server
 !server/*.ts
 !plugins

@@ -16,18 +16,34 @@ Windows 产物没有 Authenticode 签名。macOS 构建使用临时签名，未�
 
 网页压缩包只含静态页面。预装版每次从页面加载模块，手动安装的插件由浏览器按站点保存，无需部署插件数据库。日程缓存和上传编号核对函数按 [Vercel](vercel.md) 或 [Cloudflare Workers](cloudflare-workers.md) 的配置部署。普通断网版仍用 `npm run build` 单独生成。
 
-## 包管理器的取舍
+## Scoop 安装与升级
 
-目前优先维护 GitHub Release 的桌面 ZIP、软件内更新和独立插件。仓库尚未提供下列包管理器的安装清单。
+Windows x64 复用同一份 ZIP。含 `matchstamp.json` 的首个稳定版上线后，在有 Scoop 和 Git 的终端运行以下命令。
+
+```powershell
+scoop install https://github.com/Sisyphe42/Matchstamp/releases/latest/download/matchstamp.json
+matchstamp
+```
+
+请保留上述 Latest 清单地址。Scoop 会保存它，后续升级会重新读取。指定版本的清单地址会始终返回该版本。保存后用 Ctrl+C 停止本机服务，运行 `scoop update matchstamp`，再用 `matchstamp` 启动。卸载用 `scoop uninstall matchstamp`。随命令传入自选端口时，保持与原来相同的 `--port` 值。
+
+启动器依据可执行文件旁的 Scoop 安装记录判断渠道，直接打开安装目录下的程序也一样。**检查更新**保留查询和发行说明，服务器不创建替换程序的授权，也不接收安装请求。Scoop 只管理程序文件，插件仍在软件内逐次审查更新。升级、卸载和改用 ZIP 都不清理浏览器数据或本机配置。请勿同时运行两个占用同一端口的实例。
+
+运行 `npm run build:windows` 时，根据实际 ZIP 生成 `dist-release/matchstamp.json`，其中的版本、下载仓库取自根包，下载地址固定到该版本，摘要取 ZIP 的 SHA-256。已有 ZIP 可用 `npm run package:scoop` 重新生成。清单不执行安装脚本。仓库未声明软件许可，清单用 `Unknown`，不推定再分发授权。
+
+在 Windows 安装 PowerShell 7、Git 和 Scoop 后运行 `npm run scoop:test`。也可将 `MATCHSTAMP_SCOOP_SOURCE` 指向 Scoop 源码。验收使用临时配置、独立安装根目录和回环 HTTP 服务，将同一程序作为两版测试包，实际运行安装、命令入口、插件安装、错误摘要拦截、升级和卸载，再切回 ZIP 检查档案和插件。CI 的 Windows 任务固定 Scoop 源码提交，公开发布前还需验证真实下载地址。
+
+## 其他包管理器
+
+下列渠道暂未接入。
 
 | 渠道 | 何时值得接入 | 需要补齐的工作 |
 | --- | --- | --- |
-| Scoop | 已有稳定发行，Windows 用户需要命令行安装时优先考虑 | 自建 bucket，沿用 x64 ZIP 和 SHA-256，验证命令入口、升级、卸载和数据保留。 |
 | Homebrew | 两种 Mac 均实测稳定，签名和公证准备好后 | 自建 tap，根据架构选择对应文件和摘要，测试终端启动、升级和卸载。 |
 | npm | 外部作者需要在独立工程中开发插件时 | 单独发布 SDK 和脚手架。根工程为私有包，当前 SDK 仍引用宿主的类型和校验代码，需先确保打包后可脱离仓库使用。 |
 | WinGet | 希望在 Windows 系统包源中被搜索和安装时 | 维护每个版本的清单，另行处理社区仓库提交、审查和安装验证。 |
 
-接入桌面包管理器时，应由安装渠道负责升级程序。受管安装应显式标明来源，在界面提示相应升级命令，同时禁用本机服务的程序替换入口，避免包管理器记录的版本与磁盘文件不一致。插件仍由 Matchstamp 在当前浏览器内管理，保留逐次审查。通用 ZIP 的就地升级继续保留。
+其他桌面包管理器接入时也应由安装渠道负责升级，避免记录的版本与磁盘文件不一致。
 
 ## 本机打包
 
@@ -81,7 +97,7 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 
 将三个桌面 ZIP、两份网页 ZIP 和清单中全部 `.mspkg` 放在同一 `dist-release/`。文件名保持脚本生成的原名。每次版本升级请使用干净的产物目录。
 
-1. 运行 `npm run release:assemble`。仅允许预期文件，检查 ZIP 内文件名、权限、内容、网页版标识、桌面架构和各客户端内嵌的插件清单。桌面包必须包含更新入口，且不能携带升级测试夹具。通过后生成 `SHA256SUMS.txt`。
+1. 运行 `npm run release:assemble`。仅允许预期文件，检查 ZIP 内文件名、权限、内容、网页版标识、桌面架构和各客户端内嵌的插件清单。桌面包必须包含更新入口，且不能携带升级测试夹具。通过后生成 `matchstamp.json` 和包含该清单的 `SHA256SUMS.txt`。
 2. 运行 `npm run release:verify`。以只读方式复核所有内容与摘要，失败时检查来源并重新打包。不要为单个平台替换不同的插件包。
 3. 下载者可以在文件目录中用 PowerShell 的 `Get-FileHash -Algorithm SHA256 文件名` 或 macOS 的 `shasum -a 256 文件名` 核对相应条目。校验值用于检查内容一致性，仍需认准发布来源。
 
@@ -119,7 +135,9 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 
 ## 参考
 
-- [Scoop · App Manifests](https://github.com/ScoopInstaller/Scoop/wiki/App-Manifests) 与 [Buckets](https://github.com/ScoopInstaller/Scoop/wiki/Buckets) 说明架构、命令入口、摘要和自建仓库。现有 Windows 压缩包可复用，适合先尝试此渠道。
+- [Scoop · App Manifests](https://github.com/ScoopInstaller/Scoop/wiki/App-Manifests) 给出架构、命令入口与校验值的定义。据此只为已有的 Windows x64 ZIP 生成入口和摘要。
+- [Scoop · Creating an app manifest](https://github.com/ScoopInstaller/Scoop/wiki/Creating-an-app-manifest) 与 [scoop-update.ps1](https://github.com/ScoopInstaller/Scoop/blob/fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5/libexec/scoop-update.ps1) 说明 URL 安装及升级时复用清单来源。采用稳定发行的固定清单入口，免去另行维护 bucket 和同步摘要。
+- [Scoop · manifest.ps1](https://github.com/ScoopInstaller/Scoop/blob/fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5/lib/manifest.ps1) 定义当前和旧版安装记录文件名。读取相邻记录即可辨别受管目录，不必修改程序或运行安装脚本。
 - [Homebrew · Taps](https://docs.brew.sh/Taps) 说明自有仓库可以提供安装配方，便于分别验证两种 Mac 架构。
 - [npm · package.json](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#private) 说明 `private` 会阻止发布，因此将面向插件作者的发布包与根工程隔离。
 - [Microsoft · Submit packages to Windows Package Manager](https://learn.microsoft.com/en-us/windows/package-manager/package/) 说明提交清单和社区审核流程，用于评估额外维护成本。

@@ -13,11 +13,9 @@ export const updatePath = "/__matchstamp/updates/";
 
 export function desktopUpdates(
   target: DesktopTarget,
-  install: (
-    bytes: Buffer,
-    version: string,
-    signal: AbortSignal,
-  ) => Promise<void>,
+  install:
+    | ((bytes: Buffer, version: string, signal: AbortSignal) => Promise<void>)
+    | undefined,
   fetcher = fetch,
   background?: { token: string; stop: () => void },
 ) {
@@ -61,6 +59,8 @@ export function desktopUpdates(
     )
       return send(400, {});
     const token = req.headers["x-matchstamp-update"];
+    if (!checking && !install)
+      return send(403, { error: "请使用 Scoop 升级 Matchstamp。" });
     if (progress || cancel) {
       if (!transfer || token !== transfer.token) return send(403, {});
       if (cancel) transfer.cancel?.();
@@ -86,6 +86,8 @@ export function desktopUpdates(
         offer = undefined;
         const release = await checkRelease(target, signal, fetcher);
         if (!release) return send(200, { version: null });
+        if (!install)
+          return send(200, { version: release.version, manager: "scoop" });
         offer = {
           release,
           token: randomUUID(),
@@ -97,7 +99,12 @@ export function desktopUpdates(
           token: offer.token,
         });
       }
-      if (!offer || offer.expires <= Date.now() || token !== offer.token)
+      if (
+        !install ||
+        !offer ||
+        offer.expires <= Date.now() ||
+        token !== offer.token
+      )
         return send(409, { error: "更新确认已失效，请重新检查。" });
       const { release } = offer;
       const task = {

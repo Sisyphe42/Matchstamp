@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import { defaultPort, host, originFor } from "../src/runtime/address";
 import { createRuntimeServer } from "./server";
 import { desktopTarget } from "./platform";
+import { scoopManaged } from "./scoop";
 import { desktopInstaller } from "./update-install";
 import { UpdateError } from "./update-release";
 import { acceptHandoff, restartDesktop } from "./update-restart";
@@ -48,7 +49,13 @@ export function launch(html: Buffer, desktop: boolean, catalog: CatalogSource) {
       : undefined;
   let updates: UpdateHandler | undefined;
   let running: ReturnType<typeof createRuntimeServer>;
-  if (target) {
+  if (target === "windows-x64" && scoopManaged(process.execPath)) {
+    if (handoff) throw new Error("请使用 Scoop 升级 Matchstamp。");
+    html = Buffer.from(
+      html.toString().replace("<html ", '<html data-update-manager="scoop" '),
+    );
+    updates = desktopUpdates(target, undefined);
+  } else if (target) {
     const background = handoff
       ? { token: randomUUID(), stop: () => running.stop() }
       : undefined;

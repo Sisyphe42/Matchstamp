@@ -89,6 +89,19 @@ jobs:
           name: matchstamp-part-plugins
           path: dist-plugins
       - run: npm run ci:desktop
+      - name: Prepare isolated Scoop CLI
+        if: runner.os == 'Windows'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ScoopInstaller/Scoop
+          ref: fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5
+          path: test-results/scoop-source
+          persist-credentials: false
+      - name: Verify Scoop install, update and uninstall
+        if: runner.os == 'Windows'
+        run: npm run scoop:test
+        env:
+          MATCHSTAMP_SCOOP_SOURCE: test-results/scoop-source
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: matchstamp-part-${{ matrix.target }}

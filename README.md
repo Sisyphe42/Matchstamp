@@ -84,11 +84,19 @@
 
 桌面版用浏览器保存已装插件。请固定使用同一浏览器和端口，清理站点数据前先备份档案，另存需要的插件包。macOS 使用临时签名，未经过 Apple 公证，详见[打包与验证](docs/release.md)。
 
+Windows x64 也支持 [Scoop](docs/release.md#scoop-安装与升级)。首次含 `matchstamp.json` 的稳定版发布后，可用以下命令安装并启动。
+
+```powershell
+scoop install https://github.com/Sisyphe42/Matchstamp/releases/latest/download/matchstamp.json
+matchstamp
+```
+
 ### 检查与安装更新
 
 在 **资料与设置 → 软件设置 → 关于 Matchstamp** 点击 **检查更新**，首次选择游戏时也可直接检查。只有手动检查才会查询新版本。
 
-- Windows 和 macOS 发行程序从 GitHub 查询稳定版。请将解压后的程序放在可写目录，建议先备份档案。确认版本和发行说明，保存工作，关闭其他 Matchstamp 标签页，再点击 **下载并安装**。
+- Windows 和 macOS 发行程序从 GitHub 查询稳定版。使用 ZIP 时，请将解压后的程序放在可写目录，建议先备份档案。确认版本和发行说明，保存工作，关闭其他 Matchstamp 标签页，再点击 **下载并安装**。
+- Scoop 版在检查结果中标明安装来源。保存工作并以 Ctrl+C 退出程序后运行 `scoop update matchstamp`。游戏插件仍在软件内更新。
   - 下载时可查看进度并取消。校验通过后，程序会在原目录替换并重启，自动刷新当前页面。档案和已安装的插件保留。异常中断时参阅[恢复步骤](docs/release.md#桌面更新包)。
   - 新版在后台运行，可从检查更新旁的 **退出本机程序** 结束。若已关闭浏览器，可重新打开原来的本机地址。下次手动启动恢复终端模式。
 - 在线网页版只检查当前站点。点击 **刷新并更新** 加载同一站点的新版，预装版与基础版分别更新。预装版也能发现只提升了插件版本的站点更新。直接打开的本地 HTML 保持离线，源码运行也不会替换本机的 Node.js。

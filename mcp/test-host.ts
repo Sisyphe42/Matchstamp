@@ -17,10 +17,14 @@ export async function availablePort() {
   return addr.port;
 }
 
-export async function desktop(port = 0, directory = resolve("dist-plugins")) {
+export async function desktop(
+  port = 0,
+  directory = resolve("dist-plugins"),
+  executable = desktopExecutable,
+) {
   if (!port) port = await availablePort();
   const child = spawn(
-    desktopExecutable,
+    executable,
     ["--no-open", "--port", String(port), "--plugin-dir", directory],
     {
       windowsHide: true,

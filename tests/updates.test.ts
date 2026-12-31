@@ -21,6 +21,8 @@ import { desktopInstaller, removePrevious } from "../mcp/update-install";
 import { desktopUpdates, updatePath } from "../mcp/update-server";
 import { checkRelease, downloadRelease } from "../mcp/update-release";
 import { hasNewerRelease, newerSitePlugins } from "../src/updateVersion";
+import { scoopManifest } from "../scripts/scoop";
+import { scoopManaged } from "../mcp/scoop";
 
 const signal = new AbortController().signal;
 const target = "macos-arm64";
@@ -219,6 +221,65 @@ test("the single-file installer rejects local path confusion, trailing data and 
   zip.writeUInt32LE(2, dir + 24);
   zip.writeUInt32LE(2, 22);
   assert.throws(() => readArchive(target, zip));
+});
+
+test("Scoop reuses the versioned Windows ZIP and only offers a read-only update check", async (t) => {
+  const { zip, info } = fixture();
+  const manifest = scoopManifest(zip);
+  const win = manifest.architecture["64bit"];
+  const url = new URL(win.url);
+  assert.equal(manifest.version, packageInfo.version);
+  assert.equal(url.protocol, "https:");
+  assert.equal(url.host, "github.com");
+  assert.equal(
+    url.pathname,
+    [
+      "",
+      packageInfo.distribution.repository,
+      "releases",
+      "download",
+      "v" + packageInfo.version,
+      archiveName("windows-x64"),
+    ].join("/"),
+  );
+  assert.equal(win.hash, sha(zip));
+  assert.deepEqual(Object.keys(manifest.architecture), ["64bit"]);
+  assert.equal(manifest.bin, "Matchstamp.exe");
+  const dir = await mkdtemp(join(tmpdir(), "matchstamp-managed-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const exe = join(dir, manifest.bin);
+  assert.equal(scoopManaged(exe), false);
+  await writeFile(join(dir, "scoop-install.json"), "{}");
+  assert.equal(scoopManaged(exe), true);
+  let requests = 0;
+  const handler = desktopUpdates(target, undefined, async () => {
+    requests++;
+    return Response.json(info);
+  });
+  const { server, stop } = createRuntimeServer(
+    Buffer.alloc(0),
+    undefined,
+    handler,
+  );
+  t.after(stop);
+  server.listen(0, host);
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const origin = originFor(address.port);
+  const post = (action: string) =>
+    fetch(origin + updatePath + action, {
+      method: "POST",
+      headers: { Origin: origin, "X-Matchstamp-Update": "check" },
+    });
+  assert.deepEqual(await (await post("check")).json(), {
+    version,
+    manager: "scoop",
+  });
+  for (const action of ["install", "progress", "cancel"]) {
+    assert.equal((await post(action)).status, 403);
+  }
+  assert.equal(requests, 1);
 });
 
 test("the local update endpoint rejects external inputs and consumes one confirmation per install", async (t) => {

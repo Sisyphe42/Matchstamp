@@ -6,6 +6,7 @@ import { readCatalog } from "../mcp/build";
 import { checkDesktopRelease, desktopTargets } from "../mcp/platform";
 import packageInfo from "../package.json" with { type: "json" };
 import { formatSha256Sums } from "../sdk/v3";
+import { formatScoopManifest, scoopFile, writeScoopManifest } from "./scoop";
 
 const directory = "dist-release";
 const checksum = "SHA256SUMS.txt";
@@ -37,7 +38,7 @@ async function inspectRelease(write: boolean) {
   ].sort();
   const actual = files
     .map((file) => file.name)
-    .filter((name) => name !== checksum)
+    .filter((name) => name !== checksum && name !== scoopFile)
     .sort();
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
     const missing = expected.filter((file) => !actual.includes(file));
@@ -47,6 +48,7 @@ async function inspectRelease(write: boolean) {
     );
   }
   const entries = [];
+  let manifest: string | undefined;
   for (const name of expected) {
     const bytes = await readFile(join(directory, name));
     const edition = editions.find((value) => archiveName(value) === name);
@@ -76,6 +78,7 @@ async function inspectRelease(write: boolean) {
           throw new Error("网页发行内容不符 " + name);
       } else {
         checkDesktopRelease(body, edition, packageInfo.version);
+        if (edition === "windows-x64") manifest = formatScoopManifest(bytes);
         if (
           !body.includes("/__matchstamp/updates/") ||
           !body.includes("/__matchstamp/plugins/catalog") ||
@@ -93,6 +96,16 @@ async function inspectRelease(write: boolean) {
       sha256: createHash("sha256").update(bytes).digest("hex"),
     });
   }
+  if (!manifest) throw new Error("缺少 Windows 发行包");
+  const scoopPath = join(directory, scoopFile);
+  if (write) await writeFile(scoopPath, manifest);
+  const contents = await readFile(scoopPath);
+  if (contents.toString() !== manifest)
+    throw new Error("Scoop 清单与 Windows 发行包不符");
+  entries.push({
+    name: scoopFile,
+    sha256: createHash("sha256").update(contents).digest("hex"),
+  });
   const sums = formatSha256Sums(entries);
   const path = join(directory, checksum);
   if (write) await writeFile(path, sums);
@@ -104,6 +117,7 @@ async function inspectRelease(write: boolean) {
 const [command, ...rest] = process.argv.slice(2);
 if (rest.length) throw new Error("参数数量不符");
 if (command === "web") await packageWeb();
+else if (command === "scoop") await writeScoopManifest(directory);
 else if (command === "assemble" || command === "verify")
   await inspectRelease(command === "assemble");
-else throw new Error("请选择 web、assemble 或 verify");
+else throw new Error("请选择 web、scoop、assemble 或 verify");

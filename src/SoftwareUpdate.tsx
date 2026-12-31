@@ -8,7 +8,10 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { REPO_URL } from "./AppSettings";
-import { getRegisteredPlugin, listBuiltinPlugins } from "./host/registry/builtins";
+import {
+  getRegisteredPlugin,
+  listBuiltinPlugins,
+} from "./host/registry/builtins";
 import { Modal } from "./Modal";
 import { hasNewerRelease, newerSitePlugins } from "./updateVersion";
 
@@ -105,7 +108,9 @@ async function checkSite(signal: AbortSignal): Promise<Offer | undefined> {
     try {
       const excluded = new Set(
         listBuiltinPlugins()
-          .filter((plugin) => getRegisteredPlugin(plugin.manifest.id) !== plugin)
+          .filter(
+            (plugin) => getRegisteredPlugin(plugin.manifest.id) !== plugin,
+          )
           .map((plugin) => plugin.manifest.id),
       );
       const plugins = newerSitePlugins(local, remote, excluded);
@@ -119,16 +124,21 @@ async function checkSite(signal: AbortSignal): Promise<Offer | undefined> {
     : undefined;
 }
 
-async function checkUpdate(signal: AbortSignal): Promise<Offer | undefined> {
+async function checkUpdate(
+  signal: AbortSignal,
+  scoop: boolean,
+): Promise<Offer | undefined> {
   if (!__MATCHSTAMP_UPDATES__) return checkSite(signal);
   const data = await desktopRequest("check", "check", signal);
   if (data.version === null) return;
   if (
     typeof data.version !== "string" ||
     !hasNewerRelease(import.meta.env.APP_VERSION, data.version) ||
-    typeof data.token !== "string" ||
-    !Number.isSafeInteger(data.bytes) ||
-    data.bytes < 1
+    (scoop
+      ? data.manager !== "scoop"
+      : typeof data.token !== "string" ||
+        !Number.isSafeInteger(data.bytes) ||
+        data.bytes < 1)
   )
     throw new UpdateError("当前页面与本机程序版本不一致，请刷新页面。");
   return data;
@@ -190,6 +200,9 @@ function BackgroundExit({
 }
 
 export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
+  const scoop =
+    __MATCHSTAMP_UPDATES__ &&
+    document.documentElement.dataset.updateManager === "scoop";
   const background =
     __MATCHSTAMP_UPDATES__ && document.documentElement.dataset.updateSession;
   const [status, setStatus] = useState<Status>();
@@ -254,6 +267,7 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
     try {
       const offer = await checkUpdate(
         AbortSignal.any([request.signal, AbortSignal.timeout(20_000)]),
+        scoop,
       );
       if (!request.signal.aborted)
         setStatus(offer ? { state: "available", offer } : { state: "latest" });
@@ -304,7 +318,7 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
   const busy = status?.state === "installing";
   const checking = status?.state === "checking";
   const ready = status?.state === "available";
-  const reason = ready ? blocked() : "";
+  const reason = ready && !scoop ? blocked() : "";
   const Icon =
     busy || checking
       ? RefreshCw
@@ -355,7 +369,9 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
                 {ready && status.offer.plugins
                   ? status.offer.plugins.join("、")
                   : "当前版本 v" + import.meta.env.APP_VERSION}
+                {scoop && " · Scoop"}
                 {__MATCHSTAMP_UPDATES__ &&
+                  !scoop &&
                   "offer" in status &&
                   " · " +
                     (status.offer.bytes! / 1024 / 1024).toFixed(1) +
@@ -372,6 +388,7 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
                     : "正在查询当前站点。")}
                 {status.state === "failed" && status.message}
                 {ready &&
+                  !scoop &&
                   (reason ||
                     (__MATCHSTAMP_UPDATES__
                       ? "请保存工作并关闭其他 Matchstamp 标签页。安装后程序会在后台重启并刷新此页，档案和插件会保留。"
@@ -382,6 +399,12 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
                 <progress aria-label="下载进度" max={100} value={download} />
               )}
             </div>
+            {scoop && (
+              <p>
+                保存后退出 Matchstamp，在终端运行{" "}
+                <code>scoop update matchstamp</code>。插件仍可在软件内更新。
+              </p>
+            )}
             <div className="updateActions">
               {ready && __MATCHSTAMP_UPDATES__ && (
                 <a
@@ -405,7 +428,7 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
                 >
                   {cancelling ? "正在取消…" : "取消下载"}
                 </button>
-              ) : ready && !reason ? (
+              ) : ready && !reason && !scoop ? (
                 <button
                   className="btn primary"
                   type="button"

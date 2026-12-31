@@ -413,6 +413,8 @@ test("M6: .vercelignore strictly allows plugins/splatoon3/core.ts and ignores st
     assert.equal(isIgnored("plugins/splatoon3/ui/Home.tsx"), false);
     assert.equal(isIgnored("plugins/splatoon3/scratch.txt"), true);
     assert.equal(isIgnored("plugins/splatoon3/model/tmp.json"), true);
+    assert.equal(isIgnored("mcp/check-scoop.ts"), true);
+    assert.equal(isIgnored("scripts/scoop.ts"), true);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

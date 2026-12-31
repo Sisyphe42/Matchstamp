@@ -66,7 +66,7 @@ jobs:
           assets=()
           while read -r digest name; do
             [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
-            [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*\.(zip|mspkg)$ ]]
+            [[ "$name" == matchstamp.json || "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*\.(zip|mspkg)$ ]]
             [[ -f "$name" && ! -L "$name" ]]
             assets+=("$name")
           done < SHA256SUMS.txt
@@ -86,6 +86,7 @@ jobs:
             exit 0
           fi
           [[ "$GITHUB_REF_NAME" == v* && -z "$PLUGIN_FILE" ]]
+          [[ "$(awk '$2 == "matchstamp.json" {n++} END {print n+0}' SHA256SUMS.txt)" == 1 ]]
           options=()
           if [[ "${GITHUB_REF_NAME%%+*}" == *-* ]]; then
             options+=(--prerelease)
