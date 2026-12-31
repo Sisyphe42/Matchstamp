@@ -68,7 +68,7 @@
 
 ## stat.ink
 
-2026-12-28 更新。已接入对战与打工的公开单局、列表核对和补录。分别抽查一条公开记录，单局与列表的服务端编号及顶层字段集合相同，因此批量核对直接读取列表，避免逐条追加请求。两类详情均只用匿名 GET，路径和账号校验见[单局与历史核对](../src/statReview.ts)。
+2026-12-28 更新。已接入对战与打工的公开单局、列表核对和补录。分别抽查一条公开记录，单局与列表的服务端编号及顶层字段集合相同，因此批量核对直接读取列表，避免逐条追加请求。两类详情均只用匿名 GET，路径和账号校验见[单局与历史核对](../plugins/splatoon3/import/statReview.ts)。
 
 站点根地址为 [stat.ink](https://stat.ink/)。以下按[网页导出路由](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/config/web/urlRules/spl3.php)、[v3 路由](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/config/web/urlRules/api3.php)和[鉴权配置](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/controllers/ApiV3Controller.php)核对。另实测 [GET /api/v3/rule](https://stat.ink/api/v3/rule) 返回 HTTP 200，样本为 6 项，字段有 `key`、`aliases`、`name`、`short_name`。
 
@@ -81,7 +81,7 @@
 | 已上传记录核对 | `GET /api/v3/s3s/uuid-list`、`GET /api/v3/salmon/uuid-list` | 需本人 Bearer 密钥。[对战列表](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/actions/api/v3/s3s/UuidListAction.php)返回客户端 UUID，可按 `lobby` 过滤 |
 | 上传、删除 | `POST` 或 `PUT` 到 `/api/v3/battle`、`/api/v3/salmon`，删除用 `DELETE` 并追加 `/{uuid}` | 需鉴权，会改动远端数据。参见[对战上传规范](https://github.com/fetus-hina/stat.ink/wiki/Spl3-API%3A-Battle-%EF%BC%8D-Post)。读取个人列表走上面的网页导出 |
 
-**容易混淆的两个 ID**　按[对战序列化代码](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/components/formatters/api/v3/BattleApiFormatter.php)，JSON 的 `id` 是服务端对局 UUID，填入单局详情路径。JSON 的 `uuid` 对应 `client_uuid`，供上传端查重。[Matchstamp 导入器](../src/importer.ts)以来源账号和 `id` 区分记录，区分 `kill` 与 `kill_or_assist`。`start_at.time` 是对局的时间戳，不能直接当播放器秒数。`link_url` 也需要与本地文件另行匹配。
+**容易混淆的两个 ID**　按[对战序列化代码](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/components/formatters/api/v3/BattleApiFormatter.php)，JSON 的 `id` 是服务端对局 UUID，填入单局详情路径。JSON 的 `uuid` 对应 `client_uuid`，供上传端查重。[Matchstamp 导入器](../plugins/splatoon3/import/importer.ts)以来源账号和 `id` 区分记录，区分 `kill` 与 `kill_or_assist`。`start_at.time` 是对局的时间戳，不能直接当播放器秒数。`link_url` 也需要与本地文件另行匹配。
 
 **站内接口与批量数据**　[站内控制器](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/controllers/ApiInternalController.php)另有 [`/api/internal/current-schedule3`](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/actions/api/internal/v3/CurrentSchedule3Action.php) 返回当前时段和队列，以及 `ogp-profile3` 和修改对战、打工链接的站内操作。轮换可直接查下文的公开上游。按首页提示串行、低频访问。做社区统计优先用[批量下载与字段说明](https://stat.ink/downloads)，分开处理对战和打工 CSV，避免把社区样本写进个人档案。
 

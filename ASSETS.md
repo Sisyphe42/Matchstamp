@@ -6,7 +6,7 @@
 
 [网页版](docs/vercel.md)用于非商业个人复盘。网页保留 Matchstamp 标志、内置游戏图形与标题字体、Lucide、Archivo Black 和 Game-icons.net 图形。开源依赖许可和游戏字体版权信息随单文件提供。打开网页后不从外站加载图标或字体。
 
-网页版和本机版共用[内置图片](plugins/splatoon3/assets/previewImages.ts)与[主题纹理](plugins/splatoon3/assets/previewTextures.css)，确保导入的战绩在两个入口都能显示对应场地、配装和打工图标。[构建校验](scripts/check-web.mjs)逐一比对 `plugins/splatoon3/assets/art` 的 27 张图、`plugins/splatoon3/assets/stages` 的 33 张[高清场地图](STAGES.md)（WebP）、`plugins/splatoon3/assets/splatAssets` 的 393 张图，并核对样式表里嵌入的 `BlitzMain.woff2` 和 `DFP_GBZY7.woff2` 与 `plugins/splatoon3/assets/fonts` 中的文件一致。个人录像、单独下载的 `splat-assets/` 扩展包及未列入构建范围的本机文件不随网页发布。
+预装网页版和桌面版的独立游戏插件共用[内置图片](plugins/splatoon3/assets/previewImages.ts)与[主题纹理](plugins/splatoon3/assets/previewTextures.css)，确保导入的战绩在两个入口都能显示对应场地、配装和打工图标。[构建校验](scripts/check-web.mjs)逐一比对 `plugins/splatoon3/assets/art` 的 27 张图、`plugins/splatoon3/assets/stages` 的 33 张[高清场地图](STAGES.md)（WebP）、`plugins/splatoon3/assets/splatAssets` 的 393 张图，并核对样式表里嵌入的 `BlitzMain.woff2` 和 `DFP_GBZY7.woff2` 与 `plugins/splatoon3/assets/fonts` 中的文件一致。基础网页版与桌面程序本体不含这些游戏资源。个人录像、单独下载的 `splat-assets/` 扩展包及未列入构建范围的本机文件不随网页发布。
 
 ## Matchstamp 标志
 
@@ -34,14 +34,14 @@
 | 繁中 [BlitzMain_L](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_TWzh.Nin_NX_NVN/fcpx/BlitzMain_L.bfcpx)、[BlitzMain_S](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_TWzh.Nin_NX_NVN/fcpx/BlitzMain_S.bfcpx) | BlitzMain | 华康华综体 W5（`DFPT_AZ5`，细字） | 仅核对字形，不打包 |
 | [简中 BlitzBold_L](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_CNzh.Nin_NX_NVN/fcpx/BlitzBold_L.bfcpx)、[繁中 BlitzBold_L](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/NintendoFormat/Font_TWzh.Nin_NX_NVN/fcpx/BlitzBold_L.bfcpx) | BlitzBold | 简中 `DFP_GBZY9`、繁中 `DFPT_ZY9` | 用于区分粗字配置，不打包 |
 
-华康字型的[華康華綜體](https://www.dynacw.com.tw/product/product_download_detail.aspx?fid=97)产品页用于确认字体名称和 W5 字重。游戏繁中版的 [DFPT_AZ5.ttf](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/Decrypted/DFPT_AZ5.ttf) 内部名称为 `DFPHuaZongW5-B5`。按[场地词表](src/stageNames.ts)逐字检查，这一份 W5 能完整显示全部 33 个繁中场地名，但只能完整显示 1 个简中场地名，缺少「鱼」「场」「赛」等字。简中 W7 可完整显示 33 个简中场地名，因此沿用 W7，避免一个标题里混入系统字形。
+华康字型的[華康華綜體](https://www.dynacw.com.tw/product/product_download_detail.aspx?fid=97)产品页用于确认字体名称和 W5 字重。游戏繁中版的 [DFPT_AZ5.ttf](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/Decrypted/DFPT_AZ5.ttf) 内部名称为 `DFPHuaZongW5-B5`。按[场地词表](plugins/splatoon3/model/stageNames.ts)逐字检查，这一份 W5 能完整显示全部 33 个繁中场地名，但只能完整显示 1 个简中场地名，缺少「鱼」「场」「赛」等字。简中 W7 可完整显示 33 个简中场地名，因此沿用 W7，避免一个标题里混入系统字形。
 
 - [BlitzMain.woff2](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/ExtraFormat/BlitzMain.woff2) 提供英文字母、数字等字形，保留仓库已有的原文件，字体内部名称为 `Splatoon2`。
 - [华康新综艺 W7 简体版 DFP_GBZY7.ttf](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/Decrypted/DFP_GBZY7.ttf) 提供汉字。用 FontTools 4.65.0 转成 [DFP_GBZY7.woff2](plugins/splatoon3/assets/fonts/DFP_GBZY7.woff2)，保留全部 7,703 个字符映射、字宽和字体内部名称 `DFPZongYiW7-GB`，以覆盖不同场地、武器和后续活动名称。
 
 [游戏主题](plugins/splatoon3/assets/previewTextures.css)把两份字体直接嵌入样式表。开发预览和各版本都不要求系统预装。关掉游戏主题后标题恢复常规字形，场地数据表和逐局记录始终用常规字体。[字体版权信息](plugins/splatoon3/licenses/SplatoonFonts.txt)保留在游戏设置中。游戏字体的对外再分发许可尚未确认。
 
-`src/splatAssets/battleUI` 收录 16 张透明 PNG，按 192 像素高度渲染。[SplatNet 3 公开前端](https://api.lp1.av5ja.srv.nintendo.net/static/js/main.8f32ce85.js) 用于确定比赛与规则的对应关系，提取祭典、鱿鱼、章鱼和墨点的矢量图形。与打工图标采用相同的本地渲染方式，避免缩放低分辨率描边图时丢失细节。
+`plugins/splatoon3/assets/splatAssets/battleUI` 收录 16 张透明 PNG，按 192 像素高度渲染。[SplatNet 3 公开前端](https://api.lp1.av5ja.srv.nintendo.net/static/js/main.8f32ce85.js) 用于确定比赛与规则的对应关系，提取祭典、鱿鱼、章鱼和墨点的矢量图形。与打工图标采用相同的本地渲染方式，避免缩放低分辨率描边图时丢失细节。
 
 | 用途 | 图形来源与处理 |
 |---|---|
@@ -74,7 +74,7 @@
 
 ## 任天堂官网
 
-下表各图 © Nintendo，来自《斯普拉遁 3》日本官网的[首页](https://www.nintendo.com/jp/switch/av5ja/index.html)、[祭典](https://www.nintendo.com/jp/switch/av5ja/fes/index.html)、[蛮颓镇](https://www.nintendo.com/jp/switch/av5ja/world/index.html)、[鱿鱼圈 3](https://www.nintendo.com/jp/switch/av5ja/online/index.html)和[武器与装备](https://www.nintendo.com/jp/switch/av5ja/customize/index.html)。原始 PNG 放在 src/art，通过 CSS 分层、定位、遮罩和缩放。使用条件参见[任天堂网站政策](https://www.nintendo.com/jp/about_hp.html)。
+下表各图 © Nintendo，来自《斯普拉遁 3》日本官网的[首页](https://www.nintendo.com/jp/switch/av5ja/index.html)、[祭典](https://www.nintendo.com/jp/switch/av5ja/fes/index.html)、[蛮颓镇](https://www.nintendo.com/jp/switch/av5ja/world/index.html)、[鱿鱼圈 3](https://www.nintendo.com/jp/switch/av5ja/online/index.html)和[武器与装备](https://www.nintendo.com/jp/switch/av5ja/customize/index.html)。原始 PNG 放在 plugins/splatoon3/assets/art，通过 CSS 分层、定位、遮罩和缩放。使用条件参见[任天堂网站政策](https://www.nintendo.com/jp/about_hp.html)。
 
 | 文件与原图链接 | 界面位置 | SHA-256 前 12 位 |
 |---|---|---|
@@ -109,60 +109,60 @@
 
 下表随仓库保留的内置用图 © Nintendo，Data provided by Lean（取自同一固定提交 [Leanny/splat3 @ `b669d55e0eef`](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189) 的 `images/gear`、`images/npl`、`images/badge`、`images/brand`、`images/medal`、`images/skill`、`images/subspe`、`images/weapon_flat`、`images/zakka`），未获得任天堂对外再分发或商业使用许可。运行 `npm run sync:assets` 可将完整本地素材包同步到已被 Git 忽略的 `splat-assets/` 目录，由本机开发/演示服务通过 `/__matchstamp/splat-assets/` 只读加载，不随源码或公开产物分发。
 
-- **表彰章（`src/splatAssets/medal/`，2 张）**：`IconMedal_00.png`（金章，SHA-256 `5ca1bef5ecb8`）、`IconMedal_01.png`（银章，SHA-256 `7e24ba8124d7`）。
-- **技能词条（`src/splatAssets/skill/`，27 张）**：全部 26 项装备技能 + `Unknown.png` 官方高精图（用于选手详情卡片）。
-- **副武器与特殊武器（`src/splatAssets/subspe/`，33 张）**：全部 14 种对战副武器（`Wsb_*00.png`）与 19 种特殊武器（`Wsp_*00.png`）官方高精图（用于选手详情卡片）。
-- **装备品牌（`src/splatAssets/brand/`，21 张）**：全部 21 个游戏内品牌 Logo（`B00.png`–`B99.png`）。
-- **主武器（`src/splatAssets/weapon/`）** 收录 174 把对战武器及 8 把熊先生印章武器的原生透明图。按 [Leanny/splat3 武器图](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/weapon_flat)的文件名匹配各语言名称和来源键。各版本使用相同原图，避免缩小像素贴纸后产生白边，也能区分同一武器的不同套装。
+- **表彰章（`plugins/splatoon3/assets/splatAssets/medal/`，2 张）**：`IconMedal_00.png`（金章，SHA-256 `5ca1bef5ecb8`）、`IconMedal_01.png`（银章，SHA-256 `7e24ba8124d7`）。
+- **技能词条（`plugins/splatoon3/assets/splatAssets/skill/`，27 张）**：全部 26 项装备技能 + `Unknown.png` 官方高精图（用于选手详情卡片）。
+- **副武器与特殊武器（`plugins/splatoon3/assets/splatAssets/subspe/`，33 张）**：全部 14 种对战副武器（`Wsb_*00.png`）与 19 种特殊武器（`Wsp_*00.png`）官方高精图（用于选手详情卡片）。
+- **装备品牌（`plugins/splatoon3/assets/splatAssets/brand/`，21 张）**：全部 21 个游戏内品牌 Logo（`B00.png`–`B99.png`）。
+- **主武器（`plugins/splatoon3/assets/splatAssets/weapon/`）** 收录 174 把对战武器及 8 把熊先生印章武器的原生透明图。按 [Leanny/splat3 武器图](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/weapon_flat)的文件名匹配各语言名称和来源键。各版本使用相同原图，避免缩小像素贴纸后产生白边，也能区分同一武器的不同套装。
 - **打工高清素材（50 张）** 包括 7 张[场地横幅](STAGES.md#打工场地)、3 枚鳞片、18 张巨大鲑鱼与头目鲑鱼图和 22 套[打工工作服](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/images/coopSkin)。按[简体中文名称表](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/CNzh.json)和[英文名称表](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/USen.json)的 `CommonMsg/Coop/CoopSkinName` 核对编号，让导入不同语言的班次都能在选手卡显示同一套服装。
-- **新增 X 徽章与涂鸦贴纸**：`Badge_XRank_Lv02.png`（`713dc7d81ca2`）、`Badge_Fest10xBattle_Win_Lv02.png`（`5bf1985dcdbf`）、`Badge_XPower_Atlantic_Lv00.png`（`120fede77873`）以及 4 张 `src/art/Emi_Sti_Decoration_{18,19,20,31}.png`（`42202afe2a9b`、`28e220e69bb9`、`fd972733faaf`、`6fec8353926b`）。
+- **新增 X 徽章与涂鸦贴纸**：`Badge_XRank_Lv02.png`（`713dc7d81ca2`）、`Badge_Fest10xBattle_Win_Lv02.png`（`5bf1985dcdbf`）、`Badge_XPower_Atlantic_Lv00.png`（`120fede77873`）以及 4 张 `plugins/splatoon3/assets/art/Emi_Sti_Decoration_{18,19,20,31}.png`（`42202afe2a9b`、`28e220e69bb9`、`fd972733faaf`、`6fec8353926b`）。
 
 | 类型 | 文件名 | 游戏内名称 / ID | SHA-256 前 12 位 |
 | --- | --- | --- | --- |
-| 装备（头） | `src/splatAssets/gear/Hed_CAP000.png` | 海胆BB帽 / Urchins Cap (`1000`) | `18f236c5eb2b` |
-| 装备（头） | `src/splatAssets/gear/Hed_EYE002.png` | 飞行员护目镜 / Pilot Goggles (`3002`) | `c119d16f04a3` |
-| 装备（头） | `src/splatAssets/gear/Hed_HDP000.png` | 工作室耳机 / Studio Headphones (`5000`) | `9549252ecd22` |
-| 装备（衣） | `src/splatAssets/gear/Clt_PRK014.png` | 巴哈连帽上衣 天蓝色 / Sudadera Celeste (`10014`) | `610ccc8edc78` |
-| 装备（衣） | `src/splatAssets/gear/Clt_TES067.png` | 无法无天T恤配手链 / Annaki Bracelet Tee (`1067`) | `4ed3ded36eea` |
-| 装备（衣） | `src/splatAssets/gear/Clt_VST012.png` | 长腿护甲 莱姆绿 / Lime Battlecrab Shell (`9012`) | `8818e330fcda` |
-| 装备（鞋） | `src/splatAssets/gear/Shs_BOT020.png` | 磨砂皮革靴xSJ / Skipjack Work Boots (`6020`) | `e460adee1f5a` |
-| 装备（鞋） | `src/splatAssets/gear/Shs_BOT025.png` | 摇滚靴 粉红色 / Punk Pinks (`6025`) | `afb95351ab38` |
-| 装备（鞋） | `src/splatAssets/gear/Shs_SHT026.png` | 虾蛄关节运动鞋 / Blue Shrimpsiders (`3026`) | `0a6a67fb0fb8` |
-| 打工名牌 | `src/splatAssets/npl/Npl_Coop_Season07_Lv03.png` | `NameplateBackground-2303` | `2d5a34af360f` |
-| 打工名牌 | `src/splatAssets/npl/Npl_Coop_Season03_Lv01.png` | `NameplateBackground-2101` | `8ece6aadb72d` |
-| 打工名牌 | `src/splatAssets/npl/Npl_Coop_Season01_Lv01.png` | `NameplateBackground-2001` | `a26ad2d31d05` |
-| 打工名牌 | `src/splatAssets/npl/Npl_Coop_Season01_Lv03.png` | `NameplateBackground-2003` | `ce42cc6f0278` |
-| 打工名牌 | `src/splatAssets/npl/Npl_Coop_Season01_Lv04.png` | `NameplateBackground-2004` | `84da8aa9a734` |
-| 打工名牌 | `src/splatAssets/npl/Npl_Coop_Season05_Lv02.png` | `NameplateBackground-2202` | `5a7daf1be31f` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakeup_Lv00.png` | `Badge-5000010` | `e8d80ac5aac1` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakespiral_Lv00.png` | `Badge-5000020` | `ba558fe24ef8` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakelift_Lv00.png` | `Badge-5000040` | `29dc57de73df` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakeship_Lv00.png` | `Badge-5000060` | `60ffc4e6ea09` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakedent_Lv00.png` | `Badge-5000070` | `c661c5dd424f` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakehighway_Lv00.png` | `Badge-5000080` | `dfbfaef54bbb` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopGrade_Normal_Shakerail_Lv00.png` | `Badge-5000090` | `0edd1e024951` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopClearDangerRateMax.png` | `Badge-5110000` | `00dc9100c560` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopBossKillNum_SakelienGiant_Lv00.png` | `Badge-5210000` | `278e10f76273` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopBossKillNum_SakeRope_Lv00.png` | `Badge-5210100` | `e76b135a2b5f` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopBossKillNum_SakeJaw_Lv00.png` | `Badge-5210200` | `b1d1be670db9` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopKillTripleBoss_Lv00.png` | `Badge-5211000` | `f57b51ce37e4` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopBigRunTrophy_Lv00.png` | `Badge-5220000` | `31795acdfb69` |
-| 打工徽章 | `src/splatAssets/badge/Badge_CoopContestTrophy_Lv00.png` | `Badge-5230000` | `8a6001da6563` |
-| 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv01.png` | `NameplateBackground-11001` | `18a604722a8a` |
-| 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv02.png` | `NameplateBackground-11002` | `36109546205d` |
-| 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv03.png` | `NameplateBackground-11003` | `6ce41d3c7c95` |
-| 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv04.png` | `NameplateBackground-11004` | `2e4a89285f23` |
-| 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv15.png` | `NameplateBackground-11015` | `b325cc9332ef` |
-| 铭牌底图 | `src/splatAssets/npl/Npl_Catalog_Season01_Lv16.png` | `NameplateBackground-11016` | `1991d169994e` |
-| 铭牌徽章 | `src/splatAssets/badge/Badge_CatalogueLevel_Lv00.png` | `Badge-3102000` | `b6d3f84c6bbd` |
-| 铭牌徽章 | `src/splatAssets/badge/Badge_CatalogueLevel_Lv01.png` | `Badge-3102001` | `a6a7a1689d5b` |
-| 铭牌徽章 | `src/splatAssets/badge/Badge_PlayerRank_Lv00.png` | `Badge-4100800` | `9888e5ae1e7a` |
-| 铭牌徽章 | `src/splatAssets/badge/Badge_PlayerRank_Lv01.png` | `Badge-4100801` | `192a4086e2a3` |
+| 装备（头） | `plugins/splatoon3/assets/splatAssets/gear/Hed_CAP000.png` | 海胆BB帽 / Urchins Cap (`1000`) | `18f236c5eb2b` |
+| 装备（头） | `plugins/splatoon3/assets/splatAssets/gear/Hed_EYE002.png` | 飞行员护目镜 / Pilot Goggles (`3002`) | `c119d16f04a3` |
+| 装备（头） | `plugins/splatoon3/assets/splatAssets/gear/Hed_HDP000.png` | 工作室耳机 / Studio Headphones (`5000`) | `9549252ecd22` |
+| 装备（衣） | `plugins/splatoon3/assets/splatAssets/gear/Clt_PRK014.png` | 巴哈连帽上衣 天蓝色 / Sudadera Celeste (`10014`) | `610ccc8edc78` |
+| 装备（衣） | `plugins/splatoon3/assets/splatAssets/gear/Clt_TES067.png` | 无法无天T恤配手链 / Annaki Bracelet Tee (`1067`) | `4ed3ded36eea` |
+| 装备（衣） | `plugins/splatoon3/assets/splatAssets/gear/Clt_VST012.png` | 长腿护甲 莱姆绿 / Lime Battlecrab Shell (`9012`) | `8818e330fcda` |
+| 装备（鞋） | `plugins/splatoon3/assets/splatAssets/gear/Shs_BOT020.png` | 磨砂皮革靴xSJ / Skipjack Work Boots (`6020`) | `e460adee1f5a` |
+| 装备（鞋） | `plugins/splatoon3/assets/splatAssets/gear/Shs_BOT025.png` | 摇滚靴 粉红色 / Punk Pinks (`6025`) | `afb95351ab38` |
+| 装备（鞋） | `plugins/splatoon3/assets/splatAssets/gear/Shs_SHT026.png` | 虾蛄关节运动鞋 / Blue Shrimpsiders (`3026`) | `0a6a67fb0fb8` |
+| 打工名牌 | `plugins/splatoon3/assets/splatAssets/npl/Npl_Coop_Season07_Lv03.png` | `NameplateBackground-2303` | `2d5a34af360f` |
+| 打工名牌 | `plugins/splatoon3/assets/splatAssets/npl/Npl_Coop_Season03_Lv01.png` | `NameplateBackground-2101` | `8ece6aadb72d` |
+| 打工名牌 | `plugins/splatoon3/assets/splatAssets/npl/Npl_Coop_Season01_Lv01.png` | `NameplateBackground-2001` | `a26ad2d31d05` |
+| 打工名牌 | `plugins/splatoon3/assets/splatAssets/npl/Npl_Coop_Season01_Lv03.png` | `NameplateBackground-2003` | `ce42cc6f0278` |
+| 打工名牌 | `plugins/splatoon3/assets/splatAssets/npl/Npl_Coop_Season01_Lv04.png` | `NameplateBackground-2004` | `84da8aa9a734` |
+| 打工名牌 | `plugins/splatoon3/assets/splatAssets/npl/Npl_Coop_Season05_Lv02.png` | `NameplateBackground-2202` | `5a7daf1be31f` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopGrade_Normal_Shakeup_Lv00.png` | `Badge-5000010` | `e8d80ac5aac1` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopGrade_Normal_Shakespiral_Lv00.png` | `Badge-5000020` | `ba558fe24ef8` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopGrade_Normal_Shakelift_Lv00.png` | `Badge-5000040` | `29dc57de73df` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopGrade_Normal_Shakeship_Lv00.png` | `Badge-5000060` | `60ffc4e6ea09` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopGrade_Normal_Shakedent_Lv00.png` | `Badge-5000070` | `c661c5dd424f` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopGrade_Normal_Shakehighway_Lv00.png` | `Badge-5000080` | `dfbfaef54bbb` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopGrade_Normal_Shakerail_Lv00.png` | `Badge-5000090` | `0edd1e024951` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopClearDangerRateMax.png` | `Badge-5110000` | `00dc9100c560` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopBossKillNum_SakelienGiant_Lv00.png` | `Badge-5210000` | `278e10f76273` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopBossKillNum_SakeRope_Lv00.png` | `Badge-5210100` | `e76b135a2b5f` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopBossKillNum_SakeJaw_Lv00.png` | `Badge-5210200` | `b1d1be670db9` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopKillTripleBoss_Lv00.png` | `Badge-5211000` | `f57b51ce37e4` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopBigRunTrophy_Lv00.png` | `Badge-5220000` | `31795acdfb69` |
+| 打工徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CoopContestTrophy_Lv00.png` | `Badge-5230000` | `8a6001da6563` |
+| 铭牌底图 | `plugins/splatoon3/assets/splatAssets/npl/Npl_Catalog_Season01_Lv01.png` | `NameplateBackground-11001` | `18a604722a8a` |
+| 铭牌底图 | `plugins/splatoon3/assets/splatAssets/npl/Npl_Catalog_Season01_Lv02.png` | `NameplateBackground-11002` | `36109546205d` |
+| 铭牌底图 | `plugins/splatoon3/assets/splatAssets/npl/Npl_Catalog_Season01_Lv03.png` | `NameplateBackground-11003` | `6ce41d3c7c95` |
+| 铭牌底图 | `plugins/splatoon3/assets/splatAssets/npl/Npl_Catalog_Season01_Lv04.png` | `NameplateBackground-11004` | `2e4a89285f23` |
+| 铭牌底图 | `plugins/splatoon3/assets/splatAssets/npl/Npl_Catalog_Season01_Lv15.png` | `NameplateBackground-11015` | `b325cc9332ef` |
+| 铭牌底图 | `plugins/splatoon3/assets/splatAssets/npl/Npl_Catalog_Season01_Lv16.png` | `NameplateBackground-11016` | `1991d169994e` |
+| 铭牌徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CatalogueLevel_Lv00.png` | `Badge-3102000` | `b6d3f84c6bbd` |
+| 铭牌徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_CatalogueLevel_Lv01.png` | `Badge-3102001` | `a6a7a1689d5b` |
+| 铭牌徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_PlayerRank_Lv00.png` | `Badge-4100800` | `9888e5ae1e7a` |
+| 铭牌徽章 | `plugins/splatoon3/assets/splatAssets/badge/Badge_PlayerRank_Lv01.png` | `Badge-4100801` | `192a4086e2a3` |
 
 ## 社区资源
 
-- [名牌称号词表](src/byname.json)根据 [Leanny/splat3 游戏语言文件](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language)的 USen 与 CNzh 对齐称号前后两部分。完整匹配后才翻译，避免改写未知组合。
-- src/weaponNames.json 对照 [stat.ink 武器目录](https://stat.ink/api/v3/weapon)与 [Leanny/splat3 语言文件](https://github.com/Leanny/splat3/tree/main/data/language) 的 USen、CNzh 武器名。每组别名最后一项为原图文件名（不含扩展名）。四种文件名差异已显式对照，包括两个双重清洁枪套装、秩序射击枪和竹筒枪甲。
+- [名牌称号词表](plugins/splatoon3/data/byname.json)根据 [Leanny/splat3 游戏语言文件](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language)的 USen 与 CNzh 对齐称号前后两部分。完整匹配后才翻译，避免改写未知组合。
+- plugins/splatoon3/data/weaponNames.json 对照 [stat.ink 武器目录](https://stat.ink/api/v3/weapon)与 [Leanny/splat3 语言文件](https://github.com/Leanny/splat3/tree/main/data/language) 的 USen、CNzh 武器名。每组别名最后一项为原图文件名（不含扩展名）。四种文件名差异已显式对照，包括两个双重清洁枪套装、秩序射击枪和竹筒枪甲。
 - 通用主题采用 [Game-icons.net](https://game-icons.net/) 的 [Joystick](https://game-icons.net/1x1/delapouite/joystick.html)（Delapouite）、[Race car](https://game-icons.net/1x1/skoll/race-car.html) 与 [Chess knight](https://game-icons.net/1x1/skoll/chess-knight.html)（Skoll）、[Trophy](https://game-icons.net/1x1/lorc/trophy.html)（Lorc），采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。保留路径，调整颜色、比例、旋转、描边、阴影并配上几何背景。
 - 软件操作图标来自 Lucide，数字字体为 Archivo Black。依赖许可和游戏字体版权信息分别在软件设置和《斯普拉遁 3》游戏设置提供。
 
@@ -189,5 +189,5 @@
 
 - 参考 [PySceneDetect 的场景图像导出](https://www.scenedetect.com/docs/latest/cli.html#save-images)核对镜头边界的思路。当前播放器不再展示普通转场。
 
-- Inkipedia 的[真格蛤蜊趋势图](https://cdn.wikimg.net/en/splatoonwiki/images/6/69/S3_Battle_Replay_Graph_Clam_Blitz.png)、[涂地趋势图](https://cdn.wikimg.net/en/splatoonwiki/images/4/47/S3_Battle_Replay_Graph_Turf_War.png)和[普通回放画面](https://cdn.wikimg.net/en/splatoonwiki/images/e/e8/S3_Replay_EN.jpg)用于核对全屏回放布局。[定位逻辑](src/replayGraph.ts)只检测画面区域特征。
+- Inkipedia 的[真格蛤蜊趋势图](https://cdn.wikimg.net/en/splatoonwiki/images/6/69/S3_Battle_Replay_Graph_Clam_Blitz.png)、[涂地趋势图](https://cdn.wikimg.net/en/splatoonwiki/images/4/47/S3_Battle_Replay_Graph_Turf_War.png)和[普通回放画面](https://cdn.wikimg.net/en/splatoonwiki/images/e/e8/S3_Replay_EN.jpg)用于核对全屏回放布局。[定位逻辑](plugins/splatoon3/media/replayGraph.ts)只检测画面区域特征。
 - [2024 世界锦标赛](https://www.nintendo.com/jp/wcs2024/splatoon/index.html)及[真格王总决赛](https://www.nintendo.com/jp/bankara-king/grandfinal/index.html)可供了解赛事。查看[任天堂视频与图片分享指引](https://www.nintendo.co.jp/networkservice_guideline/ja/index.html)后，未确认可随软件再分发完整赛事录像。

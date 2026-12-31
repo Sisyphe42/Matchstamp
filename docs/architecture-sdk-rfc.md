@@ -1,10 +1,10 @@
-# Matchstamp 架构解耦与统一 Game Plugin SDK（RFC）
+# Matchstamp 宿主与游戏插件架构
 
 ## 1. 目标与边界
 
-将《斯普拉遁 3》（`splatoon3`）从宿主代码中彻底解耦，使其与未来深度游戏插件、默认通用游戏以及现有 v1/v2 声明式沙箱插件统一运行在 **Game Plugin SDK v3** 契约之上。
+Matchstamp 1.0 的宿主负责游戏选择、档案、插件安装和通用工具。《斯普拉遁 3》独立打包，使用 [SDK v3](../sdk/v3/index.ts)。自建游戏使用通用模块，旧版沙箱清单通过适配器接入。
 
-已确认决策：
+桌面版按[发行清单](../package.json)列出可用游戏，用户确认后才安装。预装网页、开发入口和普通离线版由[引导模块](../src/bootstrap.ts)加载游戏。基础网页不预装游戏。构建差异见[发行包](release.md#选择发行包)。
 
 - **1A（网页版动态加载与 URL 下载安全边界）**：离线单文件构建保持 `connect-src 'none'`；本机版由同源本机服务代理下载并同源加载；公开网页版开放 `script-src 'unsafe-inline' blob:` 与 `connect-src 'self' https:`，允许用户主动上传 / 目录同步 / 粘贴 HTTPS 链接安装插件，安装前必须展示权限与 SHA-256 审查确认（v3 模块插件额外高亮宿主完全访问权限风险），不发送 Cookie、不添加服务端转发。
 - **2B（预装可移除与恢复策略）**　预装版移除后从界面隐藏，不提供内置一键恢复目录，可通过外部 `.mspkg` 本地上传、开发目录同步或 URL 下载重装。桌面版只提供[独立发行包列表](game-plugins.md#桌面版插件列表)。该游戏的历史档案与素材关联原样保留，访问时显示缺失插件提示页并提供备份、切换游戏与前往插件安装入口。
@@ -16,7 +16,7 @@
 - **内置与动态插件**：
   - `src/host/generic/`：未绑定插件的自建游戏默认实现。
   - `src/host/sandbox/`：将现有 v1/v2 `plugin.json` + iframe 沙箱插件适配为 `GamePluginModule`（`apiVersion: 3, runtime: "sandbox"`）。
-  - `plugins/splatoon3/`（里程碑 2–3 迁入）：完整采用 SDK v3 的独立可打包插件。
+  - `plugins/splatoon3/`：完整采用 SDK v3 的独立可打包插件。
   - 动态安装插件：存放在独立 IndexedDB 库 `matchstamp-plugins`（object store `packages`），与个人档案库完全隔离。
 
 ## 3. URL 路由规范
@@ -39,22 +39,24 @@
 - 继续沿用 IndexedDB 键 `inkarchive.v1` 保存数据，以无损保留既有用户数据与文件句柄键（`<profileId>:<mediaId>`）。
 - 新增 `schemaVersion: 2`、`games: Record<string, Game>`、`pluginState: { removedBuiltins?: string[] }`。
 - `ProfileV2` 显式携带 `gameId: string`，`battles` 采用通用核心字段 + `ext?: Record<string, unknown>`，二级集合统一存入 `collections?: Record<string, PluginRecord[]>`（`splatoon3` 打工迁入 `collections.coop`）。
-- 备份导入兼容 `version: 1` 与 `version: 2`；过渡期支持将 `ProfileV2` 无损投影回既有 `Profile` 视图，保证里程碑 1 零功能回归。
+- [本机存储](../src/storage.ts)使用扁平档案和游戏索引。[启动检查](../src/host/vault/open.ts)兼容旧版和 SDK 快照，拒绝向未来格式写入。发生格式升级时在同一事务保存旧副本。[备份](../src/core.ts)按扩展数据选择 v1 或 v2，两种封装均可恢复。
 - 插件被移除后，未知 `ext` 与 `collections` 载荷仍完整保留在档案与备份中，重装后恢复专属视图。
 
-## 5. `.mspkg` 插件包格式与三大安装通道
+## 5. `.mspkg` 插件包格式与安装通道
 
 - 二进制格式：7 字节魔数 `MSPKG1\0` + `pako.deflate(utf8(JSON))`。
 - 载荷结构：`{ formatVersion: 1, manifest, integrity, files }`，其中 `files` 为规范相对 POSIX 路径到 Base64 的映射，`integrity` 为相对路径到原始字节小写 hex SHA-256 的映射。
 - 校验规则：校验魔数、压缩/解压大小上限（默认 32 MiB / 64 MiB）、文件数上限（1024）、禁止 `..` / 前导 `/` / `\` / 控制字符 / 原型键、逐文件复算 SHA-256 并比对、拒绝多出或缺失文件、按 `apiVersion` 校验清单（支持 v1/v2 与 v3）。
 - 独立打包 CLI：`npm run plugin:pack -- <pluginIdOrDir> [--out <dir>]`，生成 `.mspkg` 与 `.SHA256SUMS.txt` 并立即自校验。
-- 三大安装通道：
+- 桌面版的[发行列表](../src/host/registry/catalog.ts)只包含确认过的版本、大小、文件名和摘要。[本机下载](../server/catalogDownload.ts)从对应软件标签读取附件，或从指定本机目录读取并校验。
+- 三个外部安装通道
   1. **本地上传**：文件选择器读取 `.mspkg` → 审查弹窗（权限、联网域名、SHA-256）→ 确认写入 `matchstamp-plugins`。
   2. **开发目录同步**：浏览器支持 `showDirectoryPicker()` 目录句柄同步与变更检测；本机服务提供 `POST /__matchstamp/plugins/dev-sync` 监听/打包返回并支持热重载。
   3. **URL 网络下载**：离线单文件版禁用；本机版经 `POST /__matchstamp/plugins/fetch` 代理拉取；网页版直接 `fetch(..., { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" })` 流式读取并限制 32 MiB。仅接受 `https:`（本机开发模式允许 loopback `http:`）。
 
-## 6. 三阶段里程碑路线图
+## 6. 升级与自动验收
 
-1. **里程碑 1（当前）**：落地 `sdk/v3/` 契约、`.mspkg` 打包校验与 CLI、Hash URL 路由器、`VaultV2`/`ProfileV2` 及 `v1 → v2` 迁移与双向备份校验、插件注册表、v1/v2 沙箱适配、通用插件实现、三大安装通道、`server/pluginServer.ts`、`MissingPluginView` / `PluginManager`、1A CSP 六处同步与 2B 移除行为。
-2. **里程碑 2**：将斯普拉遁数据模型、术语本地化、演示数据/升级迁移、导入与自动同步、社区代理路由、录像解析与演示样片、MCP/AI 适配迁入 `plugins/splatoon3/`。
-3. **里程碑 3**：将 UI 工作区、设置扩展、24 步实操引导、随页讲解、主题样式/字体/453 张 PNG 迁入 `plugins/splatoon3/`；构建与产物校验改为按预装清单驱动；补充静态边界守卫测试 `tests/architecture-boundary.test.ts`，验证 `splatoon3` 独立 `.mspkg` 打包、移除与重装闭环。
+- **软件和插件分别发版**　[SDK](../sdk/v3/compatibility.ts)校验宿主范围和档案格式，[宿主](../src/host/registry/compatibility.ts)同时检查已保存的插件设置版本。[版本声明](compatibility.md)适用于仓库预装、自定义沙箱和独立模块。
+- **安装与回滚**　[安装器](../src/host/registry/installers.ts)先验证包和兼容性，再展示权限。升级前重新核对安装记录，加载失败尝试恢复旧包。[档案升级](../src/host/vault/upgrade.ts)在副本上运行，验证身份和记录完整性后再提交。
+- **数据和代码分开保留**　移除预装插件只记录移除状态。移除手动安装的包会删除包记录。档案和媒体关联继续保留，恢复插件时重新验证清单。模块插件能访问宿主页面，安装者需要独立判断来源是否可信。
+- **静态与运行验证**　[架构测试](../tests/architecture-boundary.test.ts)限制宿主对具体游戏的直接引用。[移除与重装](../e2e/splatoon-plugin-lifecycle.mjs)、[自定义插件升级](../e2e/web-base.mjs)和[桌面升级](../mcp/check-plugin-updates.ts)验证运行行为。执行入口见[本地测试与 CI](release.md#本地测试与-ci)。

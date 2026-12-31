@@ -1,15 +1,28 @@
 # Matchstamp 游戏插件
 
-这里存放自建游戏的可选插件。内置《斯普拉遁 3》由宿主直接加载，`splatoon3` 是保留 ID。开发前可先查看[游戏接入方式](../docs/game-plugins.md#游戏接入方式)。
+[开发指南](../docs/game-plugins.md) · [兼容约定](../docs/compatibility.md) · [SDK v3](../sdk/v3/index.ts) · [沙箱示例](../examples/game-plugin/plugin.json)
 
-从项目根目录运行 `npm run plugin:new -- club "俱乐部手记"`。编辑 `plugins/club/plugin.json` 和相邻页面，或将自有工具生成的单文件页面放进目录，再在 `tabs` 声明入口。
+## 选择插件类型
 
-```powershell
-npm run plugin:verify
-npm run plugin:test -- club
-npm run plugin:preview
+给自建游戏增加训练清单、统计或手记页面，可以在沙箱里编写 HTML、CSS 和 JavaScript。使用以下命令在仓库根目录创建一个带独立版本号的 v3 沙箱插件。
+
+```sh
+npm run plugin:new:v3 -- club "俱乐部手记"
+npm run plugin:check
+npm run test:compat
+npm run plugin:pack -- club
 ```
 
-预览里创建自建游戏，进入 **资料与设置 → 插件设置**，选择「俱乐部手记」。新页面会出现在工作区侧栏。想先试[联赛手记示例](../examples/game-plugin/plugin.json)，运行不带 ID 的 `npm run plugin:test`。
+将 `dist-plugins/` 中的 `.mspkg` 上传到 **软件设置 → 插件管理**，审查来源和权限，在自建游戏的 **插件设置** 中启用。原有 v1、v2 项目继续使用[页面 API](../sdk/matchreel.d.ts)。需要同类脚手架时运行 `npm run plugin:new -- <id>`。
 
-[开发指南](../docs/game-plugins.md)列出了强制要求、[清单类型](../src/plugins/api.ts)、[编辑器 Schema](../docs/game-plugin.schema.json)和[页面 SDK](../sdk/matchreel.d.ts)。项目当前在本机验收。`npm run plugin:advice -- club` 和[可选建议](../docs/game-plugin-guidance.md)不参与发布判定。
+完整游戏工作区可参考[《斯普拉遁 3》](splatoon3/plugin.json)。模块与宿主共用运行时，能够访问页面和本地档案。只安装受信任的模块。新增本机服务还需在[本机服务清单](localServices.ts)中单独审查，安装插件不会执行包里的服务器代码。
+
+## 更新插件
+
+1. 保持 `id` 不变。新包的 `plugin.json` 必须声明 `compatibility`，覆盖已测试的软件版本范围、支持的档案版本和本机设置版本。
+2. 用旧档案与已保存设置复测，包含取消、权限变更、更新失败和卸载重装。更改设置结构前先提供迁移与回滚。发布新 v3 包时提高插件 `version`。
+3. 执行 `npm run plugin:verify`。页面布局、引导与图标可另用 `npm run plugin:advice` 检查。验证宿主更新行为见[本地测试与 CI](../docs/release.md#本地测试与-ci)。
+
+## 随软件发行
+
+[发行配置](../package.json)的 `distribution.plugins` 指定可分发模块。桌面程序只带下载清单和经过审核的服务，用户确认后安装。预装网页与离线版内嵌游戏，基础网页可单独安装。放入此目录的自定义插件不会自动进入官方发行列表。插件包和凭证均不随档案备份。

@@ -4,6 +4,8 @@
 
 Cloudflare Workers 与现有 Vercel 站点（`https://matchstamp.vercel.app/`）并行共存，使用同一份 `npm run build:web` 网页版产物和相同的安全响应头。浏览器存储按站点源隔离，`matchstamp.vercel.app` 与 `matchstamp.forsisyphe.xyz` 各自独立保存档案和加密凭证。日常使用请固定其中一个域名；切换入口前先导出备份，再到目标站点恢复，原片和社区凭证需另存。同一个 Worker 另有 `https://matchstamp.sisyphe.workers.dev/` 地址，但不能用这个地址替代正式域名：正式域名与 `workers.dev` 的浏览器档案互不相通，社区凭证也需要分别保存。
 
+本项目使用[预装网页](game-plugins.md#两种网页版)。发布客户端和独立插件不会更新 Worker。网站升级应保留原域名，浏览器会按[兼容约定](compatibility.md#数据入口)迁移同源旧档案。手动安装的插件保存在当前浏览器，无需给 Worker 增加插件存储。浏览器可能自动清理网站数据，请定期备份。
+
 ## 架构与安全基线
 
 - **单文件静态产物**　复用 `npm run build:web` 生成的 `dist-web/index.html`，通过 Workers Static Assets（`assets.directory = "./dist-web"`、绑定 `env.ASSETS`）提供。保持 `dist-web/` 内只有单个 HTML，不向其中写入 `_headers` 等额外文件，以免破坏产物检查或影响 Vercel 发布。

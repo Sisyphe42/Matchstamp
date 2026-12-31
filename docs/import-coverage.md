@@ -33,7 +33,7 @@
 
 ## 游戏术语
 
-stat.ink、Splashcat 和 SplatNet 3 导出文件共用[离线词表](../src/splatTerms.ts)。已知英文名和来源键转换为中文，未收录的名称按原文显示，缺失的装备不会推断。对战覆盖场地、各队武器与配装、奖牌，打工还覆盖评价、配发武器、工作服、潮位、特殊状况、巨大鲑鱼、头目和失败原因。
+stat.ink、Splashcat 和 SplatNet 3 导出文件共用[离线词表](../plugins/splatoon3/model/splatTerms.ts)。已知英文名和来源键转换为中文，未收录的名称按原文显示，缺失的装备不会推断。对战覆盖场地、各队武器与配装、奖牌，打工还覆盖评价、配发武器、工作服、潮位、特殊状况、巨大鲑鱼、头目和失败原因。
 
 - s3si.ts、s3s、nxapi 和包含对战原文的 Splashcat 文件都按 SplatNet 3 详情解析。对战的原场地名和本人武器名保留为搜索别名，避免把显示名误作来源键。
 - 旧记录无需重导。打开档案或恢复备份时一并处理撤销快照、已保存的场地和武器筛选、录像中的头目血量，下次正常保存时写入档案。英文名牌称号的前后两部分均能匹配时才翻译。保留玩家名、未识别的称号、手记、标为手改的对战字段和真实来源键。手录记录和自建游戏不参与转换。
@@ -58,7 +58,7 @@ stat.ink、Splashcat 和 SplatNet 3 导出文件共用[离线词表](../src/spla
 列表与筛选保留大型跑、团队打工竞赛和私人打工的原规则。公开的平时打工优先看四个配发栏。绿色问号按一栏、四栏显示「随机 ×1」「随机 ×4」，金色问号显示「熊先生印章武器」。这些是按游戏用语和数量组合的筛选标签。没有查到三种轮换各自独立的官方模式名。
 
 - [Splatoon3.ink 简体中文词表](https://splatoon3.ink/data/locale/zh-CN.json)与 [Leanny/splat3 游戏语言文件](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language)分别用于核对「随机」和「熊先生印章」的写法。不同问号可能同名，读取配发图标标识时一并区分。
-- [stat.ink 排班输出格式](https://github.com/fetus-hina/stat.ink/blob/master/components/formatters/api/v3/SalmonScheduleApiFormatter.php)只给起止时间。为使旧记录和离线版也能识别，[公开打工排班历史](https://mono-prod.com/salmon-run/history)中截至 2026 年 12 月 29 日的 94 个常规随机班次按 UTC 起止时间、场地和配发类型收录在[排班表](../src/coopRotations.json)。用开局时间匹配时包含起点、不含终点。更新表时跳过大型跑，按开始时间升序排列。
+- [stat.ink 排班输出格式](https://github.com/fetus-hina/stat.ink/blob/master/components/formatters/api/v3/SalmonScheduleApiFormatter.php)只给起止时间。为使旧记录和离线版也能识别，[公开打工排班历史](https://mono-prod.com/salmon-run/history)中截至 2026 年 12 月 29 日的 94 个常规随机班次按 UTC 起止时间、场地和配发类型收录在[排班表](../plugins/splatoon3/data/coopRotations.json)。用开局时间匹配时包含起点、不含终点。更新表时跳过大型跑，按开始时间升序排列。
 - 缺少配发栏和对应排班时，至少需要两波完整的四人武器才能推断。全队连续使用熊先生印章武器、三把固定且第四把变化、至少六把不同武器且固定的不足三把，分别作为三种轮换的线索。推断可能有误，证据不足时仍显示平时的打工。分类只影响展示与筛选，不改写原规则或各波武器。
 
 ## stat.ink 云端字段
@@ -112,7 +112,7 @@ stat.ink、Splashcat 和 SplatNet 3 导出文件共用[离线词表](../src/spla
 
 - [stat.ink 名称序列化](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/components/formatters/api/v3/NameApiFormatter.php)与[奖牌序列化](https://github.com/fetus-hina/stat.ink/blob/47b338400220173cb2a04203489e44291cbe63a9/components/formatters/api/v3/MedalApiFormatter.php)说明默认只返回英日名称，奖牌直接返回字符串。为使离线导入和旧档案同样可用，使用本地查表，无需逐局请求翻译。
 - [stat.ink 对战武器](https://stat.ink/api/v3/weapon)、[打工武器](https://stat.ink/api/v3/salmon/weapon)、[场地](https://stat.ink/api/v3/stage)和[装备能力](https://stat.ink/api/v3/ability)用于校对来源键与英文名。[简中词典](https://github.com/fetus-hina/stat.ink/tree/47b338400220173cb2a04203489e44291cbe63a9/messages/zh-CN)用于核对打工特殊状况、头目、评价和失败原因。
-- [Splatoon 3 英文文本](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/USen.json)和[简中文本](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/CNzh.json)按相同条目编号配对。使用 `CommonMsg/Gear/GearName_*` 和 `CommonMsg/VS/VSAwardName` 生成[装备名](../src/gearNames.json)与[奖牌名](../src/medalNames.json)，用 `GearBrandName`、`CoopSkinName`、`CoopEnemy` 和 `VSRuleName` 校对品牌、工作服、鲑鱼和规则名。
+- [Splatoon 3 英文文本](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/USen.json)和[简中文本](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/CNzh.json)按相同条目编号配对。使用 `CommonMsg/Gear/GearName_*` 和 `CommonMsg/VS/VSAwardName` 生成[装备名](../plugins/splatoon3/data/gearNames.json)与[奖牌名](../plugins/splatoon3/data/medalNames.json)，用 `GearBrandName`、`CoopSkinName`、`CoopEnemy` 和 `VSRuleName` 校对品牌、工作服、鲑鱼和规则名。
 - [stat.ink GetSingleBattleAction](https://github.com/fetus-hina/stat.ink/blob/master/actions/api/v3/GetSingleBattleAction.php) 用于核对单局对战的读取方式和服务端编号，采用匿名读取以免转发密钥。
 - [stat.ink GetSingleSalmonAction](https://github.com/fetus-hina/stat.ink/blob/master/actions/api/v3/salmon/GetSingleSalmonAction.php) 用于核对打工单局路径和身份校验，打工与对战分别解析。
 

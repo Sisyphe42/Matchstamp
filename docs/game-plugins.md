@@ -2,7 +2,7 @@
 
 [公开网页版](vercel.md)只预装发行清单中的模块，不扫描本机开发目录。开发时使用本机页面或插件预览命令，已安装的插件与个人档案备份分开管理。
 
-SDK v2 支持在自建游戏的侧栏添加多个页面。页面可自行编写 HTML、CSS 和 JavaScript，或使用其他工具生成单文件页面。可以只做一个记分板，也可以把训练清单、战报、设置和实操入门连成一套工具。只需要手记默认值或引导的插件可继续使用 v1。
+新建带独立版本号的沙箱插件可从 `npm run plugin:new:v3` 开始。SDK v2 也支持在自建游戏的侧栏添加多个页面。页面可自行编写 HTML、CSS 和 JavaScript，或使用其他工具生成单文件页面。可以只做一个记分板，也可以把训练清单、战报、设置和实操入门连成一套工具。只需要手记默认值或引导的插件可继续使用 v1。
 
 - [清单类型与校验](../src/plugins/api.ts)、[编辑器 Schema](game-plugin.schema.json)和[页面 API 类型](../sdk/matchreel.d.ts)定义接口。
 - 本文「强制要求」说明 Matchstamp 会拒绝什么、在哪里拒绝。[可选设计建议](game-plugin-guidance.md)和[联赛手记示例](../examples/game-plugin/plugin.json)可按需选用。
@@ -60,7 +60,7 @@ npm run plugin:preview
 | `plugin:advice [-- <id>]` | 对合法插件给出可选建议。省略 ID 查看示例。 |
 | `plugin:schema` | 清单结构或字段约束改变后，重新生成编辑器使用的 JSON Schema。 |
 
-插件随 Matchstamp 构建。普通版只收录 `plugins/` 下非隐藏的插件目录，示例目录独立。新增或修改清单、页面后，请重启 `npm run dev` 或重新构建。每款自建游戏一次启用一个插件，可添加多个页面。内置《斯普拉遁 3》、未启用插件的其他游戏都不会加载这些页面。
+这里的预览命令用于源码中的沙箱插件，示例目录独立。独立发布请运行 `npm run plugin:pack -- <id>`。桌面发行清单和两种网页的打包范围见[发行配置](../package.json)。新增或修改清单、页面后，请重启 `npm run dev` 或重新构建。每款自建游戏一次启用一个插件，可添加多个页面。内置《斯普拉遁 3》、未启用插件的其他游戏都不会加载这些页面。
 
 ## 强制要求
 
@@ -177,6 +177,8 @@ Matchstamp 在页面脚本执行前注入全局对象 `matchreel`。下例可直
 
 ### 升级和存储
 
+针对 Matchstamp 1.0.x 开发时，可对照[发行插件声明](compatibility.md#版本号和插件声明)。从 0.5.x 迁移的自定义插件请先验证已有档案能打开、设置可继续读写、权限未扩大，再提高支持上限。
+
 内置与自定义插件都在自己的 `plugin.json` 里写[版本声明](compatibility.md#版本号和插件声明)。默认脚手架和 v3 脚手架都会填写当前软件与档案版本。`minHost` 是可运行的最早正式版，可选 `beforeHost` 是首个不支持的版本。`vaultVersions` 是可读写的档案格式。`stateVersion` 只标记该插件本机数据的含义。修改插件发布号不会自动改变设置格式。
 
 以[联赛手记](../examples/game-plugin/plugin.json)为例，修改页面排版时保留原声明。若新字段需要旧宿主没有的 API，提高 `minHost`。若要把已保存的训练清单改成不兼容的结构，先为旧值提供读取或迁移办法，再考虑提高 `stateVersion`。直接提高该值会阻止已有设置的用户安装新版。旧包未声明时仅按档案 v2、设置 v1 加载。
@@ -197,7 +199,7 @@ SDK v3（[sdk/v3/](../sdk/v3/index.ts)）提供面向完整游戏功能的进程
 - **工作区与持久化挂载**：模块插件通过 `workspace.surface` 挂载到宿主持久层，利用 `pageSlot`、`toolbarSlot`、`bannerSlot`、`notesSlot` 渲染内容并保留跨页弹窗与状态；通过 `GameWorkspaceBridge` 与宿主导航、搜索、引导和设置协作。
 - **共享运行时**：动态加载的模块插件经 `globalThis.__matchstampHostRuntime`（[loader.ts](../src/host/registry/loader.ts)）复用宿主 React、SDK 与公共模块单例，避免重复打包与上下文分裂，并通过 `env` 读取当前宿主模式。
 - **独立打包**：执行 `npm run plugin:pack -- <pluginIdOrDir>`。对于提供 `index.ts`/`index.tsx` 的 v3 模块插件，[build-plugin-module.ts](../scripts/build-plugin-module.ts) 将源码与内联图片/字体 CSS 编译为自包含 ES 模块，在 `mount()` 注入样式与许可文本、在卸载时按挂载令牌清理，并生成 `.mspkg` 与 `.SHA256SUMS.txt`（限制：压缩 ≤ 32 MiB，解压 ≤ 64 MiB，文件数 ≤ 1024）。
-- **三种安装渠道**：在 **资料与设置 → 软件设置 → 插件管理** 中支持本地上传 `.mspkg`、开发目录同步（含变更监测与权限变更重审）以及 HTTPS URL 下载（离线版禁用下载）。安装前均需经过 SHA-256 校验与权限审查，高权限模块插件须显式勾选信任确认。
+- **三个外部安装渠道**：在 **资料与设置 → 软件设置 → 插件管理** 中支持本地上传 `.mspkg`、开发目录同步（含变更监测与权限变更重审）以及 HTTPS URL 下载（离线版禁用下载）。安装前均需经过 SHA-256 校验与权限审查，高权限模块插件须显式勾选信任确认。
 - **预装移除**　移除后隐藏专属页面并保留原档案、记录和素材关联。预装版不提供内置恢复按钮，可从上述外部渠道重装。桌面版的列表提供独立发行包，每次重装都需要用户确认。
 
 ### 两种网页版
