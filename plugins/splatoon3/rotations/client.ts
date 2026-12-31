@@ -1,4 +1,4 @@
-import { isLoopback, webSyncAvailable } from "../../../src/communityHost";
+import { isLoopback, webSyncAvailable } from "../network";
 import {
   createScheduleCache,
   readResponse,

@@ -1,4 +1,4 @@
-import type { CoopShift, Profile } from "../../../src/model";
+import type { CoopShift, Profile } from "../../../sdk/compat";
 
 export function kingNames(king?: string): readonly string[] {
   if (!king?.trim()) return [];

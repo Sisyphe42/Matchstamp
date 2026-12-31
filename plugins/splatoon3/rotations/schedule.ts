@@ -1,5 +1,5 @@
 import { suppliedRandom, coopModes } from "../model/coopRotation";
-import type { CoopShift } from "../../../src/model";
+import type { CoopShift } from "../../../sdk/compat";
 import {
   coopBossCanonicalName,
   coopStageCanonicalName,

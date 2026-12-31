@@ -1,9 +1,8 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { clock, day, duration } from "../../../src/labels";
+import { clock, day, duration, type Battle } from "../../../sdk/compat";
 import { modeName } from "../model/labels";
 import { names, type performanceKeys } from "../model/metrics";
-import type { Battle } from "../../../src/model";
 import { stageLabel } from "./StageGallery";
 
 type Metric = (typeof performanceKeys)[number];

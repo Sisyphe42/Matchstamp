@@ -32,7 +32,7 @@ import type {
   CoopShift,
   CoopWave,
   Profile,
-} from "../../../src/model";
+} from "../../../sdk/compat";
 
 export type ParsedCoop = { rows: CoopShift[]; errors: string[] };
 export type CoopPlanItem = {

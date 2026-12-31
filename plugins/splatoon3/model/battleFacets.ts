@@ -1,6 +1,5 @@
-import type { Battle } from "../../../src/model";
+import { type Battle, duration } from "../../../sdk/compat";
 import { weaponKit } from "./weaponKits";
-import { duration } from "../../../src/labels";
 
 export function specialWeapon(b: Battle) {
   const me = b.players?.flat().find((p) => p.me);

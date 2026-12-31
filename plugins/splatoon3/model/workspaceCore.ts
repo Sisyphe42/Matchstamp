@@ -1,6 +1,4 @@
-import { blank, type Scope } from "../../../src/core";
-import { day } from "../../../src/labels";
-import type { Battle, Profile } from "../../../src/model";
+import { blank, type Scope, day, type Battle, type Profile } from "../../../sdk/compat";
 import { isEventBattle, statisticalRule } from "./battleRules";
 import { readDuration, scoreOption, specialWeapon } from "./battleFacets";
 import { battleStageName } from "./stageNames";

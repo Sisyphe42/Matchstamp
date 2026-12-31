@@ -1,7 +1,6 @@
 import { useMemo, type CSSProperties } from "react";
 import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
-import type { Actions, Battle } from "../../../src/model";
-import { day, clock, duration } from "../../../src/labels";
+import { type Actions, type Battle, day, clock, duration } from "../../../sdk/compat";
 import { modeName } from "../model/labels";
 import { grouped, winLoss, wins } from "../model/metrics";
 import { battleStageName, stageImage } from "../assets/stageArt";

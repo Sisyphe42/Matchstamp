@@ -7,7 +7,7 @@ import { RuleIcon } from "../ui/RuleIcon";
 import { stageImage } from "../assets/stageArt";
 import { Records, type RecordActions } from "./StageRecords";
 import { stageStats } from "./history";
-import type { Profile } from "../../../src/model";
+import type { Profile } from "../../../sdk/compat";
 import type { Slot } from "./schedule";
 
 export type StageActions = RecordActions & {

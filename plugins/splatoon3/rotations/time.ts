@@ -1,4 +1,4 @@
-import { clock, day } from "../../../src/labels";
+import { clock, day } from "../../../sdk/compat";
 
 export function utcOffset(ms: number) {
   const offset = -new Date(ms).getTimezoneOffset();

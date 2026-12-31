@@ -1,12 +1,11 @@
 import { defineGamePlugin, type GamePluginManifestV3 } from "../../sdk/v3";
-import type { Profile } from "../../src/model";
+import { type Profile, sortRows } from "../../sdk/compat";
 import manifestJson from "./plugin.json" with { type: "json" };
 import { splatoonAiAdapter } from "./ai/adapter";
 import { splatoonMediaCoreAdapter } from "./media/analyzer";
 import { kingNames } from "./model/coopRecording";
 import { localizeImportedProfile } from "./model/splatTerms";
 import { upgradeDemoProfile } from "./model/upgrade";
-import { sortRows } from "../../src/core";
 import { example, searchText } from "./model/workspaceCore";
 import {
   splatoon3Course,

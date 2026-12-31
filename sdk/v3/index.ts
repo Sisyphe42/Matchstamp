@@ -9,3 +9,4 @@ export * from "./ai";
 export * from "./network";
 export * from "./host";
 export * from "./package";
+export { moduleServices, type ModuleServices, type CredentialScope, type SealedCredential } from "./services";

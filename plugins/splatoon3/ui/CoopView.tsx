@@ -1,6 +1,5 @@
+import { moduleServices } from "../../../sdk/v3";
 import { salmonLogo } from "../assets/previewImages";
-import { ReviewList } from "../../../src/ReviewList";
-import { removeReviews } from "../../../src/reviews";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
@@ -12,7 +11,7 @@ import {
   Upload,
   Waves,
 } from "lucide-react";
-import type { Actions, CoopShift } from "../../../src/model";
+import { type Actions, type CoopShift, clock, day } from "../../../sdk/compat";
 import {
   coopBossCanonicalName,
   coopEventCanonicalName,
@@ -22,7 +21,6 @@ import {
   coopSummary,
   coopWaveWeapons,
 } from "../import/coopImport";
-import { clock, day } from "../../../src/labels";
 import { Modal } from "./Home";
 import { DetailNav, DetailSource, useDetailNotes } from "./DetailParts";
 import { BossCard, CoopCrew, WaveResults } from "./CoopResults";
@@ -395,6 +393,7 @@ function CoopDetail({
   hasNext: boolean;
   filterStage: (stage: string) => void;
 }) {
+  const { ReviewList, removeReviews } = moduleServices();
   const { leave, editor } = useDetailNotes(a, shift);
   const stage = coopStageCanonicalName(shift.stage, shift.stageKey);
   const title = `${stage} · ${coopRuleName(shift)}`;

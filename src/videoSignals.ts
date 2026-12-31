@@ -1,4 +1,5 @@
-export type Sample = { time: number; pixels: Uint8ClampedArray };
+import type { Sample } from "../sdk/compat/model";
+export type { Sample } from "../sdk/compat/model";
 export type Cut = { time: number; kind: "cut" | "dark"; score: number };
 export type Segment = { start: number; end: number };
 

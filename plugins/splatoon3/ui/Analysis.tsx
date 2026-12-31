@@ -23,8 +23,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import type { Actions, Battle } from "../../../src/model";
-import { duration } from "../../../src/labels";
+import { type Actions, type Battle, duration } from "../../../sdk/compat";
 import { modeName, lobbyName, filterOptions } from "../model/labels";
 import {
   measure,

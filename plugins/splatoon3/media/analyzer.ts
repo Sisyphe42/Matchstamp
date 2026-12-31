@@ -1,8 +1,12 @@
 import type { GameMediaAdapter, MediaRecordLinkItem } from "../../../sdk/v3";
-import type { CoopShift, Profile } from "../../../src/model";
-import { day, clock as localTime } from "../../../src/labels";
+import {
+  type CoopShift,
+  type Profile,
+  day,
+  clock as localTime,
+  type Sample,
+} from "../../../sdk/compat";
 import { modeName } from "../model/labels";
-import type { Sample } from "../../../src/videoSignals";
 import {
   battleEvents,
   hudHeight,

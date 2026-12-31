@@ -1,5 +1,5 @@
 import weaponNames from "../data/weaponNames.json";
-import type { GearPiece } from "../../../src/model";
+import type { GearPiece } from "../../../sdk/compat";
 
 export type WeaponKit = {
   sub: string;

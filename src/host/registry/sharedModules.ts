@@ -1,3 +1,4 @@
+import { bindModuleServices } from "../../../sdk/v3/services";
 import * as hostAiContext from "../../ai/context";
 import * as hostBulk from "../../bulk";
 import * as hostCommunity from "../../community";
@@ -17,6 +18,31 @@ import * as hostVideoSignals from "../../videoSignals";
 import * as hostWebCredentials from "../../webCredentials";
 import { registerHostRuntimeModules } from "./loader";
 
+bindModuleServices({
+  ReviewList: hostReviewList.ReviewList,
+  HighlightNotes: hostHighlightLibrary.HighlightNotes,
+  LicenseNotice: hostLicenseNotice.LicenseNotice,
+  detachNote: hostHighlights.detachNote,
+  removeReviews: hostReviews.removeReviews,
+  media: {
+    clock: hostMediaCore.clock,
+    status: hostMediaCore.mediaStatus,
+    fingerprint: hostMediaCore.fingerprint,
+    file: (profile, id) => hostMediaCore.localFiles.get(hostMediaCore.mediaKey(profile, id)),
+    cacheDemoFile(profile, id, file) {
+      hostMediaCore.localFiles.set(hostMediaCore.mediaKey(profile, id), file);
+    },
+  },
+  credentials: {
+    savedCredential: hostWebCredentials.savedCredential,
+    saveCredential: hostWebCredentials.saveCredential,
+    forgetCredential: hostWebCredentials.forgetCredential,
+    sealCredential: hostWebCredentials.sealCredential,
+    openCredential: hostWebCredentials.openCredential,
+  },
+});
+
+// Already packaged modules may still use the old shared keys.
 registerHostRuntimeModules({
   "src/Modal": hostModal as unknown as Record<string, unknown>,
   "src/HighlightLibrary": hostHighlightLibrary as unknown as Record<

@@ -1,4 +1,4 @@
-import type { Battle } from "../../../src/model";
+import type { Battle } from "../../../sdk/compat";
 import { medalName } from "./splatTerms";
 import names from "../data/medalNames.json";
 

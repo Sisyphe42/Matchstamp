@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { CalendarClock, Download, Upload } from "lucide-react";
-import { download } from "../../../src/core";
+import { download } from "../../../sdk/compat";
 import { CoopRuleIcon, LobbyIcon } from "../ui/GameIcons";
 import { fresh, type Snapshot } from "./cache";
 import { canReadSchedule, scheduleCache } from "./client";

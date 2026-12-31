@@ -1,7 +1,5 @@
-import type { Scope } from "../../../src/core";
+import { type Scope, defaultGameId, gameId, type Profile } from "../../../sdk/compat";
 import { demoViews } from "./demoData";
-import { defaultGameId, gameId } from "../../../src/games";
-import type { Profile } from "../../../src/model";
 
 export type Saved = { name: string; q: Scope };
 

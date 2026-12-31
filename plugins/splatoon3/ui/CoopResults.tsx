@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { CoopBossStat, CoopPlayer, CoopShift, CoopWave } from "../../../src/model";
+import type { CoopBossStat, CoopPlayer, CoopShift, CoopWave } from "../../../sdk/compat";
 import {
   coopBossCanonicalName,
   coopEventCanonicalName,

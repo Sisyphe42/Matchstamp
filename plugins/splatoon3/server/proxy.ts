@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { parseEnv } from "node:util";
 import { splashRequest } from "../import/splashcatRequest";
 import { isPublicStatPath, uploadKind } from "../import/statPath";
-import { isLoopback, isSendouPath } from "../../../src/communityHost";
+import { isLoopback, isSendouPath } from "../network";
 import { scheduleSite, schedulePath } from "../rotations/cache";
 import { publicScheduleCache } from "../rotations/upstream";
 import type { Connect } from "vite";

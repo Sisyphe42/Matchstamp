@@ -1,3 +1,4 @@
+import { moduleServices } from "../../../sdk/v3";
 import {
   StageGallery,
   Moment,
@@ -22,9 +23,8 @@ import {
   ChevronRight,
   ChartNoAxesCombined,
 } from "lucide-react";
-import { day, clock, duration } from "../../../src/labels";
+import { day, clock, duration, type Actions, type Battle } from "../../../sdk/compat";
 import { modeName } from "../model/labels";
-import type { Actions, Battle } from "../../../src/model";
 import {
   measure,
   grouped,
@@ -34,7 +34,6 @@ import {
   names,
   wilson,
 } from "../model/metrics";
-import { mediaStatus } from "../../../src/mediaCore";
 import { ScaleSummary } from "./CoopRewards";
 import { coopRuleName, coopSummary } from "../import/coopImport";
 import {
@@ -328,7 +327,7 @@ export function Home({
     ["关联录像", links],
     [
       "本次可播放",
-      links.filter((l) => mediaStatus(profile.id, l.m.id) === "ready"),
+      links.filter((l) => moduleServices().media.status(profile.id, l.m.id) === "ready"),
     ],
     ["已校时", links.filter((l) => l.offset != null)],
     [

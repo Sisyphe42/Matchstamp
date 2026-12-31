@@ -1,4 +1,4 @@
-import type { Battle, CoopShift, Profile } from "../../../src/model";
+import type { Battle, CoopShift, Profile } from "../../../sdk/compat";
 import { defaultRules, ruleStats } from "../model/ruleStats";
 import {
   countsForStage,

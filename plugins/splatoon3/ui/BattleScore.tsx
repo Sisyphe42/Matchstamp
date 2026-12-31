@@ -1,4 +1,4 @@
-import type { Battle } from "../../../src/model";
+import type { Battle } from "../../../sdk/compat";
 
 const inkFallbacks = ["#c7f432", "#ff4f79", "#5e75fc"];
 

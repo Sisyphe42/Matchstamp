@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { coopUploadCoverage } from "./coopImport";
-import type { Battle, CoopShift } from "../../../src/model";
+import type { Battle, CoopShift } from "../../../sdk/compat";
 import {
   readCommunity,
   recentUploads,

@@ -1,9 +1,8 @@
 import { useId } from "react";
 import { GitCompareArrows } from "lucide-react";
 import type { Choice, PlanItem } from "../import/importer";
-import { clock, day, duration } from "../../../src/labels";
+import { clock, day, duration, type Battle } from "../../../sdk/compat";
 import { lobbyName, modeName } from "../model/labels";
-import type { Battle } from "../../../src/model";
 import "./matchReview.css";
 
 function start(b: Battle, includeDate: boolean) {

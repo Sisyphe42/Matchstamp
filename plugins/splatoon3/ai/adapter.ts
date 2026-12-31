@@ -8,7 +8,7 @@ import {
   type ReviewSubjectChoice,
 } from "../../../sdk/v3";
 import { modeName, modes } from "../model/labels";
-import type { Battle, CoopShift, Media, Profile } from "../../../src/model";
+import type { Battle, CoopShift, Media, Profile } from "../../../sdk/compat";
 import {
   coopRuleName,
   coopStageCanonicalName,

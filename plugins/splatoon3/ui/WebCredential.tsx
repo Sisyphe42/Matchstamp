@@ -6,14 +6,8 @@ import {
   type RefObject,
 } from "react";
 import { LockKeyhole, LockKeyholeOpen, Trash2 } from "lucide-react";
-import { isCommunityToken, type CredentialSite } from "../../../src/communityHost";
-import {
-  savedCredential,
-  openCredential,
-  sealCredential,
-  saveCredential,
-  forgetCredential,
-} from "../../../src/webCredentials";
+import { isCommunityToken, type CredentialSite } from "../network";
+import { moduleServices } from "../../../sdk/v3";
 
 type State =
   "checking" | "empty" | "locked" | "unlocked" | "temporary" | "unavailable";
@@ -35,6 +29,8 @@ export function WebCredential({
   busy: (value: boolean) => void;
   change: (active: boolean) => void;
 }) {
+  const { savedCredential, openCredential, sealCredential, saveCredential, forgetCredential } =
+    moduleServices().credentials;
   const [state, setState] = useState<State>("checking");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");

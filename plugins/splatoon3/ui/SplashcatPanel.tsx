@@ -7,7 +7,7 @@ import {
   type SplashRange,
 } from "../import/splashcat";
 import { splashPath, splashUser } from "../import/splashcatPath";
-import type { Profile } from "../../../src/model";
+import type { Profile } from "../../../sdk/compat";
 
 export type SplashProgress = { username: string; resume?: SplashCursor };
 const key = (id: string) => "matchreel-splashcat:" + id;

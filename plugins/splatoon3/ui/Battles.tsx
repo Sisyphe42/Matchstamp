@@ -1,3 +1,4 @@
+import { moduleServices } from "../../../sdk/v3";
 import {
   BattleFlags,
   FilterHit,
@@ -8,10 +9,6 @@ import {
 } from "./BattleFilter";
 import { medalCounts, medalTier, tierLabels } from "../model/medals";
 import { OrderOptions, ordered } from "./OrderOptions";
-import { ReviewList } from "../../../src/ReviewList";
-import { detachNote } from "../../../src/highlights";
-import { HighlightNotes } from "../../../src/HighlightLibrary";
-import { removeReviews } from "../../../src/reviews";
 import { BattleCards } from "./BattleCards";
 import { MatchScore } from "./StageGallery";
 import { StatSticker, WeaponSticker } from "./Stickers";
@@ -34,7 +31,18 @@ import { BattlePlayerKit, PlayerCardModal } from "./PlayerCardModal";
 import { pickRandomInks } from "../assets/inkPool";
 import { weaponKit } from "../model/weaponKits";
 import { battleStageName, stageImage } from "../assets/stageArt";
-import { applyChanges, changes, type BulkChange } from "../../../src/bulk";
+import {
+  applyChanges,
+  changes,
+  type BulkChange,
+  type Actions,
+  type Battle,
+  type Player,
+  day,
+  clock,
+  duration,
+  exportRows,
+} from "../../../sdk/compat";
 import {
   useEffect,
   useState,
@@ -52,10 +60,7 @@ import {
   Pencil,
   Video,
 } from "lucide-react";
-import type { Actions, Battle, Player } from "../../../src/model";
-import { day, clock, duration } from "../../../src/labels";
 import { lobbyName, modeName } from "../model/labels";
-import { exportRows } from "../../../src/core";
 import { eligible, value } from "../model/workspaceCore";
 import { Modal, Fav, Result } from "./Home";
 import "./richBattle.css";
@@ -427,6 +432,7 @@ export function Detail({
   step: (n: number) => void;
   facet: (k: string, v: string) => void;
 }) {
+  const { HighlightNotes, ReviewList, removeReviews, detachNote } = moduleServices();
   const { leave, editor } = useDetailNotes(a, b);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<number | undefined>(undefined);

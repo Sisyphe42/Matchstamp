@@ -1,6 +1,11 @@
-import type { Scope } from "../../../src/core";
-import { defaultGameId, gameId } from "../../../src/games";
-import type { Battle, CoopShift, Profile } from "../../../src/model";
+import {
+  type Scope,
+  defaultGameId,
+  gameId,
+  type Battle,
+  type CoopShift,
+  type Profile,
+} from "../../../sdk/compat";
 import gearNames from "../data/gearNames.json";
 import medalNames from "../data/medalNames.json";
 import byname from "../data/byname.json";

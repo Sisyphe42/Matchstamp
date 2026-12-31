@@ -29,6 +29,7 @@ scripts/*
 !sdk
 sdk/*
 !sdk/analysis.ts
+!sdk/network.ts
 !sdk/sandbox.ts
 !sdk/compat
 !sdk/compat/*.ts
@@ -51,6 +52,7 @@ plugins/*
 plugins/splatoon3/**
 !plugins/splatoon3/plugin.json
 !plugins/splatoon3/core.ts
+!plugins/splatoon3/network.ts
 !plugins/splatoon3/index.ts
 !plugins/splatoon3/model
 !plugins/splatoon3/model/*.ts

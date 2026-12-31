@@ -2,7 +2,7 @@ import {
   isCommunityToken,
   webSyncAvailable,
   type CredentialSite,
-} from "../../../src/communityHost";
+} from "../network";
 import { WebCredential } from "./WebCredential";
 import { auditHistory, readStatDetail } from "../import/statReview";
 import { useEffect, useRef, useState } from "react";
@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import type { Parsed } from "../import/importer";
-import type { Batch, Battle, CoopShift } from "../../../src/model";
+import { type Batch, type Battle, type CoopShift, day, clock } from "../../../sdk/compat";
 import {
   clearBackfill,
   loadBackfill,
@@ -45,7 +45,6 @@ import {
 import type { AutoSyncInterval, AutoSyncPrefs } from "../import/autoSync";
 import { readSendou, type SendouQuery, type SendouSummary } from "../import/sendou";
 import { stageName } from "../assets/stageArt";
-import { day, clock } from "../../../src/labels";
 
 export type Site = CredentialSite;
 

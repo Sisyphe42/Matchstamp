@@ -1,4 +1,4 @@
-import type { Sample } from "../../../src/videoSignals";
+import type { Sample } from "../../../sdk/compat";
 
 // Only the full-frame, two-team replay graph layout. All coordinates are in
 // the 96 × 54 analysis frame, not the source video or its UI language.

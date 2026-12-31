@@ -1,4 +1,4 @@
-import type { Battle, CoopShift, Player, Profile } from "../../../src/model";
+import type { Battle, CoopShift, Player, Profile } from "../../../sdk/compat";
 import { example } from "./workspaceCore";
 import { demoCoops, demoRuleBattles, demoViews } from "./demoData";
 import {

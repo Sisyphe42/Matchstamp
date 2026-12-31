@@ -1,7 +1,7 @@
 import { Shield, Swords } from "lucide-react";
 import type { CSSProperties } from "react";
 import { coopStageBadge } from "../assets/stageArt";
-import type { CoopPlayer } from "../../../src/model";
+import type { CoopPlayer } from "../../../sdk/compat";
 import { lobbyName } from "../model/labels";
 import {
   resolveCoopEnemyImage,

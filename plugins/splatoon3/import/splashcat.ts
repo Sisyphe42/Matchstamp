@@ -1,6 +1,6 @@
 import { parseStatInk, linked, type Parsed } from "./importer";
 import { rules, results, tricolorRole, uploadId } from "./splatnetExport";
-import type { Battle } from "../../../src/model";
+import type { Battle } from "../../../sdk/compat";
 import { splashPath, splashUser } from "./splashcatPath";
 
 type Fields = Record<string, unknown>;

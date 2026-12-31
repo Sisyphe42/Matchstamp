@@ -1,4 +1,4 @@
-import type { Battle, CoopShift, Profile } from "../../../src/model";
+import type { Battle, CoopShift, Profile } from "../../../sdk/compat";
 
 type Row = Battle | CoopShift;
 type Identity = Pick<Row, "source" | "account" | "extra">;

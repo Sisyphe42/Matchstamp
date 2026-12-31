@@ -5,7 +5,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import type { GearPiece, Player } from "../../../src/model";
+import type { GearPiece, Player } from "../../../sdk/compat";
 import { playerDisplayName, type PlayerIdentity } from "./DetailParts";
 import { WeaponSticker } from "./Stickers";
 import { CrownIcon } from "./GameIcons";

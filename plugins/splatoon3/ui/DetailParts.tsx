@@ -5,7 +5,7 @@ import {
   type CSSProperties,
 } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { Actions, Battle, CoopShift, Player } from "../../../src/model";
+import type { Actions, Battle, CoopShift, Player } from "../../../sdk/compat";
 import { pickRandomInks } from "../assets/inkPool";
 import { sourceLabels } from "../model/battleChanges";
 import { CrownIcon } from "./GameIcons";

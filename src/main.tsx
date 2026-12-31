@@ -2478,7 +2478,7 @@ function App({
                           " 条记录、" +
                           x.media.length +
                           " 条素材关联及全部修订？" +
-                          (webSyncAvailable() && !x.game
+                          (webSyncAvailable()
                             ? "此档案的加密社区凭证也将删除。"
                             : "") +
                           "原片不会删除。",
@@ -2490,7 +2490,7 @@ function App({
                           removeProfileDefaults(d, x);
                         },
                         () => {
-                          if (webSyncAvailable() && !x.game)
+                          if (webSyncAvailable())
                             void forgetProfileCredentials(x.id).catch(() =>
                               notify(
                                 "未能删除此档案的加密社区凭证，请检查浏览器存储权限",

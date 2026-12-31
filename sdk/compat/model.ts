@@ -327,3 +327,4 @@ export type Actions = {
   openMedia: (id?: string, time?: number) => void;
   openHighlight: (mediaId: string, id: string) => void;
 };
+export type Sample = { time: number; pixels: Uint8ClampedArray };

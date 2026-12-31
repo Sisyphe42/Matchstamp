@@ -1,10 +1,10 @@
 import { planImport, parseStatInk, type Parsed } from "./importer";
-import type { Battle } from "../../../src/model";
+import type { Battle } from "../../../sdk/compat";
 import {
   isCommunityToken,
   isSendouPath,
   webSyncAvailable,
-} from "../../../src/communityHost";
+} from "../network";
 import { isPublicStatPath, uploadKind } from "./statPath";
 import { splashRequest } from "./splashcatRequest";
 

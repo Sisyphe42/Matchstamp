@@ -1,5 +1,5 @@
 import rotations from "../data/coopRotations.json";
-import type { CoopShift } from "../../../src/model";
+import type { CoopShift } from "../../../sdk/compat";
 import { coopStageCanonicalName, weaponName } from "./splatTerms";
 
 export const coopModes = {

@@ -18,9 +18,16 @@ import {
 } from "../import/importer";
 import type { UndoBatchItem } from "../import/importer";
 import { coopRuleName, keepShift, undoCoopBatch } from "../import/coopImport";
-import { clock, day } from "../../../src/labels";
+import {
+  clock,
+  day,
+  type Actions,
+  type Batch,
+  type Battle,
+  type CoopShift,
+  type Revision,
+} from "../../../sdk/compat";
 import { modeName } from "../model/labels";
-import type { Actions, Batch, Battle, CoopShift, Revision } from "../../../src/model";
 import { RuleIcon } from "./RuleIcon";
 import { battleStageName } from "../assets/stageArt";
 import "./history.css";

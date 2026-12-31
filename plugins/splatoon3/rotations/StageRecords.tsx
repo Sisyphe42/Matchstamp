@@ -5,7 +5,7 @@ import { RuleIcon } from "../ui/RuleIcon";
 import { isEventBattle } from "../model/battleRules";
 import { lobbyName, modeName } from "../model/labels";
 import { coopRuleName } from "../model/coopRotation";
-import type { Battle, CoopShift } from "../../../src/model";
+import type { Battle, CoopShift } from "../../../sdk/compat";
 import { groups, rules } from "./schedule";
 import { recordStage } from "./history";
 import { localTime } from "./time";

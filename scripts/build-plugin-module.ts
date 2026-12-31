@@ -30,23 +30,7 @@ const SHARED_PACKAGE_KEYS = new Set([
 const SHARED_REPO_MODULES: Readonly<Record<string, string>> = {
   "sdk/analysis": "sdk/analysis.ts",
   "sdk/v3": "sdk/v3/index.ts",
-  "src/Modal": "src/Modal.tsx",
-  "src/HighlightLibrary": "src/HighlightLibrary.tsx",
-  "src/LicenseNotice": "src/LicenseNotice.tsx",
-  "src/ReviewList": "src/ReviewList.tsx",
-  "src/ai/context": "src/ai/context.ts",
-  "src/bulk": "src/bulk.ts",
-  "src/community": "src/community.tsx",
-  "src/communityHost": "src/communityHost.ts",
-  "src/core": "src/core.ts",
-  "src/games": "src/games.ts",
-  "src/highlights": "src/highlights.ts",
-  "src/labels": "src/labels.ts",
-  "src/mediaCore": "src/mediaCore.ts",
-  "src/pages": "src/pages.ts",
-  "src/reviews": "src/reviews.ts",
-  "src/videoSignals": "src/videoSignals.ts",
-  "src/webCredentials": "src/webCredentials.ts",
+  "sdk/compat": "sdk/compat/index.ts",
 };
 
 const JS_IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
@@ -179,6 +163,7 @@ function normalizeRepoModuleKey(absPath: string): string | undefined {
   if (rel.startsWith("..")) return undefined;
   const stripped = rel.replace(/\.(?:ts|tsx|js|jsx|mjs)$/, "");
   if (stripped === "sdk/v3/index") return "sdk/v3";
+  if (stripped === "sdk/compat/index") return "sdk/compat";
   if (Object.hasOwn(SHARED_REPO_MODULES, stripped)) return stripped;
   return undefined;
 }

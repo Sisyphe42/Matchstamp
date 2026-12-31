@@ -1,5 +1,5 @@
-import { fingerprint, localFiles, mediaKey } from "../../../src/mediaCore";
-import type { Media, Profile } from "../../../src/model";
+import { moduleServices } from "../../../sdk/v3";
+import type { Media, Profile } from "../../../sdk/compat";
 
 // Previous 480p demo. Retain the user's title, bookmarks and opt-out when
 // reconnecting this same edit of the trailer in HD.
@@ -33,12 +33,12 @@ async function readVideo(name: string, signal: AbortSignal) {
 // Never attach the sparse keyframe file to a player or a personal archive.
 export async function demoSamples(file: File, signal: AbortSignal) {
   const name = import.meta.env ? import.meta.env.DEMO_SAMPLES : undefined;
-  if (!name || name !== (await fingerprint(file)) + ".scan.mp4") return;
+  if (!name || name !== (await moduleServices().media.fingerprint(file)) + ".scan.mp4") return;
   return readVideo(name, signal);
 }
 
 // Remember only the fingerprint. File lifetime and ownership remain with
-// localFiles, keyed by profile and media ID, including after a rename.
+// the host, keyed by profile and media ID, including after a rename.
 const known = new Map<Recording, string>();
 
 async function readFilm(
@@ -53,11 +53,11 @@ async function readFilm(
       (m) => m.kind === "video" && m.fingerprint === fp,
     );
     if (!item) return;
-    const file = localFiles.get(mediaKey(profile.id, item.id));
+    const file = moduleServices().media.file(profile.id, item.id);
     if (file) return { file, fingerprint: fp, source: sources[name] };
   }
   const file = await readVideo(name, signal);
-  const id = await fingerprint(file);
+  const id = await moduleServices().media.fingerprint(file);
   signal.throwIfAborted();
   known.set(name, id);
   return { file, fingerprint: id, source: sources[name] };
@@ -125,9 +125,9 @@ export async function loadDemoFilms(profile: Profile, signal: AbortSignal) {
       additions.push(item);
     }
     seeded.add(fp);
-    const key = mediaKey(profile.id, item.id);
-    if (item.id === upgrade?.id || !localFiles.has(key))
-      localFiles.set(key, file);
+    const { media } = moduleServices();
+    if (item.id === upgrade?.id || !media.file(profile.id, item.id))
+      media.cacheDemoFile(profile.id, item.id, file);
   }
   return {
     additions,

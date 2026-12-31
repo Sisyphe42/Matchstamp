@@ -31,7 +31,7 @@ import {
 } from "./CommunityPanel";
 import { PublicData } from "./PublicData";
 import { importLimit, readImportFile } from "../import/importFile";
-import { isLoopback, webSyncAvailable } from "../../../src/communityHost";
+import { isLoopback, webSyncAvailable } from "../network";
 import { loadBackfill, saveBackfill } from "../import/communitySync";
 import {
   commitCoopImport,
@@ -47,9 +47,8 @@ import {
 import type { AutoSyncPrefs } from "../import/autoSync";
 import { isSplatNet, parseSplatNet } from "../import/splatnetExport";
 import type { Choice, PlanItem, Parsed } from "../import/importer";
-import { clock, day } from "../../../src/labels";
+import { clock, day, type Actions, type Battle } from "../../../sdk/compat";
 import { lobbies, modes, modeName } from "../model/labels";
-import type { Actions, Battle } from "../../../src/model";
 import { RuleIcon } from "./RuleIcon";
 import { battleStageName } from "../assets/stageArt";
 import "./data.css";

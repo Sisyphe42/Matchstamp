@@ -15,7 +15,7 @@ import type {
   Profile,
   Revision,
   TeamMeta,
-} from "../../../src/model";
+} from "../../../sdk/compat";
 
 type Fields = Record<string, unknown>;
 const obj = (x: unknown): Fields =>

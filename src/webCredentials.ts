@@ -1,14 +1,7 @@
-import { createStore, del, delMany, get, update } from "idb-keyval";
-import { isCommunityToken, type CredentialSite } from "./communityHost";
-
-export type CredentialScope = { profileId: string; site: CredentialSite };
-type Bytes = Uint8Array<ArrayBuffer>;
-export type SealedCredential = {
-  version: 1;
-  salt: Bytes;
-  iv: Bytes;
-  ciphertext: ArrayBuffer;
-};
+import { createStore, del, delMany, get, keys, update } from "idb-keyval";
+import { isCommunityToken } from "../sdk/network";
+import type { CredentialScope, SealedCredential } from "../sdk/v3/services";
+export type { CredentialScope, SealedCredential } from "../sdk/v3/services";
 
 const store = createStore("matchstamp-community", "credentials");
 const encode = new TextEncoder();
@@ -23,7 +16,7 @@ function binding(scope: CredentialScope) {
   );
 }
 
-async function derive(passphrase: string, salt: Bytes) {
+async function derive(passphrase: string, salt: SealedCredential["salt"]) {
   const raw = encode.encode(passphrase);
   try {
     const material = await crypto.subtle.importKey(
@@ -130,11 +123,8 @@ export function forgetCredential(scope: CredentialScope) {
 }
 
 export async function forgetProfileCredentials(profileId: string) {
-  return delMany(
-    [
-      id({ profileId, site: "stat.ink" }),
-      id({ profileId, site: "sendou.ink" }),
-    ],
-    store,
+  const owned = (await keys(store)).filter(
+    (key) => Array.isArray(key) && key.length === 2 && key[0] === profileId,
   );
+  if (owned.length) await delMany(owned, store);
 }

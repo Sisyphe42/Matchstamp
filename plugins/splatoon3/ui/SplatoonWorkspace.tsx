@@ -24,11 +24,15 @@ import {
   sessionIndex,
   sortRows,
   type Scope,
-} from "../../../src/core";
-import { webSyncAvailable } from "../../../src/communityHost";
-import { day, duration } from "../../../src/labels";
-import type { Actions, Battle, CoopShift, Profile } from "../../../src/model";
-import { pages } from "../../../src/pages";
+  day,
+  duration,
+  type Actions,
+  type Battle,
+  type CoopShift,
+  type Profile,
+  pages,
+} from "../../../sdk/compat";
+import { webSyncAvailable } from "../network";
 import {
   loadAutoSyncPrefs,
   saveAutoSyncPrefs,

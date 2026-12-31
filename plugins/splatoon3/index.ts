@@ -1,14 +1,13 @@
 import { createElement } from "react";
 import { defineGamePlugin } from "../../sdk/v3";
-import { sortRows } from "../../src/core";
-import type { Profile } from "../../src/model";
+import { sortRows, type Profile } from "../../sdk/compat";
 import { splatoon3CorePlugin } from "./core";
 import { splatoonCueIcons } from "./media/CueIcon";
 import { searchText } from "./model/workspaceCore";
 import { SplatoonOnboardingFinish } from "./onboarding/SplatoonOnboardingFinish";
 import { shiftSearchText } from "./ui/CoopView";
 import { Result } from "./ui/Home";
-import { ArtCredits, InkArt, SplatoonCredits } from "./ui/InkArt";
+import { InkArt, SplatoonCredits } from "./ui/InkArt";
 import {
   SplatoonGameSettingsSection,
   SplatoonProfileSettingsSection,
@@ -33,7 +32,6 @@ export const splatoon3Plugin = defineGamePlugin({
     icon: gameBadge,
     coverArt: InkArt,
     credits: SplatoonCredits,
-    artCredits: ArtCredits,
   },
   workspace: {
     ...splatoon3CorePlugin.workspace,

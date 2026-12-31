@@ -1,4 +1,4 @@
-import type { Lesson } from "../../../src/tourSteps";
+import type { Lesson } from "../../../sdk/compat";
 
 const nav = (name: string) => '[data-guide="nav-' + name + '"]';
 

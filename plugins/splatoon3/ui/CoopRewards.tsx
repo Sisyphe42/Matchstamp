@@ -1,4 +1,4 @@
-import type { CoopScales } from "../../../src/model";
+import type { CoopScales } from "../../../sdk/compat";
 import { ScaleIcon } from "./GameIcons";
 
 const kinds = [

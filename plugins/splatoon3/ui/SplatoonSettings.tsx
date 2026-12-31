@@ -1,3 +1,8 @@
+import {
+  moduleServices,
+  type GameSettingsProps,
+  type ProfileSettingsProps,
+} from "../../../sdk/v3";
 import { useSyncExternalStore } from "react";
 import {
   Archive,
@@ -8,11 +13,8 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
-import type { GameSettingsProps, ProfileSettingsProps } from "../../../sdk/v3";
-import { webSyncAvailable } from "../../../src/communityHost";
-import { LicenseNotice } from "../../../src/LicenseNotice";
-import { clock, day } from "../../../src/labels";
-import type { Profile } from "../../../src/model";
+import { webSyncAvailable } from "../network";
+import { clock, day, type Profile } from "../../../sdk/compat";
 import { builtInView, removeSavedView, type Saved } from "../model/savedViews";
 import {
   loadAutoSyncPrefs,
@@ -42,6 +44,7 @@ export function SplatoonGameSettingsSection({
   notify,
   workspaceApi,
 }: GameSettingsProps) {
+  const { LicenseNotice } = moduleServices();
   const p = (profile ?? profiles[0]) as Profile | undefined;
   const demo = Boolean(p?.demo);
   const syncState = (workspaceApi?.getSyncState?.() ?? {}) as SyncState;

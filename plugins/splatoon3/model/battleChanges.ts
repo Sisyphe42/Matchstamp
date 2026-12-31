@@ -1,6 +1,5 @@
-import { day, duration } from "../../../src/labels";
+import { day, duration, type Battle, type CoopShift } from "../../../sdk/compat";
 import { lobbyName, modeName } from "./labels";
-import type { Battle, CoopShift } from "../../../src/model";
 import { stageName } from "../assets/stageArt";
 
 export const fieldNames: Record<string, string> = {

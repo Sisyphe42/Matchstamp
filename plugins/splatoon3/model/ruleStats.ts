@@ -1,4 +1,4 @@
-import type { Battle } from "../../../src/model";
+import type { Battle } from "../../../sdk/compat";
 import { dimValue, grouped, measure, type Metric } from "./metrics";
 
 export const defaultRules = [

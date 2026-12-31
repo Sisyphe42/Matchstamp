@@ -237,6 +237,27 @@ export async function checkWebCredentials(browser, hosted) {
   await expect(modal.getByLabel("Sendou 读取令牌")).toHaveValue("");
   await button("关闭").click();
   expect(await inspectStorage(page)).toEqual({ count: 1, plain: false });
+  await page.evaluate(async () => {
+    const open = indexedDB.open("matchstamp-community");
+    const db = await new Promise((resolve, reject) => {
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = reject;
+    });
+    const tx = db.transaction("credentials", "readwrite");
+    const store = tx.objectStore("credentials");
+    const request = store.openCursor();
+    request.onsuccess = () => {
+      const { key: [profile], value } = request.result;
+      store.put(value, [profile, "custom-source"]);
+      store.put(value, ["separate-profile", "custom-source"]);
+    };
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onabort = reject;
+    });
+    db.close();
+  });
+  expect(await inspectStorage(page)).toEqual({ count: 3, plain: false });
   await page.locator(".profile").click();
   await button("创建档案", page).click();
   await expect(page.locator(".profile")).toContainText("第二个档案");
@@ -251,7 +272,7 @@ export async function checkWebCredentials(browser, hosted) {
     .click();
   await expect
     .poll(() => inspectStorage(page))
-    .toEqual({ count: 0, plain: false });
+    .toEqual({ count: 1, plain: false });
   await page.keyboard.press("Escape");
   await page.addInitScript(() => {
     let calls = 0;

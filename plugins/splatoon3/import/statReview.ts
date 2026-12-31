@@ -6,7 +6,7 @@ import {
 } from "./communitySync";
 import { parseStatInk, planImport } from "./importer";
 import { isStatInkCoop, parseStatInkCoop, planCoopImport } from "./coopImport";
-import type { Battle, CoopShift } from "../../../src/model";
+import type { Battle, CoopShift } from "../../../sdk/compat";
 import { statDetailTarget, type StatKind } from "./statPath";
 
 export async function readStatDetail(

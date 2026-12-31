@@ -1,6 +1,6 @@
 import { aggregate, dateKey } from "../../../sdk/analysis";
 export { dateKey, grouped } from "../../../sdk/analysis";
-import type { Battle } from "../../../src/model";
+import type { Battle } from "../../../sdk/compat";
 import { eligible } from "./workspaceCore";
 import { isEventBattle, statisticalRule } from "./battleRules";
 

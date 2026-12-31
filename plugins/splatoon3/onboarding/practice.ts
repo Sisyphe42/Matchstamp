@@ -1,6 +1,4 @@
-import { blank } from "../../../src/core";
-import type { Battle, Profile } from "../../../src/model";
-import type { Vault } from "../../../src/storage";
+import { blank, type Battle, type Profile } from "../../../sdk/compat";
 import { example } from "../model/workspaceCore";
 import type { Snapshot } from "../rotations/cache";
 import type { Slot } from "../rotations/schedule";
@@ -8,7 +6,7 @@ import type { Slot } from "../rotations/schedule";
 export function createSplatoonPracticeVault(
   original: Profile,
   guide: string,
-): Vault {
+) {
   const p = example();
   p.name = "练习档案";
   p.demo = false;

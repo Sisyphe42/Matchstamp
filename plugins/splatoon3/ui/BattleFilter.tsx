@@ -2,7 +2,7 @@ import { NotebookPen, Video } from "lucide-react";
 import type { ReactNode } from "react";
 import { MedalIcon, SpecialIcon } from "./GameIcons";
 import { StatSticker } from "./Stickers";
-import { clock, day, duration } from "../../../src/labels";
+import { clock, day, duration, type Battle } from "../../../sdk/compat";
 import {
   durationLabel,
   durationOption,
@@ -10,7 +10,6 @@ import {
   readDuration,
   specialWeapon,
 } from "../model/battleFacets";
-import type { Battle } from "../../../src/model";
 import { medalCounts, tierLabels } from "../model/medals";
 
 export type Append = (battle: Battle, field: string, option?: string) => void;

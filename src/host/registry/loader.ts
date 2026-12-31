@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 import * as jsxRuntime from "react/jsx-runtime";
+import * as sdkCompat from "../../../sdk/compat";
 import * as sdkAnalysis from "../../../sdk/analysis";
 import * as sdkV3 from "../../../sdk/v3";
 import type { BundledPlugin } from "../../plugins/api";
@@ -73,6 +74,7 @@ export function installHostRuntime(): HostRuntimeShared {
       react: React as unknown as Record<string, unknown>,
       "react-dom": ReactDOM as unknown as Record<string, unknown>,
       "react/jsx-runtime": jsxRuntime as unknown as Record<string, unknown>,
+      "sdk/compat": sdkCompat as unknown as Record<string, unknown>,
       "sdk/analysis": sdkAnalysis as unknown as Record<string, unknown>,
       "sdk/v3": sdkV3 as unknown as Record<string, unknown>,
     };

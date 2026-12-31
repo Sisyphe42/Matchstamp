@@ -7,8 +7,8 @@ import type {
   GearPiece,
   Media,
   Player,
-} from "../../../src/model";
-import type { Scope } from "../../../src/core";
+  Scope,
+} from "../../../sdk/compat";
 
 const DEMO_OUTCOME = "胜胜负胜负胜胜负胜胜胜负负胜胜负胜负胜胜";
 

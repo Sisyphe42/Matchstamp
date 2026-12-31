@@ -1,4 +1,4 @@
-import type { Battle } from "../../../src/model";
+import type { Battle } from "../../../sdk/compat";
 
 export function isEventBattle(b: Battle) {
   return b.lobby === "event" || !!(b.eventKey?.trim() || b.eventName?.trim());

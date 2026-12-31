@@ -1,4 +1,4 @@
-import type { Battle } from "../../../src/model";
+import type { Battle } from "../../../sdk/compat";
 
 const stages = [
   [

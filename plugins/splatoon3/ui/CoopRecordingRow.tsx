@@ -1,9 +1,9 @@
+import { moduleServices } from "../../../sdk/v3";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Film } from "lucide-react";
 import { Modal } from "./Home";
-import { clock, localFiles, mediaKey } from "../../../src/mediaCore";
 import { kingNames } from "../model/coopRecording";
-import type { Actions, CoopRecording, CoopShift, Media } from "../../../src/model";
+import type { Actions, CoopRecording, CoopShift, Media } from "../../../sdk/compat";
 
 function RecordingFields({
   file,
@@ -54,7 +54,7 @@ function RecordingFields({
         {time != null && (
           <>
             <input type="hidden" name="time" value={time} />
-            <b>{clock(time)}</b>
+            <b>{moduleServices().media.clock(time)}</b>
             <button
               type="button"
               className="textBtn"
@@ -151,7 +151,7 @@ function RecordingPicker({
             key={id}
             kings={kings}
             saved={saved}
-            file={localFiles.get(mediaKey(a.profile.id, id))}
+            file={moduleServices().media.file(a.profile.id, id)}
           />
         )}
         <div className="row wrap">
@@ -208,7 +208,7 @@ export function CoopRecordingRow({
         >
           <Film size={16} />
           <span>{linked.name}</span>
-          {time != null && <b>{clock(time)}</b>}
+          {time != null && <b>{moduleServices().media.clock(time)}</b>}
         </button>
       )}
       <button

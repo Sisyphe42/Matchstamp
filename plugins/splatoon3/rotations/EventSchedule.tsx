@@ -1,6 +1,6 @@
 import { LobbyIcon } from "../ui/GameIcons";
 import { RuleIcon } from "../ui/RuleIcon";
-import { clock, day } from "../../../src/labels";
+import { clock, day } from "../../../sdk/compat";
 import { PeriodProgress } from "./PeriodProgress";
 import { Stages, type Selection } from "./RotationSlot";
 import { groups, phase, rules } from "./schedule";
