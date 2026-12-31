@@ -18,23 +18,29 @@ function publicGet(
   site: string,
   path: string,
   signal: AbortSignal,
+  omitCredentials = false,
 ) {
-  return fetcher(["https:", "", site].join("/") + path, {
+  const init: RequestInit = {
     headers: {
       Accept: "application/json",
       "User-Agent": "Matchstamp (contact: GitHub @Sisyphe42)",
     },
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
     redirect: "error",
     signal,
-  });
+  };
+  if (!omitCredentials) {
+    init.credentials = "omit";
+    init.referrerPolicy = "no-referrer";
+  }
+  return fetcher(["https:", "", site].join("/") + path, init);
 }
 
-async function backup(fetcher: typeof fetch) {
+async function backup(fetcher: typeof fetch, omitCredentials = false) {
   const signal = AbortSignal.timeout(5500);
   const get = (path: string) =>
-    publicGet(fetcher, "spla3.yuu26.com", path, signal).then(readJson);
+    publicGet(fetcher, "spla3.yuu26.com", path, signal, omitCredentials).then(
+      readJson,
+    );
   const [battles, coop, contest] = await Promise.allSettled([
     get("/api/schedule"),
     get("/api/coop-grouping/schedule"),
@@ -63,7 +69,12 @@ async function backup(fetcher: typeof fetch) {
   }
 }
 
-export function publicScheduleCache(fetcher: typeof fetch, shared = false) {
+export function publicScheduleCache(
+  fetcher: typeof fetch,
+  shared = false,
+  options?: { omitCredentials?: boolean },
+) {
+  const omitCredentials = options?.omitCredentials ?? false;
   let blocked: ReadFailure | undefined;
   async function upstream(previous?: Snapshot): Promise<Snapshot> {
     try {
@@ -74,6 +85,7 @@ export function publicScheduleCache(fetcher: typeof fetch, shared = false) {
           scheduleSite,
           schedulePath,
           AbortSignal.timeout(5500),
+          omitCredentials,
         ),
       );
       ensureCoverage(primary, previous, Date.now());
@@ -82,7 +94,7 @@ export function publicScheduleCache(fetcher: typeof fetch, shared = false) {
       if (error instanceof ReadFailure && error.after > Date.now())
         blocked = error;
       try {
-        const next = await backup(fetcher);
+        const next = await backup(fetcher, omitCredentials);
         ensureCoverage(next, previous, Date.now());
         return next;
       } catch (failure) {
@@ -104,6 +116,7 @@ export function publicScheduleCache(fetcher: typeof fetch, shared = false) {
               "matchstamp.vercel.app",
               sharedPath,
               AbortSignal.timeout(12500),
+              omitCredentials,
             ),
           () => upstream(previous),
           previous,

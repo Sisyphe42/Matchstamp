@@ -894,8 +894,8 @@ export function CommunityPanel({
             {web && !reviewMode && !isBackfill && (
               <div className="dt-wide dt-stat-access">
                 <p className="muted">
-                  公开列表无需密钥。核对近期上传时，密钥会经本站 Vercel 函数转给
-                  stat.ink，函数只返回上传编号，不保存密钥。
+                  公开列表无需密钥。核对近期上传时，密钥会经本站只读接口转给
+                  stat.ink，接口只返回上传编号，不保存密钥。
                 </p>
                 <div className="dt-vault-row">
                   <button

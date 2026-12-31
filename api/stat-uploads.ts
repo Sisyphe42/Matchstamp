@@ -43,59 +43,61 @@ async function readIds(response: Response, key: string) {
   return reply(200, ids);
 }
 
-export default {
-  async fetch(request: Request) {
-    const url = new URL(request.url);
-    if (url.pathname !== "/api/stat-uploads") return reply(404);
-    if (request.method !== "POST") return reply(405);
-    const headers = request.headers;
-    const source = headers.get("sec-fetch-site");
-    if (
-      url.protocol !== "https:" ||
-      headers.get("origin") !== url.origin ||
-      (source && source !== "same-origin")
-    )
-      return reply(403);
-    if (
-      url.search ||
-      Number(headers.get("content-length")) !== 0 ||
-      headers.has("transfer-encoding")
-    )
-      return reply(400);
-    const kind = headers.get("x-matchstamp-kind");
-    if (kind !== "vs" && kind !== "coop") return reply(400);
-    const auth = headers.get("authorization");
-    if (!auth || !/^Bearer [!-~]{1,2048}$/.test(auth) || auth.includes(","))
-      return reply(401);
-    const path = kind === "vs" ? "s3s" : "salmon";
-    const target = [
-      "https:",
-      "",
-      "stat.ink",
-      "api",
-      "v3",
-      path,
-      "uuid-list",
-    ].join("/");
-    const timeout = AbortSignal.timeout(15_000);
-    try {
-      const response = await fetch(target, {
-        method: "GET",
-        headers: { Authorization: auth, Accept: "application/json" },
-        credentials: "omit",
-        cache: "no-store",
-        redirect: "error",
-        signal: AbortSignal.any([timeout, request.signal]),
-      });
-      if (!response.ok) {
-        await response.body?.cancel();
-        return reply(
-          [401, 403, 429].includes(response.status) ? response.status : 502,
-        );
-      }
-      return await readIds(response, auth.slice(7));
-    } catch {
-      return reply(timeout.aborted ? 504 : 502);
+export async function handleStatUploads(
+  request: Request,
+  options?: { omitCredentials?: boolean },
+) {
+  const url = new URL(request.url);
+  if (url.pathname !== "/api/stat-uploads") return reply(404);
+  if (request.method !== "POST") return reply(405);
+  const headers = request.headers;
+  const source = headers.get("sec-fetch-site");
+  if (
+    url.protocol !== "https:" ||
+    headers.get("origin") !== url.origin ||
+    (source && source !== "same-origin")
+  )
+    return reply(403);
+  if (
+    url.search ||
+    Number(headers.get("content-length")) !== 0 ||
+    headers.has("transfer-encoding")
+  )
+    return reply(400);
+  const kind = headers.get("x-matchstamp-kind");
+  if (kind !== "vs" && kind !== "coop") return reply(400);
+  const auth = headers.get("authorization");
+  if (!auth || !/^Bearer [!-~]{1,2048}$/.test(auth) || auth.includes(","))
+    return reply(401);
+  const path = kind === "vs" ? "s3s" : "salmon";
+  const target = ["https:", "", "stat.ink", "api", "v3", path, "uuid-list"].join(
+    "/",
+  );
+  const timeout = AbortSignal.timeout(15_000);
+  const init: RequestInit = {
+    method: "GET",
+    headers: { Authorization: auth, Accept: "application/json" },
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.any([timeout, request.signal]),
+  };
+  if (!options?.omitCredentials) init.credentials = "omit";
+  try {
+    const response = await fetch(target, init);
+    if (!response.ok) {
+      await response.body?.cancel();
+      return reply(
+        [401, 403, 429].includes(response.status) ? response.status : 502,
+      );
     }
+    return await readIds(response, auth.slice(7));
+  } catch {
+    return reply(timeout.aborted ? 504 : 502);
+  }
+}
+
+export default {
+  fetch(request: Request) {
+    return handleStatUploads(request);
   },
 };

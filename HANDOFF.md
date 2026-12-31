@@ -1,6 +1,6 @@
 # Matchstamp · 斯普拉遁 3 SDK 化重构交接说明
 
-本文记录分支 `refactor/splatoon3-sdk` 的架构演进（已基于最新 `main` 提交 `08883f9` 线性重建，剥离旧版 Cloudflare Workers 提交 `dee8811`）、关键架构边界、验证清单与发布注意事项。
+本文记录分支 `refactor/splatoon3-sdk` 的架构演进（已合入本地 `main` 提交 `15e3f76`）、关键架构边界、验证清单与发布注意事项；并行 Cloudflare Workers 部署见分支 `feat/cloudflare-workers` 与 [Cloudflare Workers 部署](docs/cloudflare-workers.md)。
 
 ## 里程碑总览
 

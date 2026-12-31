@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const dir = "dist-web";
 assert.deepEqual(readdirSync(dir), ["index.html"], "网页版只能发布单个 HTML");
+assert(
+  statSync(join(dir, "index.html")).size <= 25 * 1024 * 1024,
+  "网页版单文件超过 Cloudflare Workers 25 MiB 静态资源上限",
+);
 const html = readFileSync(join(dir, "index.html"), "utf8");
 for (const value of [
   "/__matchstamp/read",
@@ -32,6 +36,19 @@ assert.equal(
     .headers.find(({ key }) => key === "Content-Security-Policy").value,
   "frame-ancestors 'none'; " + connections,
   "Vercel 与页面的联网范围应一致",
+);
+const wrangler = JSON.parse(readFileSync("wrangler.json", "utf8"));
+assert.equal(wrangler.assets?.directory, "./dist-web", "Workers 静态目录应为 dist-web");
+assert.equal(wrangler.assets?.binding, "ASSETS", "Workers 静态绑定名应为 ASSETS");
+assert.equal(wrangler.assets?.run_worker_first, true, "Workers 应先执行入口脚本");
+assert.equal(wrangler.assets?.html_handling, "none", "Workers 应关闭自动 HTML 重定向");
+assert.equal(wrangler.assets?.not_found_handling, "none", "Workers 应关闭自动回退");
+assert.equal(wrangler.observability?.enabled, false, "Workers 应关闭观测日志");
+assert(
+  readFileSync("worker/index.ts", "utf8").includes(
+    "frame-ancestors 'none'; " + connections,
+  ),
+  "Cloudflare Worker 与页面的联网范围应一致",
 );
 assert(html.includes("/api/schedules"), "缺少日程共享缓存入口");
 assert(!html.includes("spla3.yuu26.com"), "备用排班应由服务读取");

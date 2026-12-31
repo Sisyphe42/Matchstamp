@@ -76,6 +76,13 @@ try {
     });
     expect(noKey.status()).toBe(401);
     await noKey.dispose();
+    const crossOrigin = await page.request.post(relay.href, {
+      maxRedirects: 0,
+      headers: { Origin: site.origin + ".invalid", "X-Matchstamp-Kind": "vs" },
+    });
+    expect(crossOrigin.status()).toBe(403);
+    expect(crossOrigin.headers()["cache-control"]).toContain("no-store");
+    await crossOrigin.dispose();
     for (const path of [
       "/mcp",
       "/__matchstamp/runtime",
@@ -87,6 +94,8 @@ try {
       "/src/main.tsx",
       "/api/schedules.ts",
       "/api/stat-uploads.ts",
+      "/wrangler.json",
+      "/worker/index.ts",
       "/package.json",
     ]) {
       const probe = await page.request.get(new URL(path, site).href, {

@@ -37,7 +37,7 @@
 
 ## 公开网页版
 
-- [Vercel 发布](docs/vercel.md)使用 `npm run build:web`。静态产物只有 `dist-web/index.html`，另部署[日程共享缓存函数](api/schedules.ts)与[只读上传编号函数](api/stat-uploads.ts)。各版本共用仓库[内置图片](plugins/splatoon3/assets/previewImages.ts)、[纹理](plugins/splatoon3/assets/previewTextures.css)与[字体版权文件](plugins/splatoon3/licenses/SplatoonFonts.txt)。本机扩展包 `splat-assets/`、个人录像和本地构建产物不得上传。新增素材时同步[署名与范围](ASSETS.md#公开网页版)、[产物校验](scripts/check-web.mjs)和 [CLI 上传清单](.vercelignore)。
+- [Vercel 发布](docs/vercel.md)与 [Cloudflare Workers 发布](docs/cloudflare-workers.md)并行使用 `npm run build:web`。静态产物只有 `dist-web/index.html`，另部署[日程共享缓存函数](api/schedules.ts)与[只读上传编号函数](api/stat-uploads.ts)（Cloudflare Workers 经 [`worker/index.ts`](worker/index.ts) 与 [`wrangler.json`](wrangler.json) 复用同一处理逻辑，并关闭观测日志）。各版本共用仓库[内置图片](plugins/splatoon3/assets/previewImages.ts)、[纹理](plugins/splatoon3/assets/previewTextures.css)与[字体版权文件](plugins/splatoon3/licenses/SplatoonFonts.txt)。本机扩展包 `splat-assets/`、个人录像和本地构建产物不得上传。新增素材时同步[署名与范围](ASSETS.md#公开网页版)、[产物校验](scripts/check-web.mjs)（含三处 CSP 一致性与 Cloudflare 25 MiB 单文件上限）和 [CLI 上传清单](.vercelignore)。
 - 网页版支持长期记录。不得读取本机插件、环境密钥、演示录像或运行时配置。用户选择的本地录像可在浏览器内播放和解析，原件不上传。界面与 README 明示缓存和网站数据可能被自动清理，说明持久存储及备份范围。
 - 公开战绩由用户主动从 stat.ink 和 Splashcat 匿名直读。Sendou 令牌只发往官方查询接口。仅用户阅读说明并选择密钥核对后，才可经同站函数把 stat.ink 密钥转给两个固定的上传编号接口。禁止保存、记录或回显密钥。页面和 Vercel 的连接白名单同步更新，未知路径返回 404。
 - 网页社区凭证默认临时使用，明确保存时按档案与来源[在浏览器加密](src/webCredentials.ts)。口令不持久化、不上传，凭证不进档案或备份。关闭窗口、切换来源后锁定，删除档案时清除对应密文。普通离线版保持断网。改动公开入口时执行 `node e2e/web.mjs`，发布后带正式地址复测。跨版本共用界面仍按本机流程回归。

@@ -182,7 +182,7 @@ export async function checkWebCredentials(browser, hosted) {
   await expect(modal).toContainText("赛事对阵 #8");
   await button("stat.ink 同步").click();
   await expect(modal.locator("input[type=password]")).toHaveCount(0);
-  await expect(modal).toContainText("Vercel");
+  await expect(modal).toContainText("经本站只读接口转给");
   await button("使用密钥核对").click();
   await save("stat.ink API 密钥", stat);
   expect(requests).toHaveLength(4);

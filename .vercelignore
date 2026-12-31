@@ -1,5 +1,9 @@
 /*
 !vercel.json
+!wrangler.json
+!worker
+worker/*
+!worker/*.ts
 !package.json
 !package-lock.json
 !tsconfig.json

@@ -1,6 +1,6 @@
 # 发布 Matchstamp 网页版
 
-[打开 Matchstamp](https://matchstamp.vercel.app/) · [数据迁移](../README.md#备份与迁移) · [素材范围](../ASSETS.md#公开网页版)
+[打开 Matchstamp](https://matchstamp.vercel.app/) · [Cloudflare Workers 部署](cloudflare-workers.md) · [数据迁移](../README.md#备份与迁移) · [素材范围](../ASSETS.md#公开网页版)
 
 网页版适合在同一台设备上长期记录和复盘。档案和偏好保存在当前浏览器、当前站点下。固定使用正式域名，预览地址、其他域名、离线 HTML 和本机端口各自保存记录。发布新版本不需要迁移档案。浏览器可能自动清理缓存和网站数据，请定期备份，原片与社区凭证需另存。软件设置可申请持久存储，是否批准由浏览器决定。浏览器可能不显示权限提示，Matchstamp 会弹窗显示申请结果，拒绝或出错后可以重试。
 
@@ -53,14 +53,14 @@ node e2e/demoUx.mjs dist-web/index.html
 
 - [构建入口](../vite.config.ts)的 `web` 模式跳过环境文件、`public/`、演示录像和本地插件目录，保留仓库[内置图片](../plugins/splatoon3/assets/previewImages.ts)和[主题纹理](../plugins/splatoon3/assets/previewTextures.css)。新增素材时同步核对署名、目录清单和产物校验。
 - [产物检查](../scripts/check-web.mjs)要求输出目录里只有 HTML，检查连接范围、本机接口隔离与许可，并逐个核对内嵌的 Base64 资源。新增二进制资源应先核实授权并扩展准许范围。检查失败会终止构建。
-- [CLI 上传清单](../.vercelignore)只放行构建输入。新增源码目录时同步清单。不要上传 `.env*`、`.vercel/` 中的凭证、档案备份、模型配置、录像、插件目录或 `splat-assets/` 扩展包。无需在 Vercel 配置模型或社区密钥。
+- [CLI 上传清单](../.vercelignore)只放行构建输入。新增源码目录时同步清单。不要上传 `.env*`、`.vercel/` 中的凭证、档案备份、模型配置、录像、插件目录或 `splat-assets/` 扩展包。无需在 Vercel 配置模型或社区密钥。与 Cloudflare Workers 共存期间，清单额外放行 `wrangler.json` 和 `worker/*.ts` 供类型检查和产物校验使用，但不会作为 Vercel 路由暴露。
 - 普通 `npm run build`、`npm run preview`、`npm run build:app` 和演示版用于本地。它们的产物不可作为公开网页上传。
 
 ## 发布与回退
 
 Vercel 项目 `sisyphe42s-projects/matchstamp` 已关联 GitHub 仓库 `Sisyphe42/Matchstamp` 的 `main` 分支，使用 Node.js 26 与根目录 [vercel.json](../vercel.json)。推送到 `main` 会自动执行 `.vercelignore` 剔除、`npm ci --include=dev`、`npm run build:web`（含 [产物检查](../scripts/check-web.mjs)），并在构建通过后直接部署到 `https://matchstamp.vercel.app/`；其他分支或 PR 会生成受部署保护的预览部署。
 
-- **推送前检查**　推送 `main` 即会更新正式站点。先在本地跑完构建与验证脚本，并用 `vercel deploy --dry --json` 检查上传清单。应包含 `src/main.tsx`、`plugins/splatoon3/assets/previewImages.ts`、`plugins/splatoon3/rotations/`、`plugins/splatoon3/assets/stages/`、`plugins/splatoon3/assets/art/`、`plugins/splatoon3/assets/fonts/`、`plugins/splatoon3/assets/splatAssets/`、`plugins/splatoon3/licenses/SplatoonFonts.txt`、`brand/favicon.ico`、`sdk/analysis.ts` 和 `scripts/check-web.mjs` 等构建输入。`api/` 下只放行 `schedules.ts` 和 `stat-uploads.ts`。排除环境文件、扩展素材包、录像、演示截图和本机插件。CLI 放行目录时写 `!src` 等目录名，结尾的斜线会导致子目录被跳过。
+- **推送前检查**　推送 `main` 即会更新正式站点。先在本地跑完构建与验证脚本，并用 `vercel deploy --dry --json` 检查上传清单。应包含 `src/main.tsx`、`plugins/splatoon3/assets/previewImages.ts`、`plugins/splatoon3/rotations/`、`plugins/splatoon3/assets/stages/`、`plugins/splatoon3/assets/art/`、`plugins/splatoon3/assets/fonts/`、`plugins/splatoon3/assets/splatAssets/`、`plugins/splatoon3/licenses/SplatoonFonts.txt`、`brand/favicon.ico`、`sdk/analysis.ts`、`scripts/check-web.mjs`、`wrangler.json` 和 `worker/index.ts` 等构建输入。`api/` 下只放行 `schedules.ts` 和 `stat-uploads.ts`，`wrangler.json` 与 `worker/index.ts` 仅参与类型检查和产物校验。排除环境文件、扩展素材包、录像、演示截图和本机插件。CLI 放行目录时写 `!src` 等目录名，结尾的斜线会导致子目录被跳过。
 - **推送后核对**　用 `vercel ls matchstamp` 查看最新生产部署，用 `vercel inspect <部署地址> --logs` 确认构建日志与资源校验通过，再运行 `node e2e/web.mjs https://matchstamp.vercel.app/` 验收正式域名响应头、关键页面与本机路径 404。
 - **安全与项目配置基线**　项目未设置 Vercel 环境变量，也无残留的 Protection Bypass 令牌。`gitProviderOptions.createDeployments` 为 `disabled`（仅关闭 GitHub Deployment 对象回写，不影响 Vercel 自动构建）。项目控制台启用了 `webAnalytics`，当前响应头与单页 CSP 未允许加载外部统计脚本。
 

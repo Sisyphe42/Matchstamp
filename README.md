@@ -159,6 +159,6 @@ node e2e/coopA11y.mjs
 
 **扩展游戏**　[游戏插件 SDK](docs/game-plugins.md) 支持自定义侧栏页面、手记默认值、设置和入门路线。可以从[联赛手记示例](examples/game-plugin/plugin.json)开始。插件读取对局摘要需要当前档案授权。《斯普拉遁 3》由宿主直接实现。
 
-**发布与素材**　Matchstamp 为非官方、非商业个人复盘工具。网页版和本机版共用内置游戏图片、高清图标和中文标题字体，署名与授权情况见[素材清单](ASSETS.md#公开网页版)。[Vercel 部署](docs/vercel.md)已关联仓库 `main` 分支自动构建发布单页应用、公开日程缓存和 stat.ink 上传编号核对函数，不含个人录像和本机扩展素材包。
+**发布与素材**　Matchstamp 为非官方、非商业个人复盘工具。网页版和本机版共用内置游戏图片、高清图标和中文标题字体，署名与授权情况见[素材清单](ASSETS.md#公开网页版)。[Vercel 部署](docs/vercel.md)已关联仓库 `main` 分支自动构建发布单页应用、公开日程缓存和 stat.ink 上传编号核对函数，另提供并行的 [Cloudflare Workers 部署](docs/cloudflare-workers.md)（`https://matchstamp.forsisyphe.xyz/`）；两个入口均不含个人录像和本机扩展素材包，浏览器数据按域名隔离。
 
 [开发约定](AGENTS.md) · [界面设计](docs/design.md) · [品牌资源](brand/README.md) · [开发交接](HANDOFF.md)
