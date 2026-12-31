@@ -113,9 +113,11 @@ try {
   await expect(page.locator(".profile")).toContainText(custom.name);
   assert.deepEqual(await database(page), migrated);
   await button(page, "资料与设置").click();
-  const download = page.waitForEvent("download");
-  await button(page, "下载副本").click();
-  const json = await readFile(await (await download).path(), "utf8");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    button(page, "下载副本").click({ noWaitAfter: true }),
+  ]);
+  const json = await readFile(await download.path(), "utf8");
   assert.deepEqual(validateBackup(json), custom);
   assert.doesNotMatch(json, /private|removedBuiltins/);
   page.once("dialog", (dialog) => dialog.accept());

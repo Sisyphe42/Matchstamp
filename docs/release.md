@@ -78,6 +78,8 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 
 Linux 任务用 `npm run test:media` 生成七个合成样本。Windows 和两种 macOS 任务通过 `MATCHSTAMP_TEST_MEDIA` 读取同一份样本，在各平台运行客户端、解码和授权测试。样本单独保留一天，只上传生成目录里的 MP4 和 PNG，不进入发行包。这样可避免原生测试依赖各平台的媒体工具安装速度。
 
+[迁移副本](../e2e/check-migration.ts)和[模型配置](../e2e/check-model-settings.ts)在当前窗口生成文件。测试先监听下载事件，再点击按钮，读回实际文件核对内容。导出后页面保持原位，等待页面跳转可能使 macOS 上已经完成的点击超时。
+
 使用 Node.js 26、npm、可执行 `ffmpeg` 的环境和 Edge 或 Chrome。FFmpeg 需要支持 `libx264` 以生成测试录像。脚本默认启动 Edge。使用 Chrome 时先在 PowerShell 中设置 `$env:BROWSER_CHANNEL='chrome'`，macOS 或 Linux 终端中设置 `export BROWSER_CHANNEL=chrome`。测试使用隔离窗口、合成素材、临时配置、本地插件镜像和模拟模型，无需提供个人凭证。
 
 在干净的工作目录运行 `npm ci`，然后运行 `npm run test:local`。完整流程按顺序使用同一份独立插件包。按需复测时可以单独运行下列命令。
@@ -161,6 +163,8 @@ git push origin refs/tags/v1.0.0
 模块与宿主共享运行时，因而独立更新按**准确的宿主版本**隔离。客户端只查询已知插件和本机版本对应的标签，按插件版本从高到低核对最多五个较新的候选，跳过未发布标签、草稿和预发布。仍有候选但无法确认时提示重试。检查通过的附件信息只在本机服务内存中保留 15 分钟，超时需重新检查。下载复用软件的固定仓库、摘要及清单校验，前端再核对包体与插件清单。指定本机插件目录时只使用内置清单和该目录，不访问远端。
 
 ## 参考
+
+- [Playwright · Downloads](https://playwright.dev/docs/downloads) 说明点击前监听文件下载的方法。[Playwright · Locator.click](https://playwright.dev/docs/api/class-locator#locator-click) 说明点击会等待导航。桌面导出测试保留按钮交互检查，跳过后续导航等待，按下载完成和文件内容判定结果。
 
 - [GitHub · Deploying to a specific environment](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/deploy-to-environment) 说明作业环境会创建部署记录并展示访问地址。两站使用独立环境，便于分别查看当前状态和历史。
 

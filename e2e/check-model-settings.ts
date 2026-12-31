@@ -283,9 +283,10 @@ export async function checkModelSettings(
         await expect(box.getByRole("alert")).toContainText("不一致");
         await box.getByLabel("确认口令").fill(password);
       }
-      const downloaded = page.waitForEvent("download", { timeout: 20000 });
-      await button("下载配置").click();
-      const download = await downloaded;
+      const [download] = await Promise.all([
+        page.waitForEvent("download", { timeout: 20000 }),
+        button("下载配置").click({ noWaitAfter: true }),
+      ]);
       assert.equal(
         download.suggestedFilename(),
         includeKeys ? "Matchstamp-模型配置-加密.json" : "Matchstamp-模型配置.json",
