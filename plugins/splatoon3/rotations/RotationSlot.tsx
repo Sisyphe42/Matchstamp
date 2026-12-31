@@ -7,7 +7,7 @@ import {
 } from "../ui/GameIcons";
 import { RuleIcon } from "../ui/RuleIcon";
 import { WeaponSticker } from "../ui/Stickers";
-import { stageImage } from "../assets/stageArt";
+import { stageImage } from "../ui/stageArt";
 import { coopModes, supplyMode, randomSlot } from "../model/coopRotation";
 import { groups, rules, type Slot } from "./schedule";
 

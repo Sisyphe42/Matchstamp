@@ -1,6 +1,6 @@
 import { randomSlot } from "../model/coopRotation";
 import { randomWeapon, rareRandomWeapon } from "../assets/previewImages";
-import { resolveOfficialWeaponImage } from "../assets/splatAssets";
+import { resolveOfficialWeaponImage } from "./splatAssets";
 import splats from "../assets/splatAssets/battleUI/splats.png";
 import splatted from "../assets/splatAssets/battleUI/splatted.png";
 import squid from "../assets/splatAssets/battleUI/squid.png";

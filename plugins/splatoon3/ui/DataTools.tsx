@@ -50,7 +50,7 @@ import type { Choice, PlanItem, Parsed } from "../import/importer";
 import { clock, day, type Actions, type Battle } from "../../../sdk/compat";
 import { lobbies, modes, modeName } from "../model/labels";
 import { RuleIcon } from "./RuleIcon";
-import { battleStageName } from "../assets/stageArt";
+import { battleStageName } from "./stageArt";
 import "./data.css";
 import { diff, fieldNames, coopChangeLabels } from "../model/battleChanges";
 import { HistoryPanel } from "./HistoryPanel";

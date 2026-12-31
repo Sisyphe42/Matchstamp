@@ -19,7 +19,7 @@ import {
   resolveOfficialSubImage,
   resolveOfficialWeaponImage,
   useSplatAssetsReady,
-} from "../assets/splatAssets";
+} from "./splatAssets";
 import { tallyAbilities, weaponKit } from "../model/weaponKits";
 import { pickRandomInks } from "../assets/inkPool";
 

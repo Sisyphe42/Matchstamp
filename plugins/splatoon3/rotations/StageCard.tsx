@@ -4,7 +4,7 @@ import { ChevronDown, ArrowRight } from "lucide-react";
 import { CoopRuleIcon } from "../ui/GameIcons";
 import { Modal } from "../ui/Home";
 import { RuleIcon } from "../ui/RuleIcon";
-import { stageImage } from "../assets/stageArt";
+import { stageImage } from "../ui/stageArt";
 import { Records, type RecordActions } from "./StageRecords";
 import { stageStats } from "./history";
 import type { Profile } from "../../../sdk/compat";

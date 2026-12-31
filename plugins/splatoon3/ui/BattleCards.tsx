@@ -13,7 +13,7 @@ import { Fav } from "./Home";
 import { RuleIcon } from "./RuleIcon";
 import { LobbyIcon, RankTierIcon } from "./GameIcons";
 import { WeaponSticker } from "./Stickers";
-import { battleStageName, stageImage } from "../assets/stageArt";
+import { battleStageName, stageImage } from "./stageArt";
 import { day, clock, duration, type Actions, type Battle } from "../../../sdk/compat";
 import { lobbyName, modeName } from "../model/labels";
 import { eligible } from "../model/workspaceCore";

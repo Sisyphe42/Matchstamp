@@ -1,4 +1,4 @@
-import { pictures } from "./previewImages";
+import { pictures } from "../assets/previewImages";
 import {
   BUNDLED_BRAND_ALIASES,
   BUNDLED_WEAPON_ALIASES,

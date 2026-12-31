@@ -290,7 +290,7 @@ test("bundled battle and coop artwork", async (t) => {
     CoopBossIcon, TideIcon, SalmometerIcon, CoopStageIcon, RescueIcon,
     EggIcon, HazardMaxIcon, LobbyIcon,
   } = await server.ssrLoadModule("/plugins/splatoon3/ui/GameIcons.tsx");
-  const assets = await server.ssrLoadModule("/plugins/splatoon3/assets/splatAssets.ts");
+  const assets = await server.ssrLoadModule("/plugins/splatoon3/ui/splatAssets.ts");
   const { resolveCoopScaleImage, resolveOfficialSpecialImage } = assets;
 
   function checkImage(src: string, minSize: number) {

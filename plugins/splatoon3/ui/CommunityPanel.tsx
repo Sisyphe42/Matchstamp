@@ -44,7 +44,7 @@ import {
 } from "../import/coopImport";
 import type { AutoSyncInterval, AutoSyncPrefs } from "../import/autoSync";
 import { readSendou, type SendouQuery, type SendouSummary } from "../import/sendou";
-import { stageName } from "../assets/stageArt";
+import { stageName } from "./stageArt";
 
 export type Site = CredentialSite;
 

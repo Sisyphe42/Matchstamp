@@ -30,7 +30,7 @@ import {
 import { BattlePlayerKit, PlayerCardModal } from "./PlayerCardModal";
 import { pickRandomInks } from "../assets/inkPool";
 import { weaponKit } from "../model/weaponKits";
-import { battleStageName, stageImage } from "../assets/stageArt";
+import { battleStageName, stageImage } from "./stageArt";
 import {
   applyChanges,
   changes,

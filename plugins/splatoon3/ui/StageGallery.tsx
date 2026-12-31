@@ -3,7 +3,7 @@ import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
 import { type Actions, type Battle, day, clock, duration } from "../../../sdk/compat";
 import { modeName } from "../model/labels";
 import { grouped, winLoss, wins } from "../model/metrics";
-import { battleStageName, stageImage } from "../assets/stageArt";
+import { battleStageName, stageImage } from "./stageArt";
 import { teamInk, TricolorBar } from "./BattleScore";
 import { RuleIcon } from "./RuleIcon";
 import { statisticalRule } from "../model/battleRules";

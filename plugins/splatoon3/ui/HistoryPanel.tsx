@@ -29,7 +29,7 @@ import {
 } from "../../../sdk/compat";
 import { modeName } from "../model/labels";
 import { RuleIcon } from "./RuleIcon";
-import { battleStageName } from "../assets/stageArt";
+import { battleStageName } from "./stageArt";
 import "./history.css";
 
 type Props = Pick<Actions, "profile" | "detail" | "update"> & {

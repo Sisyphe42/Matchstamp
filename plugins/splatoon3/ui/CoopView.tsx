@@ -28,7 +28,7 @@ import { ScalesInline, ScaleSummary } from "./CoopRewards";
 import { CoopHazard } from "./CoopHazard";
 import { CoopRecordingRow } from "./CoopRecordingRow";
 import { StagePhoto } from "./StageGallery";
-import { stageImage } from "../assets/stageArt";
+import { stageImage } from "./stageArt";
 import {
   CoopBossIcon,
   CoopRuleIcon,

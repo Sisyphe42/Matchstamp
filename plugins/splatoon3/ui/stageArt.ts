@@ -1,4 +1,4 @@
-import { pictures } from "./previewImages";
+import { pictures } from "../assets/previewImages";
 import { resolveStage } from "../model/stageNames";
 export { battleStageName, stageName } from "../model/stageNames";
 

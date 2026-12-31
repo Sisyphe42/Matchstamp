@@ -1,6 +1,6 @@
 import { Shield, Swords } from "lucide-react";
 import type { CSSProperties } from "react";
-import { coopStageBadge } from "../assets/stageArt";
+import { coopStageBadge } from "./stageArt";
 import type { CoopPlayer } from "../../../sdk/compat";
 import { lobbyName } from "../model/labels";
 import {
@@ -9,7 +9,7 @@ import {
   resolveCrownImage,
   resolveMedalImage,
   resolveOfficialSpecialImage,
-} from "../assets/splatAssets";
+} from "./splatAssets";
 
 import lobbyAnarchy from "../assets/splatAssets/battleUI/bankara.png";
 import lobbyChallenge from "../assets/splatAssets/battleUI/event.png";

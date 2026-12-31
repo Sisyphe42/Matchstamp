@@ -1,6 +1,6 @@
 import { day, duration, type Battle, type CoopShift } from "../../../sdk/compat";
 import { lobbyName, modeName } from "./labels";
-import { stageName } from "../assets/stageArt";
+import { stageName } from "./stageNames";
 
 export const fieldNames: Record<string, string> = {
   sourceId: "来源记录编号",

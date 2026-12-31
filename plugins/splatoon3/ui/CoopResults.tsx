@@ -22,7 +22,7 @@ import {
   resolveCoopSkinImage,
   resolveOfficialWeaponImage,
   useSplatAssetsReady,
-} from "../assets/splatAssets";
+} from "./splatAssets";
 
 function tideClass(tide?: string): "high" | "low" | "normal" {
   const t = tide?.trim().toLowerCase();
