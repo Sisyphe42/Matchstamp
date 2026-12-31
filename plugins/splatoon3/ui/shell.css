@@ -1,0 +1,252 @@
+.ink-mode .dt-modal,
+.ink-mode
+  dialog.sheet:not(
+    .homeGrid > .sheet,
+    :has(.battleDetailBody, .coopDetailBody)
+  ) {
+  border: 3px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 6px 6px 0 var(--edge-ink);
+
+  & > header,
+  & > .history-view > header,
+  & > div > .sheetTitle {
+    border-bottom: 2px solid var(--edge-ink);
+
+    & > h2 {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    & > h2::before {
+      content: "";
+      flex: none;
+      width: 5px;
+      height: 16px;
+      transform: skewX(-16deg);
+      background: var(--accent);
+    }
+  }
+}
+.ink-mode .toast {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--edge-ink);
+}
+.coopNoteItem:not(:disabled):hover {
+  background: var(--salmon-bg);
+}
+.ink-mode .notePaper,
+.ink-mode .notePaper ~ .panel {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--edge-ink);
+}
+.ink-mode .noteItem {
+  border: 2px solid var(--edge-ink);
+  border-left: 5px solid var(--accent);
+  border-radius: 4px;
+  background: var(--raised);
+  box-shadow: 2px 2px 0 var(--edge-ink);
+}
+.ink-mode .coopNoteItem {
+  border-left-color: #ff6b1a;
+  font-variant-numeric: tabular-nums;
+}
+.ink-mode .coopNoteItem .noteHead {
+  padding-bottom: 7px;
+  border-bottom: 1px dashed var(--border);
+}
+.ink-mode
+  .coopNoteItem
+  :is(.coopStatus, .coopRuleTag, .noteMeta, .noteTags span) {
+  border-radius: 3px;
+  font-weight: 700;
+}
+.ink-mode .coopNoteItem .coopStatus {
+  border: 1px solid currentColor;
+}
+.ink-mode .coopNoteItem .coopRuleTag {
+  background: #ff6b1a;
+  color: #141412;
+}
+.ink-mode .coopNoteItem .noteMeta {
+  background: #ffda83;
+  color: #462709;
+}
+.ink-mode .coopNoteItem .noteTags span {
+  border: 1px solid currentColor;
+}
+.coopNoteItem .noteTags span {
+  background: var(--salmon-bg);
+  color: var(--salmon);
+}
+.ink-mode .toolbar :is(.btn, .demo),
+.ink-mode :is(.recordTabs, .filters, .syncNotice) {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 2px 2px 0 var(--edge-ink);
+}
+.ink-mode .finder .findStage {
+  display: block;
+  object-fit: cover;
+  width: 73px;
+  height: 42px;
+  border-radius: 6px;
+}
+@media (min-width: 1061px) {
+  .ink-mode .rail {
+    border-right-color: var(--edge-ink);
+  }
+}
+@media (min-width: 1061px) {
+  .ink-mode .rail :is(.gameButton, .profile) {
+    box-shadow:
+      inset 0 0 0 1.5px var(--edge-ink),
+      2px 2px 0 var(--edge-ink);
+  }
+}
+@media (min-width: 1061px) {
+  .ink-mode .rail nav button[aria-current]::before {
+    background: var(--accent);
+    transform: skewY(-12deg);
+  }
+}
+@media (min-width: 1061px) {
+  .ink-mode[data-rail="compact"] .rail nav button:focus-visible > span {
+    border: 1.5px solid var(--edge-ink);
+    box-shadow: 3px 3px 0 var(--edge-ink);
+  }
+}
+
+.ink-mode .settingsCover {
+  background: var(--well) var(--art-cover) center 20% / cover;
+}
+
+.ink-mode :is(.settingsHero, .settingsCard, .settingsPage > .credits) {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--edge-ink);
+}
+
+.ink-mode .settingsGroup > h2::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 14px;
+  transform: skewX(-16deg);
+  background: var(--accent);
+}
+
+.ink-mode :is(.segControl, .settingListItem) {
+  border: 1.5px solid var(--edge-ink);
+  border-radius: 5px;
+}
+
+.ink-mode .settingsMetricCell strong {
+  font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
+}
+dialog.dt-modal[open] {
+  animation: mrDialogIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ink-mode .scoreGaugeBar,
+.coopWaveBar i {
+  transform-origin: left center;
+  animation: mrBarGrow 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ink-mode .richMedal {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+}
+.ink-mode .richMedal:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 10px #1e12481f;
+}
+.ink-mode .battleCard,
+.coopStageCard,
+.coopRowOpen {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.ink-mode .battleCard:hover,
+.coopStageCard:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+
+.coopRowOpen:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+.ink-mode .guideWelcome {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px var(--edge-ink);
+}
+[data-practice] .coopWaveRow[data-quota] {
+  cursor: pointer;
+}
+[data-practice] .coopWaveRow[data-quota]:focus-visible {
+  outline-offset: -3px;
+}
+
+.ink-mode .ml .panel {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--edge-ink);
+}
+.ink-mode .ml .ml-preview > img {
+  border: 2px solid var(--edge-ink);
+  border-radius: 4px;
+}
+.ink-mode .ml .ml-list {
+  border-top: 2px solid var(--edge-ink);
+  padding: 10px 2px 2px 0;
+}
+.ink-mode .ml .ml-list button {
+  border: 1.5px solid transparent;
+  border-radius: 4px;
+}
+.ink-mode .ml .ml-list button[aria-current="true"] {
+  border-color: var(--edge-ink);
+  box-shadow: 2px 2px 0 var(--edge-ink);
+}
+.ink-mode .ml .ml-code,
+.ink-mode .ml .ml-form {
+  border: 2px solid var(--edge-ink);
+  border-radius: 5px;
+  box-shadow: 2px 2px 0 var(--edge-ink);
+}
+.ink-mode .ml .ml-screen {
+  border: 2px solid var(--edge-ink);
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 var(--edge-ink);
+}
+
+.ink-mode .reel-console {
+  background: var(--deck);
+  border-top: 2px solid var(--edge-ink);
+}
+.ink-mode .reel-tools .reel-play,
+.ink-mode .reel-precise {
+  border: 2px solid var(--edge-ink);
+  box-shadow: 2px 2px 0 var(--edge-ink);
+}
+.tourLayer[data-theme="coop"] {
+  --beam: #ff995c;
+  --signal: #ff995c;
+  --signal-label: var(--salmon);
+  --signal-text: #27150c;
+}
+.tourLayer[data-theme="coop"] .tourLine {
+  gap: 3px;
+  transform: skewX(-19deg);
+}
+.tourLayer[data-theme="coop"] .tourLine i {
+  height: 5px;
+  border-radius: 0;
+}

@@ -51,12 +51,6 @@
 .tourLayer[data-theme="plugin"] .tourMenu b {
   flex: none;
 }
-.tourLayer[data-theme="coop"] {
-  --beam: #ff995c;
-  --signal: #ff995c;
-  --signal-label: var(--salmon);
-  --signal-text: #27150c;
-}
 :root[data-color="light"] .tourLayer {
   --veil: #15172b87;
 }
@@ -370,14 +364,6 @@
 }
 .tourLayer[data-final="true"] .tourFoot {
   justify-content: space-between;
-}
-.tourLayer[data-theme="coop"] .tourLine {
-  gap: 3px;
-  transform: skewX(-19deg);
-}
-.tourLayer[data-theme="coop"] .tourLine i {
-  height: 5px;
-  border-radius: 0;
 }
 @media (max-width: 600px), (max-height: 555px) {
   .tourHead {

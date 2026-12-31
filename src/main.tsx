@@ -576,6 +576,7 @@ function App({
   const activePlugin = p.game
     ? undefined
     : getRegisteredPlugin(currentGameId, { removedBuiltins });
+  const recordKinds = activePlugin?.workspace?.recordKinds;
   const Surface = activePlugin?.workspace?.surface;
   const isMissingPlugin = !practice && missingPluginIds.has(currentGameId);
   const plugin = sandboxCatalog.find(
@@ -639,14 +640,15 @@ function App({
     (kind: string, count: number) => {
       setSavedBatch(undefined);
       setSavedNotice({ kind, count, gameId: currentGameId, profileId: p.id });
-      show("已导入 " + count + " 条" + (kind === "coop" ? "打工记录" : "记录"));
+      const label = recordKinds?.find((item) => item.id === kind)?.label ?? "";
+      show("已导入 " + count + " 条" + label + "记录");
       window.clearTimeout(timeout.current);
       timeout.current = window.setTimeout(() => {
         show("");
         setSavedNotice(undefined);
       }, 9000);
     },
-    [currentGameId, p.id],
+    [currentGameId, p.id, recordKinds],
   );
 
   const [writer] = useState(() => new Writer());
@@ -920,8 +922,9 @@ function App({
       subpath.push(activeTab.id);
     } else if (page === "settings") {
       subpath.push(settingsTab);
-    } else if (page === "battles" && workspaceRoute.recordKind === "coop") {
-      subpath.push("coop");
+    } else if (page === "battles" && workspaceRoute.recordKind &&
+      recordKinds?.some((item) => item.id === workspaceRoute.recordKind && item.collection)) {
+      subpath.push(workspaceRoute.recordKind);
       if (workspaceRoute.shiftId) query.shift = workspaceRoute.shiftId;
     } else if (page === "media" && target?.id) {
       subpath.push(target.id);
@@ -942,7 +945,7 @@ function App({
     } catch {
       return "";
     }
-  }, [p, page, activeTab, settingsTab, workspaceRoute, target?.id, target?.time, genericFocus]);
+  }, [p, page, activeTab, settingsTab, recordKinds, workspaceRoute, target?.id, target?.time, genericFocus]);
 
   function dismissHostModals() {
     searchOpen(false);
@@ -1365,17 +1368,14 @@ function App({
     }
     setPracticeState(next);
     setVisit((n) => n + 1);
-    const coop = ["coop", "failed", "shift", "crew"].includes(scene);
-    const rotation = ["rotations", "stage-card", "rotations-coop"].includes(
-      scene,
-    );
+    const pluginPage = activePlugin?.onboarding?.pageForScene?.(scene);
     const pg: Workspace = scene.startsWith("tab:")
       ? (scene as TabRoute)
-      : rotation
-        ? "rotations"
+      : pluginPage
+        ? pluginPage
         : scene === "analysis" || scene === "matrix"
           ? "analysis"
-          : coop || ["battles", "cards", "drill"].includes(scene)
+          : ["battles", "cards", "drill"].includes(scene)
             ? "battles"
             : scene === "settings" ||
                 scene === "preferences" ||
@@ -1544,7 +1544,7 @@ function App({
   const pluginSearchHits: SearchHit[] = find
     ? (activePlugin?.workspace?.search?.(p, term, {
         openDetail: (id, kind) => {
-          if (kind === "coop") openRecordKind("coop", id);
+          if (kind && kind !== "battle") openRecordKind(kind, id);
           else detail(id);
         },
         openRecordKind,
@@ -2053,10 +2053,10 @@ function App({
                   open={(review) => {
                     if (review.target === "media") {
                       openMedia(review.targetId, review.time);
-                    } else if (review.target === "coop") {
-                      openRecordKind("coop", review.targetId);
-                    } else {
+                    } else if (review.target === "battle") {
                       detail(review.targetId);
+                    } else {
+                      openRecordKind(review.target, review.targetId);
                     }
                   }}
                 />
@@ -2086,7 +2086,7 @@ function App({
                 <MediaLibrary
                   {...a}
                   target={target}
-                  openCoopShift={(id) => openRecordKind("coop", id)}
+                  openRecordKind={openRecordKind}
                   scopes={(practice
                     ? [p]
                     : [...db.profiles].sort(
@@ -2569,7 +2569,7 @@ function App({
                   openRecordKind(notice.kind);
                 }}
               >
-                查看打工记录 <ArrowRight size={15} />
+                查看{recordKinds?.find((kind) => kind.id === savedNotice.kind)?.label}记录 <ArrowRight size={15} />
               </button>
               <button
                 aria-label="关闭导入提示"

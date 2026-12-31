@@ -71,7 +71,6 @@
 
 /* Dialog / Modal entrance */
 dialog.sheet[open],
-dialog.dt-modal[open],
 dialog.ia-evidence[open] {
   animation: mrDialogIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -80,30 +79,8 @@ dialog[open]::backdrop {
   animation: mrFadeIn 180ms ease-out both;
 }
 
-/* Score gauges & wave progress bars */
-.ink-mode .scoreGaugeBar,
-.coopWaveBar i {
-  transform-origin: left center;
-  animation: mrBarGrow 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Ink-mode medal micro-lift */
-.ink-mode .richMedal {
-  transition:
-    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 150ms ease,
-    border-color 150ms ease;
-}
-.ink-mode .richMedal:hover {
-  transform: translateY(-1.5px);
-  box-shadow: 0 4px 10px #1e12481f;
-}
-
 /* Cards & list rows tactile lift (hover-only, zero resting layout shift) */
-.ink-mode .battleCard,
-.coopStageCard,
-.noteItem,
-.coopRowOpen {
+.noteItem {
   transition:
     transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 160ms ease,
@@ -111,13 +88,7 @@ dialog[open]::backdrop {
     background-color 150ms ease;
 }
 
-.ink-mode .battleCard:hover,
-.coopStageCard:not(:disabled):hover {
-  transform: translateY(-2px);
-}
-
-.noteItem:not(:disabled):hover,
-.coopRowOpen:not(:disabled):hover {
+.noteItem:not(:disabled):hover {
   transform: translateY(-1px);
 }
 

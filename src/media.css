@@ -427,31 +427,3 @@
     left: 7px;
   }
 }
-
-.ink-mode .ml .panel {
-  border: 2px solid var(--edge-ink);
-  border-radius: 6px;
-  box-shadow: 3px 3px 0 var(--edge-ink);
-}
-.ink-mode .ml .ml-preview > img {
-  border: 2px solid var(--edge-ink);
-  border-radius: 4px;
-}
-.ink-mode .ml .ml-list {
-  border-top: 2px solid var(--edge-ink);
-  padding: 10px 2px 2px 0;
-}
-.ink-mode .ml .ml-list button {
-  border: 1.5px solid transparent;
-  border-radius: 4px;
-}
-.ink-mode .ml .ml-list button[aria-current="true"] {
-  border-color: var(--edge-ink);
-  box-shadow: 2px 2px 0 var(--edge-ink);
-}
-.ink-mode .ml .ml-code,
-.ink-mode .ml .ml-form {
-  border: 2px solid var(--edge-ink);
-  border-radius: 5px;
-  box-shadow: 2px 2px 0 var(--edge-ink);
-}

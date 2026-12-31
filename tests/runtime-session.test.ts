@@ -333,8 +333,8 @@ test("custom games use generic analysis and current plugin routes only", async (
   const seed = blank("other");
   seed.game = { id: crypto.randomUUID(), name: "我的游戏", style: "racing" };
   const { call, visits } = setup(all, seed);
-  await assert.rejects(call("list_records", { kind: "coop" }), /打工/);
-  await assert.rejects(call("open", { target: "coop" }), /打工/);
+  await assert.rejects(call("list_records", { kind: "coop" }), /当前游戏不支持该记录类型/);
+  await assert.rejects(call("open", { target: "coop" }), /当前游戏不支持该记录页面/);
   await assert.rejects(
     call("open", { target: "plugin", tab: "unknown" }),
     /插件/,

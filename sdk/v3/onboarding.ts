@@ -51,6 +51,7 @@ export type HelpTopic = {
 };
 
 export type GameOnboardingAdapter = {
+  pageForScene?: (scene: Scene) => string | undefined;
   courses?: GuideCourse[];
   handleAction?: TourActionHandler;
   finishView?: ComponentType<GuideFinishProps>;

@@ -1,3 +1,5 @@
+import { gameId } from "../games";
+import { resolveGamePlugin } from "../host/registry/builtins";
 import { modeLabel } from "./settings";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, Globe, Monitor, Sparkles, Square } from "lucide-react";
@@ -82,9 +84,9 @@ export function Composer({
       </div>
     );
   }
-  const kind = { battle: "对局", coop: "打工", video: "录像", image: "图片" }[
-    preview.kind
-  ];
+  const kind = preview.kind === "video" ? "录像" : preview.kind === "image" ? "图片" :
+    preview.kind === "battle" ? "对局" : resolveGamePlugin(gameId(profile)).workspace?.recordKinds
+      ?.find((item) => item.id === preview.kind)?.label ?? "记录";
   const title =
     kind + "复盘" + (source.time != null ? " · " + clock(source.time) : "");
   const prompt = source.media

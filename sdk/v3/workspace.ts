@@ -1,3 +1,4 @@
+import type { Profile } from "../compat/model";
 import type { ComponentType, ReactNode } from "react";
 import type {
   AiReview,
@@ -203,6 +204,7 @@ export type SearchHit = {
 
 export type GameWorkspaceAdapter = {
   recordKinds?: RecordKindSpec[];
+  reviewLabel?: (profile: Profile, review: AiReview) => string | undefined;
   surface?: ComponentType<GameWorkspaceSurfaceProps>;
   pages?: Record<string, ComponentType<WorkspaceProps>>;
   homeSection?: ComponentType<WorkspaceProps>;

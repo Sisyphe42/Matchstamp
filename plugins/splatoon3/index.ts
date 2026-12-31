@@ -16,6 +16,7 @@ import { SplatoonWorkspace } from "./ui/SplatoonWorkspace";
 import { stageLabel, StagePhoto } from "./ui/StageGallery";
 import { gameBadge } from "./ui/Stickers";
 import "./assets/previewTextures.css";
+import "./ui/shell.css";
 import "./ui/inkTheme.css";
 import "./ui/paper.css";
 import "./ui/coopTheme.css";

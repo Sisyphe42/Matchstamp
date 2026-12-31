@@ -105,7 +105,7 @@ export class RuntimeSession {
         const ai = resolveGamePlugin(gameId(p)).ai;
         requireAccess(
           ai?.supportsOpenTarget?.(target),
-          "当前游戏没有打工页面。",
+          "当前游戏不支持该记录页面。",
         );
         break;
       }

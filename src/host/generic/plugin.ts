@@ -34,9 +34,7 @@ function requireRule(ok: unknown, message: string): asserts ok {
 }
 function assertBattleKind(kind?: string) {
   if (!kind || kind === "battle") return;
-  throw new AdapterRuleError(
-    kind === "coop" ? "自建游戏没有打工记录。" : "当前游戏不支持该记录类型。",
-  );
+  throw new AdapterRuleError("当前游戏不支持该记录类型。");
 }
 function selectedBattles(p: Profile, q: RecordQuery): Battle[] {
   assertBattleKind(q.kind);

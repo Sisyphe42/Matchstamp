@@ -102,10 +102,6 @@
   width: 100%;
 }
 
-.ink-mode .settingsCover {
-  background: var(--well) var(--art-cover) center 20% / cover;
-}
-
 .settingsCurrent {
   display: inline-flex;
   align-items: center;
@@ -720,30 +716,6 @@
   border-radius: 14px;
   box-shadow: var(--panel-shadow);
   overflow: hidden;
-}
-
-.ink-mode :is(.settingsHero, .settingsCard, .settingsPage > .credits) {
-  border: 2px solid var(--edge-ink);
-  border-radius: 6px;
-  box-shadow: 3px 3px 0 var(--edge-ink);
-}
-
-.ink-mode .settingsGroup > h2::before {
-  content: "";
-  flex: none;
-  width: 5px;
-  height: 14px;
-  transform: skewX(-16deg);
-  background: var(--accent);
-}
-
-.ink-mode :is(.segControl, .settingListItem) {
-  border: 1.5px solid var(--edge-ink);
-  border-radius: 5px;
-}
-
-.ink-mode .settingsMetricCell strong {
-  font-family: "Splatoon", "Archivo Black", "Microsoft YaHei UI", sans-serif;
 }
 
 .settingsDisclosure summary,

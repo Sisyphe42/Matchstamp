@@ -163,12 +163,6 @@ kbd {
 .toolbar .search kbd {
   margin-left: auto;
 }
-.ink-mode .toolbar :is(.btn, .demo),
-.ink-mode :is(.recordTabs, .filters, .syncNotice) {
-  border: 2px solid var(--edge-ink);
-  border-radius: 6px;
-  box-shadow: 2px 2px 0 var(--edge-ink);
-}
 .scopeBar:not(.drillBar) {
   container: filters / inline-size;
 }
@@ -386,13 +380,6 @@ body:has(dialog[open]) {
 }
 .findStage {
   display: none;
-}
-.ink-mode .finder .findStage {
-  display: block;
-  object-fit: cover;
-  width: 73px;
-  height: 42px;
-  border-radius: 6px;
 }
 .findMatch > span:first-of-type {
   min-width: 0;

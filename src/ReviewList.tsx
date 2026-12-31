@@ -1,4 +1,6 @@
 import { useContext, useState } from "react";
+import { gameId } from "./games";
+import { resolveGamePlugin } from "./host/registry/builtins";
 import { AiLauncher } from "./ai/context";
 import { ArrowUpRight, Play, Sparkles, Trash2 } from "lucide-react";
 import type { Actions, AiReview, ReviewTarget } from "./model";
@@ -59,8 +61,8 @@ export function ReviewList({
     const key = row.targetId;
     if (row.target === "media")
       return profile.media.find((m) => m.id === key)?.name || "查看素材";
-    if (row.target === "coop")
-      return profile.coops?.find((c) => c.id === key)?.stage || "查看打工";
+    const label = resolveGamePlugin(gameId(profile)).workspace?.reviewLabel?.(profile, row);
+    if (label) return label;
     const b = profile.battles.find((b) => b.id === key);
     return b?.title || b?.stage || "查看对局";
   }

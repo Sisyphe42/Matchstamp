@@ -101,6 +101,10 @@ export const splatoon3CorePlugin = defineGamePlugin({
     backupHint: "备份包含私密笔记、回放码和成员信息。",
   },
   workspace: {
+    reviewLabel(profile, review) {
+      if (review.target === "coop")
+        return profile.coops?.find((row) => row.id === review.targetId)?.stage || "查看打工";
+    },
     recordKinds: [
       { id: "battle", label: "对战" },
       { id: "coop", label: "打工", collection: "coop" },
@@ -122,6 +126,10 @@ export const splatoon3CorePlugin = defineGamePlugin({
   media: splatoonMediaCoreAdapter,
   ai: splatoonAiAdapter,
   onboarding: {
+    pageForScene(scene) {
+      if (["rotations", "stage-card", "rotations-coop"].includes(scene)) return "rotations";
+      if (["coop", "failed", "shift", "crew"].includes(scene)) return "battles";
+    },
     courses: [
       {
         id: "splatoon3",

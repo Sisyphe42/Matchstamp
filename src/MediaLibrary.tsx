@@ -61,7 +61,7 @@ import "./media.css";
 type Props = Actions & {
   scopes: HighlightScope[];
   switchProfile: (id: string) => void;
-  openCoopShift: (id: string) => void;
+  openRecordKind: (kind: string, id: string) => void;
   target?: { id: string; time?: number; token: number; highlight?: string };
 };
 type Selection = { file: File; handle?: LocalHandle };
@@ -743,7 +743,7 @@ function Editor({
   media: m,
   linkedItems,
   proxyLoader,
-  openCoopShift,
+  openRecordKind,
   source,
   target,
   file,
@@ -755,7 +755,8 @@ function Editor({
   detail,
 }: EditorProps) {
   const currentGameId = gameId(p);
-  const mediaAdapter = resolveGamePlugin(currentGameId).media;
+  const plugin = resolveGamePlugin(currentGameId);
+  const mediaAdapter = plugin.media;
   const formatMode = mediaAdapter?.formatModeLabel;
   const timelineTitle = mediaAdapter?.linker?.timelineTitle;
   const video = useRef<HTMLVideoElement>(null);
@@ -1657,10 +1658,8 @@ function Editor({
             <div className="ml-actions">
               <button
                 className="ml-name"
-                disabled={item.kind !== "coop"}
-                onClick={() => {
-                  if (item.kind === "coop") openCoopShift(item.id);
-                }}
+                disabled={!plugin.workspace?.recordKinds?.some((kind) => kind.id === item.kind)}
+                onClick={() => openRecordKind(item.kind, item.id)}
               >
                 {item.title}
               </button>

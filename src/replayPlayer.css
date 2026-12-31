@@ -27,11 +27,6 @@
   max-height: clamp(220px, 100dvh - 350px, 680px);
   aspect-ratio: 16/9;
 }
-.ink-mode .ml .ml-screen {
-  border: 2px solid var(--edge-ink);
-  border-radius: 6px;
-  box-shadow: 4px 4px 0 var(--edge-ink);
-}
 .ml .ml-screen:fullscreen {
   border: 0;
   box-shadow: none;
@@ -435,14 +430,4 @@
   .reel-stage video {
     max-height: clamp(165px, 100dvh - 545px, 560px);
   }
-}
-
-.ink-mode .reel-console {
-  background: var(--deck);
-  border-top: 2px solid var(--edge-ink);
-}
-.ink-mode .reel-tools .reel-play,
-.ink-mode .reel-precise {
-  border: 2px solid var(--edge-ink);
-  box-shadow: 2px 2px 0 var(--edge-ink);
 }
