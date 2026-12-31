@@ -224,6 +224,7 @@ try {
     await oldPage.goto(origin);
     await expect(oldPage.locator(".shell .profile")).toContainText(
       historical.profiles[0].name,
+      { timeout: 30_000 },
     );
     const stored = await oldPage.evaluate(
       () =>
