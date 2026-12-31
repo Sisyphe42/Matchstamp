@@ -68,6 +68,16 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 2. 运行 `npm run release:verify`。以只读方式复核所有内容与摘要，失败时检查来源并重新打包。不要为单个平台替换不同的插件包。
 3. 下载者可以在文件目录中用 PowerShell 的 `Get-FileHash -Algorithm SHA256 文件名` 或 macOS 的 `shasum -a 256 文件名` 核对相应条目。校验值用于检查内容一致性，仍需认准发布来源。
 
+## GitHub Release
+
+[Release 工作流](../.github/workflows/release.yml)将构建验收和公开发布分开。标签名必须为小写 `v` 加 [package.json](../package.json) 的完整版本号，例如 `v0.5.0`。工作流还会检查当前仓库与 `distribution.repository` 一致，避免桌面客户端下载到另一仓库的插件。应用版本和插件版本可以不同。
+
+1. 推送已有版本对应的标签后自动执行验收，也可以在 Actions 中选择 **Release → Run workflow**，选中该标签并保持 `publish` 关闭。流程复用全部 CI 任务，完成后从 Artifacts 下载 `matchstamp-release`。分支和错误版本会在构建前被拒绝。
+2. 核对桌面包的签名状态、网页版本和独立插件。获得正式发布授权后，再次运行 **Release**，选择同一标签并勾选 `publish`。工作流重新构建和验收，仅最后的发布任务拥有仓库写权限。发布任务重新校验本次附件和远端标签指向的提交，使用仓库自带的临时令牌创建 GitHub Release，不自动创建标签，不覆盖已发布的同名版本。带预发布标识的版本自动标为预发布。
+3. 从 Release 实际下载客户端，使用空白浏览器配置检查列表和网络安装。更新网页站点后另按部署文档携带正式地址运行 `node e2e/web.mjs`。创建 GitHub Release 不会主动部署 Vercel 或 Cloudflare。
+
+只有当前端包和本机清单都能验证对应插件时，桌面安装才会继续。已发布版本的插件附件应保持不变。修复代码或插件后请使用新版本和新标签重新构建。
+
 ## 参考
 
 - [Node.js · Single executable applications](https://nodejs.org/api/single-executable-applications.html) 说明单文件应用的资源、目标程序和跨平台限制。采用同版本运行时，关闭快照和代码缓存以便跨架构构建。
@@ -76,3 +86,7 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 - [GitHub · GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) 列出标准工作机的系统与 CPU 架构。因此单独指定两种 macOS 架构，在各自原生环境测试。
 - [actions/checkout](https://github.com/actions/checkout) 和 [actions/setup-node](https://github.com/actions/setup-node) 提供源码检出与 Node.js 环境配置。构建不持久化 Git 凭证，固定 Node.js 主版本。
 - [actions/upload-artifact](https://github.com/actions/upload-artifact) 与 [actions/download-artifact](https://github.com/actions/download-artifact) 说明任务间传递文件、合并下载和权限处理。先把桌面文件压成保留执行权限的 ZIP，再在不同任务间传递。
+- [GitHub · Reuse workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows) 说明仓库内调用工作流的方式。发布直接复用 CI，避免单独维护另一套测试。
+- [GitHub · Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) 说明手动触发、布尔输入与任务级权限。发布采用显式选项，仅授权最后一步写入。
+- [GitHub · Git references](https://docs.github.com/en/rest/git/refs) 与 [GitHub · Git tags](https://docs.github.com/en/rest/git/tags) 说明轻量标签和附注标签对象。分别解析其提交，在上传前拦截已移动的标签。
+- [GitHub CLI · gh release create](https://cli.github.com/manual/gh_release_create) 说明 `--verify-tag` 和预发布选项。强制要求已有远端标签，避免由发布命令隐式创建。

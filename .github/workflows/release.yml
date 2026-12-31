@@ -1,0 +1,83 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Create a public GitHub Release for the selected tag
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Check release tag
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.revision.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node scripts/check-release.mjs
+      - id: revision
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  packages:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish verified assets
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref_type == 'tag'
+    needs: [validate, packages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: matchstamp-release
+          path: dist-release
+      - name: Verify assets and create release
+        working-directory: dist-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_COMMIT: ${{ needs.validate.outputs.commit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          assets=()
+          while read -r digest name; do
+            [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+            [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*\.(zip|mspkg)$ ]]
+            [[ -f "$name" && ! -L "$name" ]]
+            assets+=("$name")
+          done < SHA256SUMS.txt
+          sha256sum --check --strict SHA256SUMS.txt
+          ref=$(gh api "repos/$GH_REPO/git/ref/tags/$GITHUB_REF_NAME" --jq '.object | .type + " " + .sha')
+          if [[ "$ref" == tag\ * ]]; then
+            ref=$(gh api "repos/$GH_REPO/git/tags/${ref#tag }" --jq '.object | .type + " " + .sha')
+          fi
+          [[ "$ref" == "commit $EXPECTED_COMMIT" ]] || { echo "Tag changed during the build"; exit 1; }
+          options=()
+          if [[ "${GITHUB_REF_NAME%%+*}" == *-* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+            --title "Matchstamp $GITHUB_REF_NAME" "${options[@]}" \
+            --notes "桌面版首次启动时可选择下载安装游戏，或上传同版 .mspkg。macOS 包使用临时签名，未公证。web 已预装游戏，web-base 可自行安装。" \
+            "${assets[@]}" SHA256SUMS.txt

@@ -1,5 +1,13 @@
 # Matchstamp · 斯普拉遁 3 SDK 化重构交接说明
 
+## 当前发行方式
+
+桌面版从同版本 GitHub Release 按需安装独立游戏包。运行 `npm run mcp` 可在发布前用本机包体验安装。预装网页、基础网页分别通过 `npm run build:web` 和 `npm run build:web:base` 生成。公开站点仍用预装网页，普通离线版继续断网。浏览器按站点保存手动安装的插件，档案备份不包含插件。
+
+先运行 `npm ci` 和 `npm run test:local`。原生三端构建、下载清单、签名状态、CI 和手动发布流程以[打包与验证](docs/release.md)为准。下文保留 SDK 迁移时的历史约定。
+
+## SDK 迁移背景
+
 本文记录分支 `refactor/splatoon3-sdk` 的架构演进（已合入本地 `main` 提交 `15e3f76`）、关键架构边界、验证清单与发布注意事项；并行 Cloudflare Workers 部署见分支 `feat/cloudflare-workers` 与 [Cloudflare Workers 部署](docs/cloudflare-workers.md)。
 
 ## 里程碑总览
