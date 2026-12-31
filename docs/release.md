@@ -43,6 +43,8 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 
 交叉构建按架构输出到 `dist-app/macos-arm64/` 或 `dist-app/macos-x64/`。构建时检查 Node.js 版本、Mach-O 架构和临时签名标志。原生 macOS 另执行 `codesign --verify --strict` 和启动测试，交叉构建无法代替这两步。构建优先读取 Node.js 随包许可，找不到时从 Node.js 源码仓库读取同版本许可。
 
+`rcodesign print-signature-info` 应显示 `ADHOC` 和程序标识 `Matchstamp`。临时签名没有发布者证书，CMS 数据为空。Windows 上的 `rcodesign 0.29.0 verify` 在读到空 CMS 时可能报告缺少值。交叉检查可按 CodeDirectory 的页大小、签名范围与摘要表核对文件内容。只有原生 Mac 的签名验收与升级测试能确认该架构的实际运行结果。
+
 ## 本地测试与 CI
 
 使用 Node.js 26、npm、可执行 `ffmpeg` 的环境和 Edge 或 Chrome。FFmpeg 需要支持 `libx264` 以生成测试录像。脚本默认启动 Edge。使用 Chrome 时先在 PowerShell 中设置 `$env:BROWSER_CHANNEL='chrome'`，macOS 或 Linux 终端中设置 `export BROWSER_CHANNEL=chrome`。测试使用隔离窗口、合成素材、临时配置、本地插件镜像和模拟模型，无需提供个人凭证。
@@ -114,3 +116,5 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 - [Node.js · Child process](https://nodejs.org/api/child_process.html) 说明直接启动进程和 IPC 消息通道。交接只启动固定程序，等待新版确认就绪，不拼装命令行脚本。
 - [Node.js · HTTP server](https://nodejs.org/api/http.html#serverclosecallback) 说明停止监听时已有请求的处理方式。交接期间保留安装请求，待新版成功接管后再返回结果。
 - [libuv · Windows process](https://github.com/libuv/libuv/blob/v1.x/src/win/process.c) 说明普通子进程与父进程作业对象的关联。交接使用独立进程和独立标准流，让原程序退出后插件请求仍可访问新版服务。
+- [Apple · kSecCodeInfoCMS](https://developer.apple.com/documentation/security/kseccodeinfocms) 说明临时签名的 CMS 数据为空，避免把空字段当作发布者签名校验成功或文件损坏的证据。
+- [Apple XNU · Code Signing Blobs](https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/kern/cs_blobs.h) 定义 CodeDirectory 的签名范围、页大小与摘要表，用于独立复核交叉打包的代码页。
