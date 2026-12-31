@@ -121,6 +121,7 @@ export async function downloadRelease(
   release: DesktopRelease,
   signal: AbortSignal,
   fetcher = fetch,
+  progress?: (received: number) => void,
 ) {
   const { archive, sums, target, version } = release;
   const timeout = AbortSignal.any([signal, AbortSignal.timeout(5 * 60_000)]);
@@ -128,12 +129,16 @@ export async function downloadRelease(
     "更新包校验失败，已停止安装。请重新检查更新。",
   );
   async function download(item: Asset) {
-    const result = await releasedBytes(item, fetcher, version, timeout).catch(
-      (error) => {
-        if (error instanceof InvalidPackage) throw invalid;
-        throw new UpdateError("无法下载更新包，请检查网络后重试。");
-      },
-    );
+    const result = await releasedBytes(
+      item,
+      fetcher,
+      version,
+      timeout,
+      item === archive ? progress : undefined,
+    ).catch((error) => {
+      if (error instanceof InvalidPackage) throw invalid;
+      throw new UpdateError("无法下载更新包，请检查网络后重试。");
+    });
     if (createHash("sha256").update(result).digest("hex") !== item.digest)
       throw invalid;
     return Buffer.from(result.buffer, result.byteOffset, result.byteLength);

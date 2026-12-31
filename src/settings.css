@@ -201,6 +201,13 @@
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+.softwareUpdate progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 14px;
+  accent-color: var(--accent);
+}
 .softwareUpdate .updateActions a {
   font-size: 13px;
   color: var(--accent);

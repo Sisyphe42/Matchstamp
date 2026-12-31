@@ -33,7 +33,7 @@ type Status =
 class UpdateError extends Error {}
 
 async function desktopRequest(
-  action: "check" | "install" | "quit",
+  action: "check" | "install" | "progress" | "cancel" | "quit",
   token: string,
   signal: AbortSignal,
 ) {
@@ -87,6 +87,7 @@ async function checkSite(signal: AbortSignal): Promise<Offer | undefined> {
     );
   if (!tag || tag[1] !== __MATCHSTAMP_WEB_EDITION__)
     throw new UpdateError("当前站点的版本标识不匹配，无法更新。");
+  if (tag[2] === import.meta.env.APP_VERSION) return;
   return hasNewerRelease(import.meta.env.APP_VERSION, tag[2])
     ? { version: tag[2] }
     : undefined;
@@ -166,8 +167,53 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
   const background =
     __MATCHSTAMP_UPDATES__ && document.documentElement.dataset.updateSession;
   const [status, setStatus] = useState<Status>();
+  const [download, setDownload] = useState<number>();
+  const [cancelling, setCancelling] = useState(false);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (!__MATCHSTAMP_UPDATES__ || status?.state !== "installing") return;
+    const { token, bytes } = status.offer;
+    let stopped = false;
+    let timer = window.setTimeout(poll, 400);
+    async function poll() {
+      try {
+        const state = await desktopRequest(
+          "progress",
+          token!,
+          AbortSignal.timeout(3000),
+        );
+        if (stopped) return;
+        if (!state.downloading) {
+          setDownload(undefined);
+          return;
+        }
+        setDownload(Math.floor((100 * state.received) / bytes!));
+      } catch {
+        if (!stopped) setDownload(undefined);
+        return;
+      }
+      timer = window.setTimeout(poll, 750);
+    }
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [status]);
+
+  async function cancelDownload(token: string) {
+    setCancelling(true);
+    try {
+      const state = await desktopRequest(
+        "cancel",
+        token,
+        AbortSignal.timeout(3000),
+      );
+      if (!state.downloading) setDownload(undefined);
+    } catch {
+      setCancelling(false);
+    }
+  }
 
   function close() {
     controller.current?.abort();
@@ -202,6 +248,8 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
     if (reason)
       return setStatus({ state: "failed", message: reason, installing: true });
     setStatus({ state: "installing", offer });
+    setDownload(__MATCHSTAMP_UPDATES__ ? 0 : undefined);
+    setCancelling(false);
     try {
       if (__MATCHSTAMP_UPDATES__) {
         const result = await desktopRequest(
@@ -209,6 +257,7 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
           offer.token!,
           AbortSignal.timeout(7 * 60_000),
         );
+        if (result.cancelled) return close();
         if (result.version !== offer.version) throw new Error();
       }
       const pending = blocked();
@@ -266,9 +315,11 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
                     (status.installing ? "安装未完成" : "无法检查更新")}
                   {ready && "发现新版本 v" + status.offer.version}
                   {busy &&
-                    (__MATCHSTAMP_UPDATES__
-                      ? "正在下载并安装…"
-                      : "正在刷新页面…")}
+                    (__MATCHSTAMP_UPDATES__ && download !== undefined
+                      ? "正在下载更新 · " + download + "%"
+                      : __MATCHSTAMP_UPDATES__
+                        ? "正在校验并安装…"
+                        : "正在刷新页面…")}
                 </strong>
               </div>
               <p className="updateVersion">
@@ -296,6 +347,9 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
                       : "刷新后使用本站新版，保留当前浏览器中的档案和插件。"))}
                 {busy && "请保持此页面打开。"}
               </p>
+              {__MATCHSTAMP_UPDATES__ && busy && download !== undefined && (
+                <progress aria-label="下载进度" max={100} value={download} />
+              )}
             </div>
             <div className="updateActions">
               {ready && __MATCHSTAMP_UPDATES__ && (
@@ -311,7 +365,16 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
                   发行说明 <ExternalLink size={14} aria-hidden="true" />
                 </a>
               )}
-              {ready && !reason ? (
+              {__MATCHSTAMP_UPDATES__ && busy && download !== undefined ? (
+                <button
+                  className="btn"
+                  type="button"
+                  disabled={cancelling}
+                  onClick={() => cancelDownload(status.offer.token!)}
+                >
+                  {cancelling ? "正在取消…" : "取消下载"}
+                </button>
+              ) : ready && !reason ? (
                 <button
                   className="btn primary"
                   type="button"

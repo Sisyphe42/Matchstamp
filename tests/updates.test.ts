@@ -266,6 +266,7 @@ test("the local update endpoint rejects external inputs and consumes one confirm
     400,
   );
   assert.equal((await post("check?other=1")).status, 404);
+  assert.equal((await post("quit")).status, 404);
   assert.equal((await post("install")).status, 409);
   assert.equal(requests, 0);
   const stale = await (await post("check")).json();
@@ -281,6 +282,16 @@ test("the local update endpoint rejects external inputs and consumes one confirm
   ]);
   assert.equal((await post("install", offer.token)).status, 409);
   assert.equal((await post("check")).status, 409);
+  assert.equal((await post("progress", stale.token)).status, 403);
+  assert.equal((await post("cancel", stale.token)).status, 403);
+  assert.equal((await post("cancel", offer.token, plain)).status, 403);
+  for (const action of ["progress", "cancel"]) {
+    const progress = await (await post(action, offer.token)).json();
+    assert.deepEqual(progress, {
+      received: zip.byteLength,
+      downloading: false,
+    });
+  }
   finish();
   assert.equal((await first).status, 200);
   assert.equal((await post("install", offer.token)).status, 409);

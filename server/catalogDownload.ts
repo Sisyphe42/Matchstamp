@@ -43,6 +43,7 @@ export async function releasedBytes(
   fetcher: typeof fetch,
   version = packageInfo.version,
   signal = AbortSignal.timeout(90_000),
+  progress?: (received: number) => void,
 ) {
   const options = {
     method: "GET",
@@ -90,6 +91,7 @@ export async function releasedBytes(
     }
     result.set(value, offset);
     offset += value.byteLength;
+    progress?.(offset);
   }
   if (offset !== result.length) throw new InvalidPackage();
   return result;

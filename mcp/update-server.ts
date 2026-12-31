@@ -24,6 +24,13 @@ export function desktopUpdates(
   let offer:
     { release: DesktopRelease; token: string; expires: number } | undefined;
   let busy = false;
+  let transfer:
+    | {
+        token: string;
+        received: number;
+        cancel?: () => void;
+      }
+    | undefined;
 
   return async (req: IncomingMessage, res: ServerResponse) => {
     const send = (status: number, body: object) => {
@@ -36,7 +43,15 @@ export function desktopUpdates(
     };
     const checking = req.url === updatePath + "check";
     const quitting = background && req.url === updatePath + "quit";
-    if (!checking && !quitting && req.url !== updatePath + "install")
+    const progress = req.url === updatePath + "progress";
+    const cancel = req.url === updatePath + "cancel";
+    if (
+      !checking &&
+      !quitting &&
+      !progress &&
+      !cancel &&
+      req.url !== updatePath + "install"
+    )
       return send(404, {});
     if (req.method !== "POST") return send(405, {});
     if (!localRequest(req, false, true)) return send(403, {});
@@ -45,8 +60,16 @@ export function desktopUpdates(
       (req.headers["content-length"] ?? "0") !== "0"
     )
       return send(400, {});
-    if (busy) return send(409, { error: "正在处理其他更新请求，请稍后再试。" });
     const token = req.headers["x-matchstamp-update"];
+    if (progress || cancel) {
+      if (!transfer || token !== transfer.token) return send(403, {});
+      if (cancel) transfer.cancel?.();
+      return send(200, {
+        received: transfer.received,
+        downloading: !!transfer.cancel,
+      });
+    }
+    if (busy) return send(409, { error: "正在处理其他更新请求，请稍后再试。" });
     if (quitting) {
       if (token !== background.token) return send(403, {});
       res.once("finish", () => setImmediate(background.stop));
@@ -77,12 +100,28 @@ export function desktopUpdates(
       if (!offer || offer.expires <= Date.now() || token !== offer.token)
         return send(409, { error: "更新确认已失效，请重新检查。" });
       const { release } = offer;
+      const task = {
+        token: offer.token,
+        received: 0,
+        cancel: () => controller.abort(),
+      };
+      transfer = task;
       offer = undefined;
-      const bytes = await downloadRelease(release, signal, fetcher);
+      const bytes = await downloadRelease(
+        release,
+        signal,
+        fetcher,
+        (received) => {
+          task.received = received;
+        },
+      );
       signal.throwIfAborted();
+      transfer.cancel = undefined;
       await install(bytes, release.version, signal);
       send(200, { version: release.version });
     } catch (error) {
+      if (transfer?.cancel && signal.aborted)
+        return send(200, { cancelled: true });
       send(502, {
         error:
           error instanceof UpdateError
@@ -92,6 +131,7 @@ export function desktopUpdates(
               : "更新未完成，请重新检查。",
       });
     } finally {
+      transfer = undefined;
       busy = false;
     }
   };

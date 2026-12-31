@@ -26,6 +26,9 @@ for (const value of [
   "/__matchstamp/stat-config",
   "/__matchstamp/plugins/catalog",
   "/__matchstamp/updates/",
+  "X-Matchstamp-Update",
+  "退出本机程序",
+  "取消下载",
   "X-Matchstamp-Local-Key",
 ]) {
   assert(!html.includes(value), "网页版包含本机同步入口 " + value);
