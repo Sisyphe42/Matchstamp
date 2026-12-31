@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { settingsFile } from "../src/ai/transfer";
+import { waitForWorkspace } from "./test-host";
 import { host, originFor } from "../mcp/server";
 
 export async function checkModelSettings(
@@ -151,6 +152,7 @@ export async function checkModelSettings(
     await page.keyboard.press("Escape");
     other = await page.context().newPage();
     await other.goto(origin + "/#ai");
+    await waitForWorkspace(other);
     await other.getByRole("button", { name: "模型设置" }).click();
     await expect(other.getByLabel("模型 ID")).toHaveValue("vision-b");
     await page.bringToFront();
@@ -179,6 +181,7 @@ export async function checkModelSettings(
     other = undefined;
     await page.setViewportSize({ width: 1320, height: 920 });
     await page.goto(origin + "/#ai");
+    await waitForWorkspace(page);
     await button("连接内置 AI").click();
     await expect(section).toContainText("仅文字");
     await expect(section).toContainText("local-b");

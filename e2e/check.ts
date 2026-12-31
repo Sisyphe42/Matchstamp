@@ -9,7 +9,7 @@ import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { installClientPlugin, testHost } from "./test-host";
+import { installClientPlugin, testHost, waitForWorkspace } from "./test-host";
 import { actions, chunkSize, toolPrefix, type Action } from "../src/runtime/protocol";
 
 const work = await mkdtemp(join(tmpdir(), "matchstamp-mcp-"));
@@ -65,6 +65,7 @@ try {
   });
   if (["--app", "--client"].includes(process.argv[2])) await installClientPlugin(page, origin);
   await page.goto(origin + "/#mcp");
+  await waitForWorkspace(page);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true }).first();
   const panel = page.getByRole("region", { name: "外部 AI" });
@@ -152,6 +153,7 @@ try {
   await expect(panel.getByRole("button", { name: "开启 MCP" })).toBeVisible();
   assert.equal((await fetch(url)).status, 404);
   await page.reload();
+  await waitForWorkspace(page);
   await settings();
   assert.equal((await fetch(url)).status, 404);
   const initial = await share();
@@ -618,6 +620,7 @@ try {
     .screenshot({ path: output + "/reviews.png" });
   await page.reload();
   await session.revoked();
+  await waitForWorkspace(page);
   await button("媒体").click();
   await button("高光片段").click();
   await expect(button("集锦 · 1")).toBeVisible();
@@ -749,6 +752,7 @@ try {
   await page.keyboard.press("Escape");
   await page.reload();
   await custom.revoked();
+  await waitForWorkspace(page);
   await button("复盘").click();
   await expect(page.locator(".reviewFeed")).toContainText("出弯时机");
   await expect(page.locator(".reviewFeed")).not.toContainText("打工");
@@ -782,6 +786,7 @@ try {
   const stale = await share();
   const other = await page.context().newPage();
   await other.goto(origin);
+  await waitForWorkspace(other);
   await other
     .getByRole("button", { name: "手记一局", exact: true })
     .first()
@@ -804,6 +809,7 @@ try {
   await expect(page.getByRole("alert")).toContainText("本次变更未保存");
   await stale.revoked();
   await page.reload();
+  await waitForWorkspace(page);
   await button("对局").click();
   await expect(page.locator("main")).toContainText("另一窗口的修改");
   await expect(page.locator("main")).not.toContainText("冲突");

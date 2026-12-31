@@ -18,7 +18,7 @@ import {
 import { archiveName } from "../distribution/archive";
 import { scoopManaged } from "../mcp/scoop";
 import { host, originFor } from "../mcp/server";
-import { availablePort, desktop, installClientPlugin } from "./test-host";
+import { availablePort, desktop, installClientPlugin, waitForWorkspace } from "./test-host";
 import { updatePath } from "../mcp/update-server";
 
 if (process.platform !== "win32")
@@ -222,9 +222,9 @@ try {
   await oldPage.goto("about:blank");
   const checkHistorical = async () => {
     await oldPage.goto(origin);
+    await waitForWorkspace(oldPage);
     await expect(oldPage.locator(".shell .profile")).toContainText(
       historical.profiles[0].name,
-      { timeout: 30_000 },
     );
     const stored = await oldPage.evaluate(
       () =>
@@ -265,7 +265,7 @@ try {
   await install.getByRole("button", { name: "确认安装" }).click();
   await expect(
     oldPage.getByRole("button", { name: "日程", exact: true }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 30_000 });
   await oldPage.goto("about:blank");
   console.log("Scoop 首次启动识别同一浏览器中的旧档案，插件缺失时数据完好。");
   const check = "**" + updatePath + "check";

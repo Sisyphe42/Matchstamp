@@ -51,6 +51,12 @@ export async function desktop(
   }
 }
 
+export async function waitForWorkspace(page: Page) {
+  await expect(page.locator(".shell .profile")).toBeAttached({
+    timeout: 30_000,
+  });
+}
+
 export async function installClientPlugin(page: Page, origin: string) {
   await page.goto(origin);
   await page

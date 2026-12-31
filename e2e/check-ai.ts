@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { chromium, expect, type Browser, type Page } from "@playwright/test";
 import { aiPath, request, type RequestBody } from "../src/ai/protocol";
 import { host, originFor } from "../mcp/server";
-import { installClientPlugin, testHost } from "./test-host";
+import { installClientPlugin, testHost, waitForWorkspace } from "./test-host";
 import { checkModelSettings } from "./check-model-settings";
 
 const work = await mkdtemp(join(tmpdir(), "matchstamp-ai-"));
@@ -113,6 +113,7 @@ try {
   }
   if (["--app", "--client"].includes(process.argv[2])) await installClientPlugin(view, origin);
   await view.goto(origin + "/#ai");
+  await waitForWorkspace(view);
   await expect(panel).toBeVisible();
   assert.equal(requests.length, 0);
   assert.ok(!(await view.content()).includes(secret));
@@ -234,6 +235,7 @@ try {
     .poll(async () => Number(await player.getAttribute("data-review-seek")))
     .toBeCloseTo(6, 1);
   await view.reload();
+  await waitForWorkspace(view);
   await button("复盘").click();
   await expect(view.locator(".aiReviews article")).toHaveCount(4);
   await settings();
@@ -288,6 +290,7 @@ try {
   await ai.getByLabel("建议标题").fill("冲突时不能保存");
   const other = await context.newPage();
   await other.goto(origin);
+  await waitForWorkspace(other);
   await other
     .getByRole("button", { name: "手记一局", exact: true })
     .first()
@@ -303,6 +306,7 @@ try {
   await expect(view.getByRole("alert")).toContainText("本次变更未保存");
   await expect.poll(() => requests.at(-1)?.action).toBe("disconnect");
   await view.reload();
+  await waitForWorkspace(view);
   await button("复盘").click();
   await expect(view.locator(".aiReviews")).not.toContainText("冲突时不能保存");
   await expect(view.locator(".aiReviews")).toContainText("弯道练习");

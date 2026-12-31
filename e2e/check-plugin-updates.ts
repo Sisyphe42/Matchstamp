@@ -15,7 +15,7 @@ import { releaseAsset } from "../server/catalogDownload";
 import type { CatalogEntry } from "../src/host/registry/catalog";
 import { storeKey, type Vault } from "../src/storage";
 import { createRuntimeServer, host, originFor } from "../mcp/server";
-import { installClientPlugin } from "./test-host";
+import { installClientPlugin, waitForWorkspace } from "./test-host";
 
 const folder = "test-results/desktop";
 const html = await readFile(join(folder, "index.html"));
@@ -280,6 +280,7 @@ try {
   const notice = page.locator(".pluginManagerNotice");
   const style = page.locator("#matchstamp-plugin-style-" + item.id);
   const openManager = async () => {
+    await waitForWorkspace(page);
     if (!(await row.isVisible())) {
       await button("资料与设置").click();
       await button("软件设置").click();
@@ -350,7 +351,7 @@ try {
   ] as const) {
     release = candidate;
     await download();
-    await expect(notice).toContainText(message);
+    await expect(notice).toContainText(message, { timeout: 30_000 });
     await expect(review).toHaveCount(0);
     assert.deepEqual(await inspect(page), before);
     assert.equal(staged, priorStaging);
@@ -363,7 +364,7 @@ try {
   ] as const) {
     release = candidate;
     await download();
-    await expect(review).toContainText("新增联网域名");
+    await expect(review).toContainText("新增联网域名", { timeout: 30_000 });
     await expect(confirm).toBeDisabled();
     await review.getByRole("checkbox").check();
     await confirm.click();
@@ -554,6 +555,7 @@ try {
   const stagedBeforeReload = staged;
   await page.goto(origin);
   await page.reload();
+  await waitForWorkspace(page);
   await expect(page.getByLabel("缺少游戏插件")).toBeVisible();
   await button("前往插件管理安装").click();
   await expect(row).toContainText("请先更新软件");

@@ -7,7 +7,7 @@ import { backup, blank } from "../src/core";
 import { backupV2, migrateVaultV1ToV2 } from "../src/host/vault/migrate";
 import { storeKey, type Vault } from "../src/storage";
 import { validateBackup } from "../src/validation";
-import { desktop } from "./test-host";
+import { desktop, waitForWorkspace } from "./test-host";
 
 const work = await mkdtemp(join(tmpdir(), "matchstamp-migration-"));
 process.env.MATCHSTAMP_AI_SETTINGS_DIR = work;
@@ -94,6 +94,7 @@ try {
   const other = await page.context().newPage();
   await Promise.all([page.reload(), other.goto(app.origin)]);
   for (const tab of [page, other]) {
+    await waitForWorkspace(tab);
     await expect(tab.locator(".shell .profile")).toContainText(custom.name);
     await expect(tab.locator(".gameButton")).toHaveAttribute(
       "title",
@@ -110,6 +111,7 @@ try {
   assert.equal(migrated.copies.length, 2);
   await other.close();
   await page.reload();
+  await waitForWorkspace(page);
   await expect(page.locator(".profile")).toContainText(custom.name);
   assert.deepEqual(await database(page), migrated);
   await button(page, "资料与设置").click();
@@ -125,6 +127,7 @@ try {
   await expect(button(page, "删除副本")).toBeDisabled();
   assert.equal((await database(page)).copies.length, 1);
   await page.reload();
+  await waitForWorkspace(page);
   await expect(page.locator(".profile")).toContainText(custom.name);
   assert.deepEqual((await database(page)).vault?.profiles, old.profiles);
   await page.close();
@@ -188,6 +191,7 @@ try {
   const sdk = await home();
   await database(sdk, migrateVaultV1ToV2({ ...old, current: profile.id }));
   await sdk.reload();
+  await waitForWorkspace(sdk);
   await expect(sdk.getByLabel("缺少游戏插件")).toBeVisible();
   await expect(button(sdk, "备份 " + profile.name)).toBeVisible();
   assert.deepEqual((await database(sdk)).vault?.profiles, old.profiles);
@@ -222,6 +226,7 @@ try {
     imported.profiles.every((p) => p.id !== custom.id && p.id !== profile.id),
   );
   await batch.reload();
+  await waitForWorkspace(batch);
   await expect(batch.locator(".shell .profile")).toContainText(
     custom.name + " · 恢复",
   );

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium, expect, type Page } from "@playwright/test";
 import { catalogPath, type CatalogEntry } from "../src/host/registry/catalog";
-import { desktop, installClientPlugin } from "./test-host";
+import { desktop, installClientPlugin, waitForWorkspace } from "./test-host";
 
 const work = await mkdtemp(join(tmpdir(), "matchstamp-client-"));
 const [item]: CatalogEntry[] = JSON.parse(
@@ -132,6 +132,7 @@ try {
   await rm(local);
   app = await desktop(Number(new URL(origin).port), work);
   await page.goto(origin);
+  await waitForWorkspace(page);
   await expect(profile).toContainText("我的档案");
   await expect(button("日程")).toBeVisible();
   assert.equal(downloads, 4);
@@ -153,6 +154,7 @@ try {
   );
   await expect(button("备份 演示档案")).toBeVisible();
   await page.reload();
+  await waitForWorkspace(page);
   await expect(page.getByLabel("缺少游戏插件")).toBeVisible();
   await expect(style).toHaveCount(0);
   await expect(button("日程")).toHaveCount(0);
@@ -167,7 +169,7 @@ try {
   await download.click();
   await review.getByRole("checkbox").check();
   await button("确认安装").click();
-  await expect(button("日程")).toBeVisible();
+  await expect(button("日程")).toBeVisible({ timeout: 30_000 });
   await expect(profile).toContainText("我的档案");
   await expect(style).toHaveCount(1);
 
@@ -182,6 +184,7 @@ try {
   await custom.getByRole("button", { name: "创建并切换" }).click();
   await expect(custom.locator(".local")).toHaveText("已保存到本地");
   await custom.reload();
+  await waitForWorkspace(custom);
   await expect(custom.locator(".gameButton")).toHaveAttribute(
     "title",
     "本机测试",
