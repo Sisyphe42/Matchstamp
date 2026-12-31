@@ -14,11 +14,6 @@ worker/*
 api/*
 !api/stat-uploads.ts
 !api/schedules.ts
-!docs
-docs/*
-!docs/licenses
-docs/licenses/*
-!docs/licenses/SplatoonFonts.txt
 
 !scripts
 scripts/*

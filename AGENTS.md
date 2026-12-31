@@ -9,19 +9,31 @@
 
 ## 版本
 
-- 应用版本统一取自根目录 [package.json](package.json) 的 `version`。[前端构建](vite.config.ts)只注入版本字符串，[软件设置](src/AppSettings.tsx)显示时添加 `v` 前缀。[MCP 服务](mcp/tools.ts)握手和 [Windows 文件属性](mcp/windows.ts)使用原始版本号。修改后重新构建各版本，保持档案、模型配置和插件协议各自的版本标识。
+- 应用版本统一取自根目录 [package.json](package.json) 的 `version`。[前端构建](vite.config.ts)只注入版本字符串，[软件设置](src/AppSettings.tsx)显示时添加 `v` 前缀。[MCP 服务](mcp/tools.ts)握手和 [Windows 文件属性](scripts/desktop/windows.ts)使用原始版本号。修改后重新构建各版本，保持档案、模型配置和插件协议各自的版本标识。
+
+## 单仓库的依赖边界
+
+- 代码在同一个仓库维护，仍按独立模块开发。先确定改动的所有者。宿主、插件、数据集、SDK、发行格式和构建工具各管一层。禁止相对路径、类型引用、别名、动态导入、样式或资源路径绕过这些边界。
+- 宿主负责窗口、档案、权限、设置、安装、通用媒体与分析。前端 `src/` 不能导入具体插件、本机服务或构建脚本。本机适配层 `mcp/`、`server/` 只通过审核后的服务清单连接插件。需要新能力时先扩展 [SDK](sdk/AGENTS.md)，再由宿主注入，禁止按游戏或供应商写特例。
+- [插件](plugins/AGENTS.md)只依赖自身、允许的第三方依赖和公开 SDK。清单、声明、文档、测试说明、专用工具和许可随插件维护。原始数据、字典及素材只能由所属插件解释。禁止宿主、通用工具或其他插件跨目录借用数据。
+- [构建与发行工具](scripts/AGENTS.md)只通过清单和显式入口选择插件。`distribution/` 保存发行格式和完整性校验，不依赖应用、插件或脚本。业务代码不得反向导入工具、示例或测试。跨层集成仅放在组合入口、`tests/` 和 `e2e/`。
+- [架构守卫](tests/architecture-boundary.test.ts)检查依赖方向、数据集和历史读取范围。修改模块边界运行 `npm run test:boundaries`、`npm run test:compat`。新增入口必须说明用途、更新测试并验证拒绝越界的用例。不要扩大旧版兼容例外来接入新代码。
+
+## 文档归属
+
+- 根 README 只在插件列表列名称与链接。根目录、`docs/`、SDK 和工具说明只介绍通用行为、契约和流程。使用抽象示例，具体玩法、接口、凭证、迁移差异、数据来源、截图、授权与版权说明放进插件自己的目录。示例的操作步骤随示例维护。
+- 新增或移动文档时更新相对链接、插件入口、许可文件清单和适用的 `AGENTS.md`。文档使用当前产品名。历史存储键和协议别名只保留在兼容实现及其回归测试中。
 
 ## 游戏接入
 
-- 《斯普拉遁 3》作为 SDK v3 `module` 插件位于 [plugins/splatoon3/](plugins/splatoon3/plugin.json)。公开预装版、离线版和开发预览通过 [src/bootstrap.ts](src/bootstrap.ts) 加载，Node 测试通过 [src/bootstrapCore.ts](src/bootstrapCore.ts) 注册。桌面客户端仅携带[发行包清单](docs/game-plugins.md#桌面版插件列表)，用户确认后安装独立插件。宿主注册表 [src/host/registry/builtins.ts](src/host/registry/builtins.ts) 不静态引用具体游戏插件。预装版保持 2B 严格移除，仅能通过外部 `.mspkg` 上传、开发目录同步或 HTTPS URL 重新安装。各版均保留已有档案和媒体并显示缺失提示。
-- 宿主核心、设置、引导、媒体库和 AI/MCP 适配层保持与具体游戏解耦，通过 [sdk/v3/](sdk/v3/index.ts) 契约与 [HostRuntimeShared](src/host/registry/loader.ts) 共享运行时协作。静态边界由 [架构守卫测试](tests/architecture-boundary.test.ts) 自动校验。
-- 内置游戏、自建游戏、插件摘要和外部助手按需复用[分析函数](sdk/analysis.ts)。档案未设置 `Profile.game` 时，[`gameId()`](src/games.ts) 返回 `splatoon3`。保留该标识、`VaultV2` 迁移（兼容 v1/v2 备份）及 Hash 路由 `#/g/<gameId>/p/<profileId>/<page>`，不能用游戏名、皮肤或插件 ID 判断档案归属。
+- 预装网页、离线版和开发预览通过 [引导模块](src/bootstrap.ts) 加载，Node 集成测试通过 [测试入口](tests/bootstrapCore.ts) 注册。桌面客户端仅携带[发行清单](docs/game-plugins.md#桌面版插件列表)和审核过的服务，用户确认后再安装模块。预装插件移除后只能通过外部 `.mspkg`、开发目录同步或 HTTPS 地址重装。保留档案和媒体，显示缺失提示。
+- [宿主注册表](src/host/registry/builtins.ts)不静态引用具体游戏。由[共享运行时](src/host/registry/sharedModules.ts)提供 SDK 和服务，既有二进制兼容别名不能用于新插件。
+- 内置游戏、自建游戏、插件摘要和外部助手按需复用[分析函数](sdk/analysis.ts)。未设置 `Profile.game` 的旧档案按[兼容契约](sdk/compat/games.ts)归属。保留历史标识、`VaultV2` 迁移、v1/v2 备份以及 Hash 路由 `#/g/<gameId>/p/<profileId>/<page>`，禁止用显示名、主题或插件 ID 推断档案归属。
 - 给自建游戏增加专属页面、手记默认值或入门引导时，优先使用[游戏插件 SDK](docs/game-plugins.md)。插件可以自定页面内容和交互。侧栏、总览入口、随页讲解和引导目标通过清单接入。
-- 如果插件缺少必要能力，先分清哪些操作由宿主完成，哪些数据可以按权限提供。可复用的能力通过公开接口扩展，避免在宿主里按某个插件的 ID 写特例。
 
 ## 设置与数据
 
-- 档案资料只管理当前档案，游戏设置管理同一游戏的共用项，软件设置管理所有游戏共用的偏好。插件设置独立展示，按「当前档案」和「游戏共用」分组。切换到自建游戏后，检查各入口都没有沿用《斯普拉遁 3》的同步、打工和专属引导。
+- 档案资料只管理当前档案，游戏设置管理同一游戏的共用项，软件设置管理所有游戏共用的偏好。插件设置独立展示，按「当前档案」和「游戏共用」分组。切换到自建游戏后，检查各入口都没有残留其他游戏的同步、专属记录或引导。
 - 插件读取对局摘要需要清单声明和当前档案授权。练习只使用临时档案。新增持久化字段时明确归属、删除时机和备份范围，保持插件本机数据与档案备份分离。
 
 ## 内置 AI、外部 AI 和 MCP
@@ -37,9 +49,9 @@
 
 ## 公开网页版
 
-- [Vercel 发布](docs/vercel.md)与 [Cloudflare Workers 发布](docs/cloudflare-workers.md)并行使用 `npm run build:web`。静态产物只有 `dist-web/index.html`，另部署[日程共享缓存函数](api/schedules.ts)与[只读上传编号函数](api/stat-uploads.ts)（Cloudflare Workers 经 [`worker/index.ts`](worker/index.ts) 与 [`wrangler.json`](wrangler.json) 复用同一处理逻辑，并关闭观测日志）。各版本共用仓库[内置图片](plugins/splatoon3/assets/previewImages.ts)、[纹理](plugins/splatoon3/assets/previewTextures.css)与[字体版权文件](plugins/splatoon3/licenses/SplatoonFonts.txt)。本机扩展包 `splat-assets/`、个人录像和本地构建产物不得上传。新增素材时同步[署名与范围](ASSETS.md#公开网页版)、[产物校验](scripts/check-web.mjs)（含三处 CSP 一致性与 Cloudflare 25 MiB 单文件上限）和 [CLI 上传清单](.vercelignore)。
+- [Vercel 开发站](docs/vercel.md)跟随 `main`，[Cloudflare Workers 正式站](docs/cloudflare-workers.md)单独发布。在 GitHub Deployments 分别记录开发和正式环境，校验目标提交与在线版本后才标为成功。保持现有域名和存储位置，发布软件或插件不自动切换正式站。
 - 网页版支持长期记录。不得读取本机插件、环境密钥、演示录像或运行时配置。用户选择的本地录像可在浏览器内播放和解析，原件不上传。界面与 README 明示缓存和网站数据可能被自动清理，说明持久存储及备份范围。
-- 公开战绩由用户主动从 stat.ink 和 Splashcat 匿名直读。Sendou 令牌只发往官方查询接口。仅用户阅读说明并选择密钥核对后，才可经同站函数把 stat.ink 密钥转给两个固定的上传编号接口。禁止保存、记录或回显密钥。页面和 Vercel 的连接白名单同步更新，未知路径返回 404。
+- 两站共用 `npm run build:web` 和 `dist-web/index.html`。同站服务经 [Vercel 入口](api/)、[Worker 入口](worker/index.ts)和[已审核清单](plugins/webServices.ts)接入。未知路径返回 404。服务只允许声明的路径、请求和来源。禁止记录、持久化、回显密钥或隐式转发凭证。关闭 Worker 观测日志。变更服务或素材时复核 [CSP 与 25 MiB 上限](scripts/check-web.mjs)、[构建清单](.vercelignore)和[许可范围](ASSETS.md)。
 - 网页社区凭证默认临时使用，明确保存时按档案与来源[在浏览器加密](src/webCredentials.ts)。口令不持久化、不上传，凭证不进档案或备份。关闭窗口、切换来源后锁定，删除档案时清除对应密文。普通离线版保持断网。改动公开入口时执行 `node e2e/web.mjs`，发布后带正式地址复测。跨版本共用界面仍按本机流程回归。
 
 ## 修改 SDK

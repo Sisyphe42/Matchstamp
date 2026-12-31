@@ -4,12 +4,12 @@
 
 新建带独立版本号的沙箱插件可从 `npm run plugin:new:v3` 开始。SDK v2 也支持在自建游戏的侧栏添加多个页面。页面可自行编写 HTML、CSS 和 JavaScript，或使用其他工具生成单文件页面。可以只做一个记分板，也可以把训练清单、战报、设置和实操入门连成一套工具。只需要手记默认值或引导的插件可继续使用 v1。
 
-- [清单类型与校验](../src/plugins/api.ts)、[编辑器 Schema](game-plugin.schema.json)和[页面 API 类型](../sdk/matchstamp.d.ts)定义接口。
-- 本文「强制要求」说明 Matchstamp 会拒绝什么、在哪里拒绝。[可选设计建议](game-plugin-guidance.md)和[联赛手记示例](../examples/game-plugin/plugin.json)可按需选用。
+- [清单类型与校验](../sdk/sandbox.ts)、[编辑器 Schema](game-plugin.schema.json)和[页面 API 类型](../sdk/matchstamp.d.ts)定义接口。
+- 本文「强制要求」说明 Matchstamp 会拒绝什么、在哪里拒绝。[可选设计建议](game-plugin-guidance.md)和[沙箱示例](../examples/game-plugin/README.md)可按需选用。
 
 ## 游戏接入方式
 
-**《斯普拉遁 3》通过 SDK v3 模块插件接入。** [游戏插件](../plugins/splatoon3/plugin.json)在公开网页版、普通离线版和开发预览中预装。桌面客户端单独分发游戏包，首次使用时可以选择下载、上传已有的包或自建游戏。内置插件和第三方插件共用侧栏、Hash 路由、随页讲解和引导组件。v1/v2 沙箱插件继续通过适配器接入，可调用的能力以清单和 `window.matchstamp` 为准。
+[发行清单](../package.json)选定的模块在预装网页、普通离线版和开发预览中随页面加载。桌面客户端单独分发游戏包，首次使用时可以选择下载、上传或自建游戏。内置插件和第三方插件共用侧栏、Hash 路由、随页讲解和引导组件。v1/v2 沙箱插件通过适配器接入，按清单与 `window.matchstamp` 使用授权能力。
 
 [内置 AI 复盘](builtin-ai.md)由宿主管理，适用于自建游戏。启用插件或授权读取摘要不会连接模型，也不会向插件开放模型凭证、复盘资料或生成接口。用户可以在宿主的对局、媒体详情或「复盘」页选择资料并确认保存。
 
@@ -17,13 +17,13 @@
 
 | 开发目标 | 从哪里开始 | 可以做什么 |
 |---|---|---|
-| 维护《斯普拉遁 3》插件 | [plugins/splatoon3/](../plugins/splatoon3/plugin.json) 和 [引导课程](../plugins/splatoon3/onboarding/course.ts) | 实现完整工作区、排班、打工、同步、录像解析、Cue 图标与 AI/MCP 适配器。可用 `npm run plugin:pack -- splatoon3` 独立打包为 `.mspkg`。 |
+| 维护完整游戏模块 | [模块契约](../sdk/v3/index.ts)和[目录约定](../plugins/AGENTS.md) | 实现工作区、数据解释和专属交互。运行 `npm run plugin:pack -- <id>` 生成独立包。 |
 | 改进所有自建游戏的基础体验 | [通用页面与手记](../src/Generic.tsx) | 修改未启用插件时也能使用的记录、分析和复盘功能。 |
-| 为自建游戏提供可选功能 | [联赛手记清单](../examples/game-plugin/plugin.json)和[页面 SDK](../sdk/matchstamp.d.ts) | 声明独立侧栏页、总览入口、偏好和入门步骤。在隔离页面内自定布局与交互。 |
+| 为自建游戏提供可选功能 | [示例清单](../examples/game-plugin/plugin.json)和[页面 SDK](../sdk/matchstamp.d.ts) | 声明独立侧栏页、总览入口、偏好和入门步骤。在隔离页面内自定布局与交互。 |
 
-例如，战报页可用授权后的 `context.records` 计算胜率，用 `matchstamp.openMatch(id)` 打开当前自建游戏的手记。它不能读取内置游戏的打工波次、队员配装或同步凭据。`matchstamp.navigate("analysis")` 只负责切到当前游戏的分析页，不会授予该页的数据访问权。
+例如，战报页可用授权后的 `context.records` 计算胜率，用 `matchstamp.openMatch(id)` 打开当前自建游戏的手记。它不能读取其他游戏的记录或凭证。`matchstamp.navigate("analysis")` 只负责切到当前游戏的分析页，不会授予该页的数据访问权。
 
-Matchstamp 入门使用 `appCourse`，《斯普拉遁 3》入门使用 `gameCourse`。插件入门由 [`compileSteps()`](../src/plugins/api.ts) 将清单里的 `guide.steps` 转成步骤，再交给[同一套引导组件](../src/Onboarding.tsx)。例如 `tab.report` 定位「赛季战报」的侧栏按钮，插件页内部的操作由页面脚本处理。
+Matchstamp 入门由宿主维护，游戏入门由当前模块提供。沙箱插件入门由 [compileSteps()](../sdk/sandbox.ts) 将清单里的 `guide.steps` 转成步骤，再交给[同一套引导组件](../src/Onboarding.tsx)。`tab.<id>` 定位侧栏按钮，页内操作由插件脚本处理。
 
 ## 运行示例
 
@@ -34,9 +34,9 @@ npm run plugin:test
 npm run plugin:preview
 ```
 
-打开终端显示的预览地址，点 **切换游戏 → 添加游戏** 创建「周末联赛」。进入 **资料与设置 → 插件设置**，选择「联赛手记」。侧栏会新增「赛季战报」和「训练清单」。勾选训练任务后切回战报能看到剩余任务数。允许读取摘要后，手记一局就能从战报打开这条记录。
+按[示例说明](../examples/game-plugin/README.md)在预览页创建自建游戏并启用插件。切换到未绑定插件的游戏后，专属导航、偏好和引导应一同消失。
 
-要确认页面使用的 SDK 版本，在浏览器开发者工具里选中「赛季战报」的 iframe，读取 `window.matchstamp.apiVersion`，示例返回 `2`。宿主顶层窗口没有这个对象。切回《斯普拉遁 3》后，两项插件导航和「插件设置」都应消失，内置入门仍可从「游戏设置」打开。
+检查沙箱 SDK 版本时，在浏览器开发者工具选中插件页的 iframe，读取 `window.matchstamp.apiVersion`。宿主顶层窗口没有这个对象。
 
 ## 创建和验证
 
@@ -60,7 +60,7 @@ npm run plugin:preview
 | `plugin:advice [-- <id>]` | 对合法插件给出可选建议。省略 ID 查看示例。 |
 | `plugin:schema` | 清单结构或字段约束改变后，重新生成编辑器使用的 JSON Schema。 |
 
-这里的预览命令用于源码中的沙箱插件，示例目录独立。独立发布请运行 `npm run plugin:pack -- <id>`。桌面发行清单和两种网页的打包范围见[发行配置](../package.json)。新增或修改清单、页面后，请重启 `npm run dev` 或重新构建。每款自建游戏一次启用一个插件，可添加多个页面。内置《斯普拉遁 3》、未启用插件的其他游戏都不会加载这些页面。
+这里的预览命令用于源码中的沙箱插件，示例目录独立。独立发布请运行 `npm run plugin:pack -- <id>`。桌面发行清单和两种网页的打包范围见[发行配置](../package.json)。新增或修改清单、页面后，请重启 `npm run dev` 或重新构建。每款自建游戏一次启用一个插件，可添加多个页面。未启用该插件的游戏都不会加载这些页面。
 
 ## 强制要求
 
@@ -108,7 +108,7 @@ npm run plugin:preview
 ```
 
 - 必填 `apiVersion`、`id`、`name`。`tabs`、`settings`、`guide` 至少提供一项有效内容。可选 `$schema` 指向仓库中的 Schema。未知字段会报错。
-- 插件 ID 与目录名相同。插件、页面、偏好键和步骤 ID 使用小写字母开头，允许小写字母、数字和分隔单词的单个连字符。宿主保留 `app`、`generic`、`splatoon3`、`prototype`、`constructor`。显示文字为首尾不带空白的非空单行文本。
+- 插件 ID 与目录名相同。插件、页面、偏好键和步骤 ID 使用小写字母开头，允许小写字母、数字和分隔单词的单个连字符。宿主保留 `app`、`generic`、[旧档案默认标识](../sdk/compat/games.ts)、`prototype`、`constructor`。显示文字为首尾不带空白的非空单行文本。
 - `tabs` 按声明顺序插到「资料与设置」之前。每页必填 `id`、`label`、`icon`、`hint` 和 `entry`。页面 ID、导航名在本插件和内置工作区间不得冲突。`hint` 用于随页讲解。可选 `showOnHome: true` 增加总览快捷入口。
 - `icon` 支持 `activity`、`calendar`、`chart`、`clipboard`、`flag`、`grid`、`map`、`notebook`、`puzzle`、`target`、`timer`、`trophy`、`users`。
 - `entry` 是同目录的非空 UTF-8 普通文件，名称采用上述 ID 格式加 `.html`。不接受目录、路径跳转或符号链接。多个页面可共用同一文件，通过 `context.tab` 区分。页面可内联样式和脚本，资源随文件打包。
@@ -181,7 +181,7 @@ Matchstamp 1.0 起在页面脚本执行前注入全局对象 `matchstamp`。新�
 
 内置与自定义插件都在自己的 `plugin.json` 里写[版本声明](compatibility.md#版本号和插件声明)。默认脚手架和 v3 脚手架都会填写当前软件与档案版本。`minHost` 是可运行的最早正式版，可选 `beforeHost` 是首个不支持的版本。`vaultVersions` 是可读写的档案格式。`stateVersion` 只标记该插件本机数据的含义。修改插件发布号不会自动改变设置格式。
 
-以[联赛手记](../examples/game-plugin/plugin.json)为例，修改页面排版时保留原声明。若新字段需要旧宿主没有的 API，提高 `minHost`。若要把已保存的训练清单改成不兼容的结构，先为旧值提供读取或迁移办法，再考虑提高 `stateVersion`。直接提高该值会阻止已有设置的用户安装新版。旧包未声明时仅按档案 v2、设置 v1 加载。
+修改页面排版时保留原声明。若新字段需要旧宿主没有的 API，提高 `minHost`。若要把已保存的偏好改成不兼容的结构，先为旧值提供读取或迁移办法，再考虑提高 `stateVersion`。直接提高该值会阻止已有设置的用户安装新版。旧包未声明时仅按档案 v2、设置 v1 加载。
 
 `npm run test:web` 会在[基础网页版](../e2e/web-base.mjs)创建自建游戏，安装 v2 沙箱并保存一项训练任务。随后用同 ID 的 v3 包尝试替换。设置版本不兼容时应在审查前拒绝，兼容时应在重新加载后保留原任务和勾选状态。
 
@@ -197,7 +197,7 @@ SDK v3（[sdk/v3/](../sdk/v3/index.ts)）提供面向完整游戏功能的进程
 
 - [v3 清单](game-plugin-v3.schema.json)使用 `apiVersion: 3`，声明插件自身 `version`、`runtime`、`entry` 与 `compatibility`，支持 `tabs`、`network` 和 `assets`。`npm run plugin:new:v3 -- club-v3` 创建可直接打包的沙箱示例。
 - **工作区与持久化挂载**：模块插件通过 `workspace.surface` 挂载到宿主持久层，利用 `pageSlot`、`toolbarSlot`、`bannerSlot`、`notesSlot` 渲染内容并保留跨页弹窗与状态；通过 `GameWorkspaceBridge` 与宿主导航、搜索、引导和设置协作。
-- **共享运行时**：动态加载的模块插件经 `globalThis.__matchstampHostRuntime`（[loader.ts](../src/host/registry/loader.ts)）复用宿主 React、SDK 与公共模块单例，避免重复打包与上下文分裂，并通过 `env` 读取当前宿主模式。
+- **共享运行时**　模块经 [SDK v3](../sdk/v3/index.ts) 的 `moduleServices()` 访问已声明的宿主能力。公开入口为 `sdk/v3`、`sdk/analysis` 和 `sdk/compat`。禁止导入 `src/`、跨插件读取数据或使用宿主私有全局变量。宿主与打包器复用同一份 React 和 SDK。
 - **独立打包**：执行 `npm run plugin:pack -- <pluginIdOrDir>`。对于提供 `index.ts`/`index.tsx` 的 v3 模块插件，[build-plugin-module.ts](../scripts/build-plugin-module.ts) 将源码与内联图片/字体 CSS 编译为自包含 ES 模块，在 `mount()` 注入样式与许可文本、在卸载时按挂载令牌清理，并生成 `.mspkg` 与 `.SHA256SUMS.txt`（限制：压缩 ≤ 32 MiB，解压 ≤ 64 MiB，文件数 ≤ 1024）。
 - **三个外部安装渠道**：在 **资料与设置 → 软件设置 → 插件管理** 中支持本地上传 `.mspkg`、开发目录同步（含变更监测与权限变更重审）以及 HTTPS URL 下载（离线版禁用下载）。安装前均需经过 SHA-256 校验与权限审查，高权限模块插件须显式勾选信任确认。
 - **预装移除**　移除后隐藏专属页面并保留原档案、记录和素材关联。预装版不提供内置恢复按钮，可从上述外部渠道重装。桌面版的列表提供独立发行包，每次重装都需要用户确认。
@@ -208,7 +208,7 @@ SDK v3（[sdk/v3/](../sdk/v3/index.ts)）提供面向完整游戏功能的进程
 
 用 `npm run build:web:base` 单独生成 `dist-web-base/index.html`，适合只用自建游戏或自行安装插件的站点。可将两份 HTML 分别作为各自站点的 `index.html`，建议使用不同域名或子域名。仅更换同一站点的路径不会隔离浏览器存储。基础版仍按公开网页的权限和存储策略运行。
 
-两种网页的插件安装均不需要额外后端。手动安装的插件按浏览器和站点保存，受可用空间和站点数据清理影响。原有的共享日程缓存与只读上传编号核对仍需按部署文档配置相应函数。运行 `npm run build:plugins` 及基础网页构建后，`node e2e/web-base.mjs` 用只提供 HTML 的隔离站点验证安装与移除。
+两种网页的插件安装均不需要额外后端。手动安装的插件按浏览器和站点保存，受可用空间和站点数据清理影响。需要同站服务的插件应另行声明路由并接入站点。运行 `npm run build:plugins` 及基础网页构建后，`node e2e/web-base.mjs` 用只提供 HTML 的隔离站点验证安装与移除。
 
 ### 桌面版插件列表
 
@@ -251,8 +251,8 @@ SDK v3（[sdk/v3/](../sdk/v3/index.ts)）提供面向完整游戏功能的进程
 
 | 改动 | 同步位置 | 本地验证 |
 |---|---|---|
-| 清单字段或权限 | [类型与解析](../src/plugins/api.ts)、[Schema 生成器](../scripts/plugin-schema.ts)、[脚手架示例](../examples/game-plugin/plugin.json) | 运行 `npm run plugin:schema`，检查生成差异，再运行 `npm run plugin:check`。 |
-| 页面上下文或命令 | [公开类型](../sdk/matchstamp.d.ts)、[页面运行时](../sdk/runtime.js)、[宿主消息处理](../src/plugins/PluginPage.tsx)、[授权与参数校验](../src/plugins/bridge.ts) | 用 [SDK 测试](../tests/plugins.test.ts)覆盖允许和拒绝两条路径，按需更新[示例交互测试](../scripts/plugin-example-test.ts)。 |
-| 侧栏或引导目标 | [步骤编译](../src/plugins/api.ts)、[页面切换与恢复](../src/main.tsx)、[随页讲解](../src/PageHelp.tsx)、[插件验收](../scripts/test-plugin.ts) | 核对桌面与窄屏、键盘焦点、暂停和续练。切换到内置游戏后，插件入口应消失。 |
+| 清单字段或权限 | [类型与解析](../sdk/sandbox.ts)、[Schema 生成器](../scripts/plugin-schema.ts)、[脚手架示例](../examples/game-plugin/plugin.json) | 运行 `npm run plugin:schema`，检查生成差异，再运行 `npm run plugin:check`。 |
+| 页面上下文或命令 | [公开类型](../sdk/matchstamp.d.ts)、[页面运行时](../sdk/runtime.js)、[宿主消息处理](../src/plugins/PluginPage.tsx)、[授权与参数校验](../src/plugins/bridge.ts) | 用 [SDK 测试](../tests/plugins.test.ts)覆盖允许和拒绝两条路径，按需更新[示例交互测试](../examples/game-plugin/tests/preview.ts)。 |
+| 侧栏或引导目标 | [步骤编译](../sdk/sandbox.ts)、[页面切换与恢复](../src/main.tsx)、[随页讲解](../src/PageHelp.tsx)、[插件验收](../e2e/test-plugin.ts) | 核对桌面与窄屏、键盘焦点、暂停和续练。切换到内置游戏后，插件入口应消失。 |
 
 运行 `npm test` 和 `npm run plugin:verify`。项目已有插件时，额外运行 `npm run plugin:test` 可单独验收仓库示例。若改动影响宿主共用界面，再按[开发和验证](../README.md#开发和验证)构建并复测游戏切换、设置和内置引导。

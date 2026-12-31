@@ -10,7 +10,7 @@ const norm = (s: string) =>
   s.normalize("NFKC").replace(/\s+/gu, "").toLowerCase();
 
 // Canonical Splatoon 3 weapon kits (sub & special in Simplified Chinese).
-// Keyed by exact stem in src/weaponNames.json so every alias resolves automatically.
+// Keyed by exact stem in data/weaponNames.json so every alias resolves automatically.
 const KITS_BY_STEM: Record<string, [string, string]> = {
   "52 Gal": ["斯普拉防护墙", "扩音器镭射5.1ch"],
   "52 Gal Deco": ["冰壶炸弹", "墨雨云"],

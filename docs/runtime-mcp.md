@@ -32,7 +32,7 @@
 
 | 页面开关 | 运行时字段 | 范围 |
 | --- | --- | --- |
-| 默认开放 | 始终限当前档案 | 日期、模式、场地、武器、战绩、收藏和统计。加载《斯普拉遁 3》插件后还可读取打工。玩家联系方式、玩家名称、回放码、同步密钥、文件路径、原始来源和整个档案均不作为返回字段。 |
+| 默认开放 | 始终限当前档案 | 日期、模式、场地、战绩、收藏以及当前插件支持的记录与统计。玩家联系方式、玩家名称、回放码、同步密钥、文件路径、原始来源和整个档案均不作为返回字段。 |
 | 名称与笔记 | `privateText` | 档案名、对局标题、笔记、标签、AI 建议和获准访问的素材名称。 |
 | 素材目录与关联 | `media` | 目录、类型、字节数、时长、尺寸、关联和书签时间。其他素材开关依赖此项。 |
 | 读取录像解析 | `analysis` | 解析状态、采样信号、事件、证据与档案保留的检测线索。允许读取高光时可查本机推导出的推荐。 |
@@ -57,28 +57,28 @@ Matchstamp 1.0 起公布的工具名统一以 `matchstamp_` 开头。旧版工�
 | 工具 | 用法 |
 | --- | --- |
 | `matchstamp_get_context` | 无参数。获得 `grants`、`mediaCapabilities`、`mediaLimits`、游戏名、档案范围和时间单位。允许操作页面时附带插件入口。 |
-| `matchstamp_list_records` | `kind` 默认为 `battle`，打工用 `coop`。可按 `from`、`to`、`mode`、`stage`、`weapon`、`outcome` 筛选。新到旧排序，先筛选再取 `recent` 条。打工没有单一武器筛选。 |
+| `matchstamp_list_records` | `kind` 默认为 `battle`。其他记录类型取决于当前游戏。可按 `from`、`to`、`mode`、`stage`、`weapon`、`outcome` 筛选，具体字段取决于记录类型。按时间倒序筛选后取 `recent` 条。 |
 | `matchstamp_get_record` | 用记录句柄获取个人和队伍统计、波次与头目等详情。按授权附上笔记、建议和关联素材。 |
-| `matchstamp_analyze` | 使用相同条件，`groupBy` 可选日期、模式、场地、武器或结果。合计覆盖完整筛选范围，分页只作用于分组。 |
-| `matchstamp_list_media` | 按 `kind` 选 `video`、`image` 或 `code`，按 `record` 筛选关联的对局或打工。用 `loaded` 判断浏览器能否读取原件。 |
-| `matchstamp_get_media` | 查看素材的关联区间、打工、书签句柄、时间和已授权的文字。`inspect: true` 可让浏览器解码已载入原件核对宽高与时长，响应不含画面。回放码只提供记录和关联。 |
+| `matchstamp_analyze` | 使用相同条件，`groupBy` 可选日期、模式、场地、`weapon` 或结果。合计覆盖完整筛选范围，分页只作用于分组。 |
+| `matchstamp_list_media` | 按 `kind` 选 `video`、`image` 或 `code`，按 `record` 筛选关联的游戏记录。用 `loaded` 判断浏览器能否读取原件。 |
+| `matchstamp_get_media` | 查看素材的关联区间、其他记录、书签句柄、时间和已授权的文字。`inspect: true` 可让浏览器解码已载入原件核对宽高与时长，响应不含画面。回放码只提供记录和关联。 |
 | `matchstamp_read_frames` | 图片只传句柄，录像另传 `times` 数组。客户端从 `content` 的图片块读取 JPEG。使用独立解码器，播放位置不变。 |
 | `matchstamp_get_video_analysis` | 查询进度或结果。按 `section` 选择 `events`、`graphs`、`cuts`、`segments`、`hud` 或 `saved`。用 `from` 和 `to` 限定录像秒数，候选片段按区间相交筛选。 |
 | `matchstamp_start_video_analysis` | 启动已载入录像的本机确定性解析。每个会话同时启动一项。已有结果或正在运行时返回当前状态。主动重跑已完成的解析需传 `rerun: true`。 |
 | `matchstamp_cancel_video_analysis` | 只停止本会话正在解析的那段录像。 |
-| `matchstamp_open` | `target` 可选 `home`、`battles`、`analysis`、`coop`、`notes`、`media`、`highlight`、`record`、`plugin`。指定对应的 `handle` 打开记录、高光或素材，录像可附 `time`。插件页用 `tab`，必须来自当前的 `pluginTabs`。有未关闭的对话框或正在编辑时请先回到页面完成操作。 |
+| `matchstamp_open` | `target` 可选 `home`、`battles`、`analysis`、`notes`、`media`、`highlight`、`record`、`plugin`或当前游戏支持的扩展目标。指定对应的 `handle` 打开记录、高光或素材，录像可附 `time`。插件页用 `tab`，必须来自当前的 `pluginTabs`。有未关闭的对话框或正在编辑时请先回到页面完成操作。 |
 
 日期按浏览器本地日，形如 `2026-09-12`，含起止日。开局和创建时间使用 Unix 毫秒。局时、录像时间和区间使用秒。分页参数为 `offset` 和 `limit`，每页默认 20 条，最多 50 条，用返回的 `nextOffset` 继续，值为 `null` 时结束。详情中各列表独立分页。列表会随当前档案实时更新。
 
-胜率为百分比。内置游戏按[已有指标](../plugins/splatoon3/model/metrics.ts)排除异常、未结算和三色对局，缺少某一指标只影响该指标分母。分析时按 `mode` 筛选或分组，活动比赛归入 `event`，独立于普通规则。逐局查询和详情仍提供原局玩法。自建游戏复用[通用统计](../sdk/analysis.ts)。打工通关率仅计已知结果。读取视频时先看 `status`，可取 `idle`、`running`、`ready`、`cancelled`、`error` 或 `unavailable`。解析线索有误差，应保留时间点和证据，不能当作官方结算。
+胜率为百分比。各插件说明自己的统计口径，自建游戏复用[通用统计](../sdk/analysis.ts)。读取视频时先看 `status`，可取 `idle`、`running`、`ready`、`cancelled`、`error` 或 `unavailable`。解析线索有误差，使用时保留时间点和证据。
 
 ### 从授权到录像证据
 
 1. 先读上下文。每项 `mediaCapabilities` 都会列出工具名 `tool`、需要的 `requires`、缺少的 `missing` 和当前是否授权 `available`。例如同一个 `read_frames` 工具分为 `image_preview` 和 `video_frames`。原件、添加、解析、标签与修改各自检查。授权与原件是否可读分别判断，后者看 `loaded`。不要请求用户把令牌发给模型。
-2. 从 `get_record` 取关联的 `media`。对局的 `ranges` 预览前 50 个区间，打工的 `time` 是用户标记的录像点。按素材句柄查 `get_media` 可翻完所有区间和书签。两个详情都按授权附带已收录的 `highlights`。
+2. 从 `get_record` 取关联的 `media`。对局的 `ranges` 预览前 50 个区间，单点关联的 `time` 是用户标记的录像点。按素材句柄查 `get_media` 可翻完所有区间和书签。两个详情都按授权附带已收录的 `highlights`。
 3. 传录像句柄给 `get_video_analysis`。未连接时 `status` 为 `unavailable`。有 `scan` 才能发起解析，用 `progress` 查看进度。重跑、出错或取消时 `hasResult` 为真表示仍可查询上一次完成的结果。`canCancel` 只对本会话拥有的运行中任务生效。远程发起解析本身不会写档。
-4. 例如查一局内的击杀，传入 `section: "events"`、`eventKind: "kill"`、`record` 对局句柄及可选的 `from`、`to`。查询含起止点，录像的对局区间含起点不含终点。打工关联只有单个时间点，按打工筛选时只匹配这个点或包含该点的区间。没有打工关联时间时不会推测整局时段。
-5. `counts` 是全片五类线索数量，`selectedCounts` 在时间、记录筛选后统计，`byKind` 为事件分项，`eventKind` 仅作用于事件。两者均先于分页。响应还包括 `media`、`range`、`links`、`coops`、实际采样尺寸、时长、步长和样本数。时间点附对应对局句柄，校时后有 `matchTime`。事件含标题与证据，转场有分值，趋势图与分段有原因，分段附相交的对局句柄。HUD 提供采样时刻的提示行数、队色差、呼喊与赛果信号。自建游戏没有专属 HUD。
+4. 查询单局内的事件，传入 `section: "events"`、`record` 对局句柄及可选的 `eventKind`、`from`、`to`。查询含起止点，录像的对局区间含起点不含终点。单点关联只匹配该点或包含它的区间，不推测整局时段。
+5. `counts` 在全片范围统计，`selectedCounts` 按记录和时间筛选后统计，`byKind` 为事件分项，`eventKind` 仅作用于事件。统计先于分页。响应还包括关联信息、实际采样尺寸、时长、步长和样本数。校时后提供 `matchTime`。专属事件及其证据取决于当前插件。
 6. 用返回的录像句柄和 `time` 请求静帧或打开原片。读取解析不附带画面和原件。只有用户手动启动的解析与演示页自动解析会在档案保存[高光线索](video-analysis.md#高光片段)，完整采样随缓存失效。
 7. 未连接原片时也可传 `section: "saved"`，按时间、记录和分页参数读取档案保留的检测点。`savedSignalCount` 表示保存的全片线索数，`total` 是筛选后的数量。每条含类型、时间和可用的对局定位，读取保存的标题与证据需 `privateText`。`status` 和 `hasResult` 仍描述当前原片的完整解析。此处没有书签、手动片段和 AI 提案，也不要求授权高光。
 
@@ -104,7 +104,7 @@ Matchstamp 1.0 起公布的工具名统一以 `matchstamp_` 开头。旧版工�
 | --- | --- |
 | `matchstamp_create_match` | 必填 `key`、`time`、`mode`、`stage` 和 `result`。结果可用 `win`、`lose` 或 `other`。只写用户确认的事实，记录来源为外部 AI。 |
 | `matchstamp_update_record` | 传 `handle` 和 `favorite` 或 `addTags`。保留原有标签和手写笔记。 |
-| `matchstamp_write_review` | 传 `handle`、`key`、`title` 和 `text`，建议最长 4000 字符。目标可以是对局、打工、截图或录像。只有录像可以指定 `time` 和可选的 `end`。 |
+| `matchstamp_write_review` | 传 `handle`、`key`、`title` 和 `text`，建议最长 4000 字符。目标可以是游戏记录、截图或录像。只有录像可以指定 `time` 和可选的 `end`。 |
 | `matchstamp_create_bookmark` | 为有时长的录像新增书签或片段。传 `handle`、`key`、`time`、`title`，可附 `end`、`notes` 和 `tags`。片段不能跨越对局边界。 |
 | `matchstamp_link_media` | 传素材句柄 `handle` 和对局句柄 `record`。录像另需 `start`，可传 `end` 和局内时间 `offset`。区间不能重叠或截断已有片段。图片和回放码只关联一局。 |
 
@@ -138,7 +138,7 @@ AI 建议单独存放在 `Profile.aiReviews`，以纯文本显示。可从复盘
 
 [输入协议](../src/runtime/protocol.ts)由服务端和浏览器共用。[工具注册](../mcp/tools.ts)处理 MCP 描述和输出，[会话分发](../src/runtime/session.ts)负责授权、档案身份和操作。[内置 AI](builtin-ai.md)使用相同的记录摘要、统计、抽帧和建议写入校验，单独管理模型连接。它不会启用 MCP，MCP 也不能调用模型代理。读取已授权的建议时，`source` 为 `builtin` 或 `external`。`matchstamp_write_review` 始终写入外部来源。
 
-运行 `npm test` 验证输入校验、备份、会话隔离和两种协议客户端。运行 `npm run mcp:test` 自动构建并使用临时回环端口、独立 Edge 窗口和 FFmpeg 合成素材，覆盖读写、撤销、归档冲突和分块传输。可以用 `BROWSER_CHANNEL` 选择已安装的 Chromium 渠道。[十道只读问题](../mcp/evaluation.xml)基于新建的演示档案，测试用[官方客户端的查询结果](../mcp/evaluate.ts)核对，不调用模型。
+运行 `npm test` 验证输入校验、备份、会话隔离和两种协议客户端。运行 `npm run mcp:test` 自动构建并使用临时回环端口、独立 Edge 窗口和 FFmpeg 合成素材，覆盖读写、撤销、归档冲突和分块传输。可以用 `BROWSER_CHANNEL` 选择已安装的 Chromium 渠道。[十道只读问题](../e2e/evaluation.xml)基于新建的演示档案，测试用[官方客户端的查询结果](../e2e/evaluate.ts)核对，不调用模型。
 
 需要验证其他入口时，使用同一套浏览器和客户端验收脚本。
 
@@ -149,9 +149,9 @@ AI 建议单独存放在 `Profile.aiReviews`，以纯文本显示。可从复盘
 | Windows 和 macOS 启动器 | 使用 Node.js 26，先运行 `npm run build:app`，再运行 `npm run mcp:test -- --app` |
 | 离线入口 | 先运行 `npm run build`，再运行 `node e2e/settings.mjs` |
 
-[打包脚本](../mcp/package.ts)将本机前端、服务与第三方许可一同打进 `dist-app/Matchstamp.exe`。重新打包前请先关闭正在使用该文件的启动窗口。验收会用 `--no-open` 禁止自动打开默认浏览器，改用隔离的测试窗口。原始素材、个人档案与 `.env` 均不打入程序。启动器在自身所在的文件夹查找社区同步配置。
+[打包脚本](../scripts/desktop/package.ts)将本机前端、服务与第三方许可一同打进 `dist-app/Matchstamp.exe`。重新打包前请先关闭正在使用该文件的启动窗口。验收会用 `--no-open` 禁止自动打开默认浏览器，改用隔离的测试窗口。原始素材、个人档案与 `.env` 均不打入程序。启动器在自身所在的文件夹查找社区同步配置。
 
-软件设置、MCP 握手和 Windows 文件属性共用根目录 [package.json](../package.json) 的 `version`，仅软件设置加 `v` 前缀。Windows 打包时将[应用图标](../brand/favicon.ico)和[版本信息](../mcp/windows.ts)写入启动器。文件版本和产品版本的文字保留完整版本号，数值部分依次为主版本、次版本、修订号和零。前三项各自不能超过 65535。需要签名时，在打包完成后对最终文件签名。
+软件设置、MCP 握手和 Windows 文件属性共用根目录 [package.json](../package.json) 的 `version`，仅软件设置加 `v` 前缀。Windows 打包时将[应用图标](../brand/favicon.ico)和[版本信息](../scripts/desktop/windows.ts)写入启动器。文件版本和产品版本的文字保留完整版本号，数值部分依次为主版本、次版本、修订号和零。前三项各自不能超过 65535。需要签名时，在打包完成后对最终文件签名。
 
 ## 依据
 

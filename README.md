@@ -3,16 +3,16 @@
   <img src="brand/lockup-en.svg" alt="Matchstamp" width="310">
 </picture>
 
-[打开网页版](https://matchstamp.forsisyphe.xyz/) · [备用站点](https://matchstamp.vercel.app/) · [下载 Windows 和 macOS 客户端](https://github.com/Sisyphe42/Matchstamp/releases/latest) · [开发游戏插件](docs/game-plugins.md)
+[正式站 · Cloudflare](https://matchstamp.forsisyphe.xyz/) · [开发站 · Vercel](https://matchstamp.vercel.app/) · [下载 Windows 和 macOS 客户端](https://github.com/Sisyphe42/Matchstamp/releases/latest) · [开发游戏插件](docs/game-plugins.md)
 
 Matchstamp 把对局记录、统计、截图和录像放在同一份游戏档案里。比如，你可以找出上周在同一张地图上输掉的比赛，打开其中一局，从书签跳到录像里的失误，再记下下次想试的打法。
 
-《斯普拉遁 3》插件支持对战、打工、轮换日程和社区战绩导入。玩其他游戏时可以直接自建游戏，手记对局、关联素材，也可以用插件添加专属页面。
+你可以直接自建游戏，手记对局、关联素材，也可以安装插件添加专属页面。
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
-  <img src="docs/images/overview-light.png" alt="《斯普拉遁 3》演示档案的总览，显示所选 30 局的胜率、逐局结果和常用武器" width="100%">
-</picture>
+## 插件
+
+- [斯普拉遁 3](plugins/splatoon3/README.md)
+- [联赛手记（沙箱示例）](examples/game-plugin/README.md)
 
 ## 开始使用
 
@@ -41,25 +41,6 @@ matchstamp
 - 以后从 **资料与设置 → 软件设置 → 插件管理** 安装、更新或移除插件。模块插件可访问宿主页面和数据，只安装信任的包。移除插件会保留档案和素材关联。
 - 在 **关于 Matchstamp → 检查更新** 更新桌面程序或刷新网页。Scoop 用户用 Scoop 升级程序。游戏插件单独检查更新，具体步骤见[各安装渠道](docs/game-plugins.md#检查插件更新)。
 
-## 个人战绩导入与同步
-
-使用《斯普拉遁 3》插件时，在个人档案点 **导入**，选择来源，核对玩家身份、对局和重复记录后再保存。没有外部数据时，可以从 **手记一局** 开始。
-
-| 手头的数据 | 可以做什么 |
-| --- | --- |
-| stat.ink 用户名、单局链接或 JSON | 读取公开对战和打工，增量同步、补录历史或核对缺项 |
-| Splashcat 用户名或支持的单场文件 | 导入公开对战，与已有来源核对 |
-| s3si.ts、s3s、nxapi 导出文件 | 从包含逐局详情的文件读取对战或打工 |
-| Sendou 令牌 | 查询选手、当前比赛、SendouQ 和赛事单场，结果留在查询窗口 |
-
-Matchstamp 读取已经保存的结算，无需提供 Nintendo 账号。详见[来源及字段覆盖](docs/import-coverage.md)、[个人战绩来源](docs/personal-sync.md)和[日程](docs/rotations.md)。
-
-### 网页版社区凭证
-
-公开列表可匿名读取。Sendou 令牌由浏览器直发官方查询接口。只有在阅读说明并主动选择密钥核对后，stat.ink 密钥才会经本站只读函数转发，限于查询对战和打工的近期上传编号，服务端不保存密钥。
-
-默认只在当前导入窗口使用凭证。选择保存后，凭证按档案和来源加密保存在当前浏览器，解锁口令不上传、不保存。本机配置不会带到公开站点。切换来源或关闭窗口后需要重新解锁。
-
 ## 录像和复盘
 
 在 **媒体** 选择本地截图或录像，与对局关联。在时间轴保存书签，或用[录像解析](docs/video-analysis.md)定位值得回看的片段。自动识别的事件可能有误，请以原片和结算为准。
@@ -79,9 +60,11 @@ Matchstamp 读取已经保存的结算，无需提供 Nintendo 账号。详见[�
 
 ## 网页版功能与限制
 
-网页版支持长期记录、社区查询和本地录像解析。原片由浏览器读取，解析过程不上传原片。刷新页面后可能需要重新选择文件。网页不读取本机环境密钥，不提供内置 AI 或 MCP 服务。
+网页版支持长期记录和本地录像解析。原片由浏览器读取，解析过程不上传原片。刷新页面后可能需要重新选择文件。网页不读取本机环境密钥，不提供内置 AI 或 MCP 服务。
 
-[发行页](https://github.com/Sisyphe42/Matchstamp/releases/latest)提供两种可自行托管的网页。`web` 已预装游戏，`web-base` 从自建游戏或手动安装开始。解压后将 `index.html` 部署到 HTTPS 站点即可使用本地记录和插件。插件保存在浏览器，无需插件数据库。共享日程缓存和上传编号核对另需部署站点函数，见 [Cloudflare Workers](docs/cloudflare-workers.md) 或 [Vercel](docs/vercel.md)。
+[发行页](https://github.com/Sisyphe42/Matchstamp/releases/latest)提供两种可自行托管的网页。`web` 已预装游戏，`web-base` 从自建游戏或手动安装开始。解压后将 `index.html` 部署到 HTTPS 站点即可使用本地记录和插件。插件保存在浏览器，无需插件数据库。插件如需同站服务，请按插件文档单独部署对应函数，见 [Cloudflare Workers](docs/cloudflare-workers.md) 或 [Vercel](docs/vercel.md)。
+
+正式站使用 Cloudflare，开发站跟随主分支，在 Vercel 上运行。两个站点的档案、插件和凭证独立保存。网页凭证默认临时使用，主动保存后按档案与来源在浏览器中加密，解锁口令不会上传或持久保存。
 
 ## 开发和验证
 
@@ -98,6 +81,7 @@ npm run dev
 | 构建预装版或基础网页版 | `npm run build:web` 或 `npm run build:web:base` |
 | 打包当前系统的桌面程序和插件 | `npm run build:app` |
 | 用本机插件包体验桌面安装流程 | `npm run mcp` |
+| 检查模块依赖和 SDK 独立编译 | `npm run test:boundaries` |
 | 运行单元测试与兼容性专项 | `npm test`、`npm run test:compat` |
 | 检查插件清单和示例页面 | `npm run plugin:verify` |
 | 完整验收 SDK、离线版、网页和当前桌面平台 | `npm run test:local` |

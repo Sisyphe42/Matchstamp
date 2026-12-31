@@ -10,10 +10,10 @@
 | --- | --- | --- |
 | 版本、档案和导入 | [启动检查](src/host/vault/open.ts)、[事务保存](src/storage.ts)、[格式兼容](docs/compatibility.md) | `npm run test:compat`，打包后运行 `npm run migration:test` |
 | 客户端与游戏插件 | [宿主架构](docs/architecture-sdk-rfc.md)、[插件开发](docs/game-plugins.md)、[发行清单](package.json) | `npm run test:sdk`、`npm run test:client` |
-| 自建游戏与页面 | [通用游戏](src/host/generic/plugin.ts)、[联赛手记](examples/game-plugin/plugin.json)、[交互建议](docs/game-plugin-guidance.md) | `npm run plugin:verify`、`npm run test:offline` |
-| 《斯普拉遁 3》 | [插件源码](plugins/splatoon3/)、[导入](docs/data-import-plan.md)、[日程](docs/rotations.md)、[录像](docs/video-analysis.md) | `npm test`，按改动复测对应的 [浏览器场景](e2e/) |
+| 自建游戏与页面 | [通用游戏](src/host/generic/plugin.ts)、[沙箱示例](examples/game-plugin/README.md)、[交互建议](docs/game-plugin-guidance.md) | `npm run plugin:verify`、`npm run test:offline` |
+| 具体插件与数据集 | [插件列表](README.md#插件)、[维护规则](plugins/AGENTS.md)及各插件自己的目录 | `npm run test:boundaries`，按各插件说明复验 |
 | 模型和外部助手 | [内置 AI](docs/builtin-ai.md)、[MCP](docs/runtime-mcp.md) | `npm run test:runtime` 和打包程序的 `--app` 验收 |
-| 公开网页 | [Vercel](docs/vercel.md)、[Cloudflare Workers](docs/cloudflare-workers.md)、[素材](ASSETS.md) | `npm run test:web`，部署后用正式地址复测 |
+| 公开网页 | [开发站 Vercel](docs/vercel.md)、[正式站 Cloudflare Workers](docs/cloudflare-workers.md)、[素材](ASSETS.md) | `npm run test:web`，部署后用两个站点地址复测 |
 
 ## 发布前检查
 
