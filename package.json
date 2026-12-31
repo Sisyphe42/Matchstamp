@@ -43,6 +43,7 @@
     "test:offline": "npm run build && node e2e/settings.mjs && node e2e/games.mjs && node e2e/onboarding.mjs && node e2e/navigation.mjs",
     "test:web": "npm run build:plugins && npm run test:web:prepared",
     "test:web:prepared": "npm run build:web && npm run build:web:base && node e2e/web.mjs && node e2e/web-base.mjs && npm run package:web",
+    "test:media": "tsx e2e/prepare-media.ts",
     "test:runtime": "npm run mcp:test -- --dev && npm run mcp:test -- --preview && npm run ai:test -- --dev && npm run ai:test -- --preview",
     "test:client": "npm run build:plugins && npm run ci:desktop",
     "ci:core": "npm test && npm run test:sdk && npm run test:offline && npm run test:web:prepared && npm run test:runtime",

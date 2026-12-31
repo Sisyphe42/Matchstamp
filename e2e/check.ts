@@ -1,6 +1,6 @@
 import { evaluateDemo } from "./evaluate";
 import { strict as assert } from "node:assert";
-import { execFileSync } from "node:child_process";
+import { mcpSamples } from "./test-media";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -14,8 +14,6 @@ import { actions, chunkSize, toolPrefix, type Action } from "../src/runtime/prot
 
 const work = await mkdtemp(join(tmpdir(), "matchstamp-mcp-"));
 const output = "test-results/mcp";
-const video = join(work, "sample.mp4");
-const image = join(work, "sample.png");
 const clients: Client[] = [];
 let browser: Browser | undefined;
 let app: Awaited<ReturnType<typeof testHost>> | undefined;
@@ -30,36 +28,7 @@ try {
     STAT_INK_API_KEY: "",
     STAT_INK_USERNAME: "",
   });
-  execFileSync("ffmpeg", [
-    "-loglevel",
-    "error",
-    "-f",
-    "lavfi",
-    "-i",
-    "testsrc2=size=320x180:rate=12",
-    "-t",
-    "18",
-    "-c:v",
-    "libx264",
-    "-preset",
-    "ultrafast",
-    "-g",
-    "6",
-    "-pix_fmt",
-    "yuv420p",
-    "-movflags",
-    "+faststart",
-    video,
-  ]);
-  execFileSync("ffmpeg", [
-    "-loglevel",
-    "error",
-    "-i",
-    video,
-    "-frames:v",
-    "1",
-    image,
-  ]);
+  const { video, image, uploadClip, still, transitions } = mcpSamples(work);
 
   app = await testHost(process.argv[2]);
   const { origin } = app;
@@ -367,32 +336,7 @@ try {
   }
   await compareBytes(film.handle, await readFile(video));
   await compareBytes(photo.handle, await readFile(image));
-  const uploadClip = join(work, "clip.mp4");
-  const still = join(work, "still.png");
-  execFileSync("ffmpeg", [
-    "-loglevel",
-    "error",
-    "-ss",
-    "2",
-    "-i",
-    video,
-    "-t",
-    "11",
-    "-c",
-    "copy",
-    uploadClip,
-  ]);
-  execFileSync("ffmpeg", [
-    "-loglevel",
-    "error",
-    "-ss",
-    "3",
-    "-i",
-    video,
-    "-frames:v",
-    "1",
-    still,
-  ]);
+
   const broken = {
     key: crypto.randomUUID(),
     name: "invalid.png",
@@ -716,20 +660,7 @@ try {
     (await custom.request("list_records", { kind: "coop" })).isError,
     true,
   );
-  const transitions = join(work, "transitions.mp4");
-  execFileSync("ffmpeg", [
-    "-loglevel",
-    "error",
-    "-f",
-    "lavfi",
-    "-i",
-    "color=red:s=320x180:r=12:d=5[a];color=black:s=320x180:r=12:d=2[b];color=blue:s=320x180:r=12:d=6[c];[a][b][c]concat=n=3:v=1:a=0",
-    "-c:v",
-    "libx264",
-    "-g",
-    "6",
-    transitions,
-  ]);
+
   await custom.invoke("open", { target: "media" });
   const picker = page.waitForEvent("filechooser");
   await button("打开录像或截图").click();

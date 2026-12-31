@@ -76,6 +76,8 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 
 ## 本地测试与 CI
 
+Linux 任务用 `npm run test:media` 生成七个合成样本。Windows 和两种 macOS 任务通过 `MATCHSTAMP_TEST_MEDIA` 读取同一份样本，在各平台运行客户端、解码和授权测试。样本单独保留一天，只上传生成目录里的 MP4 和 PNG，不进入发行包。这样可避免原生测试依赖各平台的媒体工具安装速度。
+
 使用 Node.js 26、npm、可执行 `ffmpeg` 的环境和 Edge 或 Chrome。FFmpeg 需要支持 `libx264` 以生成测试录像。脚本默认启动 Edge。使用 Chrome 时先在 PowerShell 中设置 `$env:BROWSER_CHANNEL='chrome'`，macOS 或 Linux 终端中设置 `export BROWSER_CHANNEL=chrome`。测试使用隔离窗口、合成素材、临时配置、本地插件镜像和模拟模型，无需提供个人凭证。
 
 在干净的工作目录运行 `npm ci`，然后运行 `npm run test:local`。完整流程按顺序使用同一份独立插件包。按需复测时可以单独运行下列命令。

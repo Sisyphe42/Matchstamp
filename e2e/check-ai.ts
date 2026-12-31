@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { aiSamples } from "./test-media";
 import { once } from "node:events";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -61,36 +61,8 @@ try {
     MATCHSTAMP_AI_BASE_URL: originFor(addr.port) + "/v1",
     MATCHSTAMP_AI_API_KEY: secret,
   });
-  const video = join(work, "private_movie.mp4");
-  const image = join(work, "private_photo.png");
-  execFileSync("ffmpeg", [
-    "-loglevel",
-    "error",
-    "-f",
-    "lavfi",
-    "-i",
-    "testsrc2=size=320x180:rate=12",
-    "-t",
-    "12",
-    "-c:v",
-    "libx264",
-    "-preset",
-    "ultrafast",
-    "-g",
-    "6",
-    "-pix_fmt",
-    "yuv420p",
-    video,
-  ]);
-  execFileSync("ffmpeg", [
-    "-loglevel",
-    "error",
-    "-i",
-    video,
-    "-frames:v",
-    "1",
-    image,
-  ]);
+  const { video, image } = aiSamples(work);
+
   app = await testHost(process.argv[2]);
   const { origin } = app;
   browser = await chromium.launch({
