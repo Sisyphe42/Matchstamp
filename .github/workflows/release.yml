@@ -72,7 +72,9 @@ jobs:
           done < SHA256SUMS.txt
           sha256sum --check --strict SHA256SUMS.txt
           ref=$(gh api "repos/$GH_REPO/git/ref/tags/$GITHUB_REF_NAME" --jq '.object | .type + " " + .sha')
+          notes=(--generate-notes --notes "桌面版首次启动时可选择下载安装游戏，或上传同版 .mspkg。macOS 包使用临时签名，未公证。web 已预装游戏，web-base 可自行安装。")
           if [[ "$ref" == tag\ * ]]; then
+            notes=(--notes-from-tag)
             ref=$(gh api "repos/$GH_REPO/git/tags/${ref#tag }" --jq '.object | .type + " " + .sha')
           fi
           [[ "$ref" == "commit $EXPECTED_COMMIT" ]] || { echo "Tag changed during the build"; exit 1; }
@@ -91,7 +93,6 @@ jobs:
           if [[ "${GITHUB_REF_NAME%%+*}" == *-* ]]; then
             options+=(--prerelease)
           fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+          gh release create "$GITHUB_REF_NAME" --verify-tag "${notes[@]}" \
             --title "Matchstamp $GITHUB_REF_NAME" "${options[@]}" \
-            --notes "桌面版首次启动时可选择下载安装游戏，或上传同版 .mspkg。macOS 包使用临时签名，未公证。web 已预装游戏，web-base 可自行安装。" \
             "${assets[@]}" SHA256SUMS.txt

@@ -18,7 +18,7 @@ Windows 产物没有 Authenticode 签名。macOS 构建使用临时签名，未�
 
 ## Scoop 安装与升级
 
-Windows x64 复用同一份 ZIP。含 `matchstamp.json` 的首个稳定版上线后，在有 Scoop 和 Git 的终端运行以下命令。
+Windows x64 复用同一份 ZIP。从 [1.0.0](releases/1.0.0.md) 开始，每个稳定版附加一份 `matchstamp.json`。在有 Scoop 和 Git 的终端运行以下命令。
 
 ```powershell
 scoop install https://github.com/Sisyphe42/Matchstamp/releases/latest/download/matchstamp.json
@@ -31,7 +31,7 @@ matchstamp
 
 运行 `npm run build:windows` 时，根据实际 ZIP 生成 `dist-release/matchstamp.json`，其中的版本、下载仓库取自根包，下载地址固定到该版本，摘要取 ZIP 的 SHA-256。已有 ZIP 可用 `npm run package:scoop` 重新生成。清单不执行安装脚本。仓库未声明软件许可，清单用 `Unknown`，不推定再分发授权。
 
-在 Windows 安装 PowerShell 7、Git 和 Scoop 后运行 `npm run scoop:test`。也可将 `MATCHSTAMP_SCOOP_SOURCE` 指向 Scoop 源码。验收使用临时配置、独立安装根目录和回环 HTTP 服务，将同一程序作为两版测试包，实际运行安装、命令入口、插件安装、错误摘要拦截、升级和卸载，再切回 ZIP 检查档案和插件。另一个隔离浏览器配置会在安装前写入 0.1.0 的合成档案，核对自动迁移与补装插件后记录是否保留。CI 的 Windows 任务固定 Scoop 源码提交，公开发布前还需验证真实下载地址。
+在 Windows 安装 PowerShell 7、Git 和 Scoop 后运行 `npm run scoop:test`。也可将 `MATCHSTAMP_SCOOP_SOURCE` 指向 Scoop 源码。验收使用临时配置、独立安装根目录和回环 HTTP 服务，将同一程序作为两版测试包，实际运行安装、命令入口、插件安装、错误摘要拦截、升级和卸载，再切回 ZIP 检查档案和插件。另一个隔离浏览器配置会在安装前写入 0.1.0 的合成档案，核对自动迁移与补装插件后记录是否保留。CI 的 Windows 任务固定 Scoop 源码提交，发布后还需验证真实下载地址。
 
 ## 其他包管理器
 
@@ -123,15 +123,24 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 
 ## GitHub Release
 
-[Release 工作流](../.github/workflows/release.yml)将构建验收和公开发布分开。**软件发行**的标签名为小写 `v` 加 [package.json](../package.json) 的完整版本号，例如 `v0.5.0`。工作流还会检查当前仓库与 `distribution.repository` 一致，避免桌面客户端下载到另一仓库的插件。应用版本和插件版本可以不同。
+[Release 工作流](../.github/workflows/release.yml)将构建验收和公开发布分开。**软件发行**的标签名为小写 `v` 加 [package.json](../package.json) 的完整版本号，例如 `v1.0.0`。工作流还会检查当前仓库与 `distribution.repository` 一致，避免桌面客户端下载到另一仓库的插件。应用版本和插件版本可以不同。
+
+在 [1.0.0 发行说明](releases/1.0.0.md) 中可查看按平台列出的附件、升级提醒和核验方法。以后每次发版准备独立的 `docs/releases/<版本>.md`，检查文件名、链接和插件兼容范围。使用附注标签时，发布任务以标签正文生成发行说明。轻量标签沿用默认提示和自动生成的变更说明。
+
+以下命令以首次正式版为例。先确认目标提交在主分支上通过 CI、远端没有同名标签且已取得发布授权。创建标签前将示例中的版本和文件名一并改为目标版本。保留 `--cleanup=whitespace` 以免 Markdown 标题被当作注释删除。
+
+```sh
+git tag -a v1.0.0 --cleanup=whitespace -F docs/releases/1.0.0.md main
+git push origin refs/tags/v1.0.0
+```
 
 1. 推送已有版本对应的标签后自动执行验收，也可以在 Actions 中选择 **Release → Run workflow**，选中该标签并保持 `publish` 关闭。流程复用全部 CI 任务，完成后从 Artifacts 下载 `matchstamp-release`。分支和错误版本会在构建前被拒绝。
-2. 核对桌面包的签名状态、网页版本和独立插件。获得正式发布授权后，再次运行 **Release**，选择同一标签并勾选 `publish`。工作流重新构建和验收，仅最后的发布任务拥有仓库写权限。发布任务重新校验本次附件和远端标签指向的提交，使用仓库自带的临时令牌创建 GitHub Release，不自动创建标签，不覆盖已发布的同名版本。带预发布标识的版本自动标为预发布。
+2. 核对桌面包的签名状态、网页版本和独立插件。获得正式发布授权后，再次运行 **Release**，选择同一标签并勾选 `publish`，也可以运行 `gh workflow run release.yml --ref v1.0.0 -f publish=true`。工作流重新构建和验收，仅最后的发布任务拥有仓库写权限。发布任务重新校验本次附件和远端标签指向的提交，使用仓库自带的临时令牌创建 GitHub Release，不自动创建标签，不覆盖已发布的同名版本。若首次验收失败，先修复并准备新的目标版本，避免移动已推送的标签。带预发布标识的版本自动标为预发布。
 3. 从 Release 实际下载客户端，使用空白浏览器配置检查列表和网络安装。更新网页站点后另按部署文档携带正式地址运行 `node e2e/web.mjs`。创建 GitHub Release 不会主动部署 Vercel 或 Cloudflare。
 
 ### 独立发布插件
 
-已发布的软件和插件附件保持不变。只更新插件时，在需要支持的稳定版宿主上修改插件并提高其 `plugin.json` 版本，保留原 ID、名称和运行模式。以宿主 `0.5.0` 和插件 `0.5.1` 为例，使用 `plugin-splatoon3-for-v0.5.0-v0.5.1`。两个版本均用三个十进制数字段。发行清单只接受 SDK v3 的内置模块，标签必须与源码中的两个版本匹配。
+已发布的软件和插件附件保持不变。只更新插件时，在需要支持的稳定版宿主上修改插件并提高其 `plugin.json` 版本，保留原 ID、名称和运行模式。以宿主 `1.0.0` 和插件 `1.0.1` 为例，使用 `plugin-splatoon3-for-v1.0.0-v1.0.1`。两个版本均用三个十进制数字段。发行清单只接受 SDK v3 的内置模块，标签必须与源码中的两个版本匹配。
 
 沿用上面的验收和授权流程。提交前用目标版本的已发行客户端试装新版，确认实际宿主可用。CI 仍测试所有平台。发布任务只取该插件的 `.mspkg`，重新生成仅含该包的 `SHA256SUMS.txt`，并使用 `--latest=false` 保留软件的 Latest 入口。独立发行不会替换原软件内置的首次安装清单，也不会部署网站。下次发软件或更新预装站点时一并带上新插件。
 
@@ -155,7 +164,8 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 - [GitHub · Reuse workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows) 说明仓库内调用工作流的方式。发布直接复用 CI，避免单独维护另一套测试。
 - [GitHub · Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) 说明手动触发、布尔输入与任务级权限。发布采用显式选项，仅授权最后一步写入。
 - [GitHub · Git references](https://docs.github.com/en/rest/git/refs) 与 [GitHub · Git tags](https://docs.github.com/en/rest/git/tags) 说明轻量标签和附注标签对象。分别解析其提交，在上传前拦截已移动的标签。
-- [GitHub CLI · gh release create](https://cli.github.com/manual/gh_release_create) 说明 `--verify-tag`、预发布和 Latest 选项。强制要求已有远端标签，独立插件不占用软件更新入口。
+- [Git · git tag](https://git-scm.com/docs/git-tag) 说明附注文件与清理模式。发布注释使用 `whitespace` 保留标题，使发行页与仓库内的 Markdown 一致。
+- [GitHub CLI · gh release create](https://cli.github.com/manual/gh_release_create) 说明 `--verify-tag`、`--notes-from-tag`、预发布和 Latest 选项。强制使用已有远端标签，附注标签的正文可直接复用到发行页，独立插件不占用软件更新入口。
 - [GitHub · List matching references](https://docs.github.com/en/rest/git/refs#list-matching-references) 说明按标签前缀筛选，便于只查询匹配宿主的插件版本。
 - [GitHub · Get a release by tag name](https://docs.github.com/en/rest/releases/releases#get-a-release-by-tag-name) 说明标签对应的发行信息。区分已公开的稳定插件与仅用于验收的标签。
 - [GitHub · Get the latest release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 说明公开稳定发行版的查询接口及返回字段。更新检查采用这个入口，并再次核对草稿和预发布标志。
