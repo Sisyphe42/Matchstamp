@@ -16,12 +16,12 @@ export async function buildRuntime() {
   return readFile("test-results/runtime/index.html");
 }
 
-export async function buildClient() {
+export async function readCatalog(directory = "dist-plugins") {
   const catalog: CatalogEntry[] = [];
   for (const { manifest } of distributionPlugins()) {
     const { id, name, version } = manifest;
     const file = id + "-" + version + ".mspkg";
-    const bytes = await readFile(resolve("dist-plugins", file));
+    const bytes = await readFile(resolve(directory, file));
     const pkg = await unpackPluginPackage(bytes);
     if (JSON.stringify(pkg.manifest) !== JSON.stringify(manifest)) {
       throw new Error("插件包与发布清单不一致 " + id);
@@ -35,6 +35,11 @@ export async function buildClient() {
       sha256: pkg.sha256,
     });
   }
+  return catalog;
+}
+
+export async function buildClient() {
+  const catalog = await readCatalog();
   await build({
     mode: "client",
     logLevel: "warn",

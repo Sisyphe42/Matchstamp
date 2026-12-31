@@ -1,0 +1,86 @@
+import { createHash } from "node:crypto";
+import { copyFile, readdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { archive, archiveName, readArchive } from "../mcp/archive";
+import { readCatalog } from "../mcp/build";
+import { checkExecutable, desktopTargets } from "../mcp/platform";
+import { formatSha256Sums } from "../sdk/v3";
+
+const directory = "dist-release";
+const checksum = "SHA256SUMS.txt";
+const pages = ["web", "web-base"] as const;
+
+async function packageWeb() {
+  for (const edition of pages) {
+    await archive(edition, await readFile("dist-" + edition + "/index.html"));
+  }
+  for (const entry of await readCatalog()) {
+    await copyFile(
+      join("dist-plugins", entry.file),
+      join(directory, entry.file),
+    );
+    console.log(entry.file + " · " + entry.bytes + " 字节");
+  }
+}
+
+async function inspectRelease(write: boolean) {
+  const files = await readdir(directory, { withFileTypes: true });
+  for (const file of files) {
+    if (!file.isFile()) throw new Error("发行目录含非常规文件 " + file.name);
+  }
+  const catalog = await readCatalog(directory);
+  const editions = [...pages, ...desktopTargets];
+  const expected = [
+    ...catalog.map(({ file }) => file),
+    ...editions.map(archiveName),
+  ].sort();
+  const actual = files
+    .map((file) => file.name)
+    .filter((name) => name !== checksum)
+    .sort();
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    const missing = expected.filter((file) => !actual.includes(file));
+    const extra = actual.filter((file) => !expected.includes(file));
+    throw new Error(
+      "发行文件集合不符，缺少 [" + missing + "]，多出 [" + extra + "]",
+    );
+  }
+  const entries = [];
+  for (const name of expected) {
+    const bytes = await readFile(join(directory, name));
+    const edition = editions.find((value) => archiveName(value) === name);
+    if (edition) {
+      const body = readArchive(edition, bytes);
+      if (edition === "web" || edition === "web-base") {
+        if (
+          !body.includes("Content-Security-Policy") ||
+          body.includes("/__matchstamp/plugins/catalog") ||
+          body.includes("/api/schedules") !== (edition === "web") ||
+          body.length > 25 * 1024 * 1024
+        )
+          throw new Error("网页发行内容不符 " + name);
+      } else {
+        checkExecutable(body, edition);
+        if (!body.includes(JSON.stringify(catalog)))
+          throw new Error("客户端与插件清单不符 " + name);
+      }
+    }
+    entries.push({
+      name,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+    });
+  }
+  const sums = formatSha256Sums(entries);
+  const path = join(directory, checksum);
+  if (write) await writeFile(path, sums);
+  if ((await readFile(path, "utf8")) !== sums)
+    throw new Error("发行文件摘要不一致");
+  console.log("已核对所有发行包、插件清单与 " + checksum + "\n" + sums);
+}
+
+const [command, ...rest] = process.argv.slice(2);
+if (rest.length) throw new Error("参数数量不符");
+if (command === "web") await packageWeb();
+else if (command === "assemble" || command === "verify")
+  await inspectRelease(command === "assemble");
+else throw new Error("请选择 web、assemble 或 verify");

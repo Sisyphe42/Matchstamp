@@ -1,21 +1,60 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { build } from "esbuild";
 import packageInfo from "../package.json" with { type: "json" };
 import { buildClient, desktopExecutable } from "./build";
+import {
+  checkExecutable,
+  desktopTarget,
+  macNode,
+  nodeLicense,
+} from "./platform";
+import { archive } from "./archive";
 import { windowsLauncher } from "./windows";
 
 if (Number(process.versions.node.split(".")[0]) < 26)
   throw new Error("打包本机版需要 Node.js 26 或以上。");
 const main = resolve("test-results/desktop/launch.cjs");
 const config = resolve("test-results/desktop/sea.json");
-const windows = process.platform === "win32";
+const { values } = parseArgs({
+  options: {
+    target: { type: "string" },
+    arch: { type: "string" },
+    "node-root": { type: "string" },
+    rcodesign: { type: "string" },
+  },
+});
+const native =
+  process.platform === "win32"
+    ? "windows"
+    : process.platform === "darwin"
+      ? "macos"
+      : process.platform;
+const platform = values.target ?? native;
+const arch = values.arch ?? process.arch;
+const windows = platform === "windows";
+const mac = platform === "macos";
+const target = windows || mac ? desktopTarget(platform, arch) : undefined;
+const root = values["node-root"];
+if ((root && !mac) || (!root && (platform !== native || arch !== process.arch)))
+  throw new Error(
+    "请选择本机平台，或用 --node-root 指定目标 macOS 的 Node.js 目录。",
+  );
+if (mac && process.platform !== "darwin" && !values.rcodesign)
+  throw new Error("交叉构建 macOS 需要 --rcodesign 指定签名工具。");
+const executable =
+  root && target ? await macNode(root, target) : process.execPath;
+const destination =
+  root && target
+    ? resolve("dist-app", target, "Matchstamp")
+    : desktopExecutable;
 const output = windows
   ? resolve("test-results/desktop/launcher.exe")
-  : desktopExecutable;
+  : destination;
 const { html, catalog } = await buildClient();
-await mkdir("dist-app", { recursive: true });
+await mkdir(dirname(destination), { recursive: true });
 const { metafile } = await build({
   metafile: true,
   entryPoints: ["mcp/desktop.ts"],
@@ -45,9 +84,8 @@ const notices = await Promise.all(
         (await readFile(resolve("node_modules", name, "LICENSE"), "utf8")),
     ),
 );
-const nodeLicense = resolve(dirname(process.execPath), "LICENSE");
 notices.unshift(
-  "Node.js " + process.version + "\n" + (await readFile(nodeLicense, "utf8")),
+  "Node.js " + process.version + "\n" + (await nodeLicense(executable)),
 );
 const page = html.toString("utf8");
 const tag = '<template id="third-party-licenses">';
@@ -68,6 +106,9 @@ await writeFile(
   JSON.stringify({
     main,
     output,
+    executable,
+    useSnapshot: false,
+    useCodeCache: false,
     assets: { "index.html": index, "catalog.json": catalogFile },
     execArgvExtension: "none",
     disableExperimentalSEAWarning: true,
@@ -80,6 +121,28 @@ if (windows) {
     await readFile("brand/favicon.ico"),
     packageInfo.version,
   );
-  await writeFile(desktopExecutable, launcher);
+  await writeFile(destination, launcher);
+} else if (mac) {
+  await chmod(destination, 0o755);
+  if (process.platform === "darwin") {
+    execFileSync("codesign", ["--force", "--sign", "-", destination], {
+      stdio: "inherit",
+    });
+    execFileSync("codesign", ["--verify", "--strict", destination], {
+      stdio: "inherit",
+    });
+  } else {
+    const tool = resolve(values.rcodesign!);
+    execFileSync(tool, ["sign", destination], { stdio: "inherit" });
+    const info = execFileSync(tool, ["print-signature-info", destination], {
+      encoding: "utf8",
+    });
+    if (!info.includes("ADHOC")) throw new Error("未找到 macOS 临时签名");
+  }
 }
-console.log("本机版已生成", desktopExecutable);
+console.log("本机版已生成", destination);
+if (target) {
+  const bytes = await readFile(destination);
+  checkExecutable(bytes, target);
+  await archive(target, bytes);
+}

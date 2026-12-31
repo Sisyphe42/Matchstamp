@@ -3,6 +3,7 @@ dist/
 dist-web/
 dist-web-base/
 dist-app/
+dist-release/
 dist-plugins/
 test-results/
 playwright-report/

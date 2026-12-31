@@ -14,7 +14,7 @@
   <a href="#开发和验证">开发和验证</a>
 </p>
 
-**Matchstamp** 是一款个人游戏复盘工具。选中一场比赛，就能查看结算、回放关联的录像，或从一条笔记跳回当时的画面。内置《斯普拉遁 3》的对战和打工分析，其他游戏可以自己添加。
+**Matchstamp** 是一款个人游戏复盘工具。选中一场比赛，就能查看结算、回放关联的录像，或从一条笔记跳回当时的画面。通过插件分析《斯普拉遁 3》的对战和打工，也可以自己添加其他游戏。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
@@ -77,10 +77,14 @@
 | 入口 | 适合做什么 | 打开方式 |
 | --- | --- | --- |
 | [网页版](https://matchstamp.vercel.app/) | 日常记录、社区同步与查询、回看和解析本地录像 | 用 Edge 或 Chrome 打开 |
-| 本机版 | 社区同步、内置 AI、MCP、游戏插件 | 双击已有的 `Matchstamp.exe`，或运行下方命令 |
+| 本机版 | 社区同步、内置 AI、MCP、游戏插件 | Windows 打开 `Matchstamp.exe`，macOS 在终端运行 `./Matchstamp`，也可从源码启动 |
 | 离线单文件 | 无网络时记录和复盘 | 用浏览器打开 `dist/index.html` |
 
-从源码启动本机版需要 Git、Node.js 和 npm。项目使用 Node.js 26 验证。
+从 [GitHub Releases](https://github.com/Sisyphe42/Matchstamp/releases) 选择对应系统和处理器的压缩包，解压后运行。桌面版首次打开会列出可安装的游戏。点 **下载并安装**，核对插件名、来源和权限，确认信任后再安装。要离线安装，可从同一版本下载 `.mspkg`，点 **上传插件包** 选择文件。如果只想自己记比赛，直接选择 **添加游戏** 即可。以后从 **资料与设置 → 软件设置 → 插件管理** 进入列表。
+
+桌面版用浏览器保存已装插件。请固定使用同一浏览器和端口，清理站点数据前先备份档案，另存需要的插件包。macOS 使用临时签名，未经过 Apple 公证，详见[打包与验证](docs/release.md)。
+
+从源码启动本机版需要 Git、Node.js 和 npm。项目使用 Node.js 26 验证。下方命令会生成同版插件供本机安装，无需等待远程发布。
 
 ```sh
 git clone https://github.com/Sisyphe42/Matchstamp.git
@@ -135,7 +139,9 @@ Windows 本机版加密保存模型密钥。[单独导出模型配置](docs/buil
 | --- | --- |
 | 开发与本机预览 | `npm run dev` 或 `npm run preview` |
 | 生成离线 HTML | `npm run build` |
-| 打包 Windows 本机版 | `npm run build:app` → `dist-app/Matchstamp.exe` |
+| 打包 Windows x64 本机版 | `npm run build:windows` → `dist-app/Matchstamp.exe` |
+| 打包 macOS 本机版 | `npm run build:macos` → `dist-app/Matchstamp`，架构与 Node.js 一致 |
+| 独立生成发行插件 | `npm run build:plugins` → `dist-plugins/` |
 | 验证公开网页 | `npm run build:web` 后运行 `node e2e/web.mjs` |
 | 生成无预装插件的基础网页 | `npm run build:web:base` → `dist-web-base/index.html` |
 | 验证对局筛选和视图管理 | 构建离线版后运行 `node e2e/battleFilters.mjs` 和 `node e2e/savedViews.mjs` |

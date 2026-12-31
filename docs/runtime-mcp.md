@@ -6,7 +6,7 @@
 
 ## 从浏览器连接
 
-1. 打开 Matchstamp 并选定档案。Windows 用户可以双击 `Matchstamp.exe`。如果已打开开发页、演示页或本机预览，直接在当前页面操作即可。
+1. 打开 Matchstamp，首次使用按需安装游戏插件或添加自建游戏，并选定档案。如果已打开开发页、演示页或本机预览，直接在当前页面操作即可。
 2. 进入 **资料与设置 → 软件设置 → 外部 AI · MCP**。默认只读战绩、统计和匿名队伍数据。需要读写更多内容时，先展开 **额外权限**，再点 **开启 MCP**。
 3. 点击 **复制客户端配置**，在可信客户端中使用。分开配置时，传输方式选择 Streamable HTTP，用 **复制地址** 和 **复制令牌** 填写对应字段。Bearer 令牌栏只填令牌，自定义请求头填写 `Authorization: Bearer <令牌>`。配置包含临时令牌，请勿发到聊天、粘进源码或纳入版本库。
 4. 保持当前页面和本机版的启动窗口打开。切换工作区不影响授权。设置页可查看最近五次调用。要结束时，在页面顶部或设置中点 **关闭 MCP**。本机页面可以继续使用，其他窗口各自的授权也保持不变。
@@ -20,6 +20,7 @@
 | 入口 | 使用方式 |
 | --- | --- |
 | Windows 本机版 | 双击 `Matchstamp.exe` 即可打开浏览器，使用者无需另装 Node.js。默认地址是 [本机版 Matchstamp](http://127.0.0.1:4175/)，也可直接前往 [MCP 设置](http://127.0.0.1:4175/#mcp)。 |
+| macOS 本机版 | 解压对应处理器的[发行包](release.md)，在终端运行 `./Matchstamp`。端口与 Windows 相同。模型密钥仅在本次连接使用。 |
 | 开发、演示、预览 | 在 `npm run dev`、`npm run demo`、`npm run preview` 或 `npm run plugin:preview` 提供的页面中开启。客户端地址以当前页面显示的为准。 |
 | 兼容命令 | `npm run mcp` 仍然可用，默认与 Windows 本机版共用同一地址。需要指定端口时可用 `npm run mcp -- --port 4180`。端口被占用时会提示，避免静默切换到空档案。 |
 | 离线单文件 | 直接打开 `dist/index.html` 时，页面禁止联网，不能自行启动本机程序。先启动本机版，再点击软件设置中的 **打开已启动的本机版**。该链接只打开默认地址的设置页。 |
@@ -144,7 +145,7 @@ AI 建议单独存放在 `Profile.aiReviews`，以纯文本显示。可从复盘
 | --- | --- |
 | 开发页 | `npm run mcp:test -- --dev` |
 | 本机预览 | `npm run mcp:test -- --preview` |
-| Windows 启动器 | 使用 Node.js 26，先运行 `npm run build:app`，再运行 `npm run mcp:test -- --app` |
+| Windows 和 macOS 启动器 | 使用 Node.js 26，先运行 `npm run build:app`，再运行 `npm run mcp:test -- --app` |
 | 离线入口 | 先运行 `npm run build`，再运行 `node e2e/settings.mjs` |
 
 [打包脚本](../mcp/package.ts)将本机前端、服务与第三方许可一同打进 `dist-app/Matchstamp.exe`。重新打包前请先关闭正在使用该文件的启动窗口。验收会用 `--no-open` 禁止自动打开默认浏览器，改用隔离的测试窗口。原始素材、个人档案与 `.env` 均不打入程序。启动器在自身所在的文件夹查找社区同步配置。

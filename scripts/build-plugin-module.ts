@@ -387,11 +387,13 @@ export async function buildModulePluginBundle(
       if (!isWithinDir(realLic, realPluginDir)) {
         throw new Error("声明的许可文件越出插件目录: " + lic.file);
       }
-      const bytes = new Uint8Array(readFileSync(realLic));
-      licenseFiles[lic.file] = bytes;
+      const text = new TextDecoder("utf-8", { fatal: true })
+        .decode(readFileSync(realLic))
+        .replaceAll("\r\n", "\n");
+      licenseFiles[lic.file] = new TextEncoder().encode(text);
       licensePayloads.push({
         id: lic.templateId ?? manifest.id + "-licenses",
-        text: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+        text,
       });
     }
 
