@@ -3,6 +3,10 @@
     "schedules": "/api/schedules",
     "uploads": "/api/stat-uploads"
   },
+  "anonymousGet": {
+    "schedules": 200,
+    "uploads": 405
+  },
   "serverOnly": [
     "spla3.yuu26.com"
   ]

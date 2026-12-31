@@ -27,6 +27,42 @@ export function siteTarget(ref: string, version: string): SiteTarget {
   throw new Error("请选择 main 或与软件版本一致的标签");
 }
 
+export async function checkSiteServices(
+  url: string,
+  checks: ReadonlyMap<string, number>,
+  request: typeof fetch = fetch,
+) {
+  for (const [path, expected] of checks) {
+    if (!/^\/api\/[a-z0-9-]+$/.test(path)) throw new Error("站点检查路径无效");
+    const response = await request(new URL(path, url), {
+      method: "GET",
+      credentials: "omit",
+      redirect: "error",
+      signal: AbortSignal.timeout(20_000),
+    });
+    await response.body?.cancel();
+    if (
+      response.status !== expected ||
+      !/^application\/json\b/i.test(response.headers.get("content-type") ?? "")
+    ) {
+      const retry = response.headers.get("retry-after") ?? "";
+      const retryAt = /^\d+$/.test(retry)
+        ? Date.now() + Number(retry) * 1000
+        : Date.parse(retry);
+      throw Object.assign(
+        new Error(
+          path +
+            " 应返回 JSON 和状态码 " +
+            expected +
+            "，实际为 " +
+            response.status,
+        ),
+        { retryAt },
+      );
+    }
+  }
+}
+
 export async function checkSite(
   response: Response,
   version: string,

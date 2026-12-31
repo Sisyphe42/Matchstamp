@@ -1,5 +1,6 @@
 import { createScheduleRelay } from "../plugins/splatoon3/server/scheduleRelay";
 import { createSchedulesHandler } from "../plugins/splatoon3/server/schedules";
+import { readWebServices } from "../scripts/plugin-web";
 import { createScheduleReader } from "../plugins/splatoon3/rotations/reader";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -13,6 +14,13 @@ import { publicScheduleCache } from "../plugins/splatoon3/rotations/upstream";
 import { parseSpla3 } from "../plugins/splatoon3/rotations/schedule";
 
 const origin = ["https:", "", "matchstamp.test"].join("/");
+
+test("部署检查覆盖日程读取与上传编号接口的匿名拒绝", () => {
+  const { checks } = readWebServices(["splatoon3"]);
+  assert.equal(checks.get(sharedPath), 200);
+  assert.equal(checks.get("/api/stat-uploads"), 405);
+});
+
 function fixtures(now: number) {
   const time = {
     start_time: new Date(now - hour).toISOString(),

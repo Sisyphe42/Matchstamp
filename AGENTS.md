@@ -49,7 +49,7 @@
 
 ## 公开网页版
 
-- [Vercel 开发站](docs/vercel.md)跟随 `main`，[Cloudflare Workers 正式站](docs/cloudflare-workers.md)单独发布。在 GitHub Deployments 分别记录开发和正式环境，校验目标提交与在线版本后才标为成功。保持现有域名和存储位置，发布软件或插件不自动切换正式站。
+- [Vercel 开发站](docs/vercel.md)跟随 `main`，[Cloudflare Workers 正式站](docs/cloudflare-workers.md)单独发布。在 GitHub Deployments 分别记录开发和正式环境，校验目标提交、软件和插件版本、插件声明的同站匿名请求后才标为成功。保持现有域名和存储位置，发布软件或插件不自动切换正式站。
 - 网页版支持长期记录。不得读取本机插件、环境密钥、演示录像或运行时配置。用户选择的本地录像可在浏览器内播放和解析，原件不上传。界面与 README 明示缓存和网站数据可能被自动清理，说明持久存储及备份范围。
 - 两站共用 `npm run build:web` 和 `dist-web/index.html`。同站服务经 [Vercel 入口](api/)、[Worker 入口](worker/index.ts)和[已审核清单](plugins/webServices.ts)接入。未知路径返回 404。服务只允许声明的路径、请求和来源。禁止记录、持久化、回显密钥或隐式转发凭证。关闭 Worker 观测日志。变更服务或素材时复核 [CSP 与 25 MiB 上限](scripts/check-web.mjs)、[构建清单](.vercelignore)和[许可范围](ASSETS.md)。
 - 网页社区凭证默认临时使用，明确保存时按档案与来源[在浏览器加密](src/webCredentials.ts)。口令不持久化、不上传，凭证不进档案或备份。关闭窗口、切换来源后锁定，删除档案时清除对应密文。普通离线版保持断网。改动公开入口时执行 `node e2e/web.mjs`，发布后带正式地址复测。跨版本共用界面仍按本机流程回归。

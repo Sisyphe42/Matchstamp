@@ -128,7 +128,9 @@ Linux 任务用 `npm run test:media` 生成七个合成样本。Windows 和两�
 
 ## GitHub Deployments
 
-两个站点分别出现在 [Deployments](https://github.com/Sisyphe42/Matchstamp/deployments)。[Sites 工作流](../.github/workflows/sites.yml)通过 [站点检查](../scripts/check-site.mjs)核对固定域名的网页版本、提交和预装插件版本。只有三项都符合才报告成功。工作流不持有托管平台密钥。
+两个站点分别出现在 [Deployments](https://github.com/Sisyphe42/Matchstamp/deployments)。[Sites 工作流](../.github/workflows/sites.yml)通过[站点检查](../scripts/check-site.mjs)核对固定域名的网页版本、提交和预装插件版本，再检查插件声明的同站服务。页面与接口都符合预期才报告成功。工作流不持有托管平台密钥。
+
+每个插件可以在自己的 `server/web.json` 里用 `anonymousGet` 选择 `routes` 中可安全检查的路由键。值为预期的 JSON 响应状态码，公开读取用 200，拒绝 GET 用 405。[检查程序](../scripts/site.ts)只向当前站点发起匿名 GET，不传参数、不带凭证、不跟随跳转。页面误接管接口或服务故障会使检查失败。收到 `Retry-After` 时按要求等待，超出工作流的等待时间则停止。具体数据校验随插件维护。
 
 | 环境 | 发布方式 | 记录方式 |
 | --- | --- | --- |

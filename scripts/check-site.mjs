@@ -1,12 +1,19 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
-import { checkSite, siteAddress, siteTarget } from "./site.ts";
+import { readWebServices } from "./plugin-web.ts";
+import {
+  checkSite,
+  checkSiteServices,
+  siteAddress,
+  siteTarget,
+} from "./site.ts";
 
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const { version, distribution } = read("package.json");
 const target = siteTarget(process.env.GITHUB_REF ?? process.argv[2], version);
 const url = siteAddress(target);
+const { checks } = readWebServices(distribution.plugins);
 const commit = execFileSync("git", ["rev-parse", "HEAD"], {
   encoding: "utf8",
 }).trim();
@@ -25,13 +32,22 @@ for (;;) {
       signal: AbortSignal.timeout(25_000),
     });
     await checkSite(response, version, commit, plugins);
+    await checkSiteServices(url, checks);
     break;
   } catch (error) {
-    if (Date.now() >= deadline) throw error;
+    const next = Math.max(Date.now() + 15_000, error.retryAt || 0);
+    if (next > deadline) throw error;
     console.log(error.message);
-    await delay(15_000);
+    await delay(next - Date.now());
   }
 }
-console.log("站点已通过核验", url, version, commit, ...plugins);
+console.log(
+  "站点已通过核验",
+  url,
+  version,
+  commit,
+  ...plugins,
+  ...checks.keys(),
+);
 if (process.env.GITHUB_OUTPUT)
   appendFileSync(process.env.GITHUB_OUTPUT, "url=" + url + "\n");
