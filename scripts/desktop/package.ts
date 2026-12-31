@@ -3,7 +3,7 @@ import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { build } from "esbuild";
-import packageInfo from "../package.json" with { type: "json" };
+import packageInfo from "../../package.json" with { type: "json" };
 import { buildClient, desktopExecutable } from "./build";
 import {
   checkDesktopRelease,
@@ -11,8 +11,8 @@ import {
   macNode,
   nodeLicense,
   releaseMarker,
-} from "./platform";
-import { archive } from "./archive";
+} from "../../distribution/platform";
+import { archive } from "../../distribution/archive";
 import { windowsLauncher } from "./windows";
 
 if (Number(process.versions.node.split(".")[0]) < 26)

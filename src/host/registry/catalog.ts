@@ -1,14 +1,8 @@
 import { DEFAULT_MAX_COMPRESSED_BYTES } from "../../../sdk/v3/package";
 import { hasNewerRelease } from "../../updateVersion";
 
-export type CatalogEntry = {
-  id: string;
-  name: string;
-  version: string;
-  file: string;
-  bytes: number;
-  sha256: string;
-};
+import type { CatalogEntry } from "../../../distribution/catalog";
+export type { CatalogEntry } from "../../../distribution/catalog";
 
 export const catalog: readonly CatalogEntry[] =
   typeof import.meta.env === "undefined" ? [] : import.meta.env.PLUGIN_CATALOG;

@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build } from "vite";
-import { distributionPlugins } from "../scripts/plugin-catalog";
-import { unpackPluginPackage } from "../sdk/v3";
-import type { CatalogEntry } from "../src/host/registry/catalog";
+import { distributionPlugins } from "../plugin-catalog";
+import { unpackPluginPackage } from "../../sdk/v3";
+import type { CatalogEntry } from "../../distribution/catalog";
 
 export const desktopProduct = "Matchstamp";
 export const desktopExecutable = resolve(

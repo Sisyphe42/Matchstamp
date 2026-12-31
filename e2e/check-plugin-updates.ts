@@ -14,7 +14,7 @@ import { pluginTagPrefix } from "../server/catalogUpdates";
 import { releaseAsset } from "../server/catalogDownload";
 import type { CatalogEntry } from "../src/host/registry/catalog";
 import { storeKey, type Vault } from "../src/storage";
-import { createRuntimeServer, host, originFor } from "./server";
+import { createRuntimeServer, host, originFor } from "../mcp/server";
 import { installClientPlugin } from "./test-host";
 
 const folder = "test-results/desktop";

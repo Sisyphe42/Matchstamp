@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { localRequest } from "./endpoint";
-import type { DesktopTarget } from "./platform";
+import type { DesktopTarget } from "../distribution/platform";
 import {
   checkRelease,
   downloadRelease,

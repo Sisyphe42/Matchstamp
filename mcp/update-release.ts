@@ -7,8 +7,8 @@ import {
   type Asset,
 } from "../server/releaseAssets";
 import { hasNewerRelease } from "../src/updateVersion";
-import { archiveName, readArchive } from "./archive";
-import { checkDesktopRelease, type DesktopTarget } from "./platform";
+import { archiveName, readArchive } from "../distribution/archive";
+import { checkDesktopRelease, type DesktopTarget } from "../distribution/platform";
 
 export { UpdateError };
 

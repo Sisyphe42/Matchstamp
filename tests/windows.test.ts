@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { NtExecutable, NtExecutableResource, Resource } from "resedit";
-import { windowsLauncher } from "../mcp/windows";
+import { windowsLauncher } from "../scripts/desktop/windows";
 
 test("Windows preserves the full release label and sets both numeric versions", () => {
   const exe = NtExecutable.createEmpty(false, false);

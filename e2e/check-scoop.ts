@@ -15,11 +15,11 @@ import {
   scoopFile,
   scoopManifest,
 } from "../scripts/scoop";
-import { archiveName } from "./archive";
-import { scoopManaged } from "./scoop";
-import { host, originFor } from "./server";
+import { archiveName } from "../distribution/archive";
+import { scoopManaged } from "../mcp/scoop";
+import { host, originFor } from "../mcp/server";
 import { availablePort, desktop, installClientPlugin } from "./test-host";
-import { updatePath } from "./update-server";
+import { updatePath } from "../mcp/update-server";
 
 if (process.platform !== "win32")
   throw new Error("Scoop 验收需要 Windows、PowerShell 7 与 Scoop 源码。");

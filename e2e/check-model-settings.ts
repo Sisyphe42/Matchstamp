@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { settingsFile } from "../src/ai/transfer";
-import { host, originFor } from "./server";
+import { host, originFor } from "../mcp/server";
 
 export async function checkModelSettings(
   page: Page,

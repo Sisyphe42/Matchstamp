@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, expect, type Browser, type Page } from "@playwright/test";
 import { aiPath, request, type RequestBody } from "../src/ai/protocol";
-import { host, originFor } from "./server";
+import { host, originFor } from "../mcp/server";
 import { installClientPlugin, testHost } from "./test-host";
 import { checkModelSettings } from "./check-model-settings";
 

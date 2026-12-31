@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { archiveName, readArchive } from "../mcp/archive";
-import { checkDesktopRelease } from "../mcp/platform";
+import { archiveName, readArchive } from "../distribution/archive";
+import { checkDesktopRelease } from "../distribution/platform";
 import packageInfo from "../package.json" with { type: "json" };
 
 const target = "windows-x64";

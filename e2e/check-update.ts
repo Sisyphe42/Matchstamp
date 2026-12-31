@@ -19,10 +19,10 @@ import { build, transform } from "esbuild";
 import { build as buildPage } from "vite";
 import packageInfo from "../package.json" with { type: "json" };
 import { packPluginPackage, unpackPluginPackage } from "../sdk/v3";
-import { archiveName } from "./archive";
-import { desktopExecutable, readCatalog } from "./build";
-import { desktopTarget, releaseMarker } from "./platform";
-import { originFor } from "./server";
+import { archiveName } from "../distribution/archive";
+import { desktopExecutable, readCatalog } from "../scripts/desktop/build";
+import { desktopTarget, releaseMarker } from "../distribution/platform";
+import { originFor } from "../mcp/server";
 import { availablePort, installClientPlugin } from "./test-host";
 
 if (process.platform !== "win32" && process.platform !== "darwin") {
@@ -106,7 +106,7 @@ async function preparePrevious() {
     format: "cjs",
     target: "node26",
     define: { "import.meta.env": "undefined" },
-    banner: { js: await readFile("mcp/check-update-source.cjs", "utf8") },
+    banner: { js: await readFile("e2e/check-update-source.cjs", "utf8") },
     outfile: config.main,
     plugins: [
       {

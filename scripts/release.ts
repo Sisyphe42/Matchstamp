@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { copyFile, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { archive, archiveName, readArchive } from "../mcp/archive";
-import { readCatalog } from "../mcp/build";
-import { checkDesktopRelease, desktopTargets } from "../mcp/platform";
+import { archive, archiveName, readArchive } from "../distribution/archive";
+import { readCatalog } from "./desktop/build";
+import { checkDesktopRelease, desktopTargets } from "../distribution/platform";
 import packageInfo from "../package.json" with { type: "json" };
 import { formatSha256Sums } from "../sdk/v3";
 import { checkPluginRoutes } from "./plugin-web";

@@ -5,7 +5,7 @@ import type { CatalogSource } from "../server/catalogDownload";
 import { parseArgs } from "node:util";
 import { defaultPort, host, originFor } from "../src/runtime/address";
 import { createRuntimeServer } from "./server";
-import { desktopTarget } from "./platform";
+import { desktopTarget } from "../distribution/platform";
 import { scoopManaged } from "./scoop";
 import { desktopInstaller } from "./update-install";
 import { UpdateError } from "./update-release";

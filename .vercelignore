@@ -43,7 +43,9 @@ sdk/*
 !mcp
 mcp/*
 !mcp/*.ts
-mcp/check*.ts
+!distribution
+distribution/*
+!distribution/*.ts
 !server
 !server/*.ts
 !plugins

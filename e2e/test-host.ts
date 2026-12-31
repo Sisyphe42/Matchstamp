@@ -4,8 +4,8 @@ import { createServer as reservePort } from "node:net";
 import { resolve } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { createServer, preview } from "vite";
-import { buildClient, buildRuntime, desktopExecutable } from "./build";
-import { createRuntimeServer, host, originFor } from "./server";
+import { buildClient, buildRuntime, desktopExecutable } from "../scripts/desktop/build";
+import { createRuntimeServer, host, originFor } from "../mcp/server";
 
 export async function availablePort() {
   const probe = reservePort().listen(0, host);
