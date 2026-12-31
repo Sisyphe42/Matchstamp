@@ -50,23 +50,23 @@ MCP 客户端及其模型服务商可能保存或转发收到的数据。请按�
 
 ## 工具
 
-名称统一以 `matchreel_` 开头。使用 `tools/list` 读取参数 Schema。所有入参严格校验，服务端和浏览器都会拒绝未知字段、倒序区间、越界触发点、空修改和重复的集锦句柄。浏览器还会核对当前授权、句柄版本、录像时长和对局边界。先调用 `matchreel_get_context` 了解当前游戏、可用权限、记录数量、时区和到期时间。列表返回的是当前会话内的 `handle`，重新授权后需重新查询。任何工具都不能按档案 ID 指定其他档案。
+Matchstamp 1.0 起公布的工具名统一以 `matchstamp_` 开头。旧版工具名仍可直接调用，服务端映射到相同操作并沿用参数校验和授权要求。工具列表只列新名。使用 `tools/list` 读取参数 Schema。所有入参严格校验，服务端和浏览器都会拒绝未知字段、倒序区间、越界触发点、空修改和重复的集锦句柄。浏览器还会核对当前授权、句柄版本、录像时长和对局边界。先调用 `matchstamp_get_context` 了解当前游戏、可用权限、记录数量、时区和到期时间。列表返回的是当前会话内的 `handle`，重新授权后需重新查询。任何工具都不能按档案 ID 指定其他档案。
 
 ### 查询与复盘
 
 | 工具 | 用法 |
 | --- | --- |
-| `matchreel_get_context` | 无参数。获得 `grants`、`mediaCapabilities`、`mediaLimits`、游戏名、档案范围和时间单位。允许操作页面时附带插件入口。 |
-| `matchreel_list_records` | `kind` 默认为 `battle`，打工用 `coop`。可按 `from`、`to`、`mode`、`stage`、`weapon`、`outcome` 筛选。新到旧排序，先筛选再取 `recent` 条。打工没有单一武器筛选。 |
-| `matchreel_get_record` | 用记录句柄获取个人和队伍统计、波次与头目等详情。按授权附上笔记、建议和关联素材。 |
-| `matchreel_analyze` | 使用相同条件，`groupBy` 可选日期、模式、场地、武器或结果。合计覆盖完整筛选范围，分页只作用于分组。 |
-| `matchreel_list_media` | 按 `kind` 选 `video`、`image` 或 `code`，按 `record` 筛选关联的对局或打工。用 `loaded` 判断浏览器能否读取原件。 |
-| `matchreel_get_media` | 查看素材的关联区间、打工、书签句柄、时间和已授权的文字。`inspect: true` 可让浏览器解码已载入原件核对宽高与时长，响应不含画面。回放码只提供记录和关联。 |
-| `matchreel_read_frames` | 图片只传句柄，录像另传 `times` 数组。客户端从 `content` 的图片块读取 JPEG。使用独立解码器，播放位置不变。 |
-| `matchreel_get_video_analysis` | 查询进度或结果。按 `section` 选择 `events`、`graphs`、`cuts`、`segments`、`hud` 或 `saved`。用 `from` 和 `to` 限定录像秒数，候选片段按区间相交筛选。 |
-| `matchreel_start_video_analysis` | 启动已载入录像的本机确定性解析。每个会话同时启动一项。已有结果或正在运行时返回当前状态。主动重跑已完成的解析需传 `rerun: true`。 |
-| `matchreel_cancel_video_analysis` | 只停止本会话正在解析的那段录像。 |
-| `matchreel_open` | `target` 可选 `home`、`battles`、`analysis`、`coop`、`notes`、`media`、`highlight`、`record`、`plugin`。指定对应的 `handle` 打开记录、高光或素材，录像可附 `time`。插件页用 `tab`，必须来自当前的 `pluginTabs`。有未关闭的对话框或正在编辑时请先回到页面完成操作。 |
+| `matchstamp_get_context` | 无参数。获得 `grants`、`mediaCapabilities`、`mediaLimits`、游戏名、档案范围和时间单位。允许操作页面时附带插件入口。 |
+| `matchstamp_list_records` | `kind` 默认为 `battle`，打工用 `coop`。可按 `from`、`to`、`mode`、`stage`、`weapon`、`outcome` 筛选。新到旧排序，先筛选再取 `recent` 条。打工没有单一武器筛选。 |
+| `matchstamp_get_record` | 用记录句柄获取个人和队伍统计、波次与头目等详情。按授权附上笔记、建议和关联素材。 |
+| `matchstamp_analyze` | 使用相同条件，`groupBy` 可选日期、模式、场地、武器或结果。合计覆盖完整筛选范围，分页只作用于分组。 |
+| `matchstamp_list_media` | 按 `kind` 选 `video`、`image` 或 `code`，按 `record` 筛选关联的对局或打工。用 `loaded` 判断浏览器能否读取原件。 |
+| `matchstamp_get_media` | 查看素材的关联区间、打工、书签句柄、时间和已授权的文字。`inspect: true` 可让浏览器解码已载入原件核对宽高与时长，响应不含画面。回放码只提供记录和关联。 |
+| `matchstamp_read_frames` | 图片只传句柄，录像另传 `times` 数组。客户端从 `content` 的图片块读取 JPEG。使用独立解码器，播放位置不变。 |
+| `matchstamp_get_video_analysis` | 查询进度或结果。按 `section` 选择 `events`、`graphs`、`cuts`、`segments`、`hud` 或 `saved`。用 `from` 和 `to` 限定录像秒数，候选片段按区间相交筛选。 |
+| `matchstamp_start_video_analysis` | 启动已载入录像的本机确定性解析。每个会话同时启动一项。已有结果或正在运行时返回当前状态。主动重跑已完成的解析需传 `rerun: true`。 |
+| `matchstamp_cancel_video_analysis` | 只停止本会话正在解析的那段录像。 |
+| `matchstamp_open` | `target` 可选 `home`、`battles`、`analysis`、`coop`、`notes`、`media`、`highlight`、`record`、`plugin`。指定对应的 `handle` 打开记录、高光或素材，录像可附 `time`。插件页用 `tab`，必须来自当前的 `pluginTabs`。有未关闭的对话框或正在编辑时请先回到页面完成操作。 |
 
 日期按浏览器本地日，形如 `2026-09-12`，含起止日。开局和创建时间使用 Unix 毫秒。局时、录像时间和区间使用秒。分页参数为 `offset` 和 `limit`，每页默认 20 条，最多 50 条，用返回的 `nextOffset` 继续，值为 `null` 时结束。详情中各列表独立分页。列表会随当前档案实时更新。
 
@@ -84,7 +84,7 @@ MCP 客户端及其模型服务商可能保存或转发收到的数据。请按�
 
 ### 高光与标记
 
-以下工具同样使用 `matchreel_` 前缀。启用素材和高光后，可读取已保存的片段、忽略记录与待确认的外部提案。另选解析可见由本机事件、书签和带时间建议实时推导的候选，列表用 `includesDerived` 表示此权限。标题、标签、笔记、AI 理由和手记引用需名称与笔记权限。
+以下工具同样使用 `matchstamp_` 前缀。启用素材和高光后，可读取已保存的片段、忽略记录与待确认的外部提案。另选解析可见由本机事件、书签和带时间建议实时推导的候选，列表用 `includesDerived` 表示此权限。标题、标签、笔记、AI 理由和手记引用需名称与笔记权限。
 
 | 工具 | 使用方式 |
 | --- | --- |
@@ -102,11 +102,11 @@ MCP 客户端及其模型服务商可能保存或转发收到的数据。请按�
 
 | 工具 | 行为 |
 | --- | --- |
-| `matchreel_create_match` | 必填 `key`、`time`、`mode`、`stage` 和 `result`。结果可用 `win`、`lose` 或 `other`。只写用户确认的事实，记录来源为外部 AI。 |
-| `matchreel_update_record` | 传 `handle` 和 `favorite` 或 `addTags`。保留原有标签和手写笔记。 |
-| `matchreel_write_review` | 传 `handle`、`key`、`title` 和 `text`，建议最长 4000 字符。目标可以是对局、打工、截图或录像。只有录像可以指定 `time` 和可选的 `end`。 |
-| `matchreel_create_bookmark` | 为有时长的录像新增书签或片段。传 `handle`、`key`、`time`、`title`，可附 `end`、`notes` 和 `tags`。片段不能跨越对局边界。 |
-| `matchreel_link_media` | 传素材句柄 `handle` 和对局句柄 `record`。录像另需 `start`，可传 `end` 和局内时间 `offset`。区间不能重叠或截断已有片段。图片和回放码只关联一局。 |
+| `matchstamp_create_match` | 必填 `key`、`time`、`mode`、`stage` 和 `result`。结果可用 `win`、`lose` 或 `other`。只写用户确认的事实，记录来源为外部 AI。 |
+| `matchstamp_update_record` | 传 `handle` 和 `favorite` 或 `addTags`。保留原有标签和手写笔记。 |
+| `matchstamp_write_review` | 传 `handle`、`key`、`title` 和 `text`，建议最长 4000 字符。目标可以是对局、打工、截图或录像。只有录像可以指定 `time` 和可选的 `end`。 |
+| `matchstamp_create_bookmark` | 为有时长的录像新增书签或片段。传 `handle`、`key`、`time`、`title`，可附 `end`、`notes` 和 `tags`。片段不能跨越对局边界。 |
+| `matchstamp_link_media` | 传素材句柄 `handle` 和对局句柄 `record`。录像另需 `start`，可传 `end` 和局内时间 `offset`。区间不能重叠或截断已有片段。图片和回放码只关联一局。 |
 
 新增时由客户端生成 UUID 作为 `key`。重试同一写入时保持编号和内容一致，换目标或内容时换新编号。写入使用[现有保存队列](../src/storage.ts)，成功应答在 IndexedDB 提交之后。如果超时，先查询确认，再用原编号重试。多个窗口同时写同一份存储会触发版本冲突保护。
 
@@ -116,9 +116,9 @@ AI 建议单独存放在 `Profile.aiReviews`，以纯文本显示。可从复盘
 
 一般复盘优先读取解析和静帧。只有需要原始画质、声音或新增素材时才使用以下工具。客户端直接处理 Base64 块，无需把编码后的文件内容交给模型。
 
-- `matchreel_read_media_bytes` 接受素材句柄、`offset` 和 `length`，后两项单位为字节。每次默认取 48 KiB，最多 192 KiB。按 `nextOffset` 继续，拼接每次解码的 `data`。
-- `matchreel_write_media_chunk` 每块传入相同的 `key`、`name`、`mimeType` 和文件总字节数 `size`。从 `offset: 0` 开始，`data` 为标准 Base64，每块解码后最多 192 KiB。按 `nextOffset` 顺序发送，每份文件最多 8192 块，同时只接收一份。支持 PNG、JPEG、WebP、MP4 和 WebM，需要当前浏览器能解码。最后一块完成后返回 `handle`。
-- `matchreel_cancel_media_upload` 使用同一 `key` 丢弃尚未完成的传入。撤销共享也会清理未完成的数据。原文件只在该页面内存中保留，发送方应保留原件，刷新后可在媒体页重连。
+- `matchstamp_read_media_bytes` 接受素材句柄、`offset` 和 `length`，后两项单位为字节。每次默认取 48 KiB，最多 192 KiB。按 `nextOffset` 继续，拼接每次解码的 `data`。
+- `matchstamp_write_media_chunk` 每块传入相同的 `key`、`name`、`mimeType` 和文件总字节数 `size`。从 `offset: 0` 开始，`data` 为标准 Base64，每块解码后最多 192 KiB。按 `nextOffset` 顺序发送，每份文件最多 8192 块，同时只接收一份。支持 PNG、JPEG、WebP、MP4 和 WebM，需要当前浏览器能解码。最后一块完成后返回 `handle`。
+- `matchstamp_cancel_media_upload` 使用同一 `key` 丢弃尚未完成的传入。撤销共享也会清理未完成的数据。原文件只在该页面内存中保留，发送方应保留原件，刷新后可在媒体页重连。
 
 ## 服务边界
 
@@ -136,7 +136,7 @@ AI 建议单独存放在 `Profile.aiReviews`，以纯文本显示。可从复盘
 
 ## 扩展和验证
 
-[输入协议](../src/runtime/protocol.ts)由服务端和浏览器共用。[工具注册](../mcp/tools.ts)处理 MCP 描述和输出，[会话分发](../src/runtime/session.ts)负责授权、档案身份和操作。[内置 AI](builtin-ai.md)使用相同的记录摘要、统计、抽帧和建议写入校验，单独管理模型连接。它不会启用 MCP，MCP 也不能调用模型代理。读取已授权的建议时，`source` 为 `builtin` 或 `external`。`matchreel_write_review` 始终写入外部来源。
+[输入协议](../src/runtime/protocol.ts)由服务端和浏览器共用。[工具注册](../mcp/tools.ts)处理 MCP 描述和输出，[会话分发](../src/runtime/session.ts)负责授权、档案身份和操作。[内置 AI](builtin-ai.md)使用相同的记录摘要、统计、抽帧和建议写入校验，单独管理模型连接。它不会启用 MCP，MCP 也不能调用模型代理。读取已授权的建议时，`source` 为 `builtin` 或 `external`。`matchstamp_write_review` 始终写入外部来源。
 
 运行 `npm test` 验证输入校验、备份、会话隔离和两种协议客户端。运行 `npm run mcp:test` 自动构建并使用临时回环端口、独立 Edge 窗口和 FFmpeg 合成素材，覆盖读写、撤销、归档冲突和分块传输。可以用 `BROWSER_CHANNEL` 选择已安装的 Chromium 渠道。[十道只读问题](../mcp/evaluation.xml)基于新建的演示档案，测试用[官方客户端的查询结果](../mcp/evaluate.ts)核对，不调用模型。
 

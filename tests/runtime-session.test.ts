@@ -473,7 +473,7 @@ test("discover capabilities without leaking names, high points or analysis", asy
   assert.deepEqual(caps.write_media_chunk.missing, ["write", "upload"]);
   assert.deepEqual(caps.start_video_analysis.missing, ["analysis", "scan"]);
   assert.equal(caps.get_media.available, true);
-  assert.equal(caps.image_preview.tool, "matchreel_read_frames");
+  assert.equal(caps.image_preview.tool, "matchstamp_read_frames");
   const meta = await minimal.call("get_media", { handle });
   assert.doesNotMatch(JSON.stringify(meta), /private|secret-|kill|evidence/);
   await assert.rejects(

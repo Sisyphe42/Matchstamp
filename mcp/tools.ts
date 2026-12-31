@@ -3,6 +3,7 @@ import packageInfo from "../package.json" with { type: "json" };
 import {
   actions,
   inputs,
+  toolPrefix,
   type Action,
   type Result,
 } from "../src/runtime/protocol";
@@ -69,6 +70,16 @@ export function createTools(forward: Forward) {
     name: "matchstamp-mcp-server",
     version: packageInfo.version,
   });
+  server.server.use("tools/call", (request, ctx, next) => {
+    const name = request.params?.name;
+    if (typeof name !== "string" || !name.startsWith("matchreel_"))
+      return next(request, ctx);
+    const params = {
+      ...request.params,
+      name: toolPrefix + name.slice("matchreel_".length),
+    };
+    return next({ ...request, params }, ctx);
+  });
   for (const action of actions) {
     const readOnlyHint =
       action.startsWith("get_") ||
@@ -77,7 +88,7 @@ export function createTools(forward: Forward) {
       action === "read_frames" ||
       action === "read_media_bytes";
     server.registerTool(
-      "matchreel_" + action,
+      toolPrefix + action,
       {
         description: descriptions[action],
         inputSchema: inputs[action],

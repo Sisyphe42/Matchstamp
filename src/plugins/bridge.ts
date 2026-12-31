@@ -1,4 +1,4 @@
-import type { MatchSummary, PluginContext } from "../../sdk/matchreel";
+import type { MatchSummary, PluginContext } from "../../sdk/matchstamp";
 import { summary } from "../../sdk/analysis";
 import type { Page, Profile } from "../model";
 import type { Vault } from "../storage";

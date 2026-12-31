@@ -12,7 +12,7 @@ Matchstamp 1.0 的宿主负责游戏选择、档案、插件安装和通用工�
 ## 2. 分层拓扑
 
 - **宿主核心 `src/host/`**：游戏无关。负责 Hash URL 路由器、IndexedDB 存储与迁移引擎（`VaultV2` / `ProfileV2`）、插件注册表与包管理器、通用工作区 Shell、媒体库与播放器、通用引导/随页讲解引擎、MCP 运行时与内置 AI 复盘框架、声明式联网与凭证加密层。
-- **统一 SDK `sdk/v3/`**：定义模块级插件契约（`manifest`、`model`、`router`、`workspace`、`media`、`onboarding`、`ai`、`network`、`host`）与自包含 `.mspkg` 打包/解包完整性校验工具（`package`）。保留 `sdk/analysis.ts`、`sdk/matchreel.d.ts`、`sdk/runtime.js` 兼容现有 v1/v2 沙箱插件。
+- **统一 SDK `sdk/v3/`**：定义模块级插件契约（`manifest`、`model`、`router`、`workspace`、`media`、`onboarding`、`ai`、`network`、`host`）与自包含 `.mspkg` 打包/解包完整性校验工具（`package`）。保留 `sdk/analysis.ts`、`sdk/matchstamp.d.ts`、`sdk/runtime.js` 兼容现有 v1/v2 沙箱插件。
 - **内置与动态插件**：
   - `src/host/generic/`：未绑定插件的自建游戏默认实现。
   - `src/host/sandbox/`：将现有 v1/v2 `plugin.json` + iframe 沙箱插件适配为 `GamePluginModule`（`apiVersion: 3, runtime: "sandbox"`）。

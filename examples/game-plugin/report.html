@@ -222,9 +222,9 @@
 <script>
   const byId = (id) => document.getElementById(id);
   const mode = byId("mode");
-  byId("new").onclick = () => matchreel.createMatch();
-  byId("training").onclick = () => matchreel.navigate("tab.training");
-  byId("settings").onclick = () => matchreel.navigate("settings.plugin");
+  byId("new").onclick = () => matchstamp.createMatch();
+  byId("training").onclick = () => matchstamp.navigate("tab.training");
+  byId("settings").onclick = () => matchstamp.navigate("settings.plugin");
   const element = (tag, text) => {
     const node = document.createElement(tag);
     node.textContent = text;
@@ -287,11 +287,11 @@
       if (row.ours != null && row.theirs != null)
         button.append(element("span", row.ours + " : " + row.theirs));
       button.append(element("small", "详情 ↗"));
-      button.onclick = () => matchreel.openMatch(row.id);
+      button.onclick = () => matchstamp.openMatch(row.id);
       list.append(button);
     }
   }
-  matchreel.subscribe(({ preferences, records, summary, state }) => {
+  matchstamp.subscribe(({ preferences, records, summary, state }) => {
     byId("team").textContent = preferences.team || "赛季战报";
     const left = state?.tasks?.filter((t) => !t.done).length;
     byId("subtitle").textContent = [

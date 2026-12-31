@@ -60,6 +60,10 @@
       notify("save", json);
     },
   };
-  Object.defineProperty(window, "matchreel", { value: Object.freeze(api) });
+  Object.freeze(api);
+  Object.defineProperties(window, {
+    matchstamp: { value: api },
+    matchreel: { value: api },
+  });
   parent.postMessage("matchreel:connect:2", "*", [port2]);
 })();

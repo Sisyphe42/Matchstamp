@@ -29,6 +29,7 @@ scripts/*
 sdk/*
 !sdk/analysis.ts
 !sdk/versions.ts
+!sdk/matchstamp.d.ts
 !sdk/matchreel.d.ts
 !sdk/runtime.js
 !sdk/v3

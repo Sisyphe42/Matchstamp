@@ -131,9 +131,9 @@
   const list = document.querySelector("ul");
   const bar = document.querySelector("progress");
   let tasks = [];
-  const save = () => matchreel.saveState({ tasks });
+  const save = () => matchstamp.saveState({ tasks });
   document.getElementById("report").onclick = () =>
-    matchreel.navigate("tab.report");
+    matchstamp.navigate("tab.report");
   function addTask() {
     if (!field.value.trim()) return;
     tasks.push({ text: field.value.trim(), done: false });
@@ -145,7 +145,7 @@
   field.onkeydown = (event) => {
     if (event.key === "Enter" && !event.isComposing) addTask();
   };
-  matchreel.subscribe(({ state, preferences }) => {
+  matchstamp.subscribe(({ state, preferences }) => {
     document.getElementById("team").textContent =
       preferences.team || "训练清单";
     tasks = state?.tasks ?? [];

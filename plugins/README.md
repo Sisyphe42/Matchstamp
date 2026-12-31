@@ -13,7 +13,7 @@ npm run test:compat
 npm run plugin:pack -- club
 ```
 
-将 `dist-plugins/` 中的 `.mspkg` 上传到 **软件设置 → 插件管理**，审查来源和权限，在自建游戏的 **插件设置** 中启用。原有 v1、v2 项目继续使用[页面 API](../sdk/matchreel.d.ts)。需要同类脚手架时运行 `npm run plugin:new -- <id>`。
+将 `dist-plugins/` 中的 `.mspkg` 上传到 **软件设置 → 插件管理**，审查来源和权限，在自建游戏的 **插件设置** 中启用。原有 v1、v2 项目继续使用[页面 API](../sdk/matchstamp.d.ts)。需要同类脚手架时运行 `npm run plugin:new -- <id>`。
 
 完整游戏工作区可参考[《斯普拉遁 3》](splatoon3/plugin.json)。模块与宿主共用运行时，能够访问页面和本地档案。只安装受信任的模块。新增本机服务还需在[本机服务清单](localServices.ts)中单独审查，安装插件不会执行包里的服务器代码。
 

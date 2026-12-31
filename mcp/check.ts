@@ -10,7 +10,7 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { installClientPlugin, testHost } from "./test-host";
-import { actions, chunkSize, type Action } from "../src/runtime/protocol";
+import { actions, chunkSize, toolPrefix, type Action } from "../src/runtime/protocol";
 
 const work = await mkdtemp(join(tmpdir(), "matchstamp-mcp-"));
 const output = "test-results/mcp";
@@ -144,10 +144,13 @@ try {
       "v" + client.getServerVersion()?.version,
     );
     const tools = await client.listTools();
-    assert.equal(tools.tools.length, actions.length);
+    assert.deepEqual(
+      tools.tools.map((tool) => tool.name).sort(),
+      actions.map((action) => "matchstamp_" + action).sort(),
+    );
     async function request(action: Action, args: object = {}) {
       return client.callTool({
-        name: "matchreel_" + action,
+        name: toolPrefix + action,
         arguments: { ...args },
       });
     }

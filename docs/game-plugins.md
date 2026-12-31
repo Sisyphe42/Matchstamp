@@ -4,24 +4,24 @@
 
 新建带独立版本号的沙箱插件可从 `npm run plugin:new:v3` 开始。SDK v2 也支持在自建游戏的侧栏添加多个页面。页面可自行编写 HTML、CSS 和 JavaScript，或使用其他工具生成单文件页面。可以只做一个记分板，也可以把训练清单、战报、设置和实操入门连成一套工具。只需要手记默认值或引导的插件可继续使用 v1。
 
-- [清单类型与校验](../src/plugins/api.ts)、[编辑器 Schema](game-plugin.schema.json)和[页面 API 类型](../sdk/matchreel.d.ts)定义接口。
+- [清单类型与校验](../src/plugins/api.ts)、[编辑器 Schema](game-plugin.schema.json)和[页面 API 类型](../sdk/matchstamp.d.ts)定义接口。
 - 本文「强制要求」说明 Matchstamp 会拒绝什么、在哪里拒绝。[可选设计建议](game-plugin-guidance.md)和[联赛手记示例](../examples/game-plugin/plugin.json)可按需选用。
 
 ## 游戏接入方式
 
-**《斯普拉遁 3》通过 SDK v3 模块插件接入。** [游戏插件](../plugins/splatoon3/plugin.json)在公开网页版、普通离线版和开发预览中预装。桌面客户端单独分发游戏包，首次使用时可以选择下载、上传已有的包或自建游戏。内置插件和第三方插件共用侧栏、Hash 路由、随页讲解和引导组件。v1/v2 沙箱插件继续通过适配器接入，可调用的能力以清单和 `window.matchreel` 为准。
+**《斯普拉遁 3》通过 SDK v3 模块插件接入。** [游戏插件](../plugins/splatoon3/plugin.json)在公开网页版、普通离线版和开发预览中预装。桌面客户端单独分发游戏包，首次使用时可以选择下载、上传已有的包或自建游戏。内置插件和第三方插件共用侧栏、Hash 路由、随页讲解和引导组件。v1/v2 沙箱插件继续通过适配器接入，可调用的能力以清单和 `window.matchstamp` 为准。
 
 [内置 AI 复盘](builtin-ai.md)由宿主管理，适用于自建游戏。启用插件或授权读取摘要不会连接模型，也不会向插件开放模型凭证、复盘资料或生成接口。用户可以在宿主的对局、媒体详情或「复盘」页选择资料并确认保存。
 
-内置游戏、自建游戏和外部助手共用宿主的档案保存、媒体关联和[分析函数](../sdk/analysis.ts)。插件通过有权限的页面上下文获取摘要，不能直接打开宿主数据库。需要让助手查看或写入当前档案时，按[本机 MCP 指南](runtime-mcp.md)单独授权。启用插件不会授予 MCP 权限。授权了窗口操作的助手可查看当前插件已启用的页面入口，并用 `matchreel_open` 打开对应的侧栏页，仍由宿主校验清单和页面数据权限。
+内置游戏、自建游戏和外部助手共用宿主的档案保存、媒体关联和[分析函数](../sdk/analysis.ts)。插件通过有权限的页面上下文获取摘要，不能直接打开宿主数据库。需要让助手查看或写入当前档案时，按[本机 MCP 指南](runtime-mcp.md)单独授权。启用插件不会授予 MCP 权限。授权了窗口操作的助手可查看当前插件已启用的页面入口，并用 `matchstamp_open` 打开对应的侧栏页，仍由宿主校验清单和页面数据权限。
 
 | 开发目标 | 从哪里开始 | 可以做什么 |
 |---|---|---|
 | 维护《斯普拉遁 3》插件 | [plugins/splatoon3/](../plugins/splatoon3/plugin.json) 和 [引导课程](../plugins/splatoon3/onboarding/course.ts) | 实现完整工作区、排班、打工、同步、录像解析、Cue 图标与 AI/MCP 适配器。可用 `npm run plugin:pack -- splatoon3` 独立打包为 `.mspkg`。 |
 | 改进所有自建游戏的基础体验 | [通用页面与手记](../src/Generic.tsx) | 修改未启用插件时也能使用的记录、分析和复盘功能。 |
-| 为自建游戏提供可选功能 | [联赛手记清单](../examples/game-plugin/plugin.json)和[页面 SDK](../sdk/matchreel.d.ts) | 声明独立侧栏页、总览入口、偏好和入门步骤。在隔离页面内自定布局与交互。 |
+| 为自建游戏提供可选功能 | [联赛手记清单](../examples/game-plugin/plugin.json)和[页面 SDK](../sdk/matchstamp.d.ts) | 声明独立侧栏页、总览入口、偏好和入门步骤。在隔离页面内自定布局与交互。 |
 
-例如，战报页可用授权后的 `context.records` 计算胜率，用 `matchreel.openMatch(id)` 打开当前自建游戏的手记。它不能读取内置游戏的打工波次、队员配装或同步凭据。`matchreel.navigate("analysis")` 只负责切到当前游戏的分析页，不会授予该页的数据访问权。
+例如，战报页可用授权后的 `context.records` 计算胜率，用 `matchstamp.openMatch(id)` 打开当前自建游戏的手记。它不能读取内置游戏的打工波次、队员配装或同步凭据。`matchstamp.navigate("analysis")` 只负责切到当前游戏的分析页，不会授予该页的数据访问权。
 
 Matchstamp 入门使用 `appCourse`，《斯普拉遁 3》入门使用 `gameCourse`。插件入门由 [`compileSteps()`](../src/plugins/api.ts) 将清单里的 `guide.steps` 转成步骤，再交给[同一套引导组件](../src/Onboarding.tsx)。例如 `tab.report` 定位「赛季战报」的侧栏按钮，插件页内部的操作由页面脚本处理。
 
@@ -36,7 +36,7 @@ npm run plugin:preview
 
 打开终端显示的预览地址，点 **切换游戏 → 添加游戏** 创建「周末联赛」。进入 **资料与设置 → 插件设置**，选择「联赛手记」。侧栏会新增「赛季战报」和「训练清单」。勾选训练任务后切回战报能看到剩余任务数。允许读取摘要后，手记一局就能从战报打开这条记录。
 
-要确认页面使用的 SDK 版本，在浏览器开发者工具里选中「赛季战报」的 iframe，读取 `window.matchreel.apiVersion`，示例返回 `2`。宿主顶层窗口没有这个对象。切回《斯普拉遁 3》后，两项插件导航和「插件设置」都应消失，内置入门仍可从「游戏设置」打开。
+要确认页面使用的 SDK 版本，在浏览器开发者工具里选中「赛季战报」的 iframe，读取 `window.matchstamp.apiVersion`，示例返回 `2`。宿主顶层窗口没有这个对象。切回《斯普拉遁 3》后，两项插件导航和「插件设置」都应消失，内置入门仍可从「游戏设置」打开。
 
 ## 创建和验证
 
@@ -127,32 +127,32 @@ npm run plugin:preview
 
 ### 页面 API
 
-Matchstamp 在页面脚本执行前注入全局对象 `matchreel`。下例可直接保存为 `training.html`。读写状态需要在清单中声明 `state:write`。
+Matchstamp 1.0 起在页面脚本执行前注入全局对象 `matchstamp`。新页面使用 `window.matchstamp` 时将 `minHost` 设为 `1.0.0` 或更高。旧页面仍可通过原来的全局对象调用同一套 API，已有数据与权限规则保持不变。下例可直接保存为 `training.html`。读写状态需要在清单中声明 `state:write`。
 
 ```html
 <button id="done" type="button">完成一次训练</button>
 <output id="total" aria-live="polite"></output>
 <script>
   let total = 0;
-  matchreel.subscribe(({ state }) => {
+  matchstamp.subscribe(({ state }) => {
     total = state?.total ?? 0;
     document.querySelector("#total").textContent = "已完成 " + total + " 次";
   });
   document.querySelector("#done").onclick = () => {
-    matchreel.saveState({ total: total + 1 });
+    matchstamp.saveState({ total: total + 1 });
   };
 </script>
 ```
 
 | 方法 | 行为 |
 |---|---|
-| `matchreel.subscribe(render)` | 首次收到上下文和后续变化时调用 `render(context)`。返回取消订阅的函数。`matchreel.apiVersion` 为 2。 |
-| `matchreel.navigate(destination)` | 跳转到 `home`、`battles`、`analysis`、`media`、`notes`、`settings`、`settings.plugin` 或本插件声明的 `tab.<id>`。 |
-| `matchreel.createMatch()` | 打开真实手记表单，用户确认保存后才会写入档案。 |
-| `matchreel.openMatch(id)` | 只允许打开当前已授权摘要中的对局。 |
-| `matchreel.saveState(value)` | 保存一份 JSON 值，替换上一份状态。无权限或超过上限会抛出错误。成功写入后的界面通过订阅更新。 |
+| `matchstamp.subscribe(render)` | 首次收到上下文和后续变化时调用 `render(context)`。返回取消订阅的函数。`matchstamp.apiVersion` 为 2。 |
+| `matchstamp.navigate(destination)` | 跳转到 `home`、`battles`、`analysis`、`media`、`notes`、`settings`、`settings.plugin` 或本插件声明的 `tab.<id>`。 |
+| `matchstamp.createMatch()` | 打开真实手记表单，用户确认保存后才会写入档案。 |
+| `matchstamp.openMatch(id)` | 只允许打开当前已授权摘要中的对局。 |
+| `matchstamp.saveState(value)` | 保存一份 JSON 值，替换上一份状态。无权限或超过上限会抛出错误。成功写入后的界面通过订阅更新。 |
 
-`context` 包含 `tab`、`practice`、`theme`、`reducedMotion`、`preferences`、`defaults`、`records`、`summary`、`canSave` 和 `state`。每条摘要只含 `id`、`time`、`duration`、`result`、`mode`、`stage`、`weapon`、`ours`、`theirs`，可选字段见[类型声明](../sdk/matchreel.d.ts)。插件拿不到标题、笔记、标签、素材、凭据或其他档案。
+`context` 包含 `tab`、`practice`、`theme`、`reducedMotion`、`preferences`、`defaults`、`records`、`summary`、`canSave` 和 `state`。每条摘要只含 `id`、`time`、`duration`、`result`、`mode`、`stage`、`weapon`、`ours`、`theirs`，可选字段见[类型声明](../sdk/matchstamp.d.ts)。插件拿不到标题、笔记、标签、素材、凭据或其他档案。
 
 `summary` 与 `records` 使用同一项授权。未授权时两者均为 `null`。授权后 `summary` 提供当前自建游戏档案的全部记录数、胜负与未定局数、胜率、已知时长的记录数和累计秒数。空档案和没有已知胜负时 `rate` 为 `null`。页面内的筛选不会改变整份档案的统计。在构建插件时可引入[公共分析函数](../sdk/analysis.ts)，对筛选后的记录重新运行 `summary(rows)`。`aggregate` 按指标分别保留纳入和排除的记录，`grouped` 负责分组，`dateKey` 按浏览器的本地日期归类。
 
@@ -189,7 +189,7 @@ v1 清单可保留原有 `settings` 和 `guide`。Matchstamp 按旧的作用域�
 
 [本机存储](../src/plugins/settings.ts)分别保存启用选择、设置、权限和页面数据。停用、换插件或临时移除文件时保留设置。清单删掉的选项不会继续预填。用户可单独清除当前档案的页面数据。删除档案会清除个人选项、授权和页面数据，删除游戏会清除该游戏的插件绑定和保存值。档案备份保留已保存的对局字段，插件本机数据需要在新设备上重新设置。
 
-进度按 `matchreel-onboarding:plugin:<插件 ID>:<游戏 ID>` 保存在当前浏览器。Matchstamp 给步骤 ID 加 `plugin-` 前缀。已删除的步骤会回到起点。
+引导进度按插件 ID 与游戏 ID 保存在当前浏览器，升级后沿用已有进度。Matchstamp 给步骤 ID 加 `plugin-` 前缀。已删除的步骤会回到起点。
 
 ## SDK v3 模块插件与 `.mspkg` 安装
 
@@ -252,7 +252,7 @@ SDK v3（[sdk/v3/](../sdk/v3/index.ts)）提供面向完整游戏功能的进程
 | 改动 | 同步位置 | 本地验证 |
 |---|---|---|
 | 清单字段或权限 | [类型与解析](../src/plugins/api.ts)、[Schema 生成器](../scripts/plugin-schema.ts)、[脚手架示例](../examples/game-plugin/plugin.json) | 运行 `npm run plugin:schema`，检查生成差异，再运行 `npm run plugin:check`。 |
-| 页面上下文或命令 | [公开类型](../sdk/matchreel.d.ts)、[页面运行时](../sdk/runtime.js)、[宿主消息处理](../src/plugins/PluginPage.tsx)、[授权与参数校验](../src/plugins/bridge.ts) | 用 [SDK 测试](../tests/plugins.test.ts)覆盖允许和拒绝两条路径，按需更新[示例交互测试](../scripts/plugin-example-test.ts)。 |
+| 页面上下文或命令 | [公开类型](../sdk/matchstamp.d.ts)、[页面运行时](../sdk/runtime.js)、[宿主消息处理](../src/plugins/PluginPage.tsx)、[授权与参数校验](../src/plugins/bridge.ts) | 用 [SDK 测试](../tests/plugins.test.ts)覆盖允许和拒绝两条路径，按需更新[示例交互测试](../scripts/plugin-example-test.ts)。 |
 | 侧栏或引导目标 | [步骤编译](../src/plugins/api.ts)、[页面切换与恢复](../src/main.tsx)、[随页讲解](../src/PageHelp.tsx)、[插件验收](../scripts/test-plugin.ts) | 核对桌面与窄屏、键盘焦点、暂停和续练。切换到内置游戏后，插件入口应消失。 |
 
 运行 `npm test` 和 `npm run plugin:verify`。项目已有插件时，额外运行 `npm run plugin:test` 可单独验收仓库示例。若改动影响宿主共用界面，再按[开发和验证](../README.md#开发和验证)构建并复测游戏切换、设置和内置引导。

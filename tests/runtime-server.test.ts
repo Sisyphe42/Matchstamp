@@ -101,9 +101,9 @@ test("one loopback port serves the UI and isolates MCP sessions by browser grant
   const listing = await a.client.listTools();
   assert.deepEqual(
     listing.tools.map((x) => x.name).sort(),
-    actions.map((x) => "matchreel_" + x).sort(),
+    actions.map((x) => "matchstamp_" + x).sort(),
   );
-  const request = { name: "matchreel_list_records", arguments: {} };
+  const request = { name: "matchstamp_list_records", arguments: {} };
   const sample = (label: string) => ({
     label,
     action: "list_records",
@@ -171,13 +171,13 @@ test("one loopback port serves the UI and isolates MCP sessions by browser grant
     ],
   ] as const)
     assert.equal(
-      (await a.client.callTool({ name: "matchreel_" + name, arguments: args }))
+      (await a.client.callTool({ name: "matchstamp_" + name, arguments: args }))
         .isError,
       true,
     );
   assert.equal(a.count(), 1);
   const error = await a.client.callTool({
-    name: "matchreel_open",
+    name: "matchstamp_open",
     arguments: { target: "home" },
   });
   assert.equal(error.isError, true);
@@ -224,8 +224,21 @@ test("one loopback port serves the UI and isolates MCP sessions by browser grant
     assert.equal(res.status, 200);
     return res.text();
   };
-  assert.match(await legacy("tools/list", {}), /matchreel_list_records/);
+  assert.match(await legacy("tools/list", {}), /matchstamp_list_records/);
   assert.match(await legacy("tools/call", request), /"label":"one"/);
+  const oldRequest = { ...request, name: "matchreel_list_records" };
+  assert.match(await legacy("tools/call", oldRequest), /"label":"one"/);
+  assert.deepEqual(
+    (await b.client.callTool(oldRequest)).structuredContent,
+    sample("two"),
+  );
+  const before = a.count();
+  assert.equal(
+    (await a.client.callTool({ ...oldRequest, arguments: { limit: 0 } }))
+      .isError,
+    true,
+  );
+  assert.equal(a.count(), before);
   assert.equal(
     (
       await fetch(url, {

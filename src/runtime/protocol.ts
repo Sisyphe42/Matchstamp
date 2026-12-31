@@ -347,6 +347,7 @@ export const noGrants: Readonly<Grants> = {
   navigate: false,
 };
 export const actions = Object.keys(inputs) as Action[];
+export const toolPrefix = "matchstamp_";
 
 // The same requirements drive discovery and browser dispatch.
 export const mediaRequirements = {
@@ -411,7 +412,7 @@ export function mediaCapabilities(grants: Grants) {
       return [
         operation,
         {
-          tool: "matchreel_" + action,
+          tool: toolPrefix + action,
           ...(operation === "saved_signals" || operation === "saved_signal_text"
             ? { section: "saved" }
             : {}),

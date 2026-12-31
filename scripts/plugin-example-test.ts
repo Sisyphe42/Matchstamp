@@ -59,10 +59,18 @@ export async function testExample(page: Page, url: string) {
   const match = frame.locator(".match");
   await expect(match).toContainText("公园球场");
   await expect(frame.locator("#metrics")).toContainText("100%");
+  expect(
+    await frame.locator("body").evaluate(
+      () =>
+        window.matchstamp.apiVersion === 2 &&
+        Object.isFrozen(window.matchstamp) &&
+        window.matchstamp === Reflect.get(window, "matchreel"),
+    ),
+  ).toBe(true);
   const records = await frame.locator("body").evaluate(
     () =>
       new Promise((resolve) => {
-        const dispose = window.matchreel.subscribe((c) => resolve(c.records));
+        const dispose = window.matchstamp.subscribe((c) => resolve(c.records));
         dispose();
       }),
   );
