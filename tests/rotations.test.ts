@@ -1,6 +1,7 @@
 import "../src/bootstrapCore";
 import { once } from "node:events";
 import { createServer } from "node:http";
+import { createScheduleReader } from "../plugins/splatoon3/rotations/reader";
 import { communityServer } from "../plugins/splatoon3/server/proxy";
 import {
   history,
@@ -819,7 +820,7 @@ test("本机合并匿名请求，拒绝密钥，不回传上游个人字段", as
   const handler = communityServer(
     async (url, options) => {
       const target = new URL(String(url));
-      if (target.hostname === "matchstamp.vercel.app") {
+      if (target.hostname === "matchstamp.forsisyphe.xyz") {
         shared++;
         assert.equal(target.pathname, "/api/schedules");
         assert.equal(options?.credentials, "omit");
@@ -897,13 +898,24 @@ test("本机合并匿名请求，拒绝密钥，不回传上游个人字段", as
     400,
   );
   assert.equal(requests, 0);
+  assert.equal((await post({ "X-Matchstamp-Schedule": "constructor" })).status, 400);
+  assert.equal((await post({ "X-Matchstamp-Schedule": "unknown" })).status, 400);
   const [a, b] = await Promise.all([post(), post()]);
   assert.equal(a.status, 200);
   const data = await a.json();
   assert.deepEqual(data, await b.json());
-  assert.deepEqual(data, await (await post()).json());
   assert.ok(!JSON.stringify(data).includes("ignored"));
   assert.equal(requests, 1);
+  const read = createScheduleReader(
+    (source) => post({ "X-Matchstamp-Schedule": source }),
+    true,
+  );
+  const cache = createScheduleCache(read);
+  const [first, second] = await Promise.all([cache.refresh(), cache.refresh()]);
+  assert.ok(first.snapshot?.slots.length);
+  assert.deepEqual(first, second);
+  assert.deepEqual(first, await cache.refresh());
+  assert.equal(requests, 2);
   assert.equal(shared, 1);
 });
 

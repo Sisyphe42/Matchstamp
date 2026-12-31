@@ -69,6 +69,10 @@ const { metafile } = await build({
 const bundled = Object.values(metafile.outputs).flatMap((entry) =>
   Object.keys(entry.inputs),
 );
+for (const file of bundled) {
+  if (/^plugins\/[^/]+\/(?:assets\/|data\/|.*\.json$)/.test(file) && !file.endsWith("/plugin.json"))
+    throw new Error("桌面启动器不可嵌入插件数据或素材 " + file);
+}
 const packages = new Set(
   bundled.flatMap((path) => {
     const name = path.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1];

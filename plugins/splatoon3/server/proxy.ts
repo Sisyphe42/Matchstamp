@@ -4,8 +4,9 @@ import { parseEnv } from "node:util";
 import { splashRequest } from "../import/splashcatRequest";
 import { isPublicStatPath, uploadKind } from "../import/statPath";
 import { isLoopback, isSendouPath } from "../network";
-import { scheduleSite, schedulePath } from "../rotations/cache";
-import { publicScheduleCache } from "../rotations/upstream";
+import { scheduleSite, schedulePath } from "../rotations/transport";
+import { createScheduleRelay } from "./scheduleRelay";
+import { isScheduleSource } from "./scheduleSources";
 import type { Connect } from "vite";
 
 // Read only for loopback requests. Never pass server credentials to Vite define.
@@ -83,7 +84,7 @@ export function communityServer(
   settings = () => statSettings(""),
 ): Connect.NextHandleFunction {
   const publicCache = new Map<string, { until: number; body: Buffer }>();
-  const schedules = publicScheduleCache(fetcher, true);
+  const schedules = createScheduleRelay(fetcher);
   let readingSplash = false;
   let nextSplash = 0;
   let readingStat = false;
@@ -172,19 +173,13 @@ export function communityServer(
       : destination(site, path, auth);
     if (!url) return fail(400);
     if (site === scheduleSite && path === schedulePath) {
-      const result = await schedules.refresh();
-      if (result.error) {
-        res.setHeader(
-          "Retry-After",
-          Math.max(1, Math.ceil((result.retry - Date.now()) / 1000)),
-        );
-        return fail(
-          { invalid: 422, limit: 429, network: 502, timeout: 504 }[
-            result.error
-          ],
-        );
-      }
-      return res.end(JSON.stringify(result.snapshot));
+      const source = String(req.headers["x-matchstamp-schedule"] ?? "primary");
+      if (!isScheduleSource(source)) return fail(400);
+      const reply = await schedules(source);
+      if (reply.after && reply.after > Date.now())
+        res.setHeader("Retry-After", Math.ceil((reply.after - Date.now()) / 1000));
+      res.statusCode = reply.status;
+      return res.end(reply.body);
     }
     const cached = publicCache.get(url);
     if (cached && cached.until > Date.now()) return res.end(cached.body);

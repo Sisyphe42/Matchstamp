@@ -144,8 +144,43 @@ try {
   await page.locator('[data-guide="coop"]').click();
   await expect(page.locator(".coopSummary")).toBeVisible();
 
+  const sources = [];
+  const updated = Date.now();
+  const period = { start: updated - 60_000, end: updated + 3_600_000 };
+  await page.route("**/__matchstamp/read", (route) => {
+    const request = route.request();
+    sources.push([request.method(), request.headers()["x-matchstamp-schedule"]]);
+    return route.fulfill({
+      json: {
+        updated,
+        known: ["regular", "coop"],
+        slots: [
+          {
+            ...period,
+            kind: "battle",
+            group: "regular",
+            rule: "nawabari",
+            stages: ["Wahoo World", "MakoMart"],
+          },
+          {
+            ...period,
+            kind: "coop",
+            group: "coop",
+            rule: "regular",
+            stages: ["Sockeye Station"],
+            weapons: ["A", "B", "C", "D"],
+          },
+        ],
+      },
+    });
+  });
   await btn("日程", page.locator(".rail")).click();
   await expect(page.locator(".toolbar h1")).toHaveText("日程");
+  await expect.poll(() => page.evaluate(() => {
+    const saved = localStorage.getItem("matchstamp:schedules:v1");
+    return saved && JSON.parse(saved).snapshot?.updated;
+  })).toBe(updated);
+  expect(sources).toEqual([["POST", "shared"]]);
 
   await btn("分析", page.locator(".rail")).click();
   await expect(page.locator(".toolbar h1")).toHaveText("分析");

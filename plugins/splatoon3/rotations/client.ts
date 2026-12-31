@@ -1,3 +1,4 @@
+import { createScheduleReader } from "./reader";
 import { isLoopback, webSyncAvailable } from "../network";
 import {
   createScheduleCache,
@@ -14,6 +15,8 @@ export const canReadSchedule =
   (import.meta.env.LOCAL_SYNC &&
     location.protocol === "http:" &&
     isLoopback(location.host));
+
+let localReader: ReturnType<typeof createScheduleReader> | undefined;
 
 async function request(previous?: Snapshot) {
   if (!canReadSchedule) throw Error();
@@ -37,17 +40,23 @@ async function request(previous?: Snapshot) {
       previous,
     );
   }
-  return readResponse(
-    await fetch("/__matchstamp/read", {
-      ...options,
-      method: "POST",
-      headers: {
-        "X-Matchstamp-Site": scheduleSite,
-        "X-Matchstamp-Path": schedulePath,
-      },
-    }),
+  localReader ??= createScheduleReader(
+    (source, signal) =>
+      fetch("/__matchstamp/read", {
+        method: "POST",
+        credentials: "omit",
+        redirect: "error",
+        cache: "no-store",
+        signal,
+        headers: {
+          "X-Matchstamp-Site": scheduleSite,
+          "X-Matchstamp-Path": schedulePath,
+          "X-Matchstamp-Schedule": source,
+        },
+      }),
     true,
   );
+  return localReader(previous);
 }
 
 function storage() {

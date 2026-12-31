@@ -1,3 +1,5 @@
+import { createScheduleRelay } from "../plugins/splatoon3/server/scheduleRelay";
+import { createScheduleReader } from "../plugins/splatoon3/rotations/reader";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -355,7 +357,7 @@ test("共享缓存不可达才直连，限流时禁止绕过，双源故障不�
   const cache = publicScheduleCache(async (url) => {
     calls++;
     const host = new URL(String(url)).hostname;
-    if (host === "matchstamp.vercel.app") throw Error();
+    if (host === "matchstamp.forsisyphe.xyz") throw Error();
     if (calls === 2) return Response.json(primary);
     return Response.json({});
   }, true);
@@ -374,4 +376,27 @@ test("共享缓存不可达才直连，限流时禁止绕过，双源故障不�
     ),
     ReadFailure,
   );
+});
+
+test("桌面只读转发保留后退和限流，由插件解释数据", async () => {
+  const data = fixtures(Date.now());
+  let primary = 0;
+  const relay = createScheduleRelay(async (url) => {
+    const { host, pathname } = new URL(String(url));
+    if (host === "matchstamp.forsisyphe.xyz") return new Response(null, { status: 404 });
+    if (host === "splatoon3.ink") {
+      primary++;
+      return new Response(null, { status: 429 });
+    }
+    if (pathname === "/api/schedule") return Response.json({ result: data.result, extra: "discarded" });
+    return Response.json({ results: pathname === "/api/coop-grouping/schedule" ? [data.shift] : [] });
+  });
+  const read = createScheduleReader(async (source) => {
+    const { status, body } = await relay(source);
+    assert.ok(!body.includes("discarded"));
+    return new Response(body, { status, headers: { "Content-Type": "application/json" } });
+  }, true);
+  assert.equal((await read()).provider, "spla3");
+  assert.equal((await relay("primary")).status, 429);
+  assert.equal(primary, 1);
 });
