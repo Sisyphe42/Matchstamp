@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { Lesson, Scene } from "../../src/tourSteps";
+import type { Lesson, Scene } from "../compat/onboarding";
 import type { ProfileV2 } from "./model";
 
 export type GuideCourse = {

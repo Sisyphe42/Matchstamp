@@ -2,12 +2,8 @@ import type { Game, Profile } from "./model";
 import type { Vault } from "./storage";
 import { isCover } from "./covers";
 
-// v1 profiles do not need a rewrite. Preserving their IDs also preserves the
-// browser file handle keys (profile ID + media ID) and all battle references.
-export const defaultGameId = "splatoon3";
-export function gameId(p: Profile): string {
-  return p.game?.id ?? defaultGameId;
-}
+import { defaultGameId, gameId } from "../sdk/compat/games";
+export { defaultGameId, gameId } from "../sdk/compat/games";
 
 export function recordCount(profile: Profile): number {
   let extra = 0;

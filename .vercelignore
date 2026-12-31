@@ -29,6 +29,9 @@ scripts/*
 !sdk
 sdk/*
 !sdk/analysis.ts
+!sdk/sandbox.ts
+!sdk/compat
+!sdk/compat/*.ts
 !sdk/versions.ts
 !sdk/matchstamp.d.ts
 !sdk/matchreel.d.ts

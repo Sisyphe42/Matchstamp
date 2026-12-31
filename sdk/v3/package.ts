@@ -1,5 +1,5 @@
 import { deflate, Inflate, type ZStream } from "pako";
-import type { GamePlugin } from "../../src/plugins/api";
+import type { GamePlugin } from "../sandbox";
 import {
   hasPrototypeKey,
   isPrototypeKey,

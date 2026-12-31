@@ -1,63 +1,5 @@
-export type Guide = "app" | string;
-export type Scene =
-  | "home"
-  | "games"
-  | "profiles"
-  | "editor"
-  | "search"
-  | "media"
-  | "bookmark"
-  | "highlights"
-  | "reel"
-  | "notes"
-  | "settings"
-  | "game-settings"
-  | "plugin-settings"
-  | `tab:${string}`
-  | "preferences"
-  | "battle"
-  | "player"
-  | "analysis"
-  | "matrix"
-  | "drill"
-  | "rotations"
-  | "stage-card"
-  | "rotations-coop"
-  | "battles"
-  | "cards"
-  | "coop"
-  | "failed"
-  | "shift"
-  | "crew"
-  | "import"
-  | "review";
-export type Lesson = {
-  id: string;
-  chapter: string;
-  scene: Scene;
-  target: string;
-  title: string;
-  text: string;
-  action?:
-    | "write"
-    | "search"
-    | "scrub"
-    | "read"
-    | "help"
-    | "period"
-    | "select"
-    | "loss"
-    | "players"
-    | "gear"
-    | "matrix"
-    | "stage"
-    | "stage-card"
-    | "rotation-mode"
-    | "wave"
-    | "shift"
-    | "finish";
-  next?: string;
-};
+import type { Lesson } from "../sdk/compat/onboarding";
+export type { Guide, Scene, Lesson } from "../sdk/compat/onboarding";
 
 export const titles = { app: "Matchstamp 入门" };
 const nav = (name: string) => '[data-guide="nav-' + name + '"]';
@@ -261,4 +203,3 @@ export const appCourse: Lesson[] = [
     text: "这里可以重看或续学。退出后练习内容会清空，你原来的档案会保留。",
   },
 ];
-

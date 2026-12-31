@@ -1,4 +1,4 @@
-import type { GamePlugin } from "../../src/plugins/api";
+import type { GamePlugin } from "../sandbox";
 import { hasNewerRelease } from "../versions";
 import {
   supportedPluginApis,

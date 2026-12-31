@@ -11,7 +11,7 @@ import {
   type Defaults,
   type GamePlugin,
   type Scope,
-} from "../src/plugins/api";
+} from "../sdk/sandbox";
 
 const [id, ...rest] = process.argv.slice(2);
 if (rest.length) throw new Error("用法 npm run plugin:test -- <id>");

@@ -11,7 +11,7 @@ import {
   type PluginSetting,
   type PluginStep,
   type PluginTab,
-} from "../../src/plugins/api";
+} from "../sandbox";
 import { validateCompatibility, type PluginCompatibility } from "../versions";
 
 export { validateCompatibility, type PluginCompatibility } from "../versions";

@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { Link, Profile } from "../../src/model";
+import type { Link, Profile } from "../compat/model";
 import type { Media, ProfileV2 } from "./model";
 
 export type VideoSampleFrame = {

@@ -8,7 +8,7 @@ import {
   pluginSchema,
   reservedIds,
   type PluginTarget,
-} from "../src/plugins/api";
+} from "../sdk/sandbox";
 import {
   pluginApiVersionV3,
   pluginPermissionsV3,

@@ -14,7 +14,7 @@ import {
   parseGamePlugin,
   type BundledPlugin,
   type GamePlugin,
-} from "../src/plugins/api";
+} from "../sdk/sandbox";
 import {
   parseManifestV3,
   type GamePluginManifestV3,

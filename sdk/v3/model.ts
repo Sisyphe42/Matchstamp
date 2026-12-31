@@ -5,7 +5,7 @@ import type {
   Media,
   Page,
   Revision,
-} from "../../src/model";
+} from "../compat/model";
 
 export type { AiReview, Batch, Game, Media, Page, Revision };
 

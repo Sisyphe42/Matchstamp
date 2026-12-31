@@ -1,0 +1,60 @@
+export type Guide = "app" | string;
+export type Scene =
+  | "home"
+  | "games"
+  | "profiles"
+  | "editor"
+  | "search"
+  | "media"
+  | "bookmark"
+  | "highlights"
+  | "reel"
+  | "notes"
+  | "settings"
+  | "game-settings"
+  | "plugin-settings"
+  | `tab:${string}`
+  | "preferences"
+  | "battle"
+  | "player"
+  | "analysis"
+  | "matrix"
+  | "drill"
+  | "rotations"
+  | "stage-card"
+  | "rotations-coop"
+  | "battles"
+  | "cards"
+  | "coop"
+  | "failed"
+  | "shift"
+  | "crew"
+  | "import"
+  | "review";
+export type Lesson = {
+  id: string;
+  chapter: string;
+  scene: Scene;
+  target: string;
+  title: string;
+  text: string;
+  action?:
+    | "write"
+    | "search"
+    | "scrub"
+    | "read"
+    | "help"
+    | "period"
+    | "select"
+    | "loss"
+    | "players"
+    | "gear"
+    | "matrix"
+    | "stage"
+    | "stage-card"
+    | "rotation-mode"
+    | "wave"
+    | "shift"
+    | "finish";
+  next?: string;
+};
