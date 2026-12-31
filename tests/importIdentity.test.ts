@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blank, backup, restore } from "../src/core";
-import { reviewImport } from "../src/importIdentity";
+import { reviewImport } from "../plugins/splatoon3/import/importIdentity";
 import {
   commitImport,
   parseStatInk,
   planImport,
   undoBatch,
-} from "../src/importer";
+} from "../plugins/splatoon3/import/importer";
 import {
   commitCoopImport,
   parseStatInkCoop,
   planCoopImport,
   undoCoopBatch,
-} from "../src/coopImport";
+} from "../plugins/splatoon3/import/coopImport";
 
 const me = { name: "阿墨", number: "0123", me: true };
 const mate = { name: "队友", number: "4567" };

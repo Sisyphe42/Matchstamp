@@ -127,6 +127,9 @@ try {
   const row = p.locator(".settingListItem").filter({ hasText: "收藏副本" });
   await row.getByRole("button", { name: "设为默认" }).click();
   await saved();
+  await p.evaluate(() =>
+    history.replaceState(null, "", location.pathname + location.search),
+  );
   await p.reload();
   await expect(picker).toHaveAttribute("title", "收藏副本");
   await p.getByRole("button", { name: "重置", exact: true }).first().click();
@@ -138,6 +141,9 @@ try {
   await expect(del).toBeVisible();
   await answer(del, true);
   await saved();
+  await p.evaluate(() =>
+    history.replaceState(null, "", location.pathname + location.search),
+  );
   await p.reload();
   await expect(picker).toHaveValue("");
   await expect(picker.locator("option")).toHaveCount(4);

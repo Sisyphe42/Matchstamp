@@ -1,0 +1,93 @@
+{
+  "apiVersion": 3,
+  "id": "splatoon3",
+  "name": "斯普拉遁 3",
+  "version": "0.5.0",
+  "runtime": "module",
+  "builtin": true,
+  "entry": "index.js",
+  "permissions": [
+    "records:read",
+    "records:write",
+    "collections",
+    "video:scan",
+    "network",
+    "credentials",
+    "state:write"
+  ],
+  "network": {
+    "direct": [
+      "https://stat.ink/",
+      "https://splashcat.ink/graphql",
+      "https://sendou.ink/api/",
+      "https://splatoon3.ink/data/schedules.json"
+    ],
+    "proxy": [
+      {
+        "id": "stat-uploads",
+        "method": "POST",
+        "path": "/api/stat-uploads",
+        "upstream": "https://stat.ink/api/v3/",
+        "description": "只读核对对战与打工上传编号"
+      }
+    ],
+    "credentials": [
+      {
+        "id": "stat-ink",
+        "label": "stat.ink",
+        "origin": "https://stat.ink",
+        "kind": "api-key",
+        "hint": "用于上传编号核对"
+      },
+      {
+        "id": "sendou-ink",
+        "label": "Sendou.ink",
+        "origin": "https://sendou.ink",
+        "kind": "token",
+        "hint": "用于查询选手和比赛"
+      }
+    ]
+  },
+  "tabs": [
+    {
+      "id": "rotations",
+      "label": "日程",
+      "icon": "calendar",
+      "hint": "查看比赛和打工排班及个人场地统计。",
+      "route": "rotations"
+    }
+  ],
+  "assets": {
+    "fonts": [
+      {
+        "family": "Splatoon",
+        "src": "assets/fonts/BlitzMain.woff2"
+      },
+      {
+        "family": "SplatoonZH",
+        "src": "assets/fonts/DFP_GBZY7.woff2"
+      }
+    ],
+    "images": [
+      {
+        "dir": "assets/art",
+        "count": 27
+      },
+      {
+        "dir": "assets/stages",
+        "count": 33
+      },
+      {
+        "dir": "assets/splatAssets",
+        "count": 393
+      }
+    ],
+    "licenses": [
+      {
+        "name": "SplatoonFonts",
+        "file": "licenses/SplatoonFonts.txt",
+        "templateId": "splatoon-licenses"
+      }
+    ]
+  }
+}

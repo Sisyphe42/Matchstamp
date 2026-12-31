@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { openCredential, sealCredential } from "../src/webCredentials";
 import { isSendouPath } from "../src/communityHost";
-import { uploadKind } from "../src/statPath";
+import { uploadKind } from "../plugins/splatoon3/import/statPath";
 import uploads from "../api/stat-uploads";
 
 const scope = { profileId: "one", site: "sendou.ink" } as const;

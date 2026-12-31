@@ -11,7 +11,7 @@ import {
   scoped,
   trend,
   wilson,
-} from "../src/metrics";
+} from "../plugins/splatoon3/model/metrics";
 function make(id: string, changes: Partial<Battle> = {}): Battle {
   return {
     id,

@@ -1,19 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { destination } from "../communityServer";
-import { readStatInkIncremental } from "../src/communitySync";
-import { backup, blank, restore, searchText } from "../src/core";
-import { settlementCounts } from "../src/metrics";
-import { coopSummary } from "../src/coopImport";
+import { destination } from "../plugins/splatoon3/server/proxy";
+import { readStatInkIncremental } from "../plugins/splatoon3/import/communitySync";
+import { backup, blank, restore } from "../src/core";
+import { searchText } from "../plugins/splatoon3/model/workspaceCore";
+import { settlementCounts } from "../plugins/splatoon3/model/metrics";
+import { coopSummary } from "../plugins/splatoon3/import/coopImport";
 import {
   parseStatInk,
   commitImport,
   planImport,
   undoBatch,
-} from "../src/importer";
-import { parseStatInkCoop } from "../src/coopImport";
-import { statDetailTarget } from "../src/statPath";
-import { readStatDetail, auditHistory } from "../src/statReview";
+} from "../plugins/splatoon3/import/importer";
+import { parseStatInkCoop } from "../plugins/splatoon3/import/coopImport";
+import { statDetailTarget } from "../plugins/splatoon3/import/statPath";
+import { readStatDetail, auditHistory } from "../plugins/splatoon3/import/statReview";
 
 const id = "01234567-1234-4234-8234-123456789abc";
 const user = { id: 1, screen_name: "abc" };

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const dir = "dist-web";
@@ -12,14 +12,18 @@ for (const value of [
 ]) {
   assert(!html.includes(value), "网页版包含本机同步入口 " + value);
 }
-const connections =
-  "connect-src 'self' stat.ink splashcat.ink/graphql sendou.ink/api/ splatoon3.ink/data/schedules.json";
+const connections = "connect-src 'self' https:";
+const cspContent = html.match(
+  /<meta http-equiv="Content-Security-Policy" content="([^"]+)"/,
+)?.[1];
+assert(
+  cspContent?.includes("script-src 'unsafe-inline' blob:"),
+  "网页版 CSP 应允许动态模块 blob 脚本",
+);
 assert.equal(
-  html.match(
-    /<meta http-equiv="Content-Security-Policy" content="[^"]*(connect-src [^"]+)"/,
-  )?.[1],
+  cspContent?.match(/(connect-src [^;"]+)/)?.[1],
   connections,
-  "联网范围应限制在指定社区读取接口",
+  "联网范围应与 1A 策略一致",
 );
 const config = JSON.parse(readFileSync("vercel.json", "utf8"));
 assert.equal(
@@ -36,32 +40,56 @@ assert(
   !/<(?:script|link)\b[^>]+(?:src|href)="(?!data:)/i.test(html),
   "存在外部脚本或链接",
 );
-for (const id of ["third-party-licenses", "splatoon-licenses"]) {
-  assert(html.includes('<template id="' + id + '">'), "缺少许可 " + id);
+
+const licenseIds = ["third-party-licenses"];
+const game = [];
+const faces = [...html.matchAll(/@font-face\s*\{[^}]*\}/g)].map(([css]) => css);
+
+const pluginsRoot = "plugins";
+if (existsSync(pluginsRoot)) {
+  for (const entry of readdirSync(pluginsRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+    const pluginDir = join(pluginsRoot, entry.name);
+    const manifestPath = join(pluginDir, "plugin.json");
+    if (!existsSync(manifestPath)) continue;
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    if (manifest?.apiVersion !== 3 || manifest?.builtin !== true) continue;
+    for (const license of manifest.assets?.licenses ?? []) {
+      licenseIds.push(license.templateId ?? manifest.id + "-licenses");
+    }
+    for (const font of manifest.assets?.fonts ?? []) {
+      const file = join(pluginDir, font.src);
+      const data = "data:font/woff2;base64," + readFileSync(file, "base64");
+      assert(
+        faces.some((css) => css.includes(data)),
+        "游戏字体未直接嵌入样式表 " + file,
+      );
+      game.push(file);
+    }
+    for (const imgSpec of manifest.assets?.images ?? []) {
+      const imgDir = join(pluginDir, imgSpec.dir);
+      const files = readdirSync(imgDir, { recursive: true }).filter((name) =>
+        imgSpec.dir === "assets/stages"
+          ? /^(Vss|Cop)_[A-Za-z]+\.webp$/.test(name)
+          : name.endsWith(".png"),
+      );
+      if (typeof imgSpec.count === "number") {
+        assert.equal(
+          files.length,
+          imgSpec.count,
+          imgDir + " 素材清单有变，请核对来源与范围",
+        );
+      }
+      game.push(...files.map((name) => join(imgDir, name)));
+    }
+  }
 }
 
-const game = ["src/fonts/BlitzMain.woff2", "src/fonts/DFP_GBZY7.woff2"];
-const faces = [...html.matchAll(/@font-face\s*\{[^}]*\}/g)].map(([css]) => css);
-for (const file of game) {
-  const data = "data:font/woff2;base64," + readFileSync(file, "base64");
-  assert(
-    faces.some((css) => css.includes(data)),
-    "游戏字体未直接嵌入样式表 " + file,
-  );
+for (const id of licenseIds) {
+  assert(html.includes('<template id="' + id + '">'), "缺少许可 " + id);
 }
-for (const [dir, count] of Object.entries({
-  "src/art": 27,
-  "src/stages": 33,
-  "src/splatAssets": 393,
-})) {
-  const files = readdirSync(dir, { recursive: true }).filter((name) =>
-    dir === "src/stages"
-      ? /^(Vss|Cop)_[A-Za-z]+\.webp$/.test(name)
-      : name.endsWith(".png"),
-  );
-  assert.equal(files.length, count, dir + " 素材清单有变，请核对来源与范围");
-  game.push(...files.map((name) => join(dir, name)));
-}
+assert(game.length > 0, "未找到任何预装插件内嵌素材");
+
 const required = new Map(
   game.map((file) => [readFileSync(file, "base64"), file]),
 );

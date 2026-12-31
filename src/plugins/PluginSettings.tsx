@@ -50,6 +50,7 @@ type Props = {
   db: Vault;
   profile: Profile;
   plugin?: BundledPlugin;
+  catalog?: BundledPlugin[];
   mutate: (change: (db: Vault) => void) => void;
   practice: boolean;
   guide: ReactNode;
@@ -60,6 +61,7 @@ export function PluginSettings({
   db,
   profile,
   plugin,
+  catalog = installed,
   mutate,
   practice,
   guide,
@@ -247,7 +249,7 @@ export function PluginSettings({
               {...attrs("plugin-picker")}
               value={id ?? ""}
               onChange={(e) => {
-                const next = installed.find(
+                const next = catalog.find(
                   (item) => item.id === e.target.value,
                 );
                 mutate((d) => selectPlugin(d, profile, next));
@@ -259,7 +261,7 @@ export function PluginSettings({
                   {id}（未安装）
                 </option>
               )}
-              {installed.map((item) => (
+              {catalog.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>

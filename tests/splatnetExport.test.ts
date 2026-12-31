@@ -1,8 +1,11 @@
+import "../src/bootstrapCore";
 import assert from "node:assert/strict";
+import "../src/host/registry/builtins";
 import test from "node:test";
-import { planImport, parseStatInk } from "../src/importer";
-import { isSplatNet, parseSplatNet } from "../src/splatnetExport";
-import { backup, blank, restore, searchText } from "../src/core";
+import { planImport, parseStatInk } from "../plugins/splatoon3/import/importer";
+import { isSplatNet, parseSplatNet } from "../plugins/splatoon3/import/splatnetExport";
+import { backup, blank, restore } from "../src/core";
+import { searchText } from "../plugins/splatoon3/model/workspaceCore";
 
 const match = "20260102T120000_11111111-1111-1111-1111-111111111111";
 function team(ours: boolean) {
@@ -170,7 +173,7 @@ test("different languages with the same upload ID require confirmation", async (
 });
 
 test("raw detail exports preserve identity across collectors", async () => {
-  const { readImportFile } = await import("../src/importFile");
+  const { readImportFile } = await import("../plugins/splatoon3/import/importFile");
   const file = sample({
     vsStage: { name: "Wahoo World" },
     awards: [{ name: "#1 Turf Inker" }],

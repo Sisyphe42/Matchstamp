@@ -1,11 +1,13 @@
+import "../src/bootstrapCore";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { communityServer } from "../communityServer";
-import { splashRequest } from "../src/splashcatRequest";
-import { splashPath } from "../src/splashcatPath";
-import { readSplashcat, type SplashOptions } from "../src/splashcat";
+import "../src/host/registry/builtins";
+import { communityServer } from "../plugins/splatoon3/server/proxy";
+import { splashRequest } from "../plugins/splatoon3/import/splashcatRequest";
+import { splashPath } from "../plugins/splatoon3/import/splashcatPath";
+import { readSplashcat, type SplashOptions } from "../plugins/splatoon3/import/splashcat";
 import {
   planImport,
   commitImport,
@@ -14,9 +16,10 @@ import {
   updateBattle,
   parseStatInk,
   planWrites,
-} from "../src/importer";
-import { parseSplatNet } from "../src/splatnetExport";
-import { backup, restore, blank, searchText } from "../src/core";
+} from "../plugins/splatoon3/import/importer";
+import { parseSplatNet } from "../plugins/splatoon3/import/splatnetExport";
+import { backup, restore, blank } from "../src/core";
+import { searchText } from "../plugins/splatoon3/model/workspaceCore";
 
 const match = "20260102T120000_11111111-1111-1111-1111-111111111111";
 const username = "tester";

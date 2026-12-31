@@ -6,7 +6,7 @@ import {
   hudWidth,
   hudHeight,
   type HudFrame,
-} from "../src/battleEvents";
+} from "../plugins/splatoon3/media/battleEvents";
 function sequence(rows: number[]) {
   return rows.map((banners, i): HudFrame => ({
     time: i * 0.5,

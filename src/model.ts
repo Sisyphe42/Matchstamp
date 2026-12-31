@@ -114,6 +114,7 @@ export type Battle = CloudFields & {
   session?: string;
   aliases?: string[];
   extra?: Record<string, string>;
+  ext?: Record<string, unknown>;
 };
 export type CoopWave = {
   num: number;
@@ -305,6 +306,7 @@ export type Profile = {
   demoRulesAdded?: boolean;
   battles: Battle[];
   coops?: CoopShift[];
+  collections?: Record<string, Array<{ id: string; [key: string]: unknown }>>;
   media: Media[];
   history: Revision[];
   batches: Batch[];

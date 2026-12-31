@@ -1,9 +1,11 @@
+import "../src/bootstrapCore";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { produce } from "immer";
-import { blank, example, backup, restore } from "../src/core";
+import { blank, backup, restore } from "../src/core";
+import { example } from "../plugins/splatoon3/model/workspaceCore";
 import { removeRecord } from "../src/genericCore";
-import { isValid } from "../src/metrics";
+import { isValid } from "../plugins/splatoon3/model/metrics";
 import { localFiles, mediaKey } from "../src/mediaCore";
 import { reviewTimeAvailable } from "../src/reviews";
 import {
@@ -106,16 +108,16 @@ test("only a media grant keeps the last analysis when returning to the library",
   const file = new File(["video"], "test.mp4");
   const page = libraryCache();
   publishLibraryCache(page);
-  const previous = page(file, true);
+  const previous = page(file, "splatoon3");
   const basic = setup();
-  assert.notEqual(libraryCache()(file, true), previous);
+  assert.notEqual(libraryCache()(file, "splatoon3"), previous);
   basic.runtime.close();
   const grant = setup({ ...readOnly, media: true, analysis: true });
-  assert.equal(analysisFor(file, true), previous);
-  assert.equal(libraryCache()(file, true), previous);
-  assert.notEqual(libraryCache()(file, false), previous);
+  assert.equal(analysisFor(file, "splatoon3"), previous);
+  assert.equal(libraryCache()(file, "splatoon3"), previous);
+  assert.notEqual(libraryCache()(file, "generic"), previous);
   grant.runtime.close();
-  assert.notEqual(libraryCache()(file, true), previous);
+  assert.notEqual(libraryCache()(file, "splatoon3"), previous);
 });
 
 test("strict request validation, scope, revocation and field-level minimization", async () => {
@@ -417,7 +419,7 @@ test("a caller cannot cancel the browser's scan or consume another file's result
   const key = mediaKey(profile.id, "film");
   localFiles.set(key, file);
   t.after(() => localFiles.delete(key));
-  const job = analysisFor(file, true);
+  const job = analysisFor(file, "splatoon3");
   const owner = {};
   const running = job.start(
     owner,

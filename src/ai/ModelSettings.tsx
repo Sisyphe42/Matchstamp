@@ -7,7 +7,7 @@ import {
   RotateCcw,
   Upload,
 } from "lucide-react";
-import { Modal } from "../Home";
+import { Modal } from "../Modal";
 import { ModelTransfer } from "./ModelTransfer";
 import { Ended, failure, send } from "./client";
 import {

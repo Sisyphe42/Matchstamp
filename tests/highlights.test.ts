@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { example, backup, restore } from "../src/core";
+import { backup, restore } from "../src/core";
+import { example } from "../plugins/splatoon3/model/workspaceCore";
 import { removeRecord } from "../src/genericCore";
 import { linkError } from "../src/mediaCore";
 import {

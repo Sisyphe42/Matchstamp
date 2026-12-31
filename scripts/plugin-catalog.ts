@@ -13,6 +13,10 @@ import {
   type BundledPlugin,
   type GamePlugin,
 } from "../src/plugins/api";
+import {
+  parseManifestV3,
+  type GamePluginManifestV3,
+} from "../sdk/v3/manifest";
 
 function localFile(path: string) {
   if (!lstatSync(path).isFile()) throw new Error(path + " 必须为普通文件");
@@ -54,18 +58,77 @@ export function readBundle(path: string): BundledPlugin {
   return { ...plugin, documents };
 }
 
+function validateV3Entry(file: string, name: string, raw: Record<string, unknown>) {
+  try {
+    const manifest = parseManifestV3(raw);
+    if (name !== manifest.id) {
+      throw new Error("目录名与插件 ID 不一致");
+    }
+  } catch (error) {
+    throw new Error(file + " · " + (error as Error).message);
+  }
+}
+
+export function listV3PluginManifests(
+  root = resolve("plugins"),
+): { dir: string; manifest: GamePluginManifestV3 }[] {
+  if (!existsSync(root)) return [];
+  const list: { dir: string; manifest: GamePluginManifestV3 }[] = [];
+  for (const { name } of readdirSync(root, { withFileTypes: true }).filter(
+    (entry) => entry.isDirectory() && !entry.name.startsWith("."),
+  )) {
+    const dir = join(root, name);
+    const file = join(dir, "plugin.json");
+    let raw: Record<string, unknown>;
+    try {
+      raw = JSON.parse(localFile(file)) as Record<string, unknown>;
+    } catch (error) {
+      throw new Error(file + " · " + (error as Error).message);
+    }
+    if (raw?.apiVersion === 3) {
+      let manifest: GamePluginManifestV3;
+      try {
+        manifest = parseManifestV3(raw);
+        if (name !== manifest.id) {
+          throw new Error("目录名与插件 ID 不一致");
+        }
+      } catch (error) {
+        throw new Error(file + " · " + (error as Error).message);
+      }
+      list.push({ dir, manifest });
+    }
+  }
+  return list.sort((a, b) => a.manifest.id.localeCompare(b.manifest.id));
+}
+
+export function validateV3PluginManifests(root = resolve("plugins")): void {
+  listV3PluginManifests(root);
+}
+
 export function loadPlugins(root = resolve("plugins")): BundledPlugin[] {
   if (!existsSync(root)) return [];
-  return readdirSync(root, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
-    .map(({ name }) => {
-      const file = join(root, name, "plugin.json");
-      const plugin = readBundle(file);
-      if (name !== plugin.id)
-        throw new Error(file + " · 目录名与插件 ID 不一致");
-      return plugin;
-    })
-    .sort((a, b) => a.id.localeCompare(b.id));
+  const results: BundledPlugin[] = [];
+  for (const { name } of readdirSync(root, { withFileTypes: true }).filter(
+    (entry) => entry.isDirectory() && !entry.name.startsWith("."),
+  )) {
+    const file = join(root, name, "plugin.json");
+    let raw: Record<string, unknown>;
+    try {
+      raw = JSON.parse(localFile(file)) as Record<string, unknown>;
+    } catch (error) {
+      throw new Error(file + " · " + (error as Error).message);
+    }
+    if (raw?.apiVersion === 3) {
+      validateV3Entry(file, name, raw);
+      continue;
+    }
+    const plugin = readBundle(file);
+    if (name !== plugin.id) {
+      throw new Error(file + " · 目录名与插件 ID 不一致");
+    }
+    results.push(plugin);
+  }
+  return results.sort((a, b) => a.id.localeCompare(b.id));
 }
 
 export const examplePath = resolve("examples/game-plugin/plugin.json");

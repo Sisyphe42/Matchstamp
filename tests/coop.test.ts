@@ -1,5 +1,6 @@
-import { coopMode } from "../src/coopRotation";
-import rotations from "../src/coopRotations.json";
+import "../src/bootstrapCore";
+import { coopMode } from "../plugins/splatoon3/model/coopRotation";
+import rotations from "../plugins/splatoon3/data/coopRotations.json";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { produce } from "immer";
@@ -17,12 +18,13 @@ import {
   planCoopImport,
   readStatInkCoop,
   undoCoopBatch,
-} from "../src/coopImport";
+} from "../plugins/splatoon3/import/coopImport";
 import {
   detachRecording,
   recordedHealth,
   shiftsByVideo,
-} from "../src/coopRecording";
+} from "../plugins/splatoon3/model/coopRecording";
+import { setRemovedBuiltins } from "../src/host/registry/builtins";
 import { validateBackup } from "../src/validation";
 
 const coopDetailSuffix = "20260302T143000_33333333-3333-3333-3333-333333333333";
@@ -711,6 +713,14 @@ test("备份校验拒绝无录像、非本场头目和越界血量", () => {
     Object.assign(shift, { recording });
     assert.throws(() => validateBackup(backup(p)), /备份结构/);
   }
+  // M9: removing the builtin plugin must not weaken legacy kingHp validation.
+  try {
+    setRemovedBuiltins(["splatoon3"]);
+    Object.assign(shift, { recording: { mediaId: "clip", kingHp: { 辰龙: 50 } } });
+    assert.throws(() => validateBackup(backup(p)), /备份结构/);
+  } finally {
+    setRemovedBuiltins([]);
+  }
 });
 
 test("incremental scan finishes the current page after a known streak", async () => {
@@ -730,7 +740,7 @@ test("incremental scan finishes the current page after a known streak", async ()
   assert.equal(result.parsed.rows[5].sourceId, "row5");
 });
 test("public shift history preserves pages on failure without UUID filtering", async () => {
-  const { readCoopBackfill } = await import("../src/coopImport");
+  const { readCoopBackfill } = await import("../plugins/splatoon3/import/coopImport");
   const data = Array.from({ length: 100 }, (_, i) =>
     statInkCoopSample({ id: "row" + i, uuid: null }),
   );

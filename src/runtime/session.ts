@@ -1,5 +1,9 @@
 import { MediaUpload, readBytes } from "./transfer";
 import { gameId } from "../games";
+import {
+  getRegisteredPlugin,
+  resolveGamePlugin,
+} from "../host/registry/builtins";
 import { retainAnalysis } from "../videoAnalysis";
 import type { Profile } from "../model";
 import { Access, OperationError, requireAccess } from "./access";
@@ -97,15 +101,20 @@ export class RuntimeSession {
         );
         to.id = tab;
         break;
-      case "coop":
-        requireAccess(!p.game, "自建游戏没有打工页面。");
+      case "coop": {
+        const ai = resolveGamePlugin(gameId(p)).ai;
+        requireAccess(
+          ai?.supportsOpenTarget?.(target),
+          "当前游戏没有打工页面。",
+        );
         break;
+      }
       case "record": {
         requireAccess(handle, "请提供记录句柄。");
         const item = this.access.lookup(p, handle);
-        requireAccess(item.kind !== "media", "请提供对局或打工句柄。");
+        requireAccess(item.kind !== "media", "请提供记录句柄。");
         to.id = item.row.id;
-        to.coop = item.kind === "coop";
+        to.coop = item.kind !== "battle";
         break;
       }
       case "highlight": {
@@ -155,15 +164,35 @@ export class RuntimeSession {
       );
     }
     switch (cmd.action) {
-      case "get_context":
+      case "get_context": {
+        const ai = resolveGamePlugin(gameId(p)).ai;
+        const secondaryKind = "coop";
+        const coops =
+          ai?.supportsKind?.(secondaryKind) && ai.listLegacyRecords
+            ? Number(
+                ai.listLegacyRecords(
+                  p,
+                  { kind: secondaryKind, limit: 1, offset: 0 },
+                  {
+                    profileId: p.id,
+                    gameId: gameId(p),
+                    privateText: grants.privateText,
+                    media: grants.media,
+                    analysis: grants.analysis,
+                    highlights: grants.highlights,
+                    write: grants.write,
+                  },
+                ).total ?? 0,
+              )
+            : undefined;
         return {
           data: {
-            game: p.game?.name ?? "斯普拉遁 3",
-            builtIn: !p.game,
+            game: p.game?.name ?? ai?.gameLabel ?? gameId(p),
+            builtIn: getRegisteredPlugin(gameId(p))?.manifest.builtin === true,
             demo: !!p.demo,
             profile: grants.privateText ? p.name.slice(0, 100) : undefined,
             battles: p.battles.length,
-            coops: p.game ? undefined : (p.coops?.length ?? 0),
+            coops,
             media: grants.media ? p.media.length : undefined,
             pluginTabs: grants.navigate ? this.host.tabs() : undefined,
             grants,
@@ -185,6 +214,7 @@ export class RuntimeSession {
             },
           },
         };
+      }
       case "list_records":
         return { data: listRecords(p, cmd.args, a) };
       case "get_record":

@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blank, example } from "../src/core";
-import { demoViews } from "../src/demoData";
-import { builtInView, defaultView } from "../src/savedViews";
+import "../src/bootstrapCore";
+import { blank } from "../src/core";
+import { example } from "../plugins/splatoon3/model/workspaceCore";
+import { demoViews } from "../plugins/splatoon3/model/demoData";
+import {
+  builtInView,
+  defaultView,
+} from "../plugins/splatoon3/model/savedViews";
 
 test("only unchanged presets in the built-in demo are locked", () => {
   const profile = example();

@@ -3,14 +3,15 @@ import assert from "node:assert/strict";
 import { cpus } from "node:os";
 import { performance } from "node:perf_hooks";
 import { produce } from "immer";
-import { blank, filterRows, sortRows, sessionIndex } from "../src/core";
+import { blank, sortRows, sessionIndex } from "../src/core";
+import { filterRows } from "../plugins/splatoon3/model/workspaceCore";
 import {
   parseInput,
   planImport,
   commitImport,
   template,
-} from "../src/importer";
-import { keys, measure, trend, grouped } from "../src/metrics";
+} from "../plugins/splatoon3/import/importer";
+import { keys, measure, trend, grouped } from "../plugins/splatoon3/model/metrics";
 
 test("万局手录数据导入、重导、筛选和统计均可复算", () => {
   const source = JSON.stringify({

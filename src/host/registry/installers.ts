@@ -1,0 +1,416 @@
+import {
+  DEFAULT_MAX_COMPRESSED_BYTES,
+  DEFAULT_MAX_FILES,
+  base64Decode,
+  isSafeRelPath,
+  packPluginPackage,
+  parseAnyPluginManifest,
+  unpackPluginPackage,
+  type GamePluginManifestV3,
+  type UnpackedPluginPackage,
+} from "../../../sdk/v3";
+import type { GamePlugin } from "../../plugins/api";
+import { isBuiltinModuleId } from "./builtins";
+import {
+  clearBuiltinRemoved,
+  getInstalledPackage,
+  saveInstalledPackage,
+  type InstalledPluginRecord,
+  type PluginInstallSource,
+} from "./store";
+import { loadUnpackedPlugin, unstageBundleOnLocalServer } from "./loader";
+import type { Vault } from "../../storage";
+
+export function sanitizeSourceUrl(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = new URL(raw);
+    return parsed.origin + parsed.pathname;
+  } catch {
+    return raw.split(/[?#]/)[0] || undefined;
+  }
+}
+
+export function approvalSignature(preview: {
+  id: string;
+  runtime: "module" | "sandbox";
+  permissions: readonly string[];
+  networkDomains: readonly string[];
+  dirIdentity?: string;
+}): string {
+  return JSON.stringify({
+    id: preview.id,
+    runtime: preview.runtime,
+    permissions: [...preview.permissions].sort(),
+    networkDomains: [...preview.networkDomains].sort(),
+    ...(preview.dirIdentity !== undefined
+      ? { dirIdentity: preview.dirIdentity }
+      : {}),
+  });
+}
+
+export function revokePluginReadAccess(draft: Vault, pluginId: string): void {
+  if (!draft.plugins) return;
+  for (const game of Object.values(draft.plugins)) {
+    const saved = game.saved?.[pluginId];
+    if (!saved?.personal) continue;
+    for (const person of Object.values(saved.personal)) {
+      delete person.read;
+    }
+  }
+}
+
+export type InstallPreview = UnpackedPluginPackage & {
+  source: Exclude<PluginInstallSource, "builtin">;
+  sourceUrl?: string;
+  packageBytes: Uint8Array;
+  runtime: "module" | "sandbox";
+  version: string;
+  permissions: string[];
+  networkDomains: string[];
+  highPrivilege: boolean;
+  mtimeHash?: string;
+};
+
+function isLoopbackHost(hostname: string): boolean {
+  return (
+    hostname === "127.0.0.1" ||
+    hostname === "localhost" ||
+    hostname === "[::1]"
+  );
+}
+
+function collectNetworkDomains(
+  manifest: GamePlugin | GamePluginManifestV3,
+): string[] {
+  if (manifest.apiVersion !== 3 || !manifest.network) return [];
+  const domains = new Set<string>();
+  for (const raw of manifest.network.direct ?? []) {
+    try {
+      domains.add(new URL(raw).host);
+    } catch {
+      domains.add(raw);
+    }
+  }
+  for (const proxy of manifest.network.proxy ?? []) {
+    try {
+      domains.add(new URL(proxy.upstream).host);
+    } catch {
+      domains.add(proxy.upstream);
+    }
+  }
+  for (const cred of manifest.network.credentials ?? []) {
+    try {
+      domains.add(new URL(cred.origin).host);
+    } catch {
+      domains.add(cred.origin);
+    }
+  }
+  return [...domains].sort();
+}
+
+export async function previewPackageBytes(
+  bytes: Uint8Array,
+  source: Exclude<PluginInstallSource, "builtin">,
+  sourceUrl?: string,
+  mtimeHash?: string,
+): Promise<InstallPreview> {
+  const unpacked = await unpackPluginPackage(bytes);
+  const { manifest } = unpacked;
+  const runtime: "module" | "sandbox" =
+    manifest.apiVersion === 3 ? manifest.runtime : "sandbox";
+  const version =
+    manifest.apiVersion === 3
+      ? manifest.version
+      : `0.0.0-v${manifest.apiVersion}`;
+  const permissions = [...(manifest.permissions ?? [])];
+  return {
+    ...unpacked,
+    source,
+    sourceUrl: source === "url" ? sanitizeSourceUrl(sourceUrl) : sourceUrl,
+    packageBytes: new Uint8Array(bytes),
+    runtime,
+    version,
+    permissions,
+    networkDomains: collectNetworkDomains(manifest),
+    highPrivilege: runtime === "module",
+    mtimeHash,
+  };
+}
+
+export async function previewFromFile(file: File): Promise<InstallPreview> {
+  if (file.size > DEFAULT_MAX_COMPRESSED_BYTES) {
+    throw new Error("插件包体积超过 32 MiB 上限");
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return previewPackageBytes(bytes, "upload");
+}
+
+type DirectoryEntryLike = {
+  kind: "file" | "directory";
+  name: string;
+  getFile?: () => Promise<File>;
+  values?: () => AsyncIterable<DirectoryEntryLike>;
+};
+
+export type DirectoryHandleLike = {
+  name: string;
+  values: () => AsyncIterable<DirectoryEntryLike>;
+};
+
+async function walkDirectoryHandle(
+  handle: DirectoryHandleLike,
+  prefix: string,
+  out: Record<string, Uint8Array>,
+  stamp: string[],
+  state: { files: number; totalBytes: number },
+): Promise<void> {
+  for await (const entry of handle.values()) {
+    if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (!isSafeRelPath(rel)) {
+      throw new Error("目录包含非法文件名 " + rel);
+    }
+    if (entry.kind === "directory" && entry.values) {
+      await walkDirectoryHandle(
+        entry as unknown as DirectoryHandleLike,
+        rel,
+        out,
+        stamp,
+        state,
+      );
+      continue;
+    }
+    if (entry.kind === "file" && entry.getFile) {
+      state.files++;
+      if (state.files > DEFAULT_MAX_FILES) {
+        throw new Error("目录文件数超过上限");
+      }
+      const file = await entry.getFile();
+      state.totalBytes += file.size;
+      if (state.totalBytes > DEFAULT_MAX_COMPRESSED_BYTES) {
+        throw new Error("目录总大小超过 32 MiB 上限");
+      }
+      stamp.push(`${rel}:${file.size}:${file.lastModified}`);
+      out[rel] = new Uint8Array(await file.arrayBuffer());
+    }
+  }
+}
+
+export async function previewFromDirectoryHandle(
+  handle: DirectoryHandleLike,
+): Promise<InstallPreview> {
+  const files: Record<string, Uint8Array> = {};
+  const stamp: string[] = [];
+  await walkDirectoryHandle(handle, "", files, stamp, {
+    files: 0,
+    totalBytes: 0,
+  });
+  const manifestBytes = files["plugin.json"];
+  if (!manifestBytes) {
+    throw new Error("所选目录缺少 plugin.json");
+  }
+  delete files["plugin.json"];
+  let rawManifest: unknown;
+  try {
+    rawManifest = JSON.parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(manifestBytes),
+    );
+  } catch {
+    throw new Error("plugin.json 不是有效的 UTF-8 JSON");
+  }
+  const manifest = parseAnyPluginManifest(rawManifest);
+  const packed = await packPluginPackage(manifest, files);
+  const mtimeHash = stamp.sort().join("|");
+  return previewPackageBytes(packed.bytes, "dev-sync", handle.name, mtimeHash);
+}
+
+export async function directorySnapshotStamp(
+  handle: DirectoryHandleLike,
+  prefix = "",
+): Promise<string> {
+  const stamp: string[] = [];
+  for await (const entry of handle.values()) {
+    if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.kind === "directory" && entry.values) {
+      stamp.push(
+        await directorySnapshotStamp(
+          entry as unknown as DirectoryHandleLike,
+          rel,
+        ),
+      );
+    } else if (entry.kind === "file" && entry.getFile) {
+      const file = await entry.getFile();
+      stamp.push(`${rel}:${file.size}:${file.lastModified}`);
+    }
+  }
+  return stamp.filter(Boolean).sort().join("|");
+}
+
+export async function syncFromLocalDir(dirPath: string): Promise<InstallPreview> {
+  const trimmed = dirPath.trim();
+  if (!trimmed) throw new Error("请填写本机插件目录路径");
+  const res = await fetch("/__matchstamp/plugins/dev-sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dir: trimmed }),
+  });
+  const body = (await res.json().catch(() => null)) as
+    | { ok?: boolean; error?: string; packageBase64?: string; mtimeHash?: string }
+    | null;
+  if (!res.ok || !body?.ok || !body.packageBase64) {
+    throw new Error(body?.error || "目录同步失败，请检查路径与清单");
+  }
+  return previewPackageBytes(
+    base64Decode(body.packageBase64),
+    "dev-sync",
+    trimmed,
+    body.mtimeHash,
+  );
+}
+
+async function readBoundedStream(response: Response): Promise<Uint8Array> {
+  const lengthHeader = Number(response.headers.get("content-length") ?? "0");
+  if (lengthHeader > DEFAULT_MAX_COMPRESSED_BYTES) {
+    await response.body?.cancel();
+    throw new Error("远端插件包超过 32 MiB 上限");
+  }
+  if (!response.body) {
+    throw new Error("远端未返回有效内容");
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > DEFAULT_MAX_COMPRESSED_BYTES) {
+      await reader.cancel();
+      throw new Error("远端插件包超过 32 MiB 上限");
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+export async function previewFromUrl(
+  rawUrl: string,
+  options: { localServer: boolean; webMode: boolean },
+): Promise<InstallPreview> {
+  if (!options.localServer && !options.webMode) {
+    throw new Error("离线单文件版已禁用网络下载，请使用本地上传 .mspkg");
+  }
+  const trimmed = rawUrl.trim();
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    throw new Error("请输入有效的插件包 URL");
+  }
+  if (url.username || url.password) {
+    throw new Error("插件包 URL 不得包含账号或密码");
+  }
+  const allowedHttp =
+    options.localServer &&
+    url.protocol === "http:" &&
+    isLoopbackHost(url.hostname);
+  if (url.protocol !== "https:" && !allowedHttp) {
+    throw new Error("仅允许通过 HTTPS 下载插件包");
+  }
+
+  if (options.localServer) {
+    const res = await fetch("/__matchstamp/plugins/fetch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: url.href }),
+    });
+    const body = (await res.json().catch(() => null)) as
+      | { ok?: boolean; error?: string; packageBase64?: string }
+      | null;
+    if (!res.ok || !body?.ok || !body.packageBase64) {
+      throw new Error(body?.error || "下载插件包失败");
+    }
+    return previewPackageBytes(
+      base64Decode(body.packageBase64),
+      "url",
+      url.href,
+    );
+  }
+
+  const response = await fetch(url.href, {
+    method: "GET",
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    cache: "no-store",
+    redirect: "error",
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`远端返回状态 ${response.status}`);
+  }
+  const contentType = response.headers.get("content-type") ?? "";
+  if (contentType.includes("text/html")) {
+    await response.body?.cancel();
+    throw new Error("远端返回了 HTML 页面，不是有效的 .mspkg 插件包");
+  }
+  const bytes = await readBoundedStream(response);
+  return previewPackageBytes(bytes, "url", url.href);
+}
+
+export async function commitInstall(
+  preview: InstallPreview,
+  mutateVault: (change: (draft: Vault) => void) => void,
+  options: {
+    localServer?: boolean;
+    preservePermissions?: boolean;
+    deferClearBuiltinRemoved?: boolean;
+    clearRemovedBuiltin?: boolean;
+  } = {},
+): Promise<InstalledPluginRecord> {
+  if (isBuiltinModuleId(preview.manifest.id) && preview.runtime !== "module") {
+    throw new Error("预装模块插件的同名替换包必须使用 module 运行模式");
+  }
+  const localServer = options.localServer ?? false;
+  // Verify the package actually loads before persisting or modifying vault state.
+  try {
+    await loadUnpackedPlugin(preview, { localServer });
+  } catch (error) {
+    if (localServer) await unstageBundleOnLocalServer(preview.manifest.id);
+    throw error;
+  }
+
+  const existing = await getInstalledPackage(preview.manifest.id);
+  const now = Date.now();
+  const safeSourceUrl =
+    preview.source === "url"
+      ? sanitizeSourceUrl(preview.sourceUrl)
+      : preview.sourceUrl;
+  const record: InstalledPluginRecord = {
+    id: preview.manifest.id,
+    manifest: preview.manifest,
+    packageBytes: new Uint8Array(preview.packageBytes),
+    sha256: preview.sha256,
+    source: preview.source,
+    ...(safeSourceUrl ? { sourceUrl: safeSourceUrl } : {}),
+    installedAt: existing?.installedAt ?? now,
+    updatedAt: now,
+  };
+  await saveInstalledPackage(record);
+  mutateVault((draft) => {
+    if (!options.preservePermissions) {
+      revokePluginReadAccess(draft, record.id);
+    }
+    if (options.clearRemovedBuiltin === true && !options.deferClearBuiltinRemoved) {
+      clearBuiltinRemoved(draft, record.id);
+    }
+  });
+  return record;
+}

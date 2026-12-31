@@ -27,11 +27,21 @@ export function Composer({
   expired,
   done,
 }: Props) {
-  const [source] = useState(() => prepare(profile, subject));
+  const [initState] = useState<{
+    source?: ReturnType<typeof prepare>;
+    error?: string;
+  }>(() => {
+    try {
+      return { source: prepare(profile, subject) };
+    } catch (e) {
+      return { error: failure(e) };
+    }
+  });
+  const source = initState.source;
   const [opt, choose] = useState<Options>({
     recent: false,
     notes: false,
-    scan: source.scan,
+    scan: source?.scan ?? false,
     linked: false,
     pictures: false,
   });
@@ -45,10 +55,33 @@ export function Composer({
   const [message, tell] = useState("");
   const [busy, working] = useState<"capture" | "generate" | "save">();
   const job = useRef<AbortController | null>(null);
-  const preview = useMemo(() => source.preview(opt), [source, opt]);
-  const unmatched = suggestion
-    ? unmatchedNumbers(suggestion.text, preview)
-    : [];
+  const previewState = useMemo(() => {
+    if (!source) return { error: initState.error ?? "无法准备复盘资料。" };
+    try {
+      return { data: source.preview(opt) };
+    } catch (e) {
+      return { error: failure(e) };
+    }
+  }, [source, initState.error, opt]);
+  const preview = previewState.data;
+  const unmatched =
+    suggestion && preview
+      ? unmatchedNumbers(suggestion.text, preview)
+      : [];
+  if (!source || !preview) {
+    return (
+      <div className="ai-compose">
+        <p className="ai-error" role="alert">
+          {previewState.error ?? initState.error ?? "无法准备复盘资料。"}
+        </p>
+        <div className="ai-actions">
+          <button type="button" className="btn" onClick={done}>
+            关闭
+          </button>
+        </div>
+      </div>
+    );
+  }
   const kind = { battle: "对局", coop: "打工", video: "录像", image: "图片" }[
     preview.kind
   ];
@@ -65,6 +98,7 @@ export function Composer({
     job.current = null;
     working(undefined);
   }
+  const activeSource = source;
   async function toggle(key: keyof Options) {
     tell("");
     const value = !opt[key];
@@ -76,8 +110,8 @@ export function Composer({
     job.current = controller;
     working("capture");
     try {
-      source.scope(host.current());
-      const frames = await source.capture(controller.signal);
+      activeSource.scope(host.current());
+      const frames = await activeSource.capture(controller.signal);
       if (!controller.signal.aborted) display(frames);
     } catch (e) {
       if (!controller.signal.aborted) {
@@ -95,16 +129,16 @@ export function Composer({
     working("generate");
     tell("");
     try {
-      source.scope(host.current());
+      activeSource.scope(host.current());
       if (Date.now() >= info.expiresAt)
         throw new Ended("连接已到期，请重新连接。");
-      const evidence = source.collect(opt, question.trim() || prompt, images);
+      const evidence = activeSource.collect(opt, question.trim() || prompt, images);
       const result = await send(
         { action: "draft", session: info.session, evidence },
         controller.signal,
       );
       if (controller.signal.aborted) return;
-      source.scope(host.current());
+      activeSource.scope(host.current());
       const { text } = draft.parse(result);
       edit({ key: crypto.randomUUID(), title, text });
     } catch (e) {
@@ -121,7 +155,7 @@ export function Composer({
     tell("");
     try {
       const { key, title, text } = suggestion;
-      await host.save((p) => source.save(p, key, info.model, title, text));
+      await host.save((p) => activeSource.save(p, key, info.model, title, text));
       done();
     } catch (e) {
       working(undefined);

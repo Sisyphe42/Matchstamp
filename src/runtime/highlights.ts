@@ -1,3 +1,4 @@
+import { gameId } from "../games";
 import {
   clipsFor,
   highlightError,
@@ -49,7 +50,7 @@ function visible(p: Profile, m: Media, a: Access): Clip[] {
   return clipsFor(
     p,
     m,
-    file ? analysisFor(file, !p.game).snapshot().result : undefined,
+    file ? analysisFor(file, gameId(p)).snapshot().result : undefined,
   );
 }
 

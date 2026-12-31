@@ -22,6 +22,7 @@ import { useTourInput } from "./useTourInput";
 type Props = {
   title: string;
   guide: Guide;
+  theme?: string;
   steps: Lesson[];
   index: number;
   restore: boolean;
@@ -129,14 +130,7 @@ function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {
   );
   const title = props.title;
   const label = index + 1 + " / " + steps.length;
-  const theme =
-    guide === "splatoon3"
-      ? ["对局与打工", "逐波复盘"].includes(step.chapter)
-        ? "coop"
-        : guide
-      : guide === "app"
-        ? guide
-        : "plugin";
+  const theme = props.theme ?? (guide === "app" ? "app" : "plugin");
   return (
     <div
       ref={root}

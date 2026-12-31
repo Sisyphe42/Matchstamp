@@ -106,9 +106,9 @@ test("前后跳转跳过同一时刻的图标，离开事件后可回看最近�
 
 test("打工录像时间点与普通书签共用时间轴，保留对战区间", () => {
   const cues = collectCues(media, undefined, () => "对局", [
-    { time: 0, label: "鲑坝" },
-    { time: 5, label: "新卷堡" },
-    { time: 12, label: "超出录像" },
+    { time: 0, label: "鲑坝", title: "打工复盘" },
+    { time: 5, label: "新卷堡", title: "打工复盘" },
+    { time: 12, label: "超出录像", title: "打工复盘" },
   ]);
   assert.deepEqual(
     cues.map((cue) => [cue.time, cue.title, cue.evidence]),

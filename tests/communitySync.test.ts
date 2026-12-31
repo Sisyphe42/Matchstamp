@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { communityServer, destination, statSettings } from "../communityServer";
+import { communityServer, destination, statSettings } from "../plugins/splatoon3/server/proxy";
 import {
   clearBackfill,
   fetchStatInkPage,
@@ -15,8 +15,8 @@ import {
   recentCoopUploads,
   saveBackfill,
   uploadCoverage,
-} from "../src/communitySync";
-import { planImport } from "../src/importer";
+} from "../plugins/splatoon3/import/communitySync";
+import { planImport } from "../plugins/splatoon3/import/importer";
 import type { Battle } from "../src/model";
 
 const path = "/@alice/spl3/index.json?page=1";

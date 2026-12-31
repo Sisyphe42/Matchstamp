@@ -1,5 +1,7 @@
+import { gameId } from "../games";
+import { resolveGamePlugin } from "../host/registry/builtins";
 import { gameTimeAt, localFiles, mediaKey, segmentAt } from "../mediaCore";
-import type { Media, Profile } from "../model";
+import type { Media, Profile, ReviewTarget } from "../model";
 import { analysisFor, type VideoAnalysis } from "../videoAnalysis";
 import { imagePreview, videoPreviews, withVideo } from "../videoFrames";
 import {
@@ -36,7 +38,7 @@ function brief(p: Profile, m: Media, a: Access) {
     linkCount: m.links.length,
     analysis:
       a.grants.analysis && m.kind === "video" && file
-        ? analysisFor(file, !p.game).snapshot().status
+        ? analysisFor(file, gameId(p)).snapshot().status
         : undefined,
   };
 }
@@ -66,9 +68,11 @@ export function getMedia(
     end,
     offset,
   }));
-  const coops = (p.game ? [] : (p.coops ?? []))
-    .filter((c) => c.recording?.mediaId === m.id)
-    .map((c) => ({ record: a.handle("coop", c.id), time: c.recording?.time }));
+  const ai = resolveGamePlugin(gameId(p)).ai;
+  const coops =
+    ai?.mediaRecordLinks?.(p, m.id, (k, id) =>
+      a.handle(k as ReviewTarget, id),
+    ) ?? [];
   const { items, ...page } = paginate(m.marks, q);
   return {
     ...brief(p, m, a),
@@ -224,17 +228,20 @@ export class ScanControl {
       (l) =>
         !record || (record.kind === "battle" && record.row.id === l.battleId),
     );
-    const shifts = (p.game ? [] : (p.coops ?? [])).filter(
-      (c) =>
-        c.recording?.mediaId === m.id &&
-        (!record || (record.kind === "coop" && record.row.id === c.id)),
-    );
+    const ai = resolveGamePlugin(gameId(p)).ai;
+    const allShifts =
+      ai?.mediaRecordLinks?.(p, m.id, (k, id) =>
+        a.handle(k as ReviewTarget, id),
+      ) ?? [];
+    const shifts = record
+      ? allShifts.filter((s) => s.record === q?.record)
+      : allShifts;
     requireAccess(
       !record || links.length || shifts.length,
       "该记录未关联这份录像。",
     );
     const file = loaded(p, m);
-    const job = file ? analysisFor(file, !p.game) : undefined;
+    const job = file ? analysisFor(file, gameId(p)) : undefined;
     if (cmd.action !== "get_video_analysis") {
       requireAccess(a.grants.scan, "未授权发起或取消解析。");
       requireAccess(job, "请先在媒体页连接录像。");
@@ -269,7 +276,7 @@ export class ScanControl {
       status,
       progress,
       source: "local",
-      gameSpecific: !p.game,
+      gameSpecific: !!ai?.hasRichHudAnalysis,
       error:
         status === "error"
           ? "本机解析失败，请在 Matchstamp 检查文件。"
@@ -285,7 +292,7 @@ export class ScanControl {
       (!record ||
         (record.kind === "battle"
           ? !!segmentAt(links, time)
-          : record.row.recording?.time === time));
+          : shifts.some((s) => s.time === time)));
     function locate(time: number) {
       const link = segmentAt(m.links, time);
       return {
@@ -329,9 +336,11 @@ export class ScanControl {
       const left = Math.max(start, from);
       if (end <= left || left > until) return false;
       if (!record) return true;
-      if (record.kind === "coop") {
-        const t = record.row.recording?.time;
-        return t != null && t >= left && t <= until && t < end;
+      if (record.kind !== "battle") {
+        return shifts.some(
+          (s) =>
+            s.time != null && s.time >= left && s.time <= until && s.time < end,
+        );
       }
       return links.some(
         (l) => l.start <= until && l.start < end && (l.end ?? Infinity) > left,
@@ -343,7 +352,14 @@ export class ScanControl {
     const selectedCuts = cuts.filter((c) => point(c.time));
     const selectedGraphs = graphs.filter(point);
     const selectedSegments = segments.filter(span);
-    const selectedHud = hud.filter((h) => point(h.time));
+    const selectedHud = (hud as {
+      time: number;
+      teams?: number[];
+      banners?: unknown;
+      ouch?: unknown;
+      dots?: unknown;
+      result?: unknown;
+    }[]).filter((h) => point(h.time));
     const byKind: Record<string, number> = {};
     for (const e of selectedEvents) byKind[e.kind] = (byKind[e.kind] ?? 0) + 1;
     const rows = () => {
@@ -413,13 +429,7 @@ export class ScanControl {
           })),
         q,
       ),
-      coops: paginate(
-        shifts.map((c) => ({
-          record: a.handle("coop", c.id),
-          time: c.recording?.time,
-        })),
-        q,
-      ),
+      coops: paginate(shifts, q),
       selectedCounts: {
         events: selectedEvents.length,
         graphs: selectedGraphs.length,

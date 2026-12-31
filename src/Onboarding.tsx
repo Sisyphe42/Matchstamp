@@ -1,54 +1,67 @@
-import { useMemo, useState } from "react";
-import {
-  ArrowUpRight,
-  Check,
-  Gamepad2,
-  Play,
-  X,
-} from "lucide-react";
+import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { ArrowUpRight, Check, Gamepad2, Play, X } from "lucide-react";
+import type { GamePluginModule } from "../sdk/v3";
 import { Poster } from "./Generic";
 import { GuideCoach } from "./GuideCoach";
-import {
-  appCourse,
-  gameCourse,
-  titles,
-  type Guide,
-  type Lesson,
-} from "./tourSteps";
-import { gameBadge } from "./Stickers";
-import type { ImportSite } from "./DataTools";
+import { appCourse, titles, type Guide, type Lesson } from "./tourSteps";
 import type { Profile } from "./model";
 import { compileSteps, type GamePlugin } from "./plugins/api";
 import "./tour.css";
 
-type Course = { id: Guide; title: string; summary: string; steps: Lesson[] };
+type Course = {
+  id: Guide;
+  title: string;
+  summary: string;
+  steps: Lesson[];
+  legacySteps?: readonly string[];
+  icon?: string;
+  stepTheme?: (step: Lesson) => string;
+  finishActions?: ComponentType<{
+    online: boolean;
+    exit: (destination?: string) => void;
+  }>;
+};
+
 const app: Course = {
   id: "app",
   title: titles.app,
   summary: "档案、手记、高光与复盘",
   steps: appCourse,
+  legacySteps: ["games", "media", "backup"],
 };
-const splatoon: Course = {
-  id: "splatoon3",
-  title: titles.splatoon3,
-  summary: "对战、日程、打工与导入",
-  steps: gameCourse,
-};
-function gameCourseFor(id?: string, plugin?: GamePlugin): Course | undefined {
-  if (!id) return splatoon;
-  if (!plugin?.guide) return;
+
+function gameCourseFor(
+  profile: Profile,
+  plugin?: GamePlugin,
+  activePlugin?: GamePluginModule,
+): Course | undefined {
+  const moduleCourse = activePlugin?.onboarding?.courses?.[0];
+  if (moduleCourse) {
+    return {
+      id: moduleCourse.id,
+      title: moduleCourse.title,
+      summary: moduleCourse.summary,
+      steps: moduleCourse.lessons,
+      legacySteps: moduleCourse.legacySteps,
+      icon: moduleCourse.icon,
+      stepTheme: moduleCourse.stepTheme,
+      finishActions: moduleCourse.finishActions,
+    };
+  }
+  if (!profile.game || !plugin?.guide) return;
   return {
-    id: `plugin:${plugin.id}:${id}`,
+    id: `plugin:${plugin.id}:${profile.game.id}`,
     title: plugin.guide.title,
     summary: plugin.guide.summary,
     steps: compileSteps(plugin),
   };
 }
 
-export type Destination = ImportSite | "manual" | "backup";
+export type Destination = string;
 type Options = {
   profile: Profile;
   plugin?: GamePlugin;
+  activePlugin?: GamePluginModule;
   online: boolean;
   enter: (course: Guide, step: Lesson, sameCourse: boolean) => void;
   exit: (destination?: Destination) => void;
@@ -58,18 +71,14 @@ type Progress = { status: "pending" | "hidden" | "done"; step: string };
 const key = (id: Guide) => "matchreel-onboarding:" + id;
 const start = (course: Course) => course.steps[0].id;
 function read(course: Course): Progress {
-  const { id, steps } = course;
+  const { id, steps, legacySteps } = course;
   try {
     const value = JSON.parse(localStorage.getItem(key(id)) ?? "null");
     if (["pending", "hidden", "done"].includes(value?.status)) {
-      const legacy =
-        id === "app"
-          ? ["games", "media", "backup"]
-          : id === "splatoon3"
-            ? ["period", "coop", "import"]
-            : [];
       const step =
-        typeof value.step === "number" ? legacy[value.step] : value.step;
+        typeof value.step === "number"
+          ? legacySteps?.[value.step]
+          : value.step;
       if (steps.some((s) => s.id === step))
         return { step, status: value.status };
     }
@@ -100,14 +109,15 @@ function Filmstrip() {
 export function useOnboarding({
   profile,
   plugin,
+  activePlugin,
   online,
   enter,
   exit,
   closeSearch,
 }: Options) {
   const game = useMemo(
-    () => gameCourseFor(profile.game?.id, plugin),
-    [profile.game?.id, plugin],
+    () => gameCourseFor(profile, plugin, activePlugin),
+    [profile, plugin, activePlugin],
   );
   const [progress, setProgress] = useState<Partial<Record<Guide, Progress>>>(
     {},
@@ -133,6 +143,14 @@ export function useOnboarding({
           if (!open) launch(active.course, active.index + 1, false);
         }
       : undefined;
+  useEffect(() => {
+    if (!active || active.course.id === "app") return;
+    if (game?.id !== active.course.id) {
+      setExploring(false);
+      setActive(undefined);
+      exit();
+    }
+  }, [active, game?.id, exit]);
   const available = game ? [app, game] : [app];
   const pending = available.filter((c) => current(c).status === "pending");
   function save(id: Guide, value: Progress) {
@@ -150,7 +168,7 @@ export function useOnboarding({
     setActive({ course, index, restore, visit: (active?.visit ?? 0) + 1 });
   }
   function entry(course: Course) {
-    const { id, steps, title, summary } = course;
+    const { id, steps, title, summary, icon } = course;
     const { status, step } = current(course);
     const index = steps.findIndex((s) => s.id === step);
     const done = status === "done" && !index;
@@ -169,8 +187,8 @@ export function useOnboarding({
           <Check size={20} />
         ) : id === "app" ? (
           <i className="brandMark" aria-hidden="true" />
-        ) : id === "splatoon3" ? (
-          <img src={gameBadge} width={25} height={25} alt="" />
+        ) : icon ? (
+          <img src={icon} width={25} height={25} alt="" />
         ) : (
           <Gamepad2 size={21} />
         )}
@@ -233,16 +251,19 @@ export function useOnboarding({
         <ArrowUpRight size={13} />
       </button>
     );
+    const FinishActions = course.finishActions;
+    const currentStep = steps[index];
     return (
       <GuideCoach
         key={visit}
         guide={guide}
+        theme={course.stepTheme?.(currentStep)}
         title={course.title}
         index={index}
         steps={steps}
         restore={restore}
         next={() => {
-          if (steps[index].action === "search") closeSearch();
+          if (currentStep.action === "search") closeSearch();
           if (index < steps.length - 1) launch(course, index + 1, false);
         }}
         jump={(i) => launch(course, i, true)}
@@ -270,19 +291,13 @@ export function useOnboarding({
                 </button>
               )}
             </>
-          ) : guide !== "splatoon3" ? (
-            action("manual", "手记一局")
+          ) : FinishActions ? (
+            <FinishActions
+              online={online}
+              exit={(dest) => leave("done", dest)}
+            />
           ) : (
-            <>
-              {action("file", "本地文件")}
-              {action("manual", "手记一局")}
-              {online && (
-                <>
-                  {action("stat.ink", "stat.ink 同步")}
-                  {action("splashcat.ink", "Splashcat 同步")}
-                </>
-              )}
-            </>
+            action("manual", "手记一局")
           )
         }
       />
@@ -292,7 +307,9 @@ export function useOnboarding({
     welcome,
     appGuide: entry(app),
     gameGuide: game ? entry(game) : null,
-    helpLesson,
     coach: exploring ? null : coach(),
+    helpLesson,
+    paused:
+      !active && available.some((c) => current(c).step !== start(c)),
   };
 }

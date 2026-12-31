@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import weaponNames from "../src/weaponNames.json" with { type: "json" };
-import { tallyAbilities, weaponKit } from "../src/weaponKits";
-import { parseSplatNet } from "../src/splatnetExport";
+import weaponNames from "../plugins/splatoon3/data/weaponNames.json" with { type: "json" };
+import { tallyAbilities, weaponKit } from "../plugins/splatoon3/model/weaponKits";
+import { parseSplatNet } from "../plugins/splatoon3/import/splatnetExport";
 
 test("parseSplatNet 解析铭牌底图 ID、文字色、3 枚徽章与装备品牌", async () => {
   const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64");

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { graphMoments } from "../src/replayGraph";
+import { graphMoments } from "../plugins/splatoon3/media/replayGraph";
 
 // Generate layout-only fixtures, without storing frames from any recording.
 function sample(time: number, paired = true) {

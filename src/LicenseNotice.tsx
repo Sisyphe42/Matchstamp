@@ -18,7 +18,7 @@ export function LicenseNotice({
   title,
   fallback,
 }: {
-  id: "third-party-licenses" | "splatoon-licenses";
+  id: string;
   title: string;
   fallback?: string;
 }) {

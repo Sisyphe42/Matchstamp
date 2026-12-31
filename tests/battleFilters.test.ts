@@ -5,10 +5,15 @@ import {
   durationOption,
   readDuration,
   specialWeapon,
-} from "../src/battleFacets";
-import { appendField, filterRows, sessionIndex, value } from "../src/core";
-import { filterOptions } from "../src/labels";
-import { medalCounts } from "../src/medals";
+} from "../plugins/splatoon3/model/battleFacets";
+import { sessionIndex } from "../src/core";
+import {
+  appendField,
+  filterRows,
+  value,
+} from "../plugins/splatoon3/model/workspaceCore";
+import { filterOptions } from "../plugins/splatoon3/model/labels";
+import { medalCounts } from "../plugins/splatoon3/model/medals";
 import type { Battle } from "../src/model";
 
 test("rule and mode filters keep their order across imports without inventing options", () => {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readSendou } from "../src/sendou";
+import { readSendou } from "../plugins/splatoon3/import/sendou";
 
 const map = { mode: "SZ", stage: { id: 22, name: "Marlin Airport" } };
 const queue = {

@@ -1,3 +1,5 @@
+import { gameId } from "../games";
+import { resolveGamePlugin } from "../host/registry/builtins";
 import type { Profile, ReviewTarget, Media, Battle, CoopShift } from "../model";
 import { reviewsFor } from "../reviews";
 import type { Grants } from "./protocol";
@@ -90,14 +92,19 @@ export class Access {
       if (kind === "battle") {
         const row = p.battles.find((x) => x.id === id);
         if (row) return { kind, row };
-      }
-      if (kind === "coop" && !p.game) {
-        const row = p.coops?.find((x) => x.id === id);
-        if (row) return { kind, row };
-      }
-      if (kind === "media" && this.grants.media) {
-        const row = p.media.find((x) => x.id === id);
-        if (row) return { kind, row };
+      } else if (kind === "media") {
+        if (this.grants.media) {
+          const row = p.media.find((x) => x.id === id);
+          if (row) return { kind, row };
+        }
+      } else if (resolveGamePlugin(gameId(p)).ai?.supportsKind?.(kind)) {
+        const rows = (p as unknown as Record<string, unknown>)[kind + "s"];
+        if (Array.isArray(rows)) {
+          const row = rows.find(
+            (x) => x && typeof x === "object" && (x as { id?: unknown }).id === id,
+          );
+          if (row) return { kind, row } as Item;
+        }
       }
     }
     throw new OperationError("句柄不存在或已失效，请重新列出记录或素材。");

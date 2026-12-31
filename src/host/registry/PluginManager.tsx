@@ -1,0 +1,621 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  FolderSync,
+  Globe,
+  Puzzle,
+  RefreshCw,
+  ShieldAlert,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { Modal } from "../../Modal";
+import type { Vault } from "../../storage";
+import {
+  approvalSignature,
+  commitInstall,
+  directorySnapshotStamp,
+  previewFromDirectoryHandle,
+  previewFromFile,
+  previewFromUrl,
+  syncFromLocalDir,
+  type DirectoryHandleLike,
+  type InstallPreview,
+} from "./installers";
+import {
+  deleteInstalledPackage,
+  getInstalledPackage,
+  saveInstalledPackage,
+  type InstalledPluginRecord,
+  type PluginInstallSource,
+} from "./store";
+import "./pluginManager.css";
+
+export type ManagedPluginEntry = {
+  id: string;
+  name: string;
+  version: string;
+  runtime: "module" | "sandbox";
+  source: PluginInstallSource;
+  sha256?: string;
+  sourceUrl?: string;
+  loadError?: string;
+};
+
+const SOURCE_LABELS: Record<PluginInstallSource, string> = {
+  builtin: "预装",
+  upload: "本地上传",
+  "dev-sync": "目录同步",
+  url: "URL 下载",
+};
+
+type Props = {
+  entries: ManagedPluginEntry[];
+  localServer: boolean;
+  webMode: boolean;
+  mutateVault: (change: (draft: Vault) => void) => void;
+  onInstalled: (
+    record: InstalledPluginRecord,
+    previous?: InstalledPluginRecord,
+  ) => Promise<void> | void;
+  onRollback?: () => Promise<void> | void;
+  onRemove: (entry: ManagedPluginEntry) => Promise<void> | void;
+  notify: (message: string) => void;
+};
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KiB";
+  return (bytes / (1024 * 1024)).toFixed(2) + " MiB";
+}
+
+export function PluginManager({
+  entries,
+  localServer,
+  webMode,
+  mutateVault,
+  onInstalled,
+  onRollback,
+  onRemove,
+  notify,
+}: Props) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; error?: boolean }>();
+  const [preview, setPreview] = useState<InstallPreview>();
+  const [riskAccepted, setRiskAccepted] = useState(false);
+  const [localDir, setLocalDir] = useState("");
+  const [pluginUrl, setPluginUrl] = useState("");
+  const [dirHandle, setDirHandle] = useState<DirectoryHandleLike>();
+  const [watching, setWatching] = useState(false);
+  const lastStamp = useRef("");
+  const watchGenRef = useRef(0);
+  const dirHandleTokenRef = useRef(0);
+  const approvedDevRef = useRef<{
+    signature: string;
+    dirIdentity: string;
+    dirHandle?: DirectoryHandleLike;
+  } | null>(null);
+  const canPickDirectory =
+    typeof window !== "undefined" &&
+    "showDirectoryPicker" in window &&
+    typeof (window as { showDirectoryPicker?: unknown }).showDirectoryPicker ===
+      "function";
+  const onlineDownload = localServer || webMode;
+
+  const normalizeDirPath = (raw: string) =>
+    "path:" + raw.trim().replaceAll("\\", "/").replace(/\/+$/, "");
+  const currentDirIdentity = () =>
+    dirHandle
+      ? `handle:${dirHandleTokenRef.current}:${dirHandle.name}`
+      : localDir.trim()
+        ? normalizeDirPath(localDir)
+        : "";
+  const invalidateDevWatch = (stopWatching = false) => {
+    watchGenRef.current++;
+    approvedDevRef.current = null;
+    lastStamp.current = "";
+    if (stopWatching) setWatching(false);
+  };
+
+  const installWithRollback = async (
+    candidate: InstallPreview,
+    preservePermissions: boolean,
+  ) => {
+    const previous = await getInstalledPackage(candidate.manifest.id);
+    const record = await commitInstall(candidate, mutateVault, {
+      localServer,
+      preservePermissions,
+      deferClearBuiltinRemoved: true,
+    });
+    try {
+      await onInstalled(record, previous);
+    } catch (error) {
+      if (previous) {
+        await saveInstalledPackage(previous);
+      } else {
+        await deleteInstalledPackage(record.id);
+      }
+      await onRollback?.();
+      throw error;
+    }
+    return record;
+  };
+
+  useEffect(() => {
+    if (!watching) {
+      watchGenRef.current++;
+      return;
+    }
+    if (!dirHandle && !(localServer && localDir.trim())) return;
+    let cancelled = false;
+    const gen = watchGenRef.current;
+    const dirId = currentDirIdentity();
+    const timer = window.setInterval(async () => {
+      if (cancelled || gen !== watchGenRef.current || busy || preview) return;
+      try {
+        let candidate: InstallPreview | undefined;
+        let nextStamp = "";
+        if (dirHandle) {
+          const next = await directorySnapshotStamp(dirHandle);
+          if (cancelled || gen !== watchGenRef.current) return;
+          if (next && next !== lastStamp.current) {
+            nextStamp = next;
+            candidate = await previewFromDirectoryHandle(dirHandle);
+          }
+        } else if (localServer && localDir.trim()) {
+          const synced = await syncFromLocalDir(localDir);
+          if (cancelled || gen !== watchGenRef.current) return;
+          if (synced.mtimeHash && synced.mtimeHash !== lastStamp.current) {
+            nextStamp = synced.mtimeHash;
+            candidate = synced;
+          }
+        }
+        if (!candidate || cancelled || gen !== watchGenRef.current) return;
+        const approved = approvedDevRef.current;
+        const sig = approvalSignature({
+          id: candidate.manifest.id,
+          runtime: candidate.runtime,
+          permissions: candidate.permissions,
+          networkDomains: candidate.networkDomains,
+          dirIdentity: dirId,
+        });
+        const handleMatches = !dirHandle || approved?.dirHandle === dirHandle;
+        if (
+          !approved ||
+          !handleMatches ||
+          approved.dirIdentity !== dirId ||
+          sig !== approved.signature
+        ) {
+          setRiskAccepted(!candidate.highPrivilege);
+          setPreview(candidate);
+          setMessage({
+            text: "检测到插件目录、权限、运行模式或标识变更，请重新审查并确认安装",
+          });
+          return;
+        }
+        lastStamp.current = nextStamp;
+        await installWithRollback(candidate, true);
+        if (!cancelled && gen === watchGenRef.current) {
+          setMessage({ text: `已热更新 ${candidate.manifest.name}` });
+        }
+      } catch (error) {
+        if (!cancelled && gen === watchGenRef.current) {
+          setMessage({
+            text: error instanceof Error ? error.message : "目录监测失败",
+            error: true,
+          });
+        }
+      }
+    }, 2500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [watching, dirHandle, localServer, localDir, busy, preview]);
+
+  async function runPreview(task: () => Promise<InstallPreview>) {
+    setBusy(true);
+    setMessage(undefined);
+    try {
+      const result = await task();
+      setRiskAccepted(!result.highPrivilege);
+      setPreview(result);
+    } catch (error) {
+      setMessage({
+        text: error instanceof Error ? error.message : "插件包读取失败",
+        error: true,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleConfirmInstall() {
+    if (!preview) return;
+    if (preview.highPrivilege && !riskAccepted) return;
+    setBusy(true);
+    try {
+      const dirId =
+        preview.source === "dev-sync" ? currentDirIdentity() : undefined;
+      const record = await installWithRollback(preview, false);
+      if (preview.source === "dev-sync" && dirId) {
+        approvedDevRef.current = {
+          signature: approvalSignature({
+            id: preview.manifest.id,
+            runtime: preview.runtime,
+            permissions: preview.permissions,
+            networkDomains: preview.networkDomains,
+            dirIdentity: dirId,
+          }),
+          dirIdentity: dirId,
+          ...(dirHandle ? { dirHandle } : {}),
+        };
+      }
+      if (preview.mtimeHash) lastStamp.current = preview.mtimeHash;
+      setPreview(undefined);
+      setMessage({ text: `已安装 ${record.manifest.name} (${record.id})` });
+      notify(`已安装插件 ${record.manifest.name}`);
+    } catch (error) {
+      setMessage({
+        text: error instanceof Error ? error.message : "安装失败",
+        error: true,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handlePickDirectory() {
+    const picker = (
+      window as { showDirectoryPicker?: () => Promise<DirectoryHandleLike> }
+    ).showDirectoryPicker;
+    if (!picker) return;
+    try {
+      const handle = await picker();
+      invalidateDevWatch(true);
+      dirHandleTokenRef.current++;
+      setDirHandle(handle);
+      await runPreview(() => previewFromDirectoryHandle(handle));
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setMessage({
+        text: error instanceof Error ? error.message : "无法读取目录",
+        error: true,
+      });
+    }
+  }
+
+  async function handleRemove(entry: ManagedPluginEntry) {
+    const warning =
+      entry.source === "builtin"
+        ? `确认移除预装插件「${entry.name}」？移除后该插件将从界面彻底隐藏，仅能通过外部 .mspkg 插件包、开发目录同步或 URL 重新安装。该游戏现有档案和记录会安全保留。`
+        : `确认移除插件「${entry.name}」？现有档案数据会保留。`;
+    if (!confirm(warning)) return;
+    invalidateDevWatch(true);
+    setBusy(true);
+    setMessage(undefined);
+    try {
+      await onRemove(entry);
+      setMessage({ text: `已移除插件 ${entry.id}` });
+      notify(`已移除插件 ${entry.name}`);
+    } catch (error) {
+      setMessage({
+        text: error instanceof Error ? error.message : "移除失败",
+        error: true,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section
+      className="settingsGroup pluginManagerCard"
+      id="runtime-plugins"
+      aria-label="插件管理"
+    >
+      <h2 className="settingsGroupTitle">
+        <Puzzle size={15} aria-hidden="true" />
+        插件管理
+      </h2>
+      <div className="settingsCard">
+        {entries.length === 0 ? (
+          <div className="settingRow">
+            <div className="settingInfo">
+              <b>当前没有已安装插件</b>
+              <small>可通过下方上传 .mspkg 包、目录同步或 HTTPS 链接安装。</small>
+            </div>
+          </div>
+        ) : (
+          entries.map((entry) => (
+            <div className="settingRow" key={entry.id} data-plugin-entry={entry.id}>
+              <div className="settingInfo">
+                <b className="pluginMetaLine">
+                  <span>{entry.name}</span>
+                  <span className="pluginBadge">{SOURCE_LABELS[entry.source]}</span>
+                  <span className="pluginBadge muted">
+                    {entry.runtime === "module" ? "模块级 v3" : "沙箱"}
+                  </span>
+                  {entry.loadError && (
+                    <span className="pluginBadge" role="alert">
+                      加载失败
+                    </span>
+                  )}
+                </b>
+                <small>
+                  {entry.id} · v{entry.version}
+                  {entry.sha256 ? ` · SHA-256 ${entry.sha256.slice(0, 12)}` : ""}
+                  {entry.loadError ? ` · ${entry.loadError}` : ""}
+                </small>
+              </div>
+              <button
+                type="button"
+                className="btn settingBtn danger"
+                disabled={busy}
+                aria-label={`移除插件 ${entry.name}`}
+                onClick={() => void handleRemove(entry)}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                移除
+              </button>
+            </div>
+          ))
+        )}
+
+        <div className="settingRow">
+          <div className="settingInfo">
+            <b>本地上传 .mspkg</b>
+            <small>从本机选择经过校验的插件包安装，兼容 v2 沙箱与 v3 模块插件。</small>
+          </div>
+          <div className="settingControl">
+            <input
+              ref={fileInput}
+              hidden
+              type="file"
+              accept=".mspkg"
+              aria-label="选择 .mspkg 插件包"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void runPreview(() => previewFromFile(file));
+              }}
+            />
+            <button
+              type="button"
+              className="btn settingBtn"
+              disabled={busy}
+              onClick={() => fileInput.current?.click()}
+            >
+              <Upload size={14} aria-hidden="true" />
+              上传插件包
+            </button>
+          </div>
+        </div>
+
+        <div className="settingRow stackRow">
+          <div className="settingInfo">
+            <b>开发目录同步</b>
+            <small>
+              {localServer
+                ? "可填写本机插件目录路径或选择浏览器目录，修改后可自动热更新。"
+                : canPickDirectory
+                  ? "选择包含 plugin.json 的本机目录并校验打包，支持变更监测。"
+                  : "当前浏览器不支持直接选择目录，请使用本机版或上传 .mspkg。"}
+            </small>
+          </div>
+          <div className="pluginInstallGrid">
+            {localServer && (
+              <div className="pluginInlineForm">
+                <input
+                  type="text"
+                  aria-label="本机插件目录路径"
+                  placeholder="例如 D:\plugins\my-game"
+                  value={localDir}
+                  onChange={(e) => {
+                    invalidateDevWatch(true);
+                    setLocalDir(e.target.value);
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn settingBtn"
+                  disabled={busy || !localDir.trim()}
+                  onClick={() =>
+                    void runPreview(() => syncFromLocalDir(localDir))
+                  }
+                >
+                  <FolderSync size={14} aria-hidden="true" />
+                  同步目录
+                </button>
+              </div>
+            )}
+            <div className="pluginInlineForm">
+              {canPickDirectory && (
+                <button
+                  type="button"
+                  className="btn settingBtn"
+                  disabled={busy}
+                  onClick={() => void handlePickDirectory()}
+                >
+                  <FolderSync size={14} aria-hidden="true" />
+                  {dirHandle ? `重选目录 (${dirHandle.name})` : "选择目录"}
+                </button>
+              )}
+              {(dirHandle || (localServer && localDir.trim())) && (
+                <>
+                  <button
+                    type="button"
+                    className="btn settingBtn"
+                    disabled={busy}
+                    onClick={() =>
+                      void runPreview(() =>
+                        dirHandle
+                          ? previewFromDirectoryHandle(dirHandle)
+                          : syncFromLocalDir(localDir),
+                      )
+                    }
+                  >
+                    <RefreshCw size={14} aria-hidden="true" />
+                    重新校验
+                  </button>
+                  <label className="settingToggleLabel">
+                    <input
+                      type="checkbox"
+                      className="settingToggleInput"
+                      checked={watching}
+                      onChange={(e) => {
+                      if (!e.target.checked) watchGenRef.current++;
+                      setWatching(e.target.checked);
+                    }}
+                    />
+                    <span>自动监测变更</span>
+                  </label>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="settingRow stackRow">
+          <div className="settingInfo">
+            <b>URL 网络下载</b>
+            <small>
+              {onlineDownload
+                ? "仅支持 HTTPS 插件包直链；下载后需核对权限与 SHA-256 再安装，不发送 Cookie。"
+                : "离线单文件版已禁用网络下载，请使用本地上传 .mspkg。"}
+            </small>
+          </div>
+          <div className="pluginInlineForm">
+            <input
+              type="url"
+              aria-label="插件包 HTTPS 链接"
+              placeholder="输入 .mspkg 下载地址"
+              disabled={!onlineDownload || busy}
+              value={pluginUrl}
+              onChange={(e) => setPluginUrl(e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn settingBtn"
+              disabled={!onlineDownload || busy || !pluginUrl.trim()}
+              onClick={() =>
+                void runPreview(() =>
+                  previewFromUrl(pluginUrl, { localServer, webMode }),
+                )
+              }
+            >
+              <Globe size={14} aria-hidden="true" />
+              拉取并校验
+            </button>
+          </div>
+        </div>
+
+        {message && (
+          <div className="settingRow">
+            <p
+              className={
+                "pluginManagerNotice" + (message.error ? " error" : "")
+              }
+              role="status"
+            >
+              {message.text}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {preview && (
+        <Modal
+          title="审查并安装插件"
+          close={() => {
+            if (!busy) setPreview(undefined);
+          }}
+        >
+          <div className="pluginReviewBox">
+            <dl className="pluginReviewMeta">
+              <dt>名称</dt>
+              <dd>{preview.manifest.name}</dd>
+              <dt>ID</dt>
+              <dd>{preview.manifest.id}</dd>
+              <dt>版本</dt>
+              <dd>{preview.version}</dd>
+              <dt>运行模式</dt>
+              <dd>
+                {preview.runtime === "module"
+                  ? "模块级 v3（与宿主同域运行）"
+                  : "沙箱 iframe"}
+              </dd>
+              <dt>来源</dt>
+              <dd>
+                {SOURCE_LABELS[preview.source]}
+                {preview.sourceUrl ? ` · ${preview.sourceUrl}` : ""}
+              </dd>
+              <dt>权限</dt>
+              <dd>
+                {preview.permissions.length
+                  ? preview.permissions.join(", ")
+                  : "无额外权限"}
+              </dd>
+              <dt>联网域名</dt>
+              <dd>
+                {preview.networkDomains.length
+                  ? preview.networkDomains.join(", ")
+                  : "无"}
+              </dd>
+              <dt>文件 / 大小</dt>
+              <dd>
+                {preview.fileCount} 个文件 · {formatBytes(preview.totalBytes)}
+              </dd>
+              <dt>SHA-256</dt>
+              <dd>{preview.sha256}</dd>
+            </dl>
+
+            {entries.some((e) => e.id === preview.manifest.id) && (
+              <div className="pluginReviewWarn" role="status">
+                <div>
+                  将替换已安装的同 ID 插件（{preview.manifest.id}），此前授予的数据读取权限将被重置。
+                </div>
+              </div>
+            )}
+
+            {preview.highPrivilege && (
+              <div className="pluginReviewWarn" role="alert">
+                <div>
+                  <ShieldAlert size={15} aria-hidden="true" />{" "}
+                  模块级插件可完全访问宿主页面与本地档案，仅在你完全信任来源时安装。
+                </div>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={riskAccepted}
+                    onChange={(e) => setRiskAccepted(e.target.checked)}
+                  />
+                  我已核对来源与 SHA-256，信任此模块级插件
+                </label>
+              </div>
+            )}
+
+            <div className="row wrap">
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() => setPreview(undefined)}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                className="btn primary"
+                disabled={busy || (preview.highPrivilege && !riskAccepted)}
+                onClick={() => void handleConfirmInstall()}
+              >
+                确认安装
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}

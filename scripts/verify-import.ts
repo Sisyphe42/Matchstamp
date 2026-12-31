@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
-import { destination } from "../communityServer";
-import { readStatInkBackfill, type StatInkGet } from "../src/communitySync";
+import { destination } from "../plugins/splatoon3/server/proxy";
+import { readStatInkBackfill, type StatInkGet } from "../plugins/splatoon3/import/communitySync";
 import {
   readCoopBackfill,
   commitCoopImport,
   planCoopImport,
   parseStatInkCoop,
   undoCoopBatch,
-} from "../src/coopImport";
-import { planImport, commitImport, parseStatInk } from "../src/importer";
-import { backup, restore, blank, eligible, standard } from "../src/core";
+} from "../plugins/splatoon3/import/coopImport";
+import { planImport, commitImport, parseStatInk } from "../plugins/splatoon3/import/importer";
+import { backup, restore, blank } from "../src/core";
+import { eligible, standard } from "../plugins/splatoon3/model/workspaceCore";
 
 const user = process.argv[2];
 if (!user || !/^\w{1,64}$/.test(user))

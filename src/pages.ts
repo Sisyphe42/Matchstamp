@@ -9,5 +9,13 @@ export const pages: Record<Page, string> = {
   settings: "资料与设置",
 };
 
-export const workspacePages = { ...pages, rotations: "日程" };
-export type WorkspacePage = keyof typeof workspacePages;
+export type WorkspacePage = Page | string;
+
+export function pageLabel(
+  page: string,
+  tabs?: { id: string; label: string; route?: string }[],
+): string {
+  if (Object.hasOwn(pages, page)) return pages[page as Page];
+  const matched = tabs?.find((tab) => tab.route === page || tab.id === page);
+  return matched?.label ?? page;
+}

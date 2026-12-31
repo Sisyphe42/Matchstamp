@@ -2,9 +2,14 @@ import { defineConfig, type PreviewServer, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import packageInfo from "./package.json" with { type: "json" };
-import { communityServer, localStatSettings } from "./communityServer";
-import { loadPlugins } from "./scripts/plugin-catalog";
+import { communityServer, localStatSettings } from "./plugins/splatoon3/server/proxy";
+import {
+  listV3PluginManifests,
+  loadPlugins,
+  validateV3PluginManifests,
+} from "./scripts/plugin-catalog";
 import http from "node:http";
 
 async function localRuntime({
@@ -14,6 +19,11 @@ async function localRuntime({
   if (!(httpServer instanceof http.Server)) return;
   const { attachRuntime } = await import("./mcp/endpoint");
   middlewares.use(attachRuntime(httpServer, true).middleware);
+}
+
+async function localPluginServer({ middlewares }: ViteDevServer | PreviewServer) {
+  const { pluginServer } = await import("./server/pluginServer");
+  middlewares.use(pluginServer(fetch, true));
 }
 
 function packageLicenses(packages: string[]) {
@@ -40,6 +50,8 @@ function notices(id: string, license: string) {
 export default defineConfig(({ mode, command, isPreview }) => {
   // Only the explicit local demo build may include the two known recordings.
   // Never expose the working directory or copy other footage and analysis files.
+  // Always validate v3 plugin manifests across all build modes (including web).
+  validateV3PluginManifests();
   const demo = mode === "demo";
   const runtime = mode === "runtime";
   const web = mode === "web";
@@ -99,6 +111,11 @@ export default defineConfig(({ mode, command, isPreview }) => {
         configurePreviewServer: mcp ? localRuntime : undefined,
       },
       {
+        name: "local-plugin-server",
+        configureServer: web ? undefined : localPluginServer,
+        configurePreviewServer: mcp ? localPluginServer : undefined,
+      },
+      {
         name: "local-community-reader",
         configureServer(server) {
           if (!web)
@@ -122,11 +139,14 @@ export default defineConfig(({ mode, command, isPreview }) => {
           order: "post",
           handler(html) {
             const connections = web
-              ? "'self' stat.ink splashcat.ink/graphql sendou.ink/api/ splatoon3.ink/data/schedules.json"
+              ? "'self' https:"
               : mcp
                 ? "'self'"
                 : "'none'";
-            const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; base-uri 'none'; form-action 'none'; connect-src ${connections}`;
+            const scripts = mcp
+              ? "'self' 'unsafe-inline'"
+              : "'unsafe-inline' blob:";
+            const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src ${scripts}; img-src data: blob:; media-src blob:; font-src data:; base-uri 'none'; form-action 'none'; connect-src ${connections}`;
             return html
               .replace(
                 "<head>",
@@ -151,10 +171,17 @@ export default defineConfig(({ mode, command, isPreview }) => {
                       "@fontsource/archivo-black",
                     ]),
                   ) +
-                  notices(
-                    "splatoon-licenses",
-                    readFileSync("docs/licenses/SplatoonFonts.txt", "utf8"),
-                  ) +
+                  listV3PluginManifests()
+                    .filter(({ manifest }) => manifest.builtin)
+                    .flatMap(({ dir, manifest }) =>
+                      (manifest.assets?.licenses ?? []).map((license) =>
+                        notices(
+                          license.templateId ?? manifest.id + "-licenses",
+                          readFileSync(join(dir, license.file), "utf8"),
+                        ),
+                      ),
+                    )
+                    .join("") +
                   "</body>",
               );
           },

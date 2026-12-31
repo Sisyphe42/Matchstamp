@@ -28,7 +28,7 @@ try {
     buffer: Buffer.from("<svg/>"),
   });
   await expect(p.getByRole("alert")).toContainText("有效");
-  await input.setInputFiles("src/art/world-pc-description_img.png");
+  await input.setInputFiles("plugins/splatoon3/assets/art/world-pc-description_img.png");
   await expect(p.locator(".coverPreview img")).toBeVisible();
   await p.locator(".coverPreview img").evaluate((img) => img.decode());
   const box = await p.locator(".coverPreview").boundingBox();

@@ -14,7 +14,7 @@ import {
 import type { Actions, Battle, GameCover } from "./model";
 import type { Defaults } from "./plugins/api";
 import "./covers.css";
-import { Modal } from "./Home";
+import { Modal } from "./Modal";
 import { HighlightNotes } from "./HighlightLibrary";
 import { clock, day, duration } from "./labels";
 import { download, sortRows } from "./core";
@@ -34,6 +34,8 @@ import "./generic.css";
 
 type GenericProps = Actions & {
   page: "home" | "battles" | "analysis" | "notes";
+  drilled?: { ids: Set<string>; label: string };
+  clearDrill?: () => void;
 };
 const dimensionLabels = { stage: "场地", weapon: "角色 / 配置", mode: "模式" };
 const dimensions = Object.keys(dimensionLabels) as Dimension[];
@@ -249,10 +251,12 @@ function Collection(a: GenericProps) {
       matching(
         page === "notes"
           ? all.filter((b) => b.notes || b.tags?.length || b.favorite)
-          : all,
+          : a.drilled
+            ? all.filter((b) => a.drilled!.ids.has(b.id))
+            : all,
         q,
       ),
-    [all, page, q],
+    [all, page, q, a.drilled],
   );
   const rows = !date ? items : items.filter((b) => day(b.time) === date);
   const groups = page === "analysis" ? breakdown(rows, dim) : [];
@@ -304,6 +308,18 @@ function Collection(a: GenericProps) {
             <b>回看现场</b>
             <p>在媒体库关联录像，把关键时刻存成书签，带着问题回看。</p>
           </div>
+        </div>
+      )}
+      {a.drilled && !top && page === "battles" && (
+        <div className="row wrap scopeBar drillBar">
+          <b>
+            {a.drilled.label} · {rows.length} 局
+          </b>
+          {a.clearDrill && (
+            <button type="button" className="textBtn" onClick={a.clearDrill}>
+              全部记录
+            </button>
+          )}
         </div>
       )}
       {!!all.length && !top && (

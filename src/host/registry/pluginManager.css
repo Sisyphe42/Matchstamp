@@ -1,0 +1,116 @@
+.missingPlugin {
+  max-width: 680px;
+  margin: 40px auto;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.missingPluginHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.missingPluginHeader svg {
+  color: var(--accent);
+  flex: none;
+}
+.missingPluginHeader h2 {
+  margin: 0;
+}
+.missingPluginStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.missingPluginActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.pluginManagerCard .pluginMetaLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pluginBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--tint);
+  color: var(--accent);
+}
+.pluginBadge.muted {
+  background: var(--well);
+  color: var(--muted);
+}
+.pluginInstallGrid {
+  display: grid;
+  gap: 12px;
+}
+.pluginInlineForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+.pluginInlineForm input[type="text"],
+.pluginInlineForm input[type="url"] {
+  flex: 1 1 220px;
+  min-width: 0;
+  font-size: 13px;
+}
+.pluginManagerNotice {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pluginManagerNotice.error {
+  color: var(--danger, #d93025);
+}
+.pluginReviewBox {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pluginReviewMeta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  font-size: 13px;
+  margin: 0;
+}
+.pluginReviewMeta dt {
+  color: var(--muted);
+}
+.pluginReviewMeta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+.pluginReviewWarn {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--danger, #d93025);
+  background: color-mix(in srgb, var(--danger, #d93025) 10%, transparent);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pluginReviewWarn label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}

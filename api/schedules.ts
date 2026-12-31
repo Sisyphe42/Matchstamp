@@ -1,5 +1,5 @@
-import { hour } from "../src/rotations/cache";
-import { publicScheduleCache } from "../src/rotations/upstream";
+import { hour } from "../plugins/splatoon3/rotations/cache";
+import { publicScheduleCache } from "../plugins/splatoon3/rotations/upstream";
 
 export const config = { runtime: "edge" };
 const schedules = publicScheduleCache(fetch);

@@ -1,21 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  blank,
-  eligible,
-  example,
-  sortRows,
-  sessionIndex,
-  filterRows,
-  publicRows,
-  restore,
-  backup,
-} from "../src/core";
+import { blank, sortRows, sessionIndex, publicRows, restore, backup } from "../src/core";
+import { eligible, example, filterRows } from "../plugins/splatoon3/model/workspaceCore";
 import { applyChanges, changes } from "../src/bulk";
 import { replaceParent } from "../src/storage";
-import { measure } from "../src/metrics";
+import { measure } from "../plugins/splatoon3/model/metrics";
 import { readFileSync } from "node:fs";
-import { parseStatInk } from "../src/importer";
+import { parseStatInk } from "../plugins/splatoon3/import/importer";
 
 test("reject conflicting writes even if local revision catches up", () => {
   const a = { current: "d", rev: 8, commit: "other", profiles: [] };

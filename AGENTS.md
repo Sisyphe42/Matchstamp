@@ -13,9 +13,11 @@
 
 ## 游戏接入
 
-- 《斯普拉遁 3》由宿主直接实现，未通过游戏插件清单加载。内置游戏、自建游戏、插件摘要和外部助手按需复用[分析函数](sdk/analysis.ts)。档案未设置 `Profile.game` 时，[`gameId()`](src/games.ts) 返回 `splatoon3`。保留该标识和旧档案的读取方式，不能用游戏名、皮肤或插件 ID 判断档案归属。
+- 《斯普拉遁 3》已作为 SDK v3 `module` 插件迁移至 [plugins/splatoon3/](plugins/splatoon3/plugin.json)，经 [src/bootstrap.ts](src/bootstrap.ts)（Node 测试经 [src/bootstrapCore.ts](src/bootstrapCore.ts)）默认预装。宿主注册表 [src/host/registry/builtins.ts](src/host/registry/builtins.ts) 不静态引用具体游戏插件。预装插件支持 2B 严格移除（移除后彻底消失且不提供内置恢复目录，仅能通过外部 `.mspkg` 上传、开发目录同步或 HTTPS URL 重新安装）；已有档案和媒体安全保留并显示缺失提示。
+- 宿主核心、设置、引导、媒体库和 AI/MCP 适配层保持与具体游戏解耦，通过 [sdk/v3/](sdk/v3/index.ts) 契约与 [HostRuntimeShared](src/host/registry/loader.ts) 共享运行时协作。静态边界由 [架构守卫测试](tests/architecture-boundary.test.ts) 自动校验。
+- 内置游戏、自建游戏、插件摘要和外部助手按需复用[分析函数](sdk/analysis.ts)。档案未设置 `Profile.game` 时，[`gameId()`](src/games.ts) 返回 `splatoon3`。保留该标识、`VaultV2` 迁移（兼容 v1/v2 备份）及 Hash 路由 `#/g/<gameId>/p/<profileId>/<page>`，不能用游戏名、皮肤或插件 ID 判断档案归属。
 - 给自建游戏增加专属页面、手记默认值或入门引导时，优先使用[游戏插件 SDK](docs/game-plugins.md)。插件可以自定页面内容和交互。侧栏、总览入口、随页讲解和引导目标通过清单接入。
-- 如果插件缺少必要能力，先分清哪些操作由宿主完成，哪些数据可以按权限提供。可复用的能力通过公开接口扩展，避免在宿主里按某个插件的 ID 写特例。内置游戏直接使用的组件和数据字段不属于公开接口。
+- 如果插件缺少必要能力，先分清哪些操作由宿主完成，哪些数据可以按权限提供。可复用的能力通过公开接口扩展，避免在宿主里按某个插件的 ID 写特例。
 
 ## 设置与数据
 
@@ -35,7 +37,7 @@
 
 ## 公开网页版
 
-- [Vercel 发布](docs/vercel.md)使用 `npm run build:web`。静态产物只有 `dist-web/index.html`，另部署一个[只读上传编号函数](api/stat-uploads.ts)。各版本共用仓库[内置图片](src/previewImages.ts)与[纹理](src/previewTextures.css)。本机扩展包 `splat-assets/`、个人录像和本地构建产物不得上传。新增素材时同步[署名与范围](ASSETS.md#公开网页版)、[产物校验](scripts/check-web.mjs)和 [CLI 上传清单](.vercelignore)。
+- [Vercel 发布](docs/vercel.md)使用 `npm run build:web`。静态产物只有 `dist-web/index.html`，另部署[日程共享缓存函数](api/schedules.ts)与[只读上传编号函数](api/stat-uploads.ts)。各版本共用仓库[内置图片](plugins/splatoon3/assets/previewImages.ts)、[纹理](plugins/splatoon3/assets/previewTextures.css)与[字体版权文件](plugins/splatoon3/licenses/SplatoonFonts.txt)。本机扩展包 `splat-assets/`、个人录像和本地构建产物不得上传。新增素材时同步[署名与范围](ASSETS.md#公开网页版)、[产物校验](scripts/check-web.mjs)和 [CLI 上传清单](.vercelignore)。
 - 网页版支持长期记录。不得读取本机插件、环境密钥、演示录像或运行时配置。用户选择的本地录像可在浏览器内播放和解析，原件不上传。界面与 README 明示缓存和网站数据可能被自动清理，说明持久存储及备份范围。
 - 公开战绩由用户主动从 stat.ink 和 Splashcat 匿名直读。Sendou 令牌只发往官方查询接口。仅用户阅读说明并选择密钥核对后，才可经同站函数把 stat.ink 密钥转给两个固定的上传编号接口。禁止保存、记录或回显密钥。页面和 Vercel 的连接白名单同步更新，未知路径返回 404。
 - 网页社区凭证默认临时使用，明确保存时按档案与来源[在浏览器加密](src/webCredentials.ts)。口令不持久化、不上传，凭证不进档案或备份。关闭窗口、切换来源后锁定，删除档案时清除对应密文。普通离线版保持断网。改动公开入口时执行 `node e2e/web.mjs`，发布后带正式地址复测。跨版本共用界面仍按本机流程回归。

@@ -53,8 +53,8 @@ Matchstamp 内置的选项按影响范围分区。只影响一份档案的选项
 | 任天堂 | [从头开始《斯普拉遁 3》。享受「线上游玩」篇。](https://www.nintendo.com/tw/topics/article/JthUqPoyGKQxbxw0AmHPW) | 一般、蛮颓和私人比赛按模式介绍，区域等列作规则，界面采用「模式」和「规则」区分两个筛选维度。 |
 | 鱿鱼圈 3 | [打工记录的公开前端](https://api.lp1.av5ja.srv.nintendo.net/static/js/main.8f32ce85.js) | 评价条到 99 点时填满，高于 99 点仍显示实际分数，便于和应用内记录直接对照。 |
 | Famitsu | [鱿鱼圈 3 使用指南中的打工实绩页](https://www.famitsu.com/news/202210/20279773.html) | 用于核对绿色评价文字、深色底和橙红色圆角进度条。页面自行绘制液面，关闭动画时仍显示进度。 |
-| [SplatLab 中文版](https://splat-lab.net/zh) | [搜索对战](https://splat-lab.net/zh?view=search)可组合武器、场地、规则、胜负等条件，并将对战加入播放列表。[单局示例](https://splat-lab.net/zh/matches/23408)把同武器对战和双方武器放在录像旁。 | 复盘时先找到可比较的对局，再按需连看。优先复用[对局筛选](../src/Battles.tsx)和[录像区间](../src/MediaLibrary.tsx)，避免用户在媒体页重新输入条件。 |
-| [stat.ink](https://stat.ink/) | [KO 统计](https://stat.ink/entire/knockout3)按场地与规则展示 X 比赛的 KO 和用时。[武器](https://stat.ink/api/v3/weapon)与[场地](https://stat.ink/api/v3/stage)目录可核对名称和标识。 | [导入器](../src/importer.ts)区分击杀与含助攻击倒。[分析矩阵](../src/Analysis.tsx)保留当前档案的样本量与分母，KO 未知和涂地局不计入 KO 率。若将来对照社区数据，要对齐赛季、队列、场地和规则，单列双方样本。 |
+| [SplatLab 中文版](https://splat-lab.net/zh) | [搜索对战](https://splat-lab.net/zh?view=search)可组合武器、场地、规则、胜负等条件，并将对战加入播放列表。[单局示例](https://splat-lab.net/zh/matches/23408)把同武器对战和双方武器放在录像旁。 | 复盘时先找到可比较的对局，再按需连看。优先复用[对局筛选](../plugins/splatoon3/ui/Battles.tsx)和[录像区间](../src/MediaLibrary.tsx)，避免用户在媒体页重新输入条件。 |
+| [stat.ink](https://stat.ink/) | [KO 统计](https://stat.ink/entire/knockout3)按场地与规则展示 X 比赛的 KO 和用时。[武器](https://stat.ink/api/v3/weapon)与[场地](https://stat.ink/api/v3/stage)目录可核对名称和标识。 | [导入器](../plugins/splatoon3/import/importer.ts)区分击杀与含助攻击倒。[分析矩阵](../plugins/splatoon3/ui/Analysis.tsx)保留当前档案的样本量与分母，KO 未知和涂地局不计入 KO 率。若将来对照社区数据，要对齐赛季、队列、场地和规则，单列双方样本。 |
 | [Sendou.ink](https://sendou.ink/) | [录像库](https://sendou.ink/vods)在录像条目旁列出作者和武器。另有[阵容分析](https://sendou.ink/comp-analyzer)、[配装库](https://sendou.ink/builds)和[地图规划](https://sendou.ink/plans)。 | 录像关联对局后可从[已有选手记录](../src/model.ts)取双方武器，放在播放器旁按需展开。阵容来自对局记录，缺少装备或玩家身份时保留未知，不从切镜推断。 |
 
 ### 优先探索的复盘流程

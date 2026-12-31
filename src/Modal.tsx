@@ -1,0 +1,48 @@
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { X } from "lucide-react";
+
+export function Modal({
+  title,
+  children,
+  close,
+  wide = false,
+}: {
+  title: string;
+  children: ReactNode;
+  close: () => void;
+  wide?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  // Close before detaching the dialog so the browser can restore its opener.
+  useLayoutEffect(() => {
+    const d = ref.current!;
+    d.showModal();
+    d.querySelector<HTMLInputElement>("[data-search-input]")?.select();
+    return () => d.close();
+  }, []);
+  return (
+    <dialog
+      className={"sheet " + (wide ? "wide" : "")}
+      aria-label={title}
+      ref={ref}
+      onCancel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <div className="sheetContent">
+        <div className="row between sheetTitle">
+          <h2>{title}</h2>
+          <button aria-label="关闭" onClick={close}>
+            <X />
+          </button>
+        </div>
+        <div className="sheetBody">{children}</div>
+      </div>
+    </dialog>
+  );
+}

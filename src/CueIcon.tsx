@@ -1,9 +1,3 @@
-import splats from "./splatAssets/battleUI/splats.png";
-import splatted from "./splatAssets/battleUI/splatted.png";
-import squid from "./splatAssets/battleUI/squid.png";
-import octo from "./splatAssets/battleUI/octo.png";
-import medal from "./splatAssets/medal/IconMedal_00.png";
-import turf from "./splatAssets/battleUI/regular.png";
 import {
   Bookmark,
   ChartSpline,
@@ -12,10 +6,10 @@ import {
   Sparkles,
   Scissors,
 } from "lucide-react";
+import { resolveGamePlugin } from "./host/registry/builtins";
 import type { Cue } from "./reelTimeline";
 
-const art = { kill: splats, death: splatted, start: turf, result: medal };
-const glyph = {
+const glyph: Record<string, typeof Flag> = {
   review: Sparkles,
   cut: Scissors,
   mark: Bookmark,
@@ -24,25 +18,9 @@ const glyph = {
   finish: Flag,
 };
 
-export function CueIcon({ cue }: { cue: Cue }) {
+export function CueIcon({ cue, gameId }: { cue: Cue; gameId?: string }) {
   const { kind, title } = cue;
-  const count =
-    kind === "kill" ? ["", "", "双杀", "三杀", "四杀"].indexOf(title) : -1;
-  if (kind === "switch")
-    return (
-      <span aria-hidden className="cue-swap">
-        <img src={squid} alt="" />
-        <img src={octo} alt="" />
-      </span>
-    );
-  if (
-    kind === "review" ||
-    kind === "cut" ||
-    kind === "mark" ||
-    kind === "link" ||
-    kind === "graph" ||
-    kind === "finish"
-  ) {
+  if (Object.hasOwn(glyph, kind)) {
     const Icon = glyph[kind];
     return (
       <Icon
@@ -53,13 +31,11 @@ export function CueIcon({ cue }: { cue: Cue }) {
       />
     );
   }
-  return (
-    <span
-      aria-hidden
-      className="cue-art"
-      data-streak={count > 1 ? count : undefined}
-    >
-      <img src={art[kind]} alt="" />
-    </span>
-  );
+  const customMap = gameId
+    ? resolveGamePlugin(gameId).media?.cueIcons
+    : undefined;
+  const Custom =
+    customMap && Object.hasOwn(customMap, kind) ? customMap[kind] : undefined;
+  if (Custom) return <Custom kind={kind} title={title} size={17} />;
+  return <Flag aria-hidden size={17} strokeWidth={3} />;
 }

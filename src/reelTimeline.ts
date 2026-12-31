@@ -16,7 +16,7 @@ export function collectCues(
   media: Media,
   scan: Scan | undefined,
   battleLabel: (id: string) => string,
-  reviews: { time: number; label: string }[] = [],
+  reviews: { time: number; label: string; title?: string }[] = [],
   suggestions: AiReview[] = [],
 ): Cue[] {
   const points: Cue[] = [...(scan?.events ?? [])];
@@ -41,7 +41,7 @@ export function collectCues(
     points.push({
       kind: "mark",
       time: review.time,
-      title: "打工复盘",
+      title: review.title ?? "关联复盘",
       evidence: review.label,
     });
   }

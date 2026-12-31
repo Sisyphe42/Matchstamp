@@ -1,3 +1,4 @@
+import { countExternalMediaRefs } from "./mediaRefs";
 import { ReviewList } from "./ReviewList";
 import { removeReviews, reviewsFor } from "./reviews";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -20,7 +21,8 @@ import {
   Pencil,
   X,
 } from "lucide-react";
-import type { Actions, CoopShift, Media, Link, Mark, Battle } from "./model";
+import type { MediaRecordLinkItem } from "../sdk/v3";
+import type { Actions, Media, Link, Mark, Battle } from "./model";
 import {
   clock,
   parseClock,
@@ -41,10 +43,8 @@ import {
   mediaStatus,
   type LocalHandle,
 } from "./mediaCore";
-import { detachRecording, shiftsByVideo } from "./coopRecording";
-import { coopRuleName, coopStageCanonicalName } from "./coopImport";
-import { day, clock as localTime, modeName } from "./labels";
-import { hasDemoFilms, loadDemoFilms } from "./localFilm";
+import { gameId } from "./games";
+import { resolveGamePlugin } from "./host/registry/builtins";
 import { ReplayPlayer, Timeline } from "./ReplayPlayer";
 import { collectCues } from "./reelTimeline";
 import { VideoScan, useScan } from "./VideoScan";
@@ -57,16 +57,6 @@ import {
   publishLibraryCache,
 } from "./videoAnalysis";
 import "./media.css";
-
-function shiftLabel(shift: CoopShift) {
-  return [
-    coopStageCanonicalName(shift.stage),
-    coopRuleName(shift),
-    shift.time ? `${day(shift.time)} ${localTime(shift.time)}` : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
 
 type Props = Actions & {
   scopes: HighlightScope[];
@@ -88,11 +78,11 @@ const kindOf = (file: File): Media["kind"] | undefined =>
         /\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(file.name)
       ? "image"
       : undefined;
-const label = (b: Battle, generic = false) =>
+const label = (b: Battle, formatMode?: (mode: string) => string) =>
   [
     b.favorite ? "★" : "",
     b.title || b.stage,
-    generic ? b.mode : b.mode && modeName(b.mode),
+    b.mode && (formatMode ? formatMode(b.mode) : b.mode),
     b.weapon,
     b.time ? new Date(b.time).toLocaleString("zh-CN") : "",
     b.id.slice(-5),
@@ -122,6 +112,11 @@ export function MediaLibrary(props: Props) {
 }
 function Library(props: Props) {
   const { profile: p, notify, update, target } = props;
+  const currentGameId = gameId(p);
+  const mediaAdapter = resolveGamePlugin(currentGameId).media;
+  const demoMediaHook = mediaAdapter?.demoMediaHook;
+  const linker = mediaAdapter?.linker;
+  const formatMode = mediaAdapter?.formatModeLabel;
   const [selected, select] = useState<string | undefined>(
     target?.id || p.media[0]?.id,
   );
@@ -130,7 +125,9 @@ function Library(props: Props) {
   const [kind, setKind] = useState("all");
   const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [loadingFilms, setLoadingFilms] = useState(() => hasDemoFilms(p));
+  const [loadingFilms, setLoadingFilms] = useState(
+    () => demoMediaHook?.hasDemoMedia(p) ?? false,
+  );
   const [credits, setCredits] = useState(() => new Map<string, string>());
   const [resolveAnalysis] = useState(() =>
     import.meta.env.RUNTIME_MCP ? libraryCache() : createAnalysisCache(),
@@ -169,9 +166,14 @@ function Library(props: Props) {
   // Library is keyed by profile. Only opening a demo library reads its clips.
   useEffect(() => {
     if (!loadingFilms) return;
+    if (!demoMediaHook) {
+      setLoadingFilms(false);
+      return;
+    }
     const controller = new AbortController();
     const { signal } = controller;
-    void loadDemoFilms(p, signal)
+    void demoMediaHook
+      .loadDemoMedia(p, signal)
       .then(({ additions, upgrade, credits, seeded, failed }) => {
         if (signal.aborted) return;
         if (
@@ -184,7 +186,13 @@ function Library(props: Props) {
               const item = d.media.find((m) => m.id === upgrade.id);
               if (item) {
                 item.fingerprint = upgrade.fingerprint;
-                if (item.name === "nawabari.mp4") item.name = "nawabari.webm";
+                if (
+                  upgrade.renameFrom &&
+                  upgrade.renameTo &&
+                  item.name === upgrade.renameFrom
+                ) {
+                  item.name = upgrade.renameTo;
+                }
                 item.duration = undefined;
               }
             }
@@ -377,13 +385,21 @@ function Library(props: Props) {
     () => new Map(p.battles.map((b) => [b.id, b])),
     [p.battles],
   );
-  const recordings = useMemo(() => shiftsByVideo(p.coops), [p.coops]);
-  const shifts = media ? recordings.get(media.id) ?? [] : [];
+  const linkedByMedia = useMemo(() => {
+    const map = new Map<string, MediaRecordLinkItem[]>();
+    if (!linker?.linksByMedia) return map;
+    for (const item of p.media) {
+      const items = linker.linksByMedia(p, item.id);
+      if (items.length) map.set(item.id, items);
+    }
+    return map;
+  }, [linker, p]);
+  const linkedItems = media ? (linkedByMedia.get(media.id) ?? []) : [];
   const visible = p.media.filter((m) => {
     if (
       kind !== "all" &&
       (kind === "loose"
-        ? m.links.length || recordings.has(m.id)
+        ? m.links.length || linkedByMedia.has(m.id)
         : kind === "offline"
           ? m.kind === "code" || localFiles.has(mediaKey(p.id, m.id))
           : m.kind !== kind)
@@ -395,11 +411,11 @@ function Library(props: Props) {
       m.code,
       m.notes,
       ...m.marks.flatMap((a) => [a.title, a.notes, ...(a.tags ?? [])]),
-      ...(recordings.get(m.id) ?? []).map(shiftLabel),
+      ...(linkedByMedia.get(m.id) ?? []).map((item) => item.title),
       ...m.links.map((l) => {
         const b = byId.get(l.battleId);
         return b
-          ? [label(b, !!p.game), b.mode, ...(b.aliases ?? [])].join(" ")
+          ? [label(b, formatMode), b.mode, ...(b.aliases ?? [])].join(" ")
           : "";
       }),
     ]
@@ -591,7 +607,7 @@ function Library(props: Props) {
                                 : "已连接"
                               : "未连接"}{" "}
                         · {new Set(m.links.map((l) => l.battleId)).size +
-                          (recordings.get(m.id)?.length ?? 0)} 局 ·{" "}
+                          (linkedByMedia.get(m.id)?.length ?? 0)} 局 ·{" "}
                         {m.marks.length} 标记
                       </small>
                     </span>
@@ -625,7 +641,8 @@ function Library(props: Props) {
             file={localFiles.get(key)}
             resolveAnalysis={resolveAnalysis}
             byId={byId}
-            shifts={shifts}
+            linkedItems={linkedItems}
+            proxyLoader={demoMediaHook?.proxyLoader}
             choose={() => choose(media)}
             authorize={
               handle
@@ -644,6 +661,14 @@ function Library(props: Props) {
                 : undefined
             }
             remove={() => {
+              const externalRefs = countExternalMediaRefs(p, media.id);
+              if (externalRefs > 0 && !linker?.detachMedia) {
+                notify(
+                  "当前游戏插件缺少关联解除能力，暂不可移除仍被扩展记录引用的素材",
+                );
+                return;
+              }
+              const warning = linker?.detachWarning?.(p, media.id) ?? "";
               if (
                 !confirm(
                   "从本档案移除该素材、" +
@@ -651,18 +676,21 @@ function Library(props: Props) {
                     " 条标记、" +
                     (media.highlights?.length ?? 0) +
                     " 条高光及 " +
-                    (media.links.length + shifts.length) +
+                    (media.links.length + linkedItems.length) +
                     " 处关联？" +
-                    (shifts.some((c) => c.recording?.kingHp)
-                      ? "同时清除随录像记录的头目鲑鱼血量。"
-                      : "") +
+                    warning +
                     "保留外部原片和对局。",
                 )
               )
                 return;
+              let blocked = false;
               update(
                 (d) => {
-                  detachRecording(d, media.id);
+                  linker?.detachMedia?.(d, media.id);
+                  if (countExternalMediaRefs(d, media.id) > 0) {
+                    blocked = true;
+                    return;
+                  }
                   removeReviews(d, "media", media.id);
                   if (d.highlightReel) {
                     const ids = new Set(d.media.find(m => m.id === media.id)?.highlights?.map(h => h.id));
@@ -670,12 +698,19 @@ function Library(props: Props) {
                   }
                   d.media = d.media.filter((x) => x.id !== media.id);
                 },
-                () =>
+                () => {
+                  if (blocked) {
+                    notify("关联记录解除失败，已保留该素材以防破坏档案");
+                    return;
+                  }
                   void forgetMedia(p.id, media.id).catch(() =>
                     notify("本机的文件授权缓存清理失败"),
-                  ),
+                  );
+                },
               );
-              select(p.media.find((m) => m.id !== media.id)?.id);
+              if (!blocked) {
+                select(p.media.find((m) => m.id !== media.id)?.id);
+              }
             }}
           />
         ) : (
@@ -689,7 +724,8 @@ function Library(props: Props) {
 type EditorProps = Props & {
   showHighlights: (view: HighlightView) => void;
   resolveAnalysis: typeof analysisFor;
-  shifts: CoopShift[];
+  linkedItems: MediaRecordLinkItem[];
+  proxyLoader?: (file: File, signal: AbortSignal) => Promise<File | undefined>;
   media: Media;
   source?: string;
   file?: File;
@@ -705,7 +741,8 @@ function Editor({
   update,
   notify,
   media: m,
-  shifts,
+  linkedItems,
+  proxyLoader,
   openCoopShift,
   source,
   target,
@@ -717,6 +754,10 @@ function Editor({
   remove,
   detail,
 }: EditorProps) {
+  const currentGameId = gameId(p);
+  const mediaAdapter = resolveGamePlugin(currentGameId).media;
+  const formatMode = mediaAdapter?.formatModeLabel;
+  const timelineTitle = mediaAdapter?.linker?.timelineTitle;
   const video = useRef<HTMLVideoElement>(null);
   const key = mediaKey(p.id, m.id);
   const isVideo = m.kind === "video";
@@ -728,7 +769,7 @@ function Editor({
   const [broken, setBroken] = useState(false);
   const [pos, position] = useState(m.position ?? 0);
   const analysis =
-    url && file && isVideo ? resolveAnalysis(file, !p.game) : undefined;
+    url && file && isVideo ? resolveAnalysis(file, currentGameId) : undefined;
   const scan = useScan(analysis)?.result;
   const cues = useMemo(
     () =>
@@ -737,15 +778,27 @@ function Editor({
         scan,
         (id) => {
           const battle = byId.get(id);
-          return battle ? label(battle, !!p.game) : "关联记录已移除";
+          return battle ? label(battle, formatMode) : "关联记录已移除";
         },
-        shifts.flatMap((shift) => {
-          const time = shift.recording?.time;
-          return time == null ? [] : [{ time, label: shiftLabel(shift) }];
-        }),
+        linkedItems.flatMap((item) =>
+          item.time == null
+            ? []
+            : [{ time: item.time, label: item.title, title: timelineTitle }],
+        ),
         reviewsFor(p, "media", m.id),
       ),
-    [m.duration, m.links, m.marks, m.id, scan, byId, p.game, p.aiReviews, shifts],
+    [
+      m.duration,
+      m.links,
+      m.marks,
+      m.id,
+      scan,
+      byId,
+      formatMode,
+      timelineTitle,
+      p.aiReviews,
+      linkedItems,
+    ],
   );
   const [mark, setMark] = useState<typeof blankMark>();
   const [link, setLink] = useState<typeof blankLink>();
@@ -1020,13 +1073,13 @@ function Editor({
     for (const b of p.battles) {
       if (
         b.id !== link.battleId &&
-        (!search || label(b, !!p.game).toLowerCase().includes(search))
+        (!search || label(b, formatMode).toLowerCase().includes(search))
       )
         rows.push(b);
       if (rows.length >= 100) break;
     }
     return rows;
-  }, [findBattle, link?.battleId, p.battles, Boolean(link)]);
+  }, [findBattle, link?.battleId, p.battles, Boolean(link), formatMode]);
   const filteredMarks = m.marks.filter((x) =>
     [x.title, x.notes, ...(x.tags ?? [])]
       .join(" ")
@@ -1105,7 +1158,7 @@ function Editor({
               <b>练习时间轴</b>
               <span>{clock(pos)} / {clock(m.duration ?? 0)}</span>
             </div>
-            <Timeline cues={cues} duration={m.duration ?? 0} position={pos}
+            <Timeline cues={cues} gameId={currentGameId} duration={m.duration ?? 0} position={pos}
               scrub={position} jump={jumpTo} />
           </div>
         ) : m.kind === "code" ? (
@@ -1137,11 +1190,13 @@ function Editor({
             position={pos}
             scene={scene}
             cues={cues}
+            gameId={currentGameId}
             scanner={
               analysis && m.duration != null && (
                 <VideoScan
                   analysis={analysis}
                   autoStart={!!source}
+                  proxyLoader={proxyLoader}
                   onScan={(result) => {
                     if (localFiles.get(key) !== file) return;
                     const signals = highlightSignals(result);
@@ -1510,7 +1565,7 @@ function Editor({
                 <option value="">新建待确认对局</option>
                 {filteredBattles.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {label(b, !!p.game)}
+                    {label(b, formatMode)}
                   </option>
                 ))}
               </select>
@@ -1597,27 +1652,27 @@ function Editor({
             </div>
           </form>
         )}
-        {shifts.map((shift) => {
-          const time = shift.recording?.time;
-          return (
-            <div className="ml-entry" key={shift.id}>
-              <div className="ml-actions">
-                <button
-                  className="ml-name"
-                  onClick={() => openCoopShift(shift.id)}
-                >
-                  {shiftLabel(shift)}
+        {linkedItems.map((item) => (
+          <div className="ml-entry" key={item.id}>
+            <div className="ml-actions">
+              <button
+                className="ml-name"
+                disabled={item.kind !== "coop"}
+                onClick={() => {
+                  if (item.kind === "coop") openCoopShift(item.id);
+                }}
+              >
+                {item.title}
+              </button>
+              {ready && item.time != null && (
+                <button className="btn" onClick={() => jumpTo(item.time!)}>
+                  {clock(item.time)}
                 </button>
-                {ready && time != null && (
-                  <button className="btn" onClick={() => jumpTo(time)}>
-                    {clock(time)}
-                  </button>
-                )}
-              </div>
+              )}
             </div>
-          );
-        })}
-        {!m.links.length && !shifts.length && !link && (
+          </div>
+        ))}
+        {!m.links.length && !linkedItems.length && !link && (
           <p className="muted">
             可关联已有对局，或创建一条不计入胜率的待确认记录。
           </p>
@@ -1654,7 +1709,7 @@ function Editor({
                   disabled={!b}
                   onClick={() => detail(l.battleId)}
                 >
-                  {b ? label(b, !!p.game) : "关联记录已移除"}
+                  {b ? label(b, formatMode) : "关联记录已移除"}
                 </button>
                 {ready && l.offset != null && (
                   <button className="btn" onClick={() => jumpGame(l.battleId)}>

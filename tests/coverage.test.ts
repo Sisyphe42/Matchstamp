@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { backup, blank, restore } from "../src/core";
-import { parseStatInk, planImport } from "../src/importer";
+import { parseStatInk, planImport } from "../plugins/splatoon3/import/importer";
 import {
   coopSummary,
   parseStatInkCoop,
@@ -9,7 +9,7 @@ import {
   planCoopImport,
   commitCoopImport,
   undoCoopBatch,
-} from "../src/coopImport";
+} from "../plugins/splatoon3/import/coopImport";
 
 const user = { id: 1 };
 const raw = { id: 1, user, clear_waves: 3 };

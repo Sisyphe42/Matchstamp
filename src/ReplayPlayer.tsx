@@ -44,6 +44,7 @@ type Props = {
   duration: number;
   scene?: number;
   cues: Cue[];
+  gameId?: string;
   jump: (t: number) => void;
   scrub: (t: number) => void;
   skip: (seconds: number) => void;
@@ -60,12 +61,16 @@ const percent = (time: number, duration: number) =>
 
 export function Timeline({
   cues,
+  gameId,
   duration,
   position,
   jump,
   scrub,
   loop,
-}: Pick<Props, "cues" | "duration" | "position" | "jump" | "scrub" | "loop">) {
+}: Pick<
+  Props,
+  "cues" | "gameId" | "duration" | "position" | "jump" | "scrub" | "loop"
+>) {
   const rail = useRef<HTMLDivElement>(null);
   const activeTime = cueAt(cues, position);
   const [width, resize] = useState(0);
@@ -114,7 +119,7 @@ export function Timeline({
                     jump(point.time);
                   }}
                 >
-                  <CueIcon cue={point} />
+                  <CueIcon cue={point} gameId={gameId} />
                 </button>
               );
             })}

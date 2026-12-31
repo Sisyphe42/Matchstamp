@@ -1,6 +1,6 @@
+import { gameId } from "../games";
+import { resolveGamePlugin } from "../host/registry/builtins";
 import type { Battle, Profile, Mark } from "../model";
-import { revision } from "../importer";
-import { modes } from "../labels";
 import { clipError, createMark, linkError, spanError } from "../mediaCore";
 import { addReview } from "../reviews";
 import { bookmarkIdentity } from "./media";
@@ -94,15 +94,14 @@ export function applyWrite(
         specials,
         ink,
       } = cmd.args;
+      const ai = resolveGamePlugin(gameId(p)).ai;
       const id = "external:" + key;
       const match: Battle = {
         id,
         source: "外部 AI",
         title,
         time,
-        mode: p.game
-          ? mode
-          : (Object.keys(modes).find((k) => modes[k] === mode) ?? mode),
+        mode: ai?.normalizeCreateMode ? ai.normalizeCreateMode(mode) : mode,
         stage,
         weapon: weapon ?? "",
         lobby: lobby ?? "",
@@ -119,14 +118,14 @@ export function applyWrite(
       if (previous) sameFields(previous, match);
       else {
         p.battles.unshift(match);
-        if (!p.game) revision(p, "外部 AI 新增", undefined, match);
+        ai?.onLegacyRecordCreated?.(p, match);
       }
       return { created: !previous, handle: a.handle("battle", id) };
     }
     case "update_record": {
       const { handle, favorite, addTags } = cmd.args;
       const item = a.lookup(p, handle);
-      requireAccess(item.kind !== "media", "请指定一条对局或打工。");
+      requireAccess(item.kind !== "media", "请指定一条记录。");
       requireAccess(
         favorite !== undefined || addTags,
         "请指定收藏状态或要追加的标签。",

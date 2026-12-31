@@ -9,11 +9,6 @@
   display: inline-block;
   vertical-align: middle;
 }
-[data-skin="ink"] {
-  --night: #25185c;
-  --game: #6445ea;
-  --flash: #d6fa34;
-}
 [data-skin="racing"] {
   --night: #340f20;
   --game: #c43615;
@@ -59,6 +54,7 @@
   text-shadow: none;
 }
 @media (min-width: 1061px) {
+
   .shell {
     grid-template-columns: 223px minmax(0, 1fr);
   }
@@ -89,9 +85,6 @@
 }
 .gameButton i svg {
   transform: rotate(-10deg);
-}
-.ink-mode .gameButton i {
-  background: var(--well);
 }
 .gameButton span,
 .gameInfo {
@@ -162,58 +155,6 @@
   width: 100%;
   transform: translateY(-50%);
 }
-.gameCard[data-skin="ink"] .cover {
-  background: var(--well) var(--art-cover) center 20% / cover;
-}
-.shelfLeap {
-  position: absolute;
-  width: 80%;
-  height: 132%;
-  object-fit: contain;
-  right: 6%;
-  top: -9%;
-}
-.ink-mode .quickStats {
-  overflow: hidden;
-  color: var(--ink);
-  background: var(--well);
-  border: 2px solid var(--edge-ink);
-  border-radius: 6px;
-  box-shadow: 3px 3px 0 var(--edge-ink);
-}
-.ink-mode .notePaper h2:before {
-  content: "";
-  display: inline-block;
-  width: 39px;
-  height: 39px;
-  background: var(--art-decoration) center/contain no-repeat;
-  vertical-align: middle;
-  margin-right: 10px;
-}
-.ink-mode .inkStart > svg {
-  display: none;
-}
-.ink-mode .inkStart:before {
-  content: "";
-  width: 100%;
-  height: 150px;
-  background: var(--art-start) center/contain no-repeat;
-}
-.ink-mode .weaponPanel > h2 {
-  position: relative;
-  min-height: 38px;
-}
-.ink-mode .weaponPanel > h2:after {
-  content: "";
-  position: absolute;
-  top: -14px;
-  right: -7px;
-  width: 78px;
-  height: 60px;
-  background: var(--art-weapon) center 12% / cover
-    no-repeat;
-  mask-image: linear-gradient(black 76%, transparent);
-}
 .gameInfo {
   padding: 10px 42px 11px 12px;
 }
@@ -233,11 +174,6 @@
   color: var(--on-solid);
   border-radius: 5px;
   padding: 3px 6px;
-}
-.ink-mode .shelf .selectedGame {
-  background: var(--marker);
-  color: var(--marker-ink);
-  border-color: var(--edge-ink);
 }
 .editGame {
   position: absolute;
@@ -295,6 +231,7 @@
   width: 123%;
 }
 @media (max-width: 1060px) {
+
   .rail {
     display: grid;
     grid-template-columns: auto minmax(0, 240px) 1fr;
@@ -326,6 +263,7 @@
   }
 }
 @media (max-width: 580px) {
+
   .rail {
     grid-template-columns: auto minmax(0, 1fr) 48px;
     gap: 6px 11px;
@@ -361,9 +299,6 @@
   .gameInfo {
     padding: 7px;
   }
-  .gameCard[data-skin]:not([data-skin="ink"]) b {
-    padding-right: 28px;
-  }
   .editGame {
     right: 4px;
     bottom: 27px;
@@ -382,6 +317,7 @@
   }
 }
 @media (max-width: 360px) {
+
   .gameButton i {
     display: none;
   }
@@ -393,43 +329,6 @@
 .shell > .desk {
   margin-block: 0;
 }
-.poster,
-.statSticker,
-.weaponSticker,
-.ink-mode .heroArt {
-  display: none;
-}
-.ink-mode {
-  --collage: var(--art-tape);
-  --tee: var(--art-shirt);
-  --kits: var(--art-kit);
-}
-.ink-mode .statSticker {
-  display: block;
-  grid-row: 1/3;
-  align-self: center;
-  width: 46px;
-  height: 38px;
-  object-fit: contain;
-}
-.inlineWeapon {
-  display: none;
-}
-.ink-mode .inlineWeapon {
-  display: inline-block;
-  width: 30px;
-  height: 27px;
-  object-fit: contain;
-  vertical-align: middle;
-  margin-right: 6px;
-}
-.ink-mode .weaponItem:not(:has(.weaponSticker)) {
-  padding-left: 0;
-}
-.ink-mode .weaponSticker {
-  height: 47px;
-  object-fit: contain;
-}
 .gameButton i img {
   width: 90%;
   height: 90%;
@@ -438,177 +337,6 @@
 .credits a {
   display: inline-block;
   padding-inline: 3px;
-}
-.ink-mode .quickStats strong {
-  font:
-    400 20px/1.3 "Splatoon",
-    "Archivo Black",
-    "Microsoft YaHei UI",
-    sans-serif;
-  letter-spacing: -0.02em;
-}
-.ink-mode .weaponItem {
-  padding-left: 58px;
-  position: relative;
-}
-.ink-mode .weaponSticker {
-  display: block;
-  position: absolute;
-  left: 0;
-  top: 10px;
-  width: 48px;
-}
-.ink-mode .weaponItem b {
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.ink-mode .weaponItem .row span {
-  white-space: nowrap;
-}
-.ink-mode .chartPanel h2,
-.ink-mode .weaponPanel h2,
-.ink-mode .ia-panel h2,
-.ink-mode .homeGrid .full h2 {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.ink-mode :is(.chartPanel, .weaponPanel, .ia-panel, .homeGrid .full) h2:before {
-  content: "";
-  display: inline-block;
-  background: var(--ink);
-  height: 17px;
-  width: 6px;
-  transform: skewX(-18deg);
-  box-shadow: 3px 2px var(--stamp);
-}
-.ink-mode .outcome {
-  display: inline-block;
-  transform: skewX(-9deg);
-  border-radius: 4px;
-  font-weight: 900;
-}
-.ink-mode .outcome.win {
-  background: var(--stamp);
-  color: var(--stamp-ink);
-}
-.ink-mode .outcome.lose {
-  background: var(--rival);
-  color: var(--rival-ink);
-}
-.ink-mode .quickStats .statSticker {
-  margin: 0 auto 4px;
-  width: 39px;
-}
-@container (max-width:850px) {
-  .ink-mode .statSticker {
-    width: 35px;
-  }
-}
-
-.lockerHead {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ink-mode .lockerHead,
-.ink-mode .ia-analysis .armory {
-  --note: var(--score-side);
-  border: 2px solid var(--edge-ink);
-  border-radius: 6px;
-  box-shadow: 3px 3px 0 var(--edge-ink);
-  color: var(--score-ink);
-  padding: 20px 24px;
-  background: var(--illustration);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-.ink-mode .lockerHead:before,
-.ink-mode .ia-analysis .armory:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--collage) 35% 50% / cover;
-  opacity: 0.42;
-  z-index: -2;
-}
-:root[data-color="dark"] .ink-mode .lockerHead:before,
-:root[data-color="dark"] .ink-mode .ia-analysis .armory:before {
-  background:
-    linear-gradient(
-      90deg,
-      rgba(22, 23, 20, 0.94) 0%,
-      rgba(22, 23, 20, 0.84) 48%,
-      rgba(22, 23, 20, 0.34) 76%,
-      rgba(22, 23, 20, 0.16) 100%
-    ),
-    var(--collage) 35% 50% / cover;
-  opacity: 0.92;
-}
-.ink-mode .lockerHead:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    var(--art-locker) 65% 25% / auto 110% no-repeat,
-    var(--tee) 82% 18% / auto 135% no-repeat,
-    var(--art-locker-side) 98% 80% / auto 135% no-repeat,
-    var(--art-ribbon) 78% 50% / auto 200% no-repeat;
-}
-.ink-mode .lockerHead button {
-  align-self: flex-start;
-  color: var(--marker-ink);
-  background: var(--marker);
-  border: none;
-}
-.ink-mode .lockerHead button:not(:disabled):hover {
-  background: var(--solid-hover);
-  color: var(--on-solid);
-}
-.ink-mode .lockerHead p {
-  color: inherit;
-  max-width: 53%;
-}
-.ink-mode .ia-analysis .armory {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.ink-mode .ia-analysis .armory:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    var(--kits) 62% 50%/28% auto no-repeat,
-    var(--art-kit-side) 98% 50%/24% auto no-repeat;
-  transform: rotate(-2deg);
-  transform-origin: 72% center;
-}
-.ink-mode .ia-analysis .armory span {
-  max-width: 46%;
-}
-.ink-mode .weaponSticker,
-.ink-mode .inlineWeapon {
-  filter: drop-shadow(1px 2px 0 var(--edge-ink));
-}
-@media (max-width: 760px) {
-  .ink-mode .lockerHead:after {
-    background: var(--tee) 100% 18%/40% auto no-repeat;
-  }
-  .ink-mode .ia-analysis .armory:after {
-    background: var(--kits) right center/46% auto no-repeat;
-  }
-  .ink-mode .lockerHead,
-  .ink-mode .ia-analysis .armory {
-    padding: 14px;
-  }
-}
-
-.ratioTrack {
-  display: none;
 }
 .barChart button.isPreview {
   background: var(--tint);
@@ -634,6 +362,7 @@
   z-index: 1;
 }
 @container (max-width:980px) {
+
   .timeline:has(button:nth-child(21)) {
     display: grid;
     grid-template-columns: repeat(15, 1fr);
@@ -643,6 +372,7 @@
   }
 }
 @container (max-width:670px) {
+
   .timeline:has(button:nth-child(11)) {
     display: grid;
     grid-template-columns: repeat(10, minmax(0, 1fr));
@@ -661,6 +391,7 @@
   }
 }
 @container (max-width:465px) {
+
   .timeline {
     gap: 4px;
   }
@@ -676,140 +407,14 @@
   }
 }
 @container (max-width:340px) {
+
   .timeRange span {
     display: none;
   }
-}
-
-/* Ink-mode integration for enriched battles, Salmon Run, record tabs, and sync notice */
-.ink-mode .richStrip {
-  background: var(--surface);
-  border-color: var(--line);
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-.ink-mode .richItem strong {
-  color: var(--ink);
-}
-.ink-mode .richBadge {
-  background: linear-gradient(135deg, #ffe98a, #f8c83c);
-  color: #2b1800;
-  border-color: #e2ab1c;
-}
-.ink-mode .richMedal.gold {
-  background: linear-gradient(135deg, #fff2be, #fae08e);
-  color: #5b3700;
-  border-color: #e4bc50;
-}
-.ink-mode .richMedal.silver {
-  background: var(--raised);
-  color: var(--ink);
-  border-color: var(--border);
-}
-.ink-mode .richMedals .richMedal:hover {
-  box-shadow: 2px 2px 0 var(--edge-ink);
-}
-.ink-mode .teamChip {
-  border-color: var(--line);
-  background: var(--surface);
-}
-.ink-mode .matchGear {
-  background: var(--surface);
-  border-color: var(--line);
-}
-.ink-mode .gearPreviewChip {
-  background: var(--tint);
-  color: var(--accent);
-}
-.ink-mode .gearCard.mine {
-  border-color: var(--accent);
-  background: var(--tint);
-}
-
-.ink-mode .recordTabs {
-  background: var(--well);
-  border: 1px solid var(--line);
-}
-.ink-mode .recordTabs button[aria-pressed="true"] {
-  background: var(--solid);
-  color: var(--on-solid);
-  box-shadow: 0 2px 6px var(--shade);
-}
-.ink-mode .recordTabs button[aria-pressed="true"]:not(:disabled):hover {
-  background: var(--solid-hover);
-  color: var(--on-solid);
-}
-
-.ink-mode .homeGrid .full.coopCard {
-  position: relative;
-  overflow: hidden;
-  border: 2px solid var(--edge-ink);
-  border-radius: 6px;
-  background: var(--surface);
-  box-shadow: 3px 3px 0 var(--edge-ink);
-}
-.ink-mode .homeGrid .full.coopCard::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  background: repeating-linear-gradient(-45deg, #ff6b1a 0 9px, #141412 9px 18px);
-  pointer-events: none;
-}
-.ink-mode .homeGrid .full.coopCard h2:before {
-  background: #ff6b1a;
-  box-shadow: 3px 2px #f5c318;
-}
-.ink-mode .homeGrid .full.coopCard .textBtn {
-  color: var(--salmon);
-}
-.ink-mode .homeGrid .full.coopCard .textBtn:hover {
-  background: var(--salmon-bg);
-}
-.ink-mode .coopCardItem {
-  position: relative;
-  background: var(--raised);
-  border: 2px solid var(--edge-ink);
-  border-radius: 2px;
-  box-shadow: inset 0 3px #ff6b1a, 3px 3px 0 var(--edge-ink);
-  font-variant-numeric: tabular-nums;
-}
-.ink-mode .coopCardItem::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  border-bottom: 12px solid var(--edge-ink);
-  border-left: 12px solid transparent;
-  pointer-events: none;
-}
-.ink-mode .coopCardItem strong {
-  font:
-    400 21px/1.25 "Splatoon",
-    "Archivo Black",
-    "Microsoft YaHei UI",
-    sans-serif;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  letter-spacing: -0.02em;
-}
-.ink-mode .coopCardItem .coopScaleItem {
-  font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
-  font-size: 13px;
-  color: var(--ink);
-}
-.ink-mode .coopLatestBar {
-  border: 2px solid var(--edge-ink);
-  border-left: 5px solid #ff6b1a;
-  border-radius: 3px;
-  background: var(--well);
-  font-variant-numeric: tabular-nums;
-}
-.ink-mode .coopLatestBar:not(:disabled):hover {
-  border-color: var(--edge-ink);
-  background: var(--salmon-bg);
 }
 
 :is(.shell, dialog) {
   scrollbar-width: thin;
   scrollbar-color: var(--scroll) transparent;
 }
+

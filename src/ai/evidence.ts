@@ -1,7 +1,7 @@
-import { coopTideName } from "../coopImport";
 import { gameId } from "../games";
+import { resolveGamePlugin } from "../host/registry/builtins";
 import { clock, localFiles, mediaKey, segmentAt } from "../mediaCore";
-import type { Profile } from "../model";
+import type { Profile, ReviewTarget } from "../model";
 import { Access, requireAccess } from "../runtime/access";
 import { frames } from "../runtime/media";
 import { inputs, noGrants } from "../runtime/protocol";
@@ -11,7 +11,7 @@ import { analysisFor, type VideoResult } from "../videoAnalysis";
 import type { Subject } from "./context";
 import { evidence, type Evidence } from "./protocol";
 
-type RecordKind = "battle" | "coop";
+type RecordKind = Exclude<ReviewTarget, "media">;
 export type Options = {
   recent: boolean;
   notes: boolean;
@@ -56,95 +56,34 @@ function recordFacts(p: Profile, kind: RecordKind, id: string) {
     { handle: access.handle(kind, id), offset: 0, limit: 1 },
     access,
   );
+  const ai = resolveGamePlugin(gameId(p)).ai;
   const facts: string[] = [];
   function add(name: string, value?: number | string) {
     if (value != null && value !== "") facts.push(name + " " + value);
   }
-  add("模式", row.modeLabel);
-  add("场地", row.stage);
+  add("模式", row.modeLabel as string | undefined);
+  add("场地", row.stage as string | undefined);
   add(
     "结果",
     { win: "胜", lose: "负", other: "未定", clear: "通关", fail: "未通关" }[
-      row.outcome
+      row.outcome as string
     ],
   );
-  if ("kills" in row && "weapon" in row) {
-    add(p.game ? "角色或装备" : "武器", row.weapon);
-    add("时长（秒）", row.duration);
-    add("我方成绩", row.ours);
-    add("对手成绩", row.theirs);
-    add("纯击倒", row.kills);
-    add("助攻", row.assists);
-    add("阵亡", row.deaths);
-    add("特殊武器使用次数", row.specials);
-    add("涂地量", row.ink);
-    if (row.ko != null) add("KO", row.ko ? "是" : "否");
-  } else if ("waves" in row && "goldenEggs" in row) {
-    if (row.hazardLevel != null) add("危险度", row.hazardLevel + "%");
-    add("通关波数", row.clearedWaves);
-    add("团队金鲑鱼卵", row.goldenEggs);
-    add("团队鲑鱼卵", row.powerEggs);
-    const me = row.players?.find((x) => x.me);
-    add("个人交付", me?.golden);
-    add("个人救援", me?.rescues);
-    add("个人被救", me?.rescued);
-    add("个人击倒头目", me?.bosses);
-    for (const wave of row.waves ?? []) {
-      const progress = wave.delivered != null ? "交付 " + wave.delivered : "";
-      const quota = wave.quota != null ? "配额 " + wave.quota : "";
-      const met =
-        wave.delivered != null && wave.quota != null
-          ? wave.delivered >= wave.quota
-            ? "已达配额"
-            : "未达配额"
-          : "";
-      add(
-        "第 " + wave.num + " 波",
-        [coopTideName(wave.tide), wave.event, progress, quota, met]
-          .filter(Boolean)
-          .join(" ")
-          .slice(0, 250),
-      );
-    }
+  if (ai?.recordFacts) {
+    facts.push(...ai.recordFacts(row, kind));
   }
   return facts;
 }
 
 function recentFacts(p: Profile, kind: RecordKind) {
   const { totals } = analyze(p, { kind, recent: 10, offset: 0, limit: 10 });
-  const facts = [
-    "本档案最近 " + totals.count + (kind === "coop" ? " 次打工" : " 场对局"),
+  const ai = resolveGamePlugin(gameId(p)).ai;
+  const summaryTotals = totals as Record<string, unknown>;
+  if (ai?.recentFacts) return ai.recentFacts(summaryTotals, kind);
+  return [
+    "本档案最近 " + summaryTotals.count + " 场对局",
+    "有效胜负 " + summaryTotals.wins + " 胜 " + summaryTotals.losses + " 负",
   ];
-  if ("cleared" in totals) {
-    facts.push(
-      "已结算 " + totals.settled + " 次，其中通关 " + totals.cleared + " 次",
-    );
-    if (totals.goldenEggs?.mean != null)
-      facts.push(
-        "平均金鲑鱼卵 " +
-          totals.goldenEggs.mean.toFixed(1) +
-          "（" +
-          totals.goldenEggs.samples +
-          " 次）",
-      );
-  } else {
-    facts.push("有效胜负 " + totals.wins + " 胜 " + totals.losses + " 负");
-    if ("metrics" in totals) {
-      for (const name of ["kills", "deaths", "assists", "specials"]) {
-        const metric = totals.metrics[name];
-        if (metric?.value != null)
-          facts.push(
-            metric.label +
-              " " +
-              metric.value.toFixed(1) +
-              "（" +
-              metric.samples +
-              " 局）",
-          );
-      }
-    }
-  }
-  return facts;
 }
 
 export function scanFacts(scan: VideoResult, time: number) {
@@ -172,6 +111,7 @@ export function scanFacts(scan: VideoResult, time: number) {
 export function prepare(p: Profile, subject: Subject) {
   const { kind, id } = subject;
   const game = gameId(p);
+  const ai = resolveGamePlugin(game).ai;
   const media = kind === "media";
   const access = new Access({ ...noGrants, media });
   const handle = access.handle(kind, id);
@@ -189,7 +129,7 @@ export function prepare(p: Profile, subject: Subject) {
       : undefined;
   const analysis =
     video && file && time != null
-      ? analysisFor(file, !p.game).snapshot().result
+      ? analysisFor(file, game).snapshot().result
       : undefined;
   const link = time != null ? segmentAt(m!.links, time) : m?.links[0];
   const linked =
@@ -233,7 +173,7 @@ export function prepare(p: Profile, subject: Subject) {
     if (opt.pictures && times)
       facts.push("静帧位置 " + times.map(clock).join("、"));
     return {
-      game: (p.game?.name || "斯普拉遁 3").slice(0, 100),
+      game: (p.game?.name || ai?.gameLabel || game).slice(0, 100),
       kind: (m?.kind ?? kind) as Evidence["kind"],
       facts,
       notes: opt.notes

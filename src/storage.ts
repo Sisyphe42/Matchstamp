@@ -1,11 +1,14 @@
 import { update as atomic } from "idb-keyval";
-import type { Profile } from "./model";
+import type { Game, Profile } from "./model";
 import type { PluginSettingsByGame } from "./plugins/settings";
 export type Vault = {
+  schemaVersion?: 2;
+  games?: Record<string, Game>;
   profiles: Profile[];
   current: string;
   lastProfiles?: Record<string, string>;
   plugins?: PluginSettingsByGame;
+  pluginState?: { removedBuiltins?: string[] };
   rev: number;
   commit?: string;
 };

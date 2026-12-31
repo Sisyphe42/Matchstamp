@@ -5,9 +5,9 @@ import {
   readShared,
   ReadFailure,
   sharedPath,
-} from "../src/rotations/cache";
-import { publicScheduleCache } from "../src/rotations/upstream";
-import { parseSpla3 } from "../src/rotations/schedule";
+} from "../plugins/splatoon3/rotations/cache";
+import { publicScheduleCache } from "../plugins/splatoon3/rotations/upstream";
+import { parseSpla3 } from "../plugins/splatoon3/rotations/schedule";
 
 const origin = ["https:", "", "matchstamp.test"].join("/");
 function fixtures(now: number) {

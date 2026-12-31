@@ -1,53 +1,53 @@
 import type { Ref } from "react";
-import {
-  Archive,
-  HardDrive,
-  LockKeyhole,
-  Pencil,
-  RotateCcw,
-  SlidersHorizontal,
-  Users,
-} from "lucide-react";
+import { HardDrive, Pencil, Users } from "lucide-react";
+import type { GameWorkspaceBridge } from "../sdk/v3";
 import { backup, download, pages, restore, type Scope } from "./core";
-import { gamesIn, recordCount } from "./games";
-import { builtin } from "./GamePicker";
+import { gameId, gamesIn, recordCount } from "./games";
+import { getRegisteredPlugin } from "./host/registry/builtins";
 import { day } from "./labels";
 import { forgetMedia } from "./mediaCore";
 import type { Actions, Profile } from "./model";
 import type { Vault } from "./storage";
-import { builtInView, type Saved } from "./savedViews";
+
+export type Saved = { name: string; q: Scope };
 
 type Props = {
   p: Profile;
   db: Vault;
+  missingPlugin?: boolean;
   update: Actions["update"];
-  views: Saved[];
-  removeView: (view: Saved) => void;
   notify: (message: string) => void;
   backupButton: Ref<HTMLButtonElement>;
   manage: () => void;
   restoreProfile: (profile: Profile) => void;
-  resetDemo: () => void;
-  history: () => void;
-  review: () => void;
-  pending: number;
+  resetDemo?: () => void;
+  workspaceApi?: GameWorkspaceBridge | null;
+  practice?: boolean;
 };
 
 export function ProfileSettings({
   p,
   db,
+  missingPlugin = false,
   update,
-  views,
-  removeView,
   notify,
   backupButton,
   manage,
   restoreProfile,
   resetDemo,
-  history,
-  review,
-  pending,
+  workspaceApi,
+  practice = false,
 }: Props) {
+  const id = gameId(p);
+  const plugin = p.game || missingPlugin ? undefined : getRegisteredPlugin(id);
+  const gameName = missingPlugin
+    ? (p.game?.name ?? id)
+    : (p.game?.name ?? plugin?.manifest.name ?? id);
+  const ProfileSection = plugin?.settings?.profileSection;
+  const backupHint =
+    plugin?.data?.backupHint ??
+    "备份包含私密笔记、素材关联和已设置的游戏封面。";
+
   function rename() {
     const name = prompt("修改档案名称", p.name)?.trim();
     if (name)
@@ -65,8 +65,7 @@ export function ProfileSettings({
           <div className="settingInfo">
             <h2>{p.name}</h2>
             <small>
-              {p.game?.name || builtin} · {recordCount(p)} 条记录 ·{" "}
-              {p.media.length} 项素材
+              {gameName} · {recordCount(p)} 条记录 · {p.media.length} 项素材
             </small>
           </div>
           <div className="settingActions">
@@ -121,9 +120,7 @@ export function ProfileSettings({
             <div className="settingInfo">
               <b>备份与恢复</b>
               <small>
-                {p.game
-                  ? "备份包含私密笔记、素材关联和已设置的游戏封面。"
-                  : "备份包含私密笔记、回放码和成员信息。"}
+                {backupHint}
                 恢复会新建档案，原始媒体需另存并重新连接。
               </small>
             </div>
@@ -163,11 +160,13 @@ export function ProfileSettings({
                       if (!file) return;
                       try {
                         const next = restore(await file.text());
+                        const nextId = gameId(next);
                         const target =
                           gamesIn(db).find((g) => g.id === next.game?.id)
-                            ?.name ||
-                          next.game?.name ||
-                          builtin;
+                            ?.name ??
+                          next.game?.name ??
+                          getRegisteredPlugin(nextId)?.manifest.name ??
+                          nextId;
                         if (
                           confirm(
                             "确认恢复至「" +
@@ -227,171 +226,15 @@ export function ProfileSettings({
         </div>
       </section>
 
-      {!p.game && (
-        <>
-          <section className="settingsGroup">
-            <h2 className="settingsGroupTitle">
-              <Archive size={16} aria-hidden />
-              战绩管理
-            </h2>
-            <div className="settingsCard">
-              <div className="settingRow">
-                <div className="settingInfo">
-                  <b>批次与核对</b>
-                  <small>查看导入历史，核对未纳入常规统计的记录。</small>
-                </div>
-                <div className="settingActions">
-                  <button
-                    type="button"
-                    className="btn settingBtn"
-                    onClick={history}
-                  >
-                    批次与修订
-                  </button>
-                  <button
-                    type="button"
-                    className="btn settingBtn"
-                    onClick={review}
-                  >
-                    待核对 {pending} 局
-                  </button>
-                </div>
-              </div>
-              {p.demo && (
-                <div className="settingRow">
-                  <div className="settingInfo">
-                    <b>演示数据</b>
-                    <small>还原示例对局、打工记录和媒体标记。</small>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn settingBtn"
-                    onClick={resetDemo}
-                  >
-                    <RotateCcw size={14} />
-                    重置演示数据
-                  </button>
-                </div>
-              )}
-            </div>
-          </section>
-          <section className="settingsGroup">
-            <h2 className="settingsGroupTitle">
-              <SlidersHorizontal size={16} aria-hidden />
-              统计与显示
-            </h2>
-            <div className="settingsCard">
-              <div className="settingRow">
-                <div className="settingInfo">
-                  <b>自动分组间隔</b>
-                  <small>两局间隔超过该时长时自动划分为新场次</small>
-                </div>
-                <div className="settingControl">
-                  <label className="settingSelectLabel">
-                    <select
-                      aria-label="自动分组间隔"
-                      value={Number(p.prefs.gap || 30)}
-                      onChange={(e) =>
-                        update((d) => {
-                          d.prefs.gap = Number(e.target.value);
-                        })
-                      }
-                    >
-                      {[10, 20, 30, 45, 60, 90].map((n) => (
-                        <option key={n} value={n}>
-                          {n} 分钟
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-              </div>
-
-              <div className="settingRow stackRow">
-                <div className="settingInfo">
-                  <b>总览显示</b>
-                  <small>选择在总览页展示的数据模块</small>
-                </div>
-                <div className="settingChecks">
-                  {Object.entries({
-                    weapons: "常用武器",
-                    chart: "逐局表现",
-                    coverage: "录像覆盖",
-                    maps: "对战地图",
-                  }).map(([k, v]) => {
-                    const hidden = (p.prefs.hidden as string[]) || [];
-                    return (
-                      <label key={k}>
-                        <input
-                          type="checkbox"
-                          checked={!hidden.includes(k)}
-                          onChange={() =>
-                            update((d) => {
-                              d.prefs.hidden = hidden.includes(k)
-                                ? hidden.filter((x) => x !== k)
-                                : [...hidden, k];
-                            })
-                          }
-                        />
-                        {v}
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="settingRow stackRow">
-                <div className="settingInfo">
-                  <b>我的视图</b>
-                  <small>
-                    {views.length
-                      ? "可将常用动态筛选设为默认视图"
-                      : "在范围栏点保存图标，新建动态筛选视图。"}
-                  </small>
-                </div>
-                {views.length > 0 && (
-                  <div className="settingList">
-                    {views.map((v, i) => (
-                      <div key={i} className="settingListItem">
-                        <b>{v.name}</b>
-                        <div className="settingActions">
-                          <button
-                            className="btn settingBtn"
-                            onClick={() =>
-                              update((d) => {
-                                d.prefs.views = [
-                                  v,
-                                  ...views.filter((x) => x !== v),
-                                ];
-                                d.prefs.scope = v.q;
-                                d.prefs.start =
-                                  v.q.kind === "archive" ? "battles" : "home";
-                              })
-                            }
-                          >
-                            设为默认
-                          </button>
-                          {builtInView(p, v) ? (
-                            <span className="viewLock" title="内置视图不能删除">
-                              <LockKeyhole size={14} /> 内置
-                            </span>
-                          ) : (
-                            <button
-                              className="btn settingBtn"
-                              onClick={() => removeView(v)}
-                            >
-                              删除
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-        </>
+      {ProfileSection && (
+        <ProfileSection
+          profile={p as never}
+          update={update as never}
+          notify={notify}
+          practice={practice}
+          workspaceApi={workspaceApi}
+          resetDemo={resetDemo}
+        />
       )}
     </div>
   );

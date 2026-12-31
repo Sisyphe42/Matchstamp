@@ -6,7 +6,7 @@
 
 [网页版](docs/vercel.md)用于非商业个人复盘。网页保留 Matchstamp 标志、内置游戏图形与标题字体、Lucide、Archivo Black 和 Game-icons.net 图形。开源依赖许可和游戏字体版权信息随单文件提供。打开网页后不从外站加载图标或字体。
 
-网页版和本机版共用[内置图片](src/previewImages.ts)与[主题纹理](src/previewTextures.css)，确保导入的战绩在两个入口都能显示对应场地、配装和打工图标。[构建校验](scripts/check-web.mjs)逐一比对 `src/art` 的 27 张图、`src/stages` 的 33 张[高清场地图](STAGES.md)（WebP）、`src/splatAssets` 的 393 张图，并核对样式表里嵌入的 `BlitzMain.woff2` 和 `DFP_GBZY7.woff2` 与 `src/fonts` 中的文件一致。个人录像、单独下载的 `splat-assets/` 扩展包及未列入构建范围的本机文件不随网页发布。
+网页版和本机版共用[内置图片](plugins/splatoon3/assets/previewImages.ts)与[主题纹理](plugins/splatoon3/assets/previewTextures.css)，确保导入的战绩在两个入口都能显示对应场地、配装和打工图标。[构建校验](scripts/check-web.mjs)逐一比对 `plugins/splatoon3/assets/art` 的 27 张图、`plugins/splatoon3/assets/stages` 的 33 张[高清场地图](STAGES.md)（WebP）、`plugins/splatoon3/assets/splatAssets` 的 393 张图，并核对样式表里嵌入的 `BlitzMain.woff2` 和 `DFP_GBZY7.woff2` 与 `plugins/splatoon3/assets/fonts` 中的文件一致。个人录像、单独下载的 `splat-assets/` 扩展包及未列入构建范围的本机文件不随网页发布。
 
 ## Matchstamp 标志
 
@@ -16,13 +16,13 @@
 
 | 界面 | 来源 | 引用位置 |
 |---|---|---|
-| 游戏切换、总览、复盘与武器专题 | [任天堂日本官网](https://www.nintendo.com/jp/switch/av5ja/index.html)，逐图链接见下表 | [拼贴组件](src/InkArt.tsx)、[游戏主题](src/themes.css) |
-| 地图卡、搜索缩略图、逐局预览、单局结算与地图矩阵 | [26 张场地图及多语言对照](STAGES.md) | [场地匹配](src/stageArt.ts)、[场景组件](src/StageGallery.tsx)、[对局卡片](src/BattleCards.tsx) |
-| 选手卡片装备图、铭牌底图与徽章 | [Leanny/splat3](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189)（© Nintendo，Data provided by Lean） | [本地素材解析](src/splatAssets.ts)、[选手卡片](src/PlayerCardModal.tsx)、[本地同步脚本](scripts/sync-splat-assets.mjs) |
-| 游戏切换图标、规则、比赛、技能与个人统计 | [对战图标与标题字体](#对战图标与标题字体)、[内置高精图](#装备铭牌徽章表彰章与高精图素材) | [统计](src/Stickers.tsx)、[规则](src/RuleIcon.tsx)、[图标库](src/GameIcons.tsx)、[回放标记](src/CueIcon.tsx) |
-| 打工模式、救援、场地与特殊武器 | [打工图标与纹理](#打工图标与纹理) | [模式图标](src/GameIcons.tsx)、[打工主题](src/coopTheme.css) |
+| 游戏切换、总览、复盘与武器专题 | [任天堂日本官网](https://www.nintendo.com/jp/switch/av5ja/index.html)，逐图链接见下表 | [拼贴组件](plugins/splatoon3/ui/InkArt.tsx)、[游戏主题](plugins/splatoon3/ui/inkTheme.css) |
+| 地图卡、搜索缩略图、逐局预览、单局结算与地图矩阵 | [26 张场地图及多语言对照](STAGES.md) | [场地匹配](plugins/splatoon3/assets/stageArt.ts)、[场景组件](plugins/splatoon3/ui/StageGallery.tsx)、[对局卡片](plugins/splatoon3/ui/BattleCards.tsx) |
+| 选手卡片装备图、铭牌底图与徽章 | [Leanny/splat3](https://github.com/Leanny/splat3/tree/b669d55e0eef1f1a7f18cb7468c636ed7746c189)（© Nintendo，Data provided by Lean） | [本地素材解析](plugins/splatoon3/assets/splatAssets.ts)、[选手卡片](plugins/splatoon3/ui/PlayerCardModal.tsx)、[本地同步脚本](scripts/sync-splat-assets.mjs) |
+| 游戏切换图标、规则、比赛、技能与个人统计 | [对战图标与标题字体](#对战图标与标题字体)、[内置高精图](#装备铭牌徽章表彰章与高精图素材) | [统计](plugins/splatoon3/ui/Stickers.tsx)、[规则](plugins/splatoon3/ui/RuleIcon.tsx)、[图标库](plugins/splatoon3/ui/GameIcons.tsx)、[回放标记](plugins/splatoon3/media/CueIcon.tsx) |
+| 打工模式、救援、场地与特殊武器 | [打工图标与纹理](#打工图标与纹理) | [模式图标](plugins/splatoon3/ui/GameIcons.tsx)、[打工主题](plugins/splatoon3/ui/coopTheme.css) |
 | 自建游戏的四款预设主题 | [Game-icons.net](https://game-icons.net/)，作者和原始图形链接见下方社区资源 | [预设主题](src/community.tsx) |
-| 导航、操作图标与计分/标题字体 | [Lucide](https://lucide.dev/)、[Archivo Black](https://fontsource.org/fonts/archivo-black)、[Splatoon 3 Fonts](https://github.com/North-West-Wind/splatoon3-fonts) | [主界面](src/main.tsx)、[计分字体](src/themes.css)、[游戏字体](src/previewTextures.css) |
+| 导航、操作图标与计分/标题字体 | [Lucide](https://lucide.dev/)、[Archivo Black](https://fontsource.org/fonts/archivo-black)、[Splatoon 3 Fonts](https://github.com/North-West-Wind/splatoon3-fonts) | [主界面](src/main.tsx)、[计分字体](src/themes.css)、[游戏字体](plugins/splatoon3/assets/previewTextures.css) |
 
 ## 对战图标与标题字体
 
@@ -37,9 +37,9 @@
 华康字型的[華康華綜體](https://www.dynacw.com.tw/product/product_download_detail.aspx?fid=97)产品页用于确认字体名称和 W5 字重。游戏繁中版的 [DFPT_AZ5.ttf](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/Decrypted/DFPT_AZ5.ttf) 内部名称为 `DFPHuaZongW5-B5`。按[场地词表](src/stageNames.ts)逐字检查，这一份 W5 能完整显示全部 33 个繁中场地名，但只能完整显示 1 个简中场地名，缺少「鱼」「场」「赛」等字。简中 W7 可完整显示 33 个简中场地名，因此沿用 W7，避免一个标题里混入系统字形。
 
 - [BlitzMain.woff2](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/ExtraFormat/BlitzMain.woff2) 提供英文字母、数字等字形，保留仓库已有的原文件，字体内部名称为 `Splatoon2`。
-- [华康新综艺 W7 简体版 DFP_GBZY7.ttf](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/Decrypted/DFP_GBZY7.ttf) 提供汉字。用 FontTools 4.65.0 转成 [DFP_GBZY7.woff2](src/fonts/DFP_GBZY7.woff2)，保留全部 7,703 个字符映射、字宽和字体内部名称 `DFPZongYiW7-GB`，以覆盖不同场地、武器和后续活动名称。
+- [华康新综艺 W7 简体版 DFP_GBZY7.ttf](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/Decrypted/DFP_GBZY7.ttf) 提供汉字。用 FontTools 4.65.0 转成 [DFP_GBZY7.woff2](plugins/splatoon3/assets/fonts/DFP_GBZY7.woff2)，保留全部 7,703 个字符映射、字宽和字体内部名称 `DFPZongYiW7-GB`，以覆盖不同场地、武器和后续活动名称。
 
-[游戏主题](src/previewTextures.css)把两份字体直接嵌入样式表。开发预览和各版本都不要求系统预装。关掉游戏主题后标题恢复常规字形，场地数据表和逐局记录始终用常规字体。[字体版权信息](docs/licenses/SplatoonFonts.txt)保留在游戏设置中。游戏字体的对外再分发许可尚未确认。
+[游戏主题](plugins/splatoon3/assets/previewTextures.css)把两份字体直接嵌入样式表。开发预览和各版本都不要求系统预装。关掉游戏主题后标题恢复常规字形，场地数据表和逐局记录始终用常规字体。[字体版权信息](plugins/splatoon3/licenses/SplatoonFonts.txt)保留在游戏设置中。游戏字体的对外再分发许可尚未确认。
 
 `src/splatAssets/battleUI` 收录 16 张透明 PNG，按 192 像素高度渲染。[SplatNet 3 公开前端](https://api.lp1.av5ja.srv.nintendo.net/static/js/main.8f32ce85.js) 用于确定比赛与规则的对应关系，提取祭典、鱿鱼、章鱼和墨点的矢量图形。与打工图标采用相同的本地渲染方式，避免缩放低分辨率描边图时丢失细节。
 
@@ -54,7 +54,7 @@
 
 游戏主题下，打工详情的评价用 BlitzMain 显示英数，用华康新综艺 W7 显示简体汉字，确保离线环境下的混排字形一致。随单文件保留[字体版权信息](docs/licenses/SplatoonFonts.txt)，对外再分发许可尚未确认。
 
-- [华康新综艺 W7 简体版 DFP_GBZY7.ttf](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/Decrypted/DFP_GBZY7.ttf) 提供汉字。用 FontTools 4.65.0 转成 [DFP_GBZY7.woff2](src/fonts/DFP_GBZY7.woff2)，保留全部 7,703 个字符映射、字宽和字体内部名称 `DFPZongYiW7-GB`，以覆盖不同场地、武器和后续活动名称。
+- [华康新综艺 W7 简体版 DFP_GBZY7.ttf](https://github.com/North-West-Wind/splatoon3-fonts/blob/670f36b51047623d6d37ff81001e08b5d7823c98/Decrypted/DFP_GBZY7.ttf) 提供汉字。用 FontTools 4.65.0 转成 [DFP_GBZY7.woff2](plugins/splatoon3/assets/fonts/DFP_GBZY7.woff2)，保留全部 7,703 个字符映射、字宽和字体内部名称 `DFPZongYiW7-GB`，以覆盖不同场地、武器和后续活动名称。
 
 ## 打工图标与纹理
 

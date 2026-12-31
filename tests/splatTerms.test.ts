@@ -1,14 +1,17 @@
+import "../src/bootstrapCore";
 import assert from "node:assert/strict";
+import "../src/host/registry/builtins";
 import test from "node:test";
-import { backup, blank, restore, searchText } from "../src/core";
-import { parseStatInk, planImport } from "../src/importer";
+import { backup, blank, restore } from "../src/core";
+import { searchText } from "../plugins/splatoon3/model/workspaceCore";
+import { parseStatInk, planImport } from "../plugins/splatoon3/import/importer";
 import {
   coopTideName,
   parseStatInkCoop,
   planCoopImport,
-} from "../src/coopImport";
-import { recordedHealth } from "../src/coopRecording";
-import { localizeImportedProfile } from "../src/splatTerms";
+} from "../plugins/splatoon3/import/coopImport";
+import { recordedHealth } from "../plugins/splatoon3/model/coopRecording";
+import { localizeImportedProfile } from "../plugins/splatoon3/model/splatTerms";
 
 const en = (key: string, en_US: string) => ({ key, name: { en_US } });
 const weapon = {

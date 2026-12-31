@@ -10,7 +10,20 @@ export function gameId(p: Profile): string {
 }
 
 export function recordCount(profile: Profile): number {
-  return profile.battles.length + (profile.coops?.length ?? 0);
+  let extra = 0;
+  const collections = profile.collections;
+  const hasCoopCollection = Boolean(
+    collections &&
+      typeof collections === "object" &&
+      Array.isArray(collections.coop),
+  );
+  if (collections && typeof collections === "object") {
+    for (const rows of Object.values(collections)) {
+      if (Array.isArray(rows)) extra += rows.length;
+    }
+  }
+  const standaloneCoops = hasCoopCollection ? 0 : (profile.coops?.length ?? 0);
+  return profile.battles.length + extra + standaloneCoops;
 }
 
 export function profilesFor(db: Vault, id: string): Profile[] {
@@ -37,24 +50,45 @@ const nameKey = (name: string) =>
     .normalize("NFKC")
     .replace(/[\s\u200B-\u200F\uFEFF]/gu, "")
     .toLowerCase();
-const reserved = new Set([
-  "splatoon3",
-  "斯普拉遁3",
-  "斯普拉顿3",
-  "斯普拉通3",
-  "スプラトゥーン3",
-  "喷射战士3",
-  "噴射戰士3",
-]);
-function metadata(name: string, style: Game["style"], cover?: Game["cover"]) {
+
+let reservedProvider: (() => ReadonlySet<string>) | undefined;
+let builtinLabelProvider: ((id: string) => string | undefined) | undefined;
+
+export function setReservedGameNamesProvider(
+  fn: () => ReadonlySet<string>,
+): void {
+  reservedProvider = fn;
+}
+
+export function setBuiltinGameLabelProvider(
+  fn: (id: string) => string | undefined,
+): void {
+  builtinLabelProvider = fn;
+}
+
+function metadata(
+  name: string,
+  style: Game["style"],
+  cover?: Game["cover"],
+  checkReserved = true,
+) {
   if (
     typeof name !== "string" ||
     !nameKey(name) ||
     /[\u0000-\u001f\u007f]/u.test(name)
   )
     throw Error("请填写有效的游戏名称。");
-  if (reserved.has(nameKey(name)))
-    throw Error("这款游戏已内置，请直接切换到斯普拉遁 3。");
+  if (checkReserved) {
+    const key = nameKey(name);
+    if (key === defaultGameId || reservedProvider?.().has(key)) {
+      const label = builtinLabelProvider?.(defaultGameId);
+      throw Error(
+        label
+          ? `这款游戏已内置，请直接切换到${label}。`
+          : "该游戏名称已被内置游戏保留。",
+      );
+    }
+  }
   if (!styles.includes(style)) throw Error("未识别的游戏主题。");
   if (cover !== undefined && !isCover(cover)) throw Error("封面格式无效。");
   return {
@@ -80,7 +114,7 @@ export function isCustomGame(value: unknown): value is Game {
   )
     return false;
   try {
-    return metadata(g.name, g.style, g.cover).name === g.name;
+    return metadata(g.name, g.style, g.cover, false).name === g.name;
   } catch {
     return false;
   }

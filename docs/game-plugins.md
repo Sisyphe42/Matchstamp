@@ -9,7 +9,7 @@ SDK v2 支持在自建游戏的侧栏添加多个页面。页面可自行编写 
 
 ## 游戏接入方式
 
-**《斯普拉遁 3》由宿主直接实现。** 它随 Matchstamp 内置，无需安装或启用插件。内置游戏和插件页面共用侧栏、主题、随页讲解和引导组件。插件可调用的能力以清单和 `window.matchreel` 为准。
+**《斯普拉遁 3》现已作为 SDK v3 模块插件实现。** 它位于 [plugins/splatoon3/](../plugins/splatoon3/plugin.json)，经 [src/bootstrap.ts](../src/bootstrap.ts) 默认预装，并支持在软件设置中按 2B 语义彻底移除和通过外部 `.mspkg` 重装。内置插件和第三方插件共用侧栏、Hash 路由、随页讲解和引导组件。v1/v2 沙箱插件继续通过适配器接入，可调用的能力以清单和 `window.matchreel` 为准。
 
 [内置 AI 复盘](builtin-ai.md)由宿主管理，适用于自建游戏。启用插件或授权读取摘要不会连接模型，也不会向插件开放模型凭证、复盘资料或生成接口。用户可以在宿主的对局、媒体详情或「复盘」页选择资料并确认保存。
 
@@ -17,7 +17,7 @@ SDK v2 支持在自建游戏的侧栏添加多个页面。页面可自行编写 
 
 | 开发目标 | 从哪里开始 | 可以做什么 |
 |---|---|---|
-| 维护内置《斯普拉遁 3》 | [宿主页面](../src/main.tsx)和[内置引导](../src/tourSteps.ts) | 直接使用对战、打工和导入数据。`splatoon3` 是保留 ID，不能注册为插件或自建游戏。 |
+| 维护《斯普拉遁 3》插件 | [plugins/splatoon3/](../plugins/splatoon3/plugin.json) 和 [引导课程](../plugins/splatoon3/onboarding/course.ts) | 实现完整工作区、排班、打工、同步、录像解析、Cue 图标与 AI/MCP 适配器。可用 `npm run plugin:pack -- splatoon3` 独立打包为 `.mspkg`。 |
 | 改进所有自建游戏的基础体验 | [通用页面与手记](../src/Generic.tsx) | 修改未启用插件时也能使用的记录、分析和复盘功能。 |
 | 为自建游戏提供可选功能 | [联赛手记清单](../examples/game-plugin/plugin.json)和[页面 SDK](../sdk/matchreel.d.ts) | 声明独立侧栏页、总览入口、偏好和入门步骤。在隔离页面内自定布局与交互。 |
 
@@ -178,6 +178,18 @@ v1 清单可保留原有 `settings` 和 `guide`。Matchstamp 按旧的作用域�
 [本机存储](../src/plugins/settings.ts)分别保存启用选择、设置、权限和页面数据。停用、换插件或临时移除文件时保留设置。清单删掉的选项不会继续预填。用户可单独清除当前档案的页面数据。删除档案会清除个人选项、授权和页面数据，删除游戏会清除该游戏的插件绑定和保存值。档案备份保留已保存的对局字段，插件本机数据需要在新设备上重新设置。
 
 进度按 `matchreel-onboarding:plugin:<插件 ID>:<游戏 ID>` 保存在当前浏览器。Matchstamp 给步骤 ID 加 `plugin-` 前缀。已删除的步骤会回到起点。
+
+## SDK v3 模块插件与 `.mspkg` 安装
+
+SDK v3（[sdk/v3/](../sdk/v3/index.ts)）提供面向完整游戏功能的进程内模块接口（`runtime: "module"`），同时通过适配器兼容 v1/v2 沙箱 `iframe` 插件：
+
+- **清单与资源声明**：`plugin.json` 使用 `apiVersion: 3`，支持声明 `tabs`、`network`（直连/代理/凭证白名单）以及 `assets.fonts`、`assets.images`、`assets.licenses`（含 `templateId`）。
+- **工作区与持久化挂载**：模块插件通过 `workspace.surface` 挂载到宿主持久层，利用 `pageSlot`、`toolbarSlot`、`bannerSlot`、`notesSlot` 渲染内容并保留跨页弹窗与状态；通过 `GameWorkspaceBridge` 与宿主导航、搜索、引导和设置协作。
+- **共享运行时**：动态加载的模块插件经 `globalThis.__matchstampHostRuntime`（[loader.ts](../src/host/registry/loader.ts)）复用宿主 React、SDK 与公共模块单例，避免重复打包与上下文分裂，并通过 `env` 读取当前宿主模式。
+- **独立打包**：执行 `npm run plugin:pack -- <pluginIdOrDir>`。对于提供 `index.ts`/`index.tsx` 的 v3 模块插件，[build-plugin-module.ts](../scripts/build-plugin-module.ts) 将源码与内联图片/字体 CSS 编译为自包含 ES 模块，在 `mount()` 注入样式与许可文本、在卸载时按挂载令牌清理，并生成 `.mspkg` 与 `.SHA256SUMS.txt`（限制：压缩 ≤ 32 MiB，解压 ≤ 64 MiB，文件数 ≤ 1024）。
+- **三种安装渠道**：在 **资料与设置 → 软件设置 → 插件管理** 中支持本地上传 `.mspkg`、开发目录同步（含变更监测与权限变更重审）以及 HTTPS URL 下载（离线版禁用下载）。安装前均需经过 SHA-256 校验与权限审查，高权限模块插件须显式勾选信任确认。
+- **2B 预装移除语义**：预装插件（如 `splatoon3`）可由用户手动移除。移除后该插件从侧栏、游戏选择器与注册表彻底消失，界面不提供内置恢复目录或一键恢复按钮；仅能通过上述外部渠道重装。现有档案与媒体安全保留，访问时展示 `MissingPluginView` 并支持导出备份。
+- **URL 路由与存储**：工作区状态编码至 Hash URL `#/g/<gameId>/p/<profileId>/<page>[/<subpath>...][?<query>]`；存储层采用 `VaultV2` / `ProfileV2`（`schemaVersion: 2`），提供无损幂等 `v1 → v2` 迁移并兼容 v1/v2 备份导入。
 
 ## 维护 SDK
 

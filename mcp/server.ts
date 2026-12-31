@@ -1,10 +1,12 @@
 import { createServer } from "node:http";
-import { communityServer, localStatSettings } from "../communityServer";
+import { communityServer, localStatSettings } from "../plugins/splatoon3/server/proxy";
+import { pluginServer } from "../server/pluginServer";
 import { attachRuntime, localRequest } from "./endpoint";
 export { host, originFor } from "../src/runtime/address";
 
 export function createRuntimeServer(html: Buffer) {
   const community = communityServer(fetch, localStatSettings);
+  const plugins = pluginServer(fetch, false);
   const server = createServer();
   const { middleware, disconnect } = attachRuntime(server);
   server.on("request", (req, res) => {
@@ -21,7 +23,9 @@ export function createRuntimeServer(html: Buffer) {
     middleware(req, res, async () => {
       if (req.url !== "/" && req.url !== "/index.html") {
         try {
-          await community(req, res, () => end(404));
+          await plugins(req, res, () => {
+            void community(req, res, () => end(404));
+          });
         } catch {
           end(500);
         }

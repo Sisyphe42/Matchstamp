@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, LockKeyhole, Upload } from "lucide-react";
-import { Modal } from "../Home";
+import { Modal } from "../Modal";
 import { download } from "../core";
 import { failure, send } from "./client";
 import {

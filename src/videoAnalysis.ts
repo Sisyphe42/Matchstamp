@@ -1,5 +1,5 @@
-import { battleEvents, type BattleEvent, type HudFrame } from "./battleEvents";
-import { graphMoments } from "./replayGraph";
+import type { VideoScanAnalyzer } from "../sdk/v3";
+import { resolveGamePlugin } from "./host/registry/builtins";
 import {
   detectCuts,
   suggestSegments,
@@ -8,18 +8,30 @@ import {
 } from "./videoSignals";
 import { sampleVideo } from "./videoFrames";
 
+export type ScanEvent = {
+  time: number;
+  kind: string;
+  title: string;
+  evidence: string;
+};
 export type Scan = {
-  events: (
-    BattleEvent | { time: number; kind: "cut"; title: string; evidence: string }
-  )[];
+  events: ScanEvent[];
   graphs: number[];
+};
+export type VideoHudFrame = {
+  time: number;
+  teams?: [number, number, number];
+  banners: number;
+  ouch: boolean;
+  dots?: boolean;
+  result: boolean;
 };
 export type VideoResult = Scan & {
   width: number;
   height: number;
   duration: number;
   step: number;
-  hud: HudFrame[];
+  hud: unknown[];
   cuts: Cut[];
   segments: Segment[];
   sampleCount: number;
@@ -32,20 +44,45 @@ export type ScanState = {
 };
 const idle: ScanState = { status: "idle" };
 
+export const genericScanAnalyzer: VideoScanAnalyzer = {
+  id: "generic-cuts",
+  label: "通用画面切换解析",
+  sampleHud: false,
+  analyzeSamples: ({ cuts }) => ({
+    events: cuts.map((c) => ({
+      time: c.time,
+      kind: "cut" as const,
+      title: c.kind === "dark" ? "黑场结束" : "画面切换",
+      evidence: "画面变化线索，需要人工核对",
+    })),
+    graphs: [],
+  }),
+};
+
 type ProxyLoader = (
   file: File,
   signal: AbortSignal,
 ) => Promise<File | undefined>;
 
-// A task belongs to a File instance. Reconnecting a different file cannot
-// reuse the previous scan, and dropping the last file reference frees it.
+const runningTasks = new Set<VideoAnalysis>();
+let analysisGeneration = 0;
+
+export function bumpAnalysisGeneration(): void {
+  analysisGeneration++;
+  for (const task of [...runningTasks]) {
+    task.cancel();
+  }
+}
+
+// A task belongs to a File instance and analyzer object identity. Replacing a
+// plugin or bumping the generation never reuses a stale task or callback.
 export class VideoAnalysis {
   private state = idle;
   private listeners = new Set<() => void>();
   private task?: { controller: AbortController; owner: object };
   constructor(
     private file: File,
-    private splatoon: boolean,
+    private analyzer: VideoScanAnalyzer = genericScanAnalyzer,
   ) {}
   snapshot = () => this.state;
   subscribe = (notify: () => void) => {
@@ -65,6 +102,7 @@ export class VideoAnalysis {
     if (!this.task || (owner && !this.ownedBy(owner))) return false;
     this.task.controller.abort();
     this.task = undefined;
+    runningTasks.delete(this);
     this.publish({ status: "cancelled", result: this.state.result });
     return true;
   }
@@ -81,6 +119,7 @@ export class VideoAnalysis {
     const controller = new AbortController();
     const { signal } = controller;
     this.task = { controller, owner };
+    runningTasks.add(this);
     const previous = this.state.result;
     const update = (progress: number) => {
       if (!signal.aborted && progress !== this.state.progress)
@@ -93,7 +132,7 @@ export class VideoAnalysis {
           file,
           signal,
           (n, total) => update(Math.floor((100 * n) / total)),
-          this.splatoon,
+          this.analyzer.overlay,
         );
       const proxy = await proxyLoader?.(this.file, signal).catch(
         () => undefined,
@@ -104,7 +143,15 @@ export class VideoAnalysis {
         : read(this.file));
       signal.throwIfAborted();
       const cuts = detectCuts(samples, duration);
-      const result = {
+      const analyzed = this.analyzer.analyzeSamples({
+        samples,
+        hud,
+        width,
+        height,
+        step,
+        cuts,
+      });
+      const result: VideoResult = {
         duration,
         width,
         height,
@@ -113,22 +160,20 @@ export class VideoAnalysis {
         cuts,
         sampleCount: samples.length,
         segments: suggestSegments(cuts, duration),
-        events: this.splatoon
-          ? battleEvents(hud, step)
-          : cuts.map((c) => ({
-              time: c.time,
-              kind: "cut" as const,
-              title: c.kind === "dark" ? "黑场结束" : "画面切换",
-              evidence: "画面变化线索，需要人工核对",
-            })),
-        graphs: this.splatoon ? graphMoments(samples, width, height, step) : [],
+        events: analyzed.events,
+        graphs: analyzed.graphs,
       };
       this.task = undefined;
+      runningTasks.delete(this);
       this.publish({ status: "ready", result });
       return result;
     } catch (error) {
-      if (signal.aborted) return;
+      if (signal.aborted) {
+        runningTasks.delete(this);
+        return;
+      }
       this.task = undefined;
+      runningTasks.delete(this);
       this.publish({
         status: "error",
         result: previous,
@@ -137,14 +182,37 @@ export class VideoAnalysis {
     }
   }
 }
+
+function resolveAnalyzer(
+  target?: string | VideoScanAnalyzer,
+): VideoScanAnalyzer {
+  if (target && typeof target === "object" && "analyzeSamples" in target)
+    return target;
+  if (typeof target === "string")
+    return resolveGamePlugin(target).media?.scanAnalyzer ?? genericScanAnalyzer;
+  return genericScanAnalyzer;
+}
+
 export function createAnalysisCache() {
-  const games = new WeakMap<File, VideoAnalysis>();
-  const splatoonScans = new WeakMap<File, VideoAnalysis>();
-  return function resolve(file: File, splatoon: boolean) {
-    const cache = splatoon ? splatoonScans : games;
+  let cachedGeneration = analysisGeneration;
+  let caches = new WeakMap<VideoScanAnalyzer, WeakMap<File, VideoAnalysis>>();
+  return function resolve(
+    file: File,
+    target?: string | VideoScanAnalyzer,
+  ) {
+    if (cachedGeneration !== analysisGeneration) {
+      cachedGeneration = analysisGeneration;
+      caches = new WeakMap();
+    }
+    const analyzer = resolveAnalyzer(target);
+    let cache = caches.get(analyzer);
+    if (!cache) {
+      cache = new WeakMap<File, VideoAnalysis>();
+      caches.set(analyzer, cache);
+    }
     let analysis = cache.get(file);
     if (!analysis) {
-      analysis = new VideoAnalysis(file, splatoon);
+      analysis = new VideoAnalysis(file, analyzer);
       cache.set(file, analysis);
     }
     return analysis;

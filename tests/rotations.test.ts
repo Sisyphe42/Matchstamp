@@ -1,17 +1,23 @@
+import "../src/bootstrapCore";
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { communityServer } from "../communityServer";
-import { history, sameShift, stageStats } from "../src/rotations/history";
-import { utcOffset } from "../src/rotations/time";
-import { modes, timeline } from "../src/rotations/timeline";
-import { battleStageName } from "../src/stageNames";
-import { blank, filterRows } from "../src/core";
-import { dimValue, measure, scoped } from "../src/metrics";
+import { communityServer } from "../plugins/splatoon3/server/proxy";
+import {
+  history,
+  sameShift,
+  stageStats,
+} from "../plugins/splatoon3/rotations/history";
+import { utcOffset } from "../plugins/splatoon3/rotations/time";
+import { modes, timeline } from "../plugins/splatoon3/rotations/timeline";
+import { battleStageName } from "../plugins/splatoon3/model/stageNames";
+import { blank } from "../src/core";
+import { filterRows } from "../plugins/splatoon3/model/workspaceCore";
+import { dimValue, measure, scoped } from "../plugins/splatoon3/model/metrics";
 import { analyze } from "../src/runtime/records";
 import type { CoopShift } from "../src/model";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { groups, parseSchedule, phase, rules } from "../src/rotations/schedule";
+import { groups, parseSchedule, phase, rules } from "../plugins/splatoon3/rotations/schedule";
 import {
   cacheKey,
   createScheduleCache,
@@ -21,8 +27,8 @@ import {
   readSnapshot,
   ReadFailure,
   retryAfter,
-} from "../src/rotations/cache";
-import { supplyMode } from "../src/coopRotation";
+} from "../plugins/splatoon3/rotations/cache";
+import { supplyMode } from "../plugins/splatoon3/model/coopRotation";
 
 const start = Date.parse("2026-12-31T15:00:00Z");
 test("日程时区只显示当地 UTC 偏移，保留半小时和四分之一小时", () => {

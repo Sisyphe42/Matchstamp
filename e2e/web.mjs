@@ -44,7 +44,7 @@ try {
       "frame-ancestors 'none'",
     );
     expect(headers["content-security-policy"]).toContain(
-      "connect-src 'self' stat.ink splashcat.ink/graphql sendou.ink/api/ splatoon3.ink/data/schedules.json",
+      "connect-src 'self' https:",
     );
     expect(headers["referrer-policy"]).toBe("no-referrer");
     expect(headers["x-content-type-options"]).toBe("nosniff");
@@ -97,6 +97,12 @@ try {
     }
   }
   await expect(page).toHaveTitle("Matchstamp");
+  await expect(
+    page.locator('meta[http-equiv="Content-Security-Policy"]'),
+  ).toHaveAttribute("content", /script-src 'unsafe-inline' blob:/);
+  await expect(
+    page.locator('meta[http-equiv="Content-Security-Policy"]'),
+  ).toHaveAttribute("content", /connect-src 'self' https:/);
   await expect(page.locator(".profile")).toContainText("112 条记录");
   async function checkImage(selector, stage = false) {
     const image = page.locator(selector).first();

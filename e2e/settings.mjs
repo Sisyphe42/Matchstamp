@@ -38,6 +38,16 @@ await context.route(/^https?:/, (route) => {
 const button = (name) => page.getByRole("button", { name, exact: true });
 const click = (name) => button(name).click();
 const region = page.locator(".settingsPage,.appSettings");
+const assertNoGameLeak = async () => {
+  const leaked = await region.evaluate((root, pattern) => {
+    const re = new RegExp(pattern);
+    const clone = root.cloneNode(true);
+    clone.querySelector("#runtime-plugins")?.remove();
+    const text = clone.textContent ?? "";
+    return re.exec(text)?.[0] ?? null;
+  }, gameText.source);
+  expect(leaked).toBeNull();
+};
 const repoLink = page.getByRole("link", {
   name: "sisyphe42/Matchstamp",
   exact: true,
@@ -188,24 +198,24 @@ try {
     await expect(region.locator(".settingsCodeBox")).toContainText(
       "lucide-react",
     );
-  await expect(region).not.toContainText(gameText);
+  await assertNoGameLeak();
   await click("浅色");
   await click("切换游戏");
   await click("添加游戏");
   await name.fill(custom);
   await click("创建并切换");
   await open();
-  await expect(region).not.toContainText(gameText);
+  await assertNoGameLeak();
   await launch.selectOption("notes");
   await show("游戏设置");
-  await expect(region).not.toContainText(gameText);
+  await assertNoGameLeak();
   await expect(region.locator(".settingsHero h2")).toHaveText(custom);
   await expect(button("编辑游戏")).toBeVisible();
   await expect(button("清空补录断点")).toHaveCount(0);
   await show("软件设置");
   await expect(button("浅色")).toHaveAttribute("aria-pressed", "true");
   await page.locator(".credits summary").click();
-  await expect(region).not.toContainText(gameText);
+  await assertNoGameLeak();
   await expect(region.locator(".settingsMetricCell strong")).toHaveText([
     "2",
     "3",
@@ -231,7 +241,7 @@ try {
   await page.locator('.gameStyles [data-skin="racing"]').click();
   await page
     .getByLabel("选择封面", { exact: true })
-    .setInputFiles("src/art/world-pc-description_img.png");
+    .setInputFiles("plugins/splatoon3/assets/art/world-pc-description_img.png");
   await expect(page.locator(".coverPreview img")).toBeVisible();
   await click("保存修改");
   await expect(region.locator(".settingsHero h2")).toHaveText(renamed);
@@ -258,7 +268,7 @@ try {
         expect(left.x + left.width).toBeLessThan(right.x);
         expect(left.y + left.height / 2).toBeCloseTo(right.y + right.height / 2, 0);
       }
-      await expect(region).not.toContainText(gameText);
+      await assertNoGameLeak();
       if (tab === "游戏设置") {
         await expect(region.locator(".settingsHero h2")).toHaveText(renamed);
         await expect(
@@ -304,7 +314,7 @@ try {
     await switchGame(renamed);
     await open();
     await show("软件设置");
-    await expect(region).not.toContainText(gameText);
+    await assertNoGameLeak();
     expect(probes).toBe(1);
   }
   expect(errors).toEqual([]);

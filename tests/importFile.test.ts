@@ -1,16 +1,18 @@
+import "../src/bootstrapCore";
 import test from "node:test";
 import assert from "node:assert/strict";
+import "../src/host/registry/builtins";
 import { gzipSync } from "node:zlib";
-import { readImportFile } from "../src/importFile";
+import { readImportFile } from "../plugins/splatoon3/import/importFile";
 import {
   parseSplatNetCoop,
   parseStatInkCoop,
   planCoopImport,
-} from "../src/coopImport";
+} from "../plugins/splatoon3/import/coopImport";
 import { backup, blank, restore } from "../src/core";
-import { parseSchedule } from "../src/rotations/schedule";
-import { publicLines } from "../src/PublicData";
-import { destination } from "../communityServer";
+import { parseSchedule } from "../plugins/splatoon3/rotations/schedule";
+import { publicLines } from "../plugins/splatoon3/ui/PublicData";
+import { destination } from "../plugins/splatoon3/server/proxy";
 
 test("multiple gzip members, broken JSON line, truncation and expansion budget", () => {
   const a = gzipSync('{"id":1,"user":{"id":8},"clear_waves":3}\n');

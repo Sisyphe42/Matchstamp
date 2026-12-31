@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { produce } from "immer";
-import { backup, blank, restore, searchText } from "../src/core";
+import { backup, blank, restore } from "../src/core";
+import { searchText } from "../plugins/splatoon3/model/workspaceCore";
 import {
   commitImport,
   parseStatInk,
   planImport,
   undoBatch,
   updateBattle,
-} from "../src/importer";
-import { parseSplatNet } from "../src/splatnetExport";
+} from "../plugins/splatoon3/import/importer";
+import { parseSplatNet } from "../plugins/splatoon3/import/splatnetExport";
 
 const baseMembers = (ours: boolean) =>
   Array.from({ length: 4 }, (_, i) => ({

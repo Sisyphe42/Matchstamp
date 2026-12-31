@@ -1,9 +1,11 @@
+import "../src/bootstrapCore";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { produce } from "immer";
 import type { Game, Profile } from "../src/model";
 import type { Vault } from "../src/storage";
-import { backup, blank, example, restore } from "../src/core";
+import { backup, blank, restore } from "../src/core";
+import { example } from "../plugins/splatoon3/model/workspaceCore";
 import {
   activate,
   gameId,
@@ -11,6 +13,7 @@ import {
   newGame,
   pickProfile,
   profilesFor,
+  recordCount,
   renameGame,
 } from "../src/games";
 
@@ -146,7 +149,6 @@ test("blank or reserved names and invalid metadata cannot take over the built-in
     { id: "constructor" },
     { id: "" },
     { style: "invalid" },
-    { name: "Splatoon 3" },
     { name: 1 },
     { unexpected: true },
   ]) {
@@ -154,5 +156,21 @@ test("blank or reserved names and invalid metadata cannot take over the built-in
     Object.assign(raw.profile.game, patch);
     assert.throws(() => restore(JSON.stringify(raw)), /备份结构/);
   }
+  // M10: existing custom game backups stay structurally valid even if display name matches a reserved alias.
+  const aliasRaw = JSON.parse(backup(a));
+  aliasRaw.profile.game.name = "Splatoon 3";
+  assert.equal(restore(JSON.stringify(aliasRaw)).game?.id, a.game!.id);
+  assert.throws(() => newGame("Splatoon 3", "arena", db));
+  assert.throws(() => renameGame(db, b.game!.id, "Splatoon 3", "arena"));
   assert.equal(JSON.stringify(db), unchanged);
+});
+
+test("recordCount sums battles, standalone coops and extra collections without double counting", () => {
+  const p = blank("混合计数");
+  p.battles = [example().battles[0]];
+  p.coops = [example().coops![0]];
+  p.collections = { custom: [{ id: "c1" }] };
+  assert.equal(recordCount(p), 3);
+  p.collections.coop = [{ id: "dup1" }, { id: "dup2" }];
+  assert.equal(recordCount(p), 4);
 });

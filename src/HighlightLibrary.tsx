@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import type { Actions, Battle, Highlight, Media, Profile } from "./model";
 import { gameId } from "./games";
-import { modeName } from "./labels";
+import { resolveGamePlugin } from "./host/registry/builtins";
 import { clock, parseClock, localFiles, mediaKey } from "./mediaCore";
 import type { analysisFor } from "./videoAnalysis";
 import {
@@ -58,10 +58,10 @@ const sourceNames = {
 const states = { pending: "待确认", accepted: "已收录", ignored: "已忽略" };
 const keyOf = ({ media, highlight }: Clip) =>
   JSON.stringify([media.id, highlight.id]);
-const recordName = (b: Battle, generic: boolean) =>
+const recordName = (b: Battle, formatMode?: (mode: string) => string) =>
   [
     b.title || b.stage,
-    generic ? b.mode : b.mode && modeName(b.mode),
+    b.mode && (formatMode ? formatMode(b.mode) : b.mode),
     b.time && new Date(b.time).toLocaleString("zh-CN"),
   ]
     .filter(Boolean)
@@ -82,6 +82,7 @@ export function Highlights(props: Props) {
   const [selected, select] = useState(
     view.id && JSON.stringify([view.media, view.id]),
   );
+  const formatMode = resolveGamePlugin(gameId(p)).media?.formatModeLabel;
   const [filter, setFilter] = useState(() =>
     p.media
       .find((m) => m.id === view.media)
@@ -99,7 +100,7 @@ export function Highlights(props: Props) {
     const stops = p.media.flatMap((m) => {
       const file = sourceFile(p, m);
       if (!file || m.kind !== "video") return [];
-      const analysis = resolveAnalysis(file, !p.game);
+      const analysis = resolveAnalysis(file, gameId(p));
       return [
         analysis.subscribe(() => {
           if (analysis.snapshot().status !== "running") redraw();
@@ -114,7 +115,7 @@ export function Highlights(props: Props) {
         if (m.kind !== "video") return [];
         const file = sourceFile(p, m);
         const scan = file
-          ? resolveAnalysis(file, !p.game).snapshot().result
+          ? resolveAnalysis(file, gameId(p)).snapshot().result
           : undefined;
         return clipsFor(p, m, scan);
       }),
@@ -233,7 +234,7 @@ export function Highlights(props: Props) {
                 .filter((b) => records.has(b.id))
                 .map((b) => (
                   <option key={b.id} value={b.id}>
-                    {recordName(b, !!p.game)}
+                    {recordName(b, formatMode)}
                   </option>
                 ))}
             </select>
@@ -532,7 +533,12 @@ function ClipEditor({
       </div>
       <small>
         {m.name}
-        {linked && " · " + recordName(linked, !!p.game)}
+        {linked &&
+          " · " +
+            recordName(
+              linked,
+              resolveGamePlugin(gameId(p)).media?.formatModeLabel,
+            )}
       </small>
       {!file ? (
         practice ? (
@@ -656,7 +662,10 @@ function ClipEditor({
             <option value="">不引用</option>
             {p.battles.map((b) => (
               <option key={b.id} value={b.id}>
-                {recordName(b, !!p.game)}
+                {recordName(
+                  b,
+                  resolveGamePlugin(gameId(p)).media?.formatModeLabel,
+                )}
               </option>
             ))}
           </select>

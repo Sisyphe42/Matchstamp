@@ -80,3 +80,29 @@ export function GameEmblem({ style }: { style: string }) {
     </g>
   );
 }
+
+export function GenericArtCredits() {
+  return (
+    <p className="credits muted">
+      游戏主题图标来自{" "}
+      <a
+        href={["https:", "", "game-icons.net/"].join("/")}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Game-icons.net
+      </a>
+      （CC BY 3.0）：
+      {genericCredits.map((c, i) => (
+        <span key={c.title}>
+          {i > 0 && "、"}
+          <a href={c.url} target="_blank" rel="noreferrer">
+            {c.title}
+          </a>
+          （{c.author}）
+        </span>
+      ))}
+      。
+    </p>
+  );
+}

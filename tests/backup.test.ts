@@ -1,21 +1,15 @@
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  backup,
-  blank,
-  example,
-  restore,
-  eligible,
-  standard,
-} from "../src/core";
+import { backup, blank, restore } from "../src/core";
+import { example, eligible, standard } from "../plugins/splatoon3/model/workspaceCore";
 import {
   parseStatInk,
   commitImport,
   planImport,
   updateBattle,
   undoBatch,
-} from "../src/importer";
+} from "../plugins/splatoon3/import/importer";
 import type { Profile } from "../src/model";
 
 function sample(): Profile {
@@ -101,7 +95,7 @@ test("reject malformed nested profiles before attempting to use a restored archi
     assert.throws(() => restore(backup(p)), /备份结构/);
   }
   assert.throws(() =>
-    restore(backup(sample()).replace('"version":1,', '"version":2,')),
+    restore(backup(sample()).replace('"version":1,', '"version":99,')),
   );
   assert.throws(() => restore(backup(sample()).slice(0, -1)));
 });

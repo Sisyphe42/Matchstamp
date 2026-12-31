@@ -1,5 +1,4 @@
 import { GameGlyph } from "./community";
-import { gameBadge } from "./Stickers";
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -10,10 +9,13 @@ import {
   Move,
   RotateCcw,
 } from "lucide-react";
-import { Modal } from "./Home";
+import { Modal } from "./Modal";
 import { Poster, CoverImage } from "./Generic";
 import { readCover } from "./covers";
-import { InkArt } from "./InkArt";
+import {
+  getRegisteredPlugin,
+  listActivePlugins,
+} from "./host/registry/builtins";
 import {
   gamesIn,
   pickProfile,
@@ -33,24 +35,37 @@ export const gameStyles = {
   arena: "竞技",
   tactics: "战术",
 };
-export const builtin = "斯普拉遁 3";
 
-export function GameButton({ p, show }: { p: Profile; show: () => void }) {
-  const style = p.game?.style || "ink";
+export function GameButton({
+  p,
+  show,
+  missing = false,
+}: {
+  p: Profile;
+  show: () => void;
+  missing?: boolean;
+}) {
+  const id = gameId(p);
+  const plugin = p.game ? undefined : getRegisteredPlugin(id);
+  const style = p.game?.style || plugin?.appearance?.skin || "arena";
+  const label = missing
+    ? p.game?.name ?? id
+    : p.game?.name ?? plugin?.manifest.name ?? id;
+  const icon = plugin?.appearance?.icon;
   return (
     <button
       className="gameButton"
       aria-label="切换游戏"
       aria-haspopup="dialog"
-      title={p.game?.name || builtin}
+      title={label}
       onClick={show}
     >
       <i data-skin={style}>
-        {p.game ? <GameGlyph style={style} /> : <img src={gameBadge} alt="" />}
+        {icon && !missing ? <img src={icon} alt="" /> : <GameGlyph style={style} />}
       </i>
       <span>
-        <b>{p.game?.name || builtin}</b>
-        <small>切换游戏</small>
+        <b>{label}</b>
+        <small>{missing ? "缺少插件" : "切换游戏"}</small>
       </span>
       <ChevronsUpDown size={16} />
     </button>
@@ -167,6 +182,8 @@ type Props = {
   p: Profile;
   db: Vault;
   editCurrent?: boolean;
+  builtinInstalled?: boolean;
+  missingPluginIds?: ReadonlySet<string>;
   close: () => void;
   choose: (profile: Profile, add?: boolean) => void;
   change: (game: Game) => void;
@@ -178,6 +195,8 @@ export function GamePicker({
   p,
   db,
   editCurrent,
+  builtinInstalled = true,
+  missingPluginIds,
   close,
   choose,
   change,
@@ -211,7 +230,29 @@ export function GamePicker({
     }
   }
   const active = gameId(p);
-  const shelf = [undefined, ...gamesIn(db)];
+  const builtinEntries = listActivePlugins()
+    .filter((mod) => mod.manifest.id !== "generic" && mod.manifest.builtin)
+    .map((mod) => ({ id: mod.manifest.id, plugin: mod }));
+  const knownBuiltinIds = new Set(builtinEntries.map((entry) => entry.id));
+  const customGames = gamesIn(db);
+  const customGameIds = new Set(customGames.map((g) => g.id));
+  const missingProfileGameIds = [
+    ...new Set(
+      db.profiles
+        .filter((profile) => !profile.game)
+        .map((profile) => gameId(profile)),
+    ),
+  ].filter(
+    (id) =>
+      !knownBuiltinIds.has(id) &&
+      !customGameIds.has(id) &&
+      (builtinInstalled || profilesFor(db, id).length > 0),
+  );
+  const shelf: ({ id: string; game?: Game })[] = [
+    ...builtinEntries.map(({ id }) => ({ id })),
+    ...missingProfileGameIds.map((id) => ({ id })),
+    ...customGames.map((game) => ({ id: game.id, game })),
+  ];
   function open(item?: Game) {
     if (item) setOrigin(item.id);
     set(item);
@@ -405,16 +446,20 @@ export function GamePicker({
             各游戏的战绩和素材独立保存。切换时会打开上次使用的档案。
           </p>
           <div className="shelf">
-            {shelf.map((game) => {
-              const id = game?.id || defaultGameId,
-                name = game?.name || builtin;
+            {shelf.map(({ id, game }) => {
+              const plugin = game ? undefined : getRegisteredPlugin(id);
+              const missing = Boolean(missingPluginIds?.has(id));
+              const name = game?.name ?? (missing ? id : plugin?.manifest.name ?? id);
+              const CoverArt = plugin?.appearance?.coverArt;
               const last = id === active ? p : pickProfile(db, id);
-              const records = (last ? recordCount(last) : 0) + " 条记录";
+              const records = missing
+                ? "缺少插件 · " + (last ? recordCount(last) : 0) + " 条记录"
+                : (last ? recordCount(last) : 0) + " 条记录";
               return (
                 <div
                   key={id}
                   className="gameCard"
-                  data-skin={game?.style || "ink"}
+                  data-skin={game?.style ?? plugin?.appearance?.skin ?? "arena"}
                 >
                   <button
                     className="loadGame"
@@ -438,8 +483,10 @@ export function GamePicker({
                         <CoverImage cover={game.cover} />
                       ) : game ? (
                         <Poster style={game.style} />
+                      ) : missing || !CoverArt ? (
+                        <Poster style="arena" />
                       ) : (
-                        <InkArt />
+                        <CoverArt />
                       )}
                     </span>
                     <span className="gameInfo">

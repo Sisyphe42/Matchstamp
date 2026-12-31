@@ -1,4 +1,4 @@
-import { hudWidth, hudHeight, readHud, type HudFrame } from "./battleEvents";
+import type { VideoOverlaySampler } from "../sdk/v3";
 import type { Sample } from "./videoSignals";
 
 type Scan = {
@@ -7,7 +7,7 @@ type Scan = {
   height: number;
   step: number;
   samples: Sample[];
-  hud: HudFrame[];
+  hud: unknown[];
 };
 
 export function ready(
@@ -98,17 +98,19 @@ export async function sampleVideo(
   file: File,
   signal: AbortSignal,
   progress: (done: number, total: number) => void,
-  readOverlay = true,
+  overlaySampler?: VideoOverlaySampler,
 ): Promise<Scan> {
   return withVideo(file, signal, async (video) => {
     const { duration, videoWidth: width, videoHeight: height } = video;
     // Limit raw RGBA storage to ~24 MiB even for multi-hour recordings.
     const step = Math.max(1, Math.ceil(duration / 600)) / 2;
     const total = Math.min(1200, Math.ceil(duration / step));
-    const hud: HudFrame[] = [];
+    const hud: unknown[] = [];
+    const targetAspect = overlaySampler?.aspectRatio ?? 16 / 9;
+    const aspectTolerance = overlaySampler?.aspectTolerance ?? 0.035;
     const overlay =
-      readOverlay && Math.abs(width / height - 16 / 9) < 0.035
-        ? canvas(hudWidth, hudHeight)
+      overlaySampler && Math.abs(width / height - targetAspect) < aspectTolerance
+        ? canvas(overlaySampler.width, overlaySampler.height)
         : null;
     const small = canvas(96, 54);
     const samples: Sample[] = [];
@@ -122,10 +124,21 @@ export async function sampleVideo(
         });
       }
       try {
-        if (overlay) {
-          overlay.drawImage(video, 0, 0, hudWidth, hudHeight);
-          hud[i] = readHud(
-            overlay.getImageData(0, 0, hudWidth, hudHeight).data,
+        if (overlay && overlaySampler) {
+          overlay.drawImage(
+            video,
+            0,
+            0,
+            overlaySampler.width,
+            overlaySampler.height,
+          );
+          hud[i] = overlaySampler.readFrame(
+            overlay.getImageData(
+              0,
+              0,
+              overlaySampler.width,
+              overlaySampler.height,
+            ).data,
             time,
           );
         }

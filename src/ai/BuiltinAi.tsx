@@ -2,7 +2,9 @@ import { modeLabel } from "./settings";
 import { useContext, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SlidersHorizontal, Sparkles, Unplug } from "lucide-react";
-import { Modal } from "../Home";
+import { gameId } from "../games";
+import { resolveGamePlugin } from "../host/registry/builtins";
+import { Modal } from "../Modal";
 import type { Profile } from "../model";
 import type { RuntimeHost } from "../runtime/session";
 import { AiLauncher, type Subject } from "./context";
@@ -13,23 +15,20 @@ import { ModelSettings } from "./ModelSettings";
 import "./ai.css";
 
 function recent(p: Profile) {
-  const records = [
-    ...p.battles.map((b) => ({
-      subject: { kind: "battle", id: b.id } as Subject,
-      label: "对局 · " + (b.title || b.stage || b.mode || "手记"),
-      time: b.time,
-    })),
-    ...(p.game ? [] : (p.coops ?? [])).map((c) => ({
-      subject: { kind: "coop", id: c.id } as Subject,
-      label: "打工 · " + c.stage,
-      time: c.time,
-    })),
-  ]
-    .sort((a, b) => (b.time ?? 0) - (a.time ?? 0))
-    .slice(0, 30);
+  const ai = resolveGamePlugin(gameId(p)).ai;
+  const records = ai?.recentReviewSubjects
+    ? ai.recentReviewSubjects(p)
+    : p.battles
+        .map((b) => ({
+          subject: { kind: "battle", id: b.id },
+          label: "对局 · " + (b.title || b.stage || b.mode || "手记"),
+          time: b.time,
+        }))
+        .sort((a, b) => (b.time ?? 0) - (a.time ?? 0))
+        .slice(0, 30);
   return [
     ...records.map(({ subject, label, time }) => ({
-      subject,
+      subject: subject as Subject,
       label:
         label + (time ? " · " + new Date(time).toLocaleString("zh-CN") : ""),
     })),

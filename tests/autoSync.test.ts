@@ -6,7 +6,7 @@ import {
   loadAutoSyncPrefs,
   runAutoSyncCheck,
   saveAutoSyncPrefs,
-} from "../src/autoSync";
+} from "../plugins/splatoon3/import/autoSync";
 import type { Battle } from "../src/model";
 
 function makeBattle(id: string, uploadUuid?: string): Battle {

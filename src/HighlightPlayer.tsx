@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Download, Play, Pause, Volume2, VolumeX } from "lucide-react";
-import { Modal } from "./Home";
+import { Modal } from "./Modal";
 import { clock, localFiles, mediaKey } from "./mediaCore";
 import { highlightError, type Clip } from "./highlights";
 import { exportHighlights, exportType } from "./highlightExport";

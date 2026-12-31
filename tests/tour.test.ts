@@ -1,17 +1,15 @@
+import "../src/bootstrapCore";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { placeCoach, visibleBox } from "../src/tourPosition";
-import { appCourse, gameCourse } from "../src/tourSteps";
+import { appCourse } from "../src/tourSteps";
+import { splatoon3Course as gameCourse } from "../plugins/splatoon3/onboarding/course";
 import { blank } from "../src/core";
-import { planImport } from "../src/importer";
-import {
-  practiceAcceptedHighlight,
-  practiceImport,
-  practiceSchedule,
-  practiceVault,
-} from "../src/guidePractice";
-import { stageStats } from "../src/rotations/history";
-import { example } from "../src/core";
+import { planImport } from "../plugins/splatoon3/import/importer";
+import { practiceAcceptedHighlight, practiceVault } from "../src/guidePractice";
+import { practiceImport, practiceSchedule } from "../plugins/splatoon3/onboarding/practice";
+import { stageStats } from "../plugins/splatoon3/rotations/history";
+import { example } from "../plugins/splatoon3/model/workspaceCore";
 
 test("the import exercise previews one duplicate and one new match", () => {
   const original = blank("个人");
@@ -39,7 +37,7 @@ test("custom game practice keeps the game and isolates private data", () => {
   assert.notEqual(sample.game, original.game);
   assert.deepEqual(sample.prefs, {});
   assert.equal(sample.media[0].links[0].battleId, sample.battles[0].id);
-  assert.deepEqual(sample.coops, []);
+  assert.equal(sample.coops?.length ?? 0, 0);
   assert.equal(sample.media[0].kind, "video");
   assert.equal(sample.media[0].highlightSignals?.length, 1);
   assert.equal(practiceAcceptedHighlight(sample).state, "accepted");

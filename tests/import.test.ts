@@ -13,7 +13,7 @@ import {
   commitImport,
   undoBatch,
   updateBattle,
-} from "../src/importer";
+} from "../plugins/splatoon3/import/importer";
 import type { Profile } from "../src/model";
 
 const team = () =>

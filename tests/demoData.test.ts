@@ -1,19 +1,15 @@
+import "../src/bootstrapCore";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createServer } from "vite";
-import {
-  backup,
-  blank,
-  example,
-  filterRows,
-  sessionIndex,
-  sortRows,
-} from "../src/core";
-import { upgradeDemoProfile, upgradeVault } from "../src/AppSettings";
-import { demoCoops } from "../src/demoData";
-import { statisticalRule } from "../src/battleRules";
-import { lobbies, modes } from "../src/labels";
+import { backup, blank, sessionIndex, sortRows } from "../src/core";
+import { example, filterRows } from "../plugins/splatoon3/model/workspaceCore";
+import { upgradeVault } from "../src/AppSettings";
+import { upgradeDemoProfile } from "../plugins/splatoon3/model/upgrade";
+import { demoCoops } from "../plugins/splatoon3/model/demoData";
+import { statisticalRule } from "../plugins/splatoon3/model/battleRules";
+import { lobbies, modes } from "../plugins/splatoon3/model/labels";
 import {
   BUNDLED_BRAND_ALIASES,
   BUNDLED_COOP_ENEMY_ALIASES,
@@ -22,10 +18,10 @@ import {
   BUNDLED_SPECIAL_ALIASES,
   BUNDLED_SUB_ALIASES,
   BUNDLED_WEAPON_ALIASES,
-} from "../src/splatAliases";
+} from "../plugins/splatoon3/model/splatAliases";
 import type { Vault } from "../src/storage";
 import { validateBackup } from "../src/validation";
-import weaponNames from "../src/weaponNames.json" with { type: "json" };
+import weaponNames from "../plugins/splatoon3/data/weaponNames.json" with { type: "json" };
 
 test("demo profile passes strict validateBackup round-trip", () => {
   const demo = example();
@@ -288,17 +284,17 @@ test("bundled battle and coop artwork", async (t) => {
   });
   t.after(() => server.close());
   const { WeaponSticker, StatSticker, gameBadge } =
-    await server.ssrLoadModule("/src/Stickers.tsx");
-  const { RuleIcon } = await server.ssrLoadModule("/src/RuleIcon.tsx");
+    await server.ssrLoadModule("/plugins/splatoon3/ui/Stickers.tsx");
+  const { RuleIcon } = await server.ssrLoadModule("/plugins/splatoon3/ui/RuleIcon.tsx");
   const {
     CoopBossIcon, TideIcon, SalmometerIcon, CoopStageIcon, RescueIcon,
     EggIcon, HazardMaxIcon, LobbyIcon,
-  } = await server.ssrLoadModule("/src/GameIcons.tsx");
-  const assets = await server.ssrLoadModule("/src/splatAssets.ts");
+  } = await server.ssrLoadModule("/plugins/splatoon3/ui/GameIcons.tsx");
+  const assets = await server.ssrLoadModule("/plugins/splatoon3/assets/splatAssets.ts");
   const { resolveCoopScaleImage, resolveOfficialSpecialImage } = assets;
 
   function checkImage(src: string, minSize: number) {
-    assert.match(src, /^\/src\/splatAssets\/.*\.png$/);
+    assert.match(src, /^\/plugins\/splatoon3\/assets\/splatAssets\/.*\.png$/);
     const png = readFileSync("." + src);
     assert.ok(png.readUInt32BE(16) >= minSize, src);
     assert.ok(png.readUInt32BE(20) >= minSize, src);

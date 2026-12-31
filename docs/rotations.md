@@ -75,7 +75,7 @@
 - [Splatoon3.ink Schedules](https://splatoon3.ink/data/schedules.json) 用于核实字段和跨域响应。一次请求包含对战、活动、祭典和三类打工，因此无需分别轮询。
 - [Splatoon3.ink 排班分组](https://github.com/misenhower/splatoon3.ink/blob/main/src/stores/schedules.mjs) 用于核实蛮颓、祭典的模式键、活动时段和金色问号标识，避免按数组位置或名称猜测。
 - [Splatoon3.ink 祭典时段](https://github.com/misenhower/splatoon3.ink/blob/main/src/stores/splatfests.mjs) 用于核对三色夺宝的起止时间和两种场地结构。
-- [Splatoon3.ink 简体中文词表](https://splatoon3.ink/data/locale/zh-CN.json) 用于核对头目、武器、场地和[活动名称](../src/rotations/events.json)，内置活动名以免额外请求语言包。
+- [Splatoon3.ink 简体中文词表](https://splatoon3.ink/data/locale/zh-CN.json) 用于核对头目、武器、场地和[活动名称](../plugins/splatoon3/rotations/events.json)，内置活动名以免额外请求语言包。
 - [Leanny/splat3 简体中文游戏语言文件](https://github.com/Leanny/splat3/blob/b669d55e0eef1f1a7f18cb7468c636ed7746c189/data/language/CNzh.json) 用于核实比赛和规则全名，因此日程显示「占地对战」「真格鱼虎对战」「三色夺宝对战」等游戏用语，历史匹配沿用原有标识。
 - [Spla3 API 使用说明](https://spla3.yuu26.com/)列出全规则排班、打工和团队竞赛接口及限流注意事项。按其约定设置请求标识，仅主源失败时读取。用[对战](https://spla3.yuu26.com/api/schedule)、[打工](https://spla3.yuu26.com/api/coop-grouping/schedule)和[团队打工竞赛](https://spla3.yuu26.com/api/coop-grouping-team-contest/schedule)对照字段及日语名称，复用本机词表。
 - [Vercel Hobby Plan](https://vercel.com/docs/plans/hobby)说明免费计划适用范围。[Vercel CDN Cache](https://vercel.com/docs/caching/cdn-cache)和 [Cache-Control headers](https://vercel.com/docs/caching/cache-control-headers)说明分区缓存、提前逐出和专用响应头。通过服务端剩余有效期控制 CDN 缓存，客户端仍校验原始时间。
