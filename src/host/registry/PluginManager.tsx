@@ -14,6 +14,7 @@ import {
 import { Modal } from "../../Modal";
 import { catalog } from "./catalog";
 import { PluginUpdateAction } from "./PluginUpdateAction";
+import { checkHostCompatibility } from "./compatibility";
 import type { Vault } from "../../storage";
 import {
   approvalSignature,
@@ -52,6 +53,7 @@ const SOURCE_LABELS: Record<PluginInstallSource, string> = {
 };
 
 type Props = {
+  getVault: () => Vault;
   onCreateGame?: () => void;
   entries: ManagedPluginEntry[];
   localServer: boolean;
@@ -70,6 +72,7 @@ function formatBytes(bytes: number): string {
 }
 
 export function PluginManager({
+  getVault,
   onCreateGame,
   entries,
   localServer,
@@ -112,11 +115,7 @@ export function PluginManager({
           !entries.some(
             (entry) =>
               entry.id === item.id &&
-              !(
-                entry.loadError &&
-                entry.source === "catalog" &&
-                entry.version === item.version
-              ),
+              !entry.loadError,
           ),
       )
     : [];
@@ -141,6 +140,7 @@ export function PluginManager({
     preservePermissions: boolean,
   ) =>
     commitInstall(candidate, mutateVault, {
+      getVault,
       localServer,
       preservePermissions,
       onInstalled,
@@ -177,12 +177,14 @@ export function PluginManager({
           }
         }
         if (!candidate || cancelled || gen !== watchGenRef.current) return;
+        checkHostCompatibility(candidate.manifest, getVault());
         const approved = approvedDevRef.current;
         const sig = approvalSignature({
           id: candidate.manifest.id,
           runtime: candidate.runtime,
           permissions: candidate.permissions,
           networkDomains: candidate.networkDomains,
+          compatibility: candidate.manifest.compatibility,
           dirIdentity: dirId,
         });
         const handleMatches = !dirHandle || approved?.dirHandle === dirHandle;
@@ -195,7 +197,7 @@ export function PluginManager({
           setRiskAccepted(!candidate.highPrivilege);
           setPreview(candidate);
           setMessage({
-            text: "检测到插件目录、权限、运行模式或标识变更，请重新审查并确认安装",
+            text: "插件目录、权限、兼容范围、运行模式或标识已变更，请重新审查并确认安装",
           });
           return;
         }
@@ -228,6 +230,7 @@ export function PluginManager({
     setMessage(undefined);
     try {
       const result = await task();
+      checkHostCompatibility(result.manifest, getVault());
       setRiskAccepted(!result.highPrivilege);
       setPreview(result);
     } catch (error) {
@@ -258,6 +261,7 @@ export function PluginManager({
             runtime: preview.runtime,
             permissions: preview.permissions,
             networkDomains: preview.networkDomains,
+            compatibility: preview.manifest.compatibility,
             dirIdentity: dirId,
           }),
           dirIdentity: dirId,
@@ -435,6 +439,7 @@ export function PluginManager({
                       webMode={webMode}
                       setBusy={setBusy}
                       onReview={(next) => {
+                        checkHostCompatibility(next.manifest, getVault());
                         setRiskAccepted(!next.highPrivilege);
                         setPreview(next);
                       }}
@@ -664,6 +669,18 @@ export function PluginManager({
                 {preview.runtime === "module"
                   ? "模块级 v3（与宿主同域运行）"
                   : "沙箱 iframe"}
+              </dd>
+              <dt>兼容范围</dt>
+              <dd>
+                {preview.manifest.compatibility ? (
+                  <>
+                    Matchstamp ≥ v{preview.manifest.compatibility.minHost}
+                    {preview.manifest.compatibility.beforeHost &&
+                      " 且 < v" + preview.manifest.compatibility.beforeHost}
+                    {" · 档案 v" + preview.manifest.compatibility.vaultVersions.join("、v")}
+                    {" · 本机设置 v" + (preview.manifest.compatibility.stateVersion ?? 1)}
+                  </>
+                ) : "旧版插件未声明 · 仅支持档案 v2 和本机设置 v1"}
               </dd>
               <dt>来源</dt>
               <dd>

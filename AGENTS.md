@@ -44,6 +44,9 @@
 
 ## 修改 SDK
 
+- 软件、插件和档案按[版本兼容约定](docs/compatibility.md)分别演进。新插件在 `plugin.json` 声明 `compatibility`，包括自定义沙箱插件。使用 [SDK 版本检查](sdk/v3/compatibility.ts)和[宿主设置检查](src/host/registry/compatibility.ts)，禁止按插件名或软件版本号猜测数据结构。改动存储格式先增加旧样本、迁移和拒绝未来版本写入的测试，保留已有样本。
+- 修改软件版本、插件清单或档案时运行 `npm run test:compat`。涉及加载、升级或持久化时，构建客户端并执行 `npm run migration:test`、`npm run plugin:update:test` 与 `npm run update:test`。Windows 发行变更另用 `npm run scoop:test` 验证。
+
 - 清单变更同步类型、校验、Schema 和脚手架示例。页面 API 变更同步[类型声明](sdk/matchreel.d.ts)、[页面运行时](sdk/runtime.js)和[宿主校验](src/plugins/bridge.ts)。同时更新开发指南和相关测试，检查 v1 清单与已有引导进度的兼容性。
 - [强制要求](docs/game-plugins.md#强制要求)写明执行位置和失败行为。没有 CI 时也应能在本机复现。把风格和交互建议放在[可选设计建议](docs/game-plugin-guidance.md)，保持 `npm run plugin:advice` 的建议不阻断验收。
 - 验证范围随改动选择。`npm test` 覆盖数据与接口，`npm run plugin:verify` 验收插件。改动共用导航、设置或引导时，先构建，再按[开发和验证](README.md#开发和验证)复测内置游戏和自建游戏。

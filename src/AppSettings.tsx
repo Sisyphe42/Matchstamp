@@ -15,7 +15,6 @@ import {
 import { defaultPort, originFor } from "./runtime/address";
 import type { Vault } from "./storage";
 import { gameId, recordCount } from "./games";
-import { resolveGamePlugin } from "./host/registry/builtins";
 import { prefersReducedMotion, type MotionPref } from "./motion";
 import { LicenseNotice } from "./LicenseNotice";
 import type { ColorMode } from "./colorMode";
@@ -29,36 +28,6 @@ export type RailMode = "pinned" | "compact" | "floating";
 const REPO_OWNER = "Sisyphe42";
 const REPO_NAME = "Matchstamp";
 export const REPO_URL = ["https:", "", "github.com", REPO_OWNER, REPO_NAME].join("/");
-
-export function upgradeVault(v: Vault): Vault {
-  const removedBuiltins = new Set(v.pluginState?.removedBuiltins ?? []);
-  let changed = false;
-  const profiles = v.profiles.map((p) => {
-    const dataAdapter = resolveGamePlugin(gameId(p), { removedBuiltins }).data;
-    if (!dataAdapter?.normalizeLegacyProfile && !dataAdapter?.upgradeLegacyProfile) {
-      return p;
-    }
-    let next = p;
-    if (dataAdapter.normalizeLegacyProfile) {
-      const before = JSON.stringify(next);
-      const copy = structuredClone(next);
-      dataAdapter.normalizeLegacyProfile(copy);
-      if (JSON.stringify(copy) !== before) {
-        next = copy;
-        changed = true;
-      }
-    }
-    if (dataAdapter.upgradeLegacyProfile) {
-      const upgraded = dataAdapter.upgradeLegacyProfile(next);
-      if (upgraded !== next) {
-        next = upgraded;
-        changed = true;
-      }
-    }
-    return next;
-  });
-  return changed ? { ...v, profiles } : v;
-}
 
 export type AppSettingsProps = {
   db: Vault;

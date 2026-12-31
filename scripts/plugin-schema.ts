@@ -9,6 +9,13 @@ import {
   reservedIds,
   type PluginTarget,
 } from "../src/plugins/api";
+import {
+  pluginApiVersionV3,
+  pluginPermissionsV3,
+  pluginVersionPattern,
+  reservedIdsV3,
+} from "../sdk/v3/manifest";
+import { stableVersionPattern } from "../sdk/versions";
 
 export const targets: PluginTarget[] = [
   ...pages.map((page) => `nav.${page}` as const),
@@ -116,11 +123,53 @@ const preference = {
   ],
 };
 
+const positive = {
+  type: "integer",
+  minimum: 1,
+  maximum: Number.MAX_SAFE_INTEGER,
+};
+const stable = {
+  type: "string",
+  maxLength: 100,
+  pattern: stableVersionPattern.source,
+};
+const slug = { type: "string", pattern: idPattern.source };
+const object = (
+  properties: Record<string, unknown>,
+  required: string[] = [],
+) => ({
+  type: "object",
+  additionalProperties: false,
+  ...(required.length ? { required } : {}),
+  properties,
+});
+const array = (items: object) => ({ type: "array", items });
+const relative = {
+  type: "string",
+  pattern:
+    "^(?!/)(?!.*(?:^|/)(?:\\.{1,2}|__proto__|prototype|constructor)(?:/|$))[^\\\\:\\u0000-\\u001f\\u007f/]+(?:/[^\\\\:\\u0000-\\u001f\\u007f/]+)*$",
+};
+const html = { ...relative, allOf: [{ pattern: "\\.[hH][tT][mM][lL]$" }] };
+const endpoint = { type: "string", format: "uri", pattern: "^https:" };
+const compatibility = object(
+  {
+    minHost: { ...stable, description: "最低软件版本，包含此版本。" },
+    beforeHost: { ...stable, description: "软件版本上界，不包含此版本。" },
+    vaultVersions: { ...array(positive), minItems: 1, uniqueItems: true },
+    stateVersion: {
+      ...positive,
+      default: 1,
+      description: "插件本机设置的格式版本。",
+    },
+  },
+  ["minHost", "vaultVersions"],
+);
+
 export const schema = {
   title: "Matchstamp 游戏插件",
   type: "object",
   additionalProperties: false,
-  required: ["apiVersion", "id", "name"],
+  required: ["apiVersion", "id", "name", "compatibility"],
   anyOf: [
     { required: ["tabs"] },
     { required: ["guide"] },
@@ -167,6 +216,7 @@ export const schema = {
   properties: {
     $schema: { const: pluginSchema },
     apiVersion: { enum: [1, pluginApiVersion] },
+    compatibility,
     id: {
       type: "string",
       pattern: idPattern.source,
@@ -196,3 +246,111 @@ export const schema = {
 
 export const schemaFile = "docs/game-plugin.schema.json";
 export const schemaText = JSON.stringify(schema, null, 2) + "\n";
+
+export const schemaV3 = {
+  title: "Matchstamp 游戏插件 v3",
+  definitions: schema.definitions,
+  ...object(
+    {
+      $schema: text,
+      apiVersion: { const: pluginApiVersionV3 },
+      id: { ...slug, not: { enum: [...reservedIdsV3] } },
+      name: text,
+      version: { type: "string", pattern: pluginVersionPattern.source },
+      compatibility,
+      runtime: { enum: ["module", "sandbox"] },
+      builtin: { type: "boolean" },
+      entry: relative,
+      permissions: {
+        ...array({ enum: pluginPermissionsV3 }),
+        uniqueItems: true,
+      },
+      network: object({
+        direct: { ...array(endpoint), uniqueItems: true },
+        proxy: array(
+          object(
+            {
+              id: slug,
+              method: { enum: ["GET", "POST"] },
+              path: text,
+              upstream: endpoint,
+              description: text,
+            },
+            ["id", "method", "path", "upstream"],
+          ),
+        ),
+        credentials: array(
+          object(
+            {
+              id: slug,
+              label: text,
+              origin: endpoint,
+              kind: { enum: ["token", "api-key", "cookie", "custom"] },
+              hint: text,
+            },
+            ["id", "label", "origin"],
+          ),
+        ),
+      }),
+      assets: object({
+        fonts: array(
+          object(
+            {
+              family: text,
+              src: relative,
+              weight: text,
+              style: { enum: ["normal", "italic"] },
+            },
+            ["family", "src"],
+          ),
+        ),
+        images: array(object({ dir: relative, count: positive }, ["dir"])),
+        licenses: array(
+          object({ name: text, file: relative, spdx: text, templateId: text }, [
+            "name",
+            "file",
+          ]),
+        ),
+      }),
+      tabs: {
+        ...array(
+          object(
+            {
+              ...tab.properties,
+              id: { ...slug, not: { enum: [...reservedIdsV3, ...pages] } },
+              route: text,
+              entry: relative,
+            },
+            ["id", "label", "hint", "icon"],
+          ),
+        ),
+        minItems: 1,
+      },
+      preferences: schema.properties.preferences,
+      settings: schema.properties.settings,
+      guide: schema.properties.guide,
+    },
+    [
+      "apiVersion",
+      "id",
+      "name",
+      "version",
+      "runtime",
+      "entry",
+      "compatibility",
+    ],
+  ),
+  if: { properties: { runtime: { const: "module" } } },
+  then: { properties: { entry: { pattern: "\\.[mM]?[jJ][sS]$" } } },
+  else: {
+    if: { required: ["tabs"] },
+    then: {
+      properties: {
+        tabs: { items: { required: ["entry"], properties: { entry: html } } },
+      },
+    },
+    else: { properties: { entry: html } },
+  },
+};
+export const moduleSchemaFile = "docs/game-plugin-v3.schema.json";
+export const moduleSchemaText = JSON.stringify(schemaV3, null, 2) + "\n";

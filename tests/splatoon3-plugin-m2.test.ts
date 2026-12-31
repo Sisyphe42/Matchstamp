@@ -17,7 +17,7 @@ import {
 import { genericPlugin } from "../src/host/generic/plugin";
 import { distributionPlugins, loadPlugins } from "../scripts/plugin-catalog";
 import { blank, backup, restore } from "../src/core";
-import { upgradeVault } from "../src/AppSettings";
+import { upgradeVault } from "../src/host/vault/upgrade";
 import { Access } from "../src/runtime/access";
 import { analyze, getRecord, listRecords } from "../src/runtime/records";
 import { noGrants } from "../src/runtime/protocol";
@@ -406,6 +406,10 @@ test("M6: .vercelignore strictly allows plugins/splatoon3/core.ts and ignores st
       }
     };
     assert.equal(isIgnored("plugins/splatoon3/core.ts"), false);
+    assert.equal(isIgnored("scripts/app-version.ts"), false);
+    assert.equal(isIgnored("scripts/plugin-schema.ts"), false);
+    assert.equal(isIgnored("sdk/versions.ts"), false);
+    assert.equal(isIgnored("sdk/v3/compatibility.ts"), false);
     assert.equal(isIgnored("plugins/splatoon3/index.ts"), false);
     assert.equal(isIgnored("plugins/splatoon3/plugin.json"), false);
     assert.equal(isIgnored("plugins/splatoon3/assets/fonts/BlitzMain.woff2"), false);

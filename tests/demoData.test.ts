@@ -5,7 +5,7 @@ import test from "node:test";
 import { createServer } from "vite";
 import { backup, blank, sessionIndex, sortRows } from "../src/core";
 import { example, filterRows } from "../plugins/splatoon3/model/workspaceCore";
-import { upgradeVault } from "../src/AppSettings";
+import { upgradeVault } from "../src/host/vault/upgrade";
 import { upgradeDemoProfile } from "../plugins/splatoon3/model/upgrade";
 import { demoCoops } from "../plugins/splatoon3/model/demoData";
 import { statisticalRule } from "../plugins/splatoon3/model/battleRules";

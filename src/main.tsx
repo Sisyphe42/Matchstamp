@@ -43,9 +43,11 @@ import type {
   GameWorkspaceRouteState,
   SearchHit,
 } from "../sdk/v3";
-import { sha256Hex, unpackPluginPackage } from "../sdk/v3";
+import { samePluginCompatibility, sha256Hex, unpackPluginPackage } from "../sdk/v3";
+import { checkHostCompatibility } from "./host/registry/compatibility";
 import { AiLauncher, type LaunchReview } from "./ai/context";
-import { AppSettings, upgradeVault, type RailMode } from "./AppSettings";
+import { AppSettings, type RailMode } from "./AppSettings";
+import { upgradePluginProfiles, upgradeVault } from "./host/vault/upgrade";
 import { SoftwareUpdate, supportsUpdates } from "./SoftwareUpdate";
 import { useColorMode } from "./colorMode";
 import { GenericArtCredits } from "./community";
@@ -77,6 +79,7 @@ import {
   isBuiltinModuleId,
   listActivePlugins,
   listBuiltinPlugins,
+  builtinStartupError,
   setRemovedBuiltins,
   syncDynamicModulePlugins,
 } from "./host/registry/builtins";
@@ -395,6 +398,9 @@ function App({
         if (expectedVersion !== actualVersion) {
           throw new Error("插件版本与安装记录不一致");
         }
+        if (!samePluginCompatibility(rec.manifest, unpacked.manifest))
+          throw new Error("插件的接口或兼容范围与安装记录不一致。");
+        checkHostCompatibility(unpacked.manifest, current.current);
         if (
           existingEntry &&
           existingEntry.sha256 === rec.sha256 &&
@@ -474,6 +480,20 @@ function App({
       await disposeFreshOnly();
       return { activeModuleIds: new Set(), errors: {} };
     }
+    const previous = current.current;
+    let next = previous;
+    const rejected: { module: GamePluginModule; cleanup?: () => void }[] = [];
+    for (const id of activeModuleIds) {
+      const entry = nextModules.get(id)!;
+      try {
+        next = upgradePluginProfiles(next, entry.module);
+      } catch (error) {
+        errors[id] = error instanceof Error ? error.message : "插件升级档案失败，原档案已保留。";
+        activeModuleIds.delete(id);
+        nextModules.delete(id);
+        if (!reusedIds.delete(id)) rejected.push(entry);
+      }
+    }
     const previousEntries = [...loadedModulesRef.current.entries()]
       .filter(([id]) => !reusedIds.has(id))
       .map(([, entry]) => entry);
@@ -481,16 +501,11 @@ function App({
     syncDynamicModulePlugins(
       [...nextModules.values()].map((item) => item.module),
     );
-    if (activeModuleIds.size) {
-      const previous = current.current;
-      const next =
-        firstRun && previous === initial && activeModuleIds.has(defaultGameId)
-          ? normalizeVaultView(newVault())
-          : upgradeVault(previous);
-      if (next !== previous) {
-        current.current = next;
-        setDb(next);
-      }
+    if (firstRun && previous === initial && activeModuleIds.has(defaultGameId))
+      next = normalizeVaultView(newVault());
+    if (next !== previous) {
+      current.current = next;
+      setDb(next);
     }
     bumpAnalysisGeneration();
     setDynamicRecords(records);
@@ -498,7 +513,7 @@ function App({
     setLoadedDynamicModuleIds(activeModuleIds);
     setPluginErrors(errors);
     setPluginsLoaded(true);
-    await disposeEntryList(previousEntries);
+    await disposeEntryList([...rejected, ...previousEntries]);
     return { activeModuleIds, errors };
   }, [localServer, disposeEntryList, firstRun, initial]);
 
@@ -542,11 +557,17 @@ function App({
   const sandboxCatalog = useMemo(() => {
     const map = new Map<string, BundledPlugin>();
     for (const item of installed) {
-      if (!removedBuiltins.has(item.id)) map.set(item.id, item);
+      if (removedBuiltins.has(item.id)) continue;
+      try {
+        checkHostCompatibility(item, vault);
+        map.set(item.id, item);
+      } catch {
+        // Keep incompatible bundled pages out of the active sandbox.
+      }
     }
     for (const item of dynamicBundled) map.set(item.id, item);
     return [...map.values()];
-  }, [removedBuiltins, dynamicBundled]);
+  }, [removedBuiltins, dynamicBundled, vault.plugins, vault.schemaVersion]);
 
   const db = practice ?? vault;
   const original = vault.profiles.find((x) => x.id === vault.current)!;
@@ -844,6 +865,7 @@ function App({
           version: mod.manifest.version,
           runtime: mod.manifest.runtime,
           source: "builtin",
+          loadError: builtinStartupError(mod),
         });
       }
     }
@@ -1663,6 +1685,7 @@ function App({
 
   const pluginManager = !practice && (
     <PluginManager
+      getVault={() => current.current}
       entries={managedEntries}
       localServer={localServer}
       webMode={webMode}
@@ -1692,6 +1715,7 @@ function App({
 
   const softwareUpdate = supportsUpdates() && (
     <SoftwareUpdate
+      installed={dynamicRecords.map((record) => record.manifest)}
       blocked={() => {
         if (practiceRef.current) return "请先退出临时练习，再更新软件。";
         if (writer.stopped || error) return "档案尚未保存，请先备份并处理保存错误。";

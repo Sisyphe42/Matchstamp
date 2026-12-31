@@ -530,6 +530,7 @@ test("scripts/plugin-pack.ts packs example v2 and synthetic v3 plugins with matc
   assert.equal(v2Sums, `${v2Hash}  ${v2PkgName}\n`);
   const v2Unpacked = await unpackPluginPackage(v2Bytes);
   assert.equal(v2Unpacked.manifest.id, "league-kit");
+  assert.ok(v2Unpacked.manifest.compatibility);
   assert.equal(v2Unpacked.fileCount, 2);
 
   const v3Dir = join(root, "demo-v3");
@@ -538,6 +539,7 @@ test("scripts/plugin-pack.ts packs example v2 and synthetic v3 plugins with matc
     id: "demo-v3",
     name: "示例插件",
     version: "2.0.1",
+    compatibility: { minHost: "0.0.0", vaultVersions: [2] },
     tabs: undefined,
     guide: undefined,
     assets: undefined,
@@ -546,11 +548,19 @@ test("scripts/plugin-pack.ts packs example v2 and synthetic v3 plugins with matc
   writeFileSync(join(v3Dir, "dist/plugin.mjs"), "export const v = 3;\n");
   writeFileSync(join(v3Dir, ".ignored"), "secret");
 
-  execFileSync(
+  const save = (manifest: unknown) =>
+    writeFileSync(join(v3Dir, "plugin.json"), JSON.stringify(manifest));
+  const pack = () => execFileSync(
     process.execPath,
     [tsxBin, packScript, v3Dir, "--out=" + outDir],
     { stdio: "pipe" },
   );
+  save({ ...v3Manifest, compatibility: undefined });
+  assert.throws(pack, /必须声明兼容范围/);
+  save({ ...v3Manifest, compatibility: { minHost:"0.0.0", vaultVersions:[99] } });
+  assert.throws(pack, /不支持档案格式/);
+  save(v3Manifest);
+  pack();
 
   const v3PkgName = "demo-v3-2.0.1.mspkg";
   const v3Bytes = new Uint8Array(readFileSync(join(outDir, v3PkgName)));

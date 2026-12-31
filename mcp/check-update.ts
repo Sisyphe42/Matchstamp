@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { existsSync } from "node:fs";
 import {
   chmod,
+  mkdir,
   mkdtemp,
   readFile,
   rm,
@@ -14,9 +15,10 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { chromium, expect } from "@playwright/test";
-import { build } from "esbuild";
+import { build, transform } from "esbuild";
 import { build as buildPage } from "vite";
 import packageInfo from "../package.json" with { type: "json" };
+import { packPluginPackage, unpackPluginPackage } from "../sdk/v3";
 import { archiveName } from "./archive";
 import { desktopExecutable, readCatalog } from "./build";
 import { desktopTarget, releaseMarker } from "./platform";
@@ -39,6 +41,38 @@ const exe = path(basename(desktopExecutable));
 const digest = (bytes: Buffer) =>
   createHash("sha256").update(bytes).digest("hex");
 
+async function previousCatalog() {
+  const catalog = await readCatalog();
+  await mkdir(path("plugins"));
+  for (const item of catalog) {
+    const source = await unpackPluginPackage(
+      await readFile(join("dist-plugins", item.file)),
+    );
+    assert.ok(source.manifest.apiVersion === 3);
+    const { compatibility: _, ...manifest } = source.manifest;
+    const entry = await transform(source.files[manifest.entry], {
+      format: "cjs",
+      minify: true,
+      target: "es2022",
+    });
+    const script =
+      "const original=(()=>{const module={exports:{}};" +
+      entry.code +
+      "\nreturn module.exports.default;})();\nexport default {...original,manifest:" +
+      JSON.stringify(manifest) +
+      "};";
+    const pkg = await packPluginPackage(manifest, {
+      ...source.files,
+      [manifest.entry]: new TextEncoder().encode(script),
+    });
+    await writeFile(join(path("plugins"), item.file), pkg.bytes);
+    item.bytes = pkg.bytes.byteLength;
+    item.sha256 = pkg.sha256;
+  }
+  await writeFile(path("catalog.json"), JSON.stringify(catalog));
+  return catalog;
+}
+
 async function preparePrevious() {
   const old = { ...packageInfo, version: oldVersion };
   const config = JSON.parse(
@@ -49,6 +83,8 @@ async function preparePrevious() {
   config.output = exe;
   config.assets["release.json"] = path("old.json");
   config.assets["index.html"] = path("page/index.html");
+  config.assets["catalog.json"] = path("catalog.json");
+  const catalog = await previousCatalog();
   await writeFile(
     config.assets["release.json"],
     releaseMarker(target, oldVersion),
@@ -60,7 +96,7 @@ async function preparePrevious() {
     define: {
       __MATCHSTAMP_UPDATES__: "true",
       "import.meta.env.APP_VERSION": JSON.stringify(oldVersion),
-      "import.meta.env.PLUGIN_CATALOG": JSON.stringify(await readCatalog()),
+      "import.meta.env.PLUGIN_CATALOG": JSON.stringify(catalog),
     },
   });
   await build({
@@ -129,13 +165,7 @@ async function exerciseUpgrade() {
   });
   const app = spawn(
     exe,
-    [
-      "--no-open",
-      "--port",
-      String(port),
-      "--plugin-dir",
-      resolve("dist-plugins"),
-    ],
+    ["--no-open", "--port", String(port), "--plugin-dir", path("plugins")],
     {
       stdio: ["ignore", "pipe", "inherit"],
       windowsHide: true,

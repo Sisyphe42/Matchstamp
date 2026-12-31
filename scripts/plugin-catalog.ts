@@ -19,6 +19,9 @@ import {
   parseManifestV3,
   type GamePluginManifestV3,
 } from "../sdk/v3/manifest";
+import { assertPluginCompatibility, type SupportedPlugin } from "../sdk/v3/compatibility";
+import { vaultSchemaVersion } from "../sdk/v3/model";
+import { moduleSchemaFile } from "./plugin-schema";
 
 function localFile(path: string) {
   if (!lstatSync(path).isFile()) throw new Error(path + " 必须为普通文件");
@@ -27,7 +30,9 @@ function localFile(path: string) {
 
 export function readPlugin(path: string): GamePlugin {
   try {
-    return parseGamePlugin(JSON.parse(localFile(path)));
+    const plugin = parseGamePlugin(JSON.parse(localFile(path)));
+    assertPluginCompatibility(plugin, packageInfo.version);
+    return plugin;
   } catch (error) {
     throw new Error(path + " · " + (error as Error).message);
   }
@@ -63,6 +68,7 @@ export function readBundle(path: string): BundledPlugin {
 function validateV3Entry(file: string, name: string, raw: Record<string, unknown>) {
   try {
     const manifest = parseManifestV3(raw);
+    assertPluginCompatibility(manifest, packageInfo.version);
     if (name !== manifest.id) {
       throw new Error("目录名与插件 ID 不一致");
     }
@@ -91,6 +97,7 @@ export function listV3PluginManifests(
       let manifest: GamePluginManifestV3;
       try {
         manifest = parseManifestV3(raw);
+        assertPluginCompatibility(manifest, packageInfo.version);
         if (name !== manifest.id) {
           throw new Error("目录名与插件 ID 不一致");
         }
@@ -105,6 +112,12 @@ export function listV3PluginManifests(
 
 export function validateV3PluginManifests(root = resolve("plugins")): void {
   listV3PluginManifests(root);
+}
+
+export function checkAuthoredPlugin(manifest: SupportedPlugin) {
+  if (!manifest.compatibility)
+    throw new Error(manifest.id + " 必须声明兼容范围，请在 plugin.json 中添加 compatibility。");
+  assertPluginCompatibility(manifest, packageInfo.version);
 }
 
 export function distributionPlugins(
@@ -122,6 +135,7 @@ export function distributionPlugins(
     if (manifest.id !== id || !manifest.builtin || manifest.runtime !== "module") {
       throw new Error("发行清单与模块不一致 " + id);
     }
+    checkAuthoredPlugin(manifest);
     return { dir, manifest };
   });
 }
@@ -183,15 +197,32 @@ export function loadPlugins(root = resolve("plugins")): BundledPlugin[] {
 
 export const examplePath = resolve("examples/game-plugin/plugin.json");
 
-export function createPlugin(root: string, id: string, name: string) {
+export function scaffoldV3(sample: GamePlugin) {
+  return parseManifestV3({
+    ...sample,
+    $schema: "../../" + moduleSchemaFile,
+    apiVersion: 3,
+    version: "0.1.0",
+    runtime: "sandbox",
+    entry: sample.tabs?.[0]?.entry,
+  });
+}
+
+export function createPlugin(root: string, id: string, name: string, apiVersion: 2 | 3 = 2) {
   checkPluginId(id);
   const { documents, ...sample } = readBundle(examplePath);
-  const plugin = parseGamePlugin({
+  const sandbox = parseGamePlugin({
     ...sample,
+    compatibility: {
+      minHost: packageInfo.version.split(/[+-]/)[0],
+      vaultVersions: [vaultSchemaVersion],
+      stateVersion: 1,
+    },
     id,
     name,
     guide: sample.guide && { ...sample.guide, title: name + "入门" },
   });
+  const plugin = apiVersion === 3 ? scaffoldV3(sandbox) : sandbox;
   const folder = join(root, id);
   const path = join(folder, "plugin.json");
   mkdirSync(root, { recursive: true });

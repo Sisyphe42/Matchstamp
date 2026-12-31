@@ -11,6 +11,7 @@ import {
 } from "../../../sdk/v3";
 import type { GamePlugin } from "../../plugins/api";
 import { isBuiltinModuleId } from "./builtins";
+import { checkHostCompatibility } from "./compatibility";
 import { hasNewerRelease } from "../../updateVersion";
 import { catalog, catalogPath, verifyCatalogEntry, type CatalogEntry } from "./catalog";
 import {
@@ -41,6 +42,7 @@ export function approvalSignature(preview: {
   runtime: "module" | "sandbox";
   permissions: readonly string[];
   networkDomains: readonly string[];
+  compatibility?: GamePluginManifestV3["compatibility"];
   dirIdentity?: string;
 }): string {
   return JSON.stringify({
@@ -48,6 +50,7 @@ export function approvalSignature(preview: {
     runtime: preview.runtime,
     permissions: [...preview.permissions].sort(),
     networkDomains: [...preview.networkDomains].sort(),
+    compatibility: preview.compatibility,
     ...(preview.dirIdentity !== undefined
       ? { dirIdentity: preview.dirIdentity }
       : {}),
@@ -134,6 +137,7 @@ export function reviewPluginUpdate(
   target: PluginUpdateTarget,
   current: InstalledPluginRecord | undefined,
 ): InstallPreview | undefined {
+  checkHostCompatibility(candidate.manifest);
   if (!current || current.id !== target.id || current.sha256 !== target.sha256 ||
       current.source !== target.source || current.sourceUrl !== target.sourceUrl ||
       current.manifest.apiVersion !== 3 || current.manifest.version !== target.version ||
@@ -143,6 +147,8 @@ export function reviewPluginUpdate(
     throw new Error("插件 ID 不一致，已停止更新。");
   if (candidate.manifest.apiVersion !== 3 || candidate.runtime !== target.runtime)
     throw new Error("插件接口或运行模式已变化，请在插件管理中单独安装。");
+  if (current.manifest.compatibility && !candidate.manifest.compatibility)
+    throw new Error("新版插件缺少兼容范围，已停止更新。");
   if (candidate.source !== "upload" &&
       (candidate.source !== current.source || candidate.sourceUrl !== current.sourceUrl))
     throw new Error("插件来源已变化，请重新安装。");
@@ -178,6 +184,7 @@ export async function previewPackageBytes(
 ): Promise<InstallPreview> {
   const unpacked = await unpackPluginPackage(bytes);
   const { manifest } = unpacked;
+  checkHostCompatibility(manifest);
   const runtime: "module" | "sandbox" =
     manifest.apiVersion === 3 ? manifest.runtime : "sandbox";
   const version =
@@ -488,6 +495,7 @@ export async function commitInstall(
   mutateVault: (change: (draft: Vault) => void) => void,
   options: {
     localServer: boolean;
+    getVault: () => Vault;
     preservePermissions: boolean;
     onInstalled: (prepared: PreparedInstall) => Promise<void> | void;
     onRollback?: () => Promise<void> | void;
@@ -501,6 +509,7 @@ export async function commitInstall(
     throw new Error("预装模块插件的同名替换包必须使用 module 运行模式");
   }
   const { localServer, preservePermissions, onInstalled, onRollback } = options;
+  checkHostCompatibility(preview.manifest, options.getVault());
   const existing = await getInstalledPackage(preview.manifest.id);
   if (preview.update) requireRevision(existing, preview.update.previous);
   const now = Date.now();

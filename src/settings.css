@@ -179,6 +179,10 @@
   block-size: 128px;
   overflow: auto;
 }
+.softwareUpdate[data-review-plugins] [role="status"] {
+  block-size: 205px;
+  overflow-wrap: anywhere;
+}
 .softwareUpdate .updateHeadline,
 .softwareUpdate .updateActions,
 .softwareUpdate .updateActions a {
@@ -221,6 +225,9 @@
 @media (max-width: 480px) {
   .softwareUpdate [role="status"] {
     block-size: 170px;
+  }
+  .softwareUpdate[data-review-plugins] [role="status"] {
+    block-size: 265px;
   }
   .pluginSetup header .checkUpdates {
     padding: 6px 9px;

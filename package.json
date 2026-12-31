@@ -7,6 +7,12 @@
     "plugins": ["splatoon3"]
   },
   "type": "module",
+  "imports": {
+    "#matchstamp-version": {
+      "node": "./scripts/app-version.ts",
+      "default": "./src/appVersion.ts"
+    }
+  },
   "scripts": {
     "dev": "vite",
     "mcp": "npm run build:plugins && tsx mcp/start.ts",
@@ -30,6 +36,7 @@
     "release:assemble": "tsx scripts/release.ts assemble",
     "release:verify": "tsx scripts/release.ts verify",
     "test": "tsx --test tests/*.test.ts",
+    "test:compat": "npm run plugin:check && tsx --test tests/compatibility.test.ts tests/vault-migration.test.ts tests/vault-v2.test.ts tests/plugin-registry.test.ts tests/sdk-v3-package.test.ts tests/architecture-boundary.test.ts",
     "test:sdk": "npm run build:plugins && npm run plugin:verify && vite build --mode runtime && node e2e/splatoon-plugin-lifecycle.mjs",
     "test:offline": "npm run build && node e2e/settings.mjs && node e2e/games.mjs && node e2e/onboarding.mjs && node e2e/navigation.mjs",
     "test:web": "npm run build:plugins && npm run test:web:prepared",
@@ -40,6 +47,7 @@
     "ci:desktop": "npm run build:app:prepared && npm run client:test && npm run migration:test && npm run plugin:update:test && npm run update:test && npm run mcp:test -- --app && npm run ai:test -- --app",
     "test:local": "npm run ci:core && npm run ci:desktop",
     "plugin:new": "tsx scripts/plugin.ts new",
+    "plugin:new:v3": "tsx scripts/plugin.ts new-v3",
     "plugin:check": "tsx scripts/plugin.ts check",
     "plugin:advice": "tsx scripts/plugin.ts advice",
     "plugin:schema": "tsx scripts/plugin.ts schema",

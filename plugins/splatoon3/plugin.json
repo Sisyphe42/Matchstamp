@@ -3,6 +3,12 @@
   "id": "splatoon3",
   "name": "斯普拉遁 3",
   "version": "0.5.0",
+  "compatibility": {
+    "minHost": "0.5.0",
+    "beforeHost": "0.6.0",
+    "vaultVersions": [2],
+    "stateVersion": 1
+  },
   "runtime": "module",
   "builtin": true,
   "entry": "index.js",

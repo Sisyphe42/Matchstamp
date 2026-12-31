@@ -30,7 +30,10 @@ const domain = ["https:", "", "updates.invalid", ""].join("/");
 const prefix = pluginTagPrefix(item.id);
 const encoding = new TextEncoder();
 
-async function official(manifest: GamePluginManifestV3, broken = false) {
+async function official(
+  manifest: GamePluginManifestV3,
+  broken: boolean | "invalid-profile" = false,
+) {
   const version = manifest.version;
   const next = {
     ...manifest,
@@ -45,7 +48,9 @@ async function official(manifest: GamePluginManifestV3, broken = false) {
     script =
       "export default {manifest:" +
       definition +
-      ',mount(){throw Error("fixture mount failed")}}';
+      (broken === "invalid-profile"
+        ? ',data:{upgradeLegacyProfile(p){p.id="changed";return p}}}'
+        : ',mount(){throw Error("fixture mount failed")}}');
   } else {
     const transformed = await transform(unpacked.files[manifest.entry], {
       format: "cjs",
@@ -101,6 +106,34 @@ async function sandbox(version: string, id = "source-check") {
 const major = Number(item.version.split(".")[0]) + 1;
 const newer = await official({ ...base, version: major + ".0.0" });
 const broken = await official({ ...base, version: major + ".1.0" }, true);
+const badAdapter = await official(
+  { ...base, version: major + ".1.1" },
+  "invalid-profile",
+);
+const future = await official(
+  {
+    ...base,
+    version: major + ".2.0",
+    compatibility: { minHost: "1000000.0.0", vaultVersions: [2] },
+  },
+  true,
+);
+const futureData = await official(
+  {
+    ...base,
+    version: major + ".3.0",
+    compatibility: { minHost: "0.0.0", vaultVersions: [99] },
+  },
+  true,
+);
+const futureState = await official(
+  {
+    ...base,
+    version: major + ".4.0",
+    compatibility: { minHost: "0.0.0", vaultVersions: [2], stateVersion: 2 },
+  },
+  true,
+);
 let release: typeof newer | undefined;
 let urlPackage = await sandbox("1.0.0");
 let corrupt = false;
@@ -227,9 +260,12 @@ try {
   });
   page.setDefaultTimeout(30_000);
   const problems: string[] = [];
+  let staged = 0;
   page.on("pageerror", (error) => problems.push(error.message));
   page.on("request", (req) => {
     const target = new URL(req.url());
+    if (req.method() === "PUT" && target.pathname.includes("/plugins/bundle/"))
+      staged++;
     if (/^https?:$/.test(target.protocol) && target.origin !== origin)
       problems.push("Unexpected browser origin: " + target.origin);
   });
@@ -258,6 +294,24 @@ try {
   await page.reload();
   await openManager();
   assert.deepEqual(requested, [releaseAsset(item).href]);
+  if (base.compatibility?.beforeHost) {
+    const route = "**/__matchstamp/updates/check";
+    await page.route(route, (request) =>
+      request.fulfill({
+        json: {
+          version: base.compatibility!.beforeHost,
+          bytes: 1024,
+          token: "test",
+        },
+      }),
+    );
+    await button("检查更新").click();
+    const hostUpdate = page.getByRole("dialog", { name: "软件更新" });
+    await expect(hostUpdate).toContainText("暂停加载");
+    await expect(hostUpdate).toContainText(item.name);
+    await page.keyboard.press("Escape");
+    await page.unroute(route);
+  }
 
   release = newer;
   const showOffer = async () => {
@@ -288,18 +342,37 @@ try {
   await expect(review).toHaveCount(0);
   assert.deepEqual(await inspect(page), before);
   corrupt = false;
-  release = broken;
-  await download();
-  await expect(review).toContainText("新增联网域名");
-  await expect(confirm).toBeDisabled();
-  await review.getByRole("checkbox").check();
-  await confirm.click();
-  await expect(review).toContainText("fixture mount failed", {
-    timeout: 30_000,
-  });
-  await expect(style).toHaveCount(1);
-  assert.deepEqual(await inspect(page), before);
-  await review.getByRole("button", { name: "取消" }).click();
+  const priorStaging = staged;
+  for (const [candidate, message] of [
+    [future, "请先更新软件"],
+    [futureData, "不支持档案格式"],
+    [futureState, "原数据已保留"],
+  ] as const) {
+    release = candidate;
+    await download();
+    await expect(notice).toContainText(message);
+    await expect(review).toHaveCount(0);
+    assert.deepEqual(await inspect(page), before);
+    assert.equal(staged, priorStaging);
+    await expect(button("日程")).toBeVisible();
+  }
+  console.log("拦截软件、档案和插件设置不兼容的更新，未暂存或执行新脚本。");
+  for (const [candidate, message] of [
+    [broken, "fixture mount failed"],
+    [badAdapter, "原档案已保留"],
+  ] as const) {
+    release = candidate;
+    await download();
+    await expect(review).toContainText("新增联网域名");
+    await expect(confirm).toBeDisabled();
+    await review.getByRole("checkbox").check();
+    await confirm.click();
+    await expect(review).toContainText(message, { timeout: 30_000 });
+    await expect(style).toHaveCount(1);
+    assert.deepEqual(await inspect(page), before);
+    await review.getByRole("button", { name: "取消" }).click();
+    await expect(button("日程")).toBeVisible();
+  }
   await page.reload();
   await openManager();
   await expect(button("日程")).toBeVisible();
@@ -309,6 +382,7 @@ try {
   release = newer;
   await download();
   await expect(review).toContainText(newer.pkg.sha256, { timeout: 30_000 });
+  await expect(review).toContainText("兼容范围");
   await expect(review).toContainText(
     "v" + item.version + " → v" + newer.version,
   );
@@ -443,6 +517,57 @@ try {
   await openManager();
   await expect(sourceRow).toContainText("v1.10.0");
   assert.equal(requested.length, count);
+  const cold = await unpackPluginPackage(future.pkg.bytes);
+  await page.evaluate(
+    ({ manifest, bytes, sha256 }) =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open("matchstamp-plugins");
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction("packages", "readwrite");
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => reject(tx.error);
+          tx.objectStore("packages").put(
+            {
+              id: manifest.id,
+              manifest,
+              packageBytes: new Uint8Array(bytes),
+              sha256,
+              source: "upload",
+              installedAt: 1,
+              updatedAt: 2,
+            },
+            manifest.id,
+          );
+        };
+        req.onerror = () => reject(req.error);
+      }),
+    {
+      manifest: cold.manifest,
+      bytes: Array.from(future.pkg.bytes),
+      sha256: cold.sha256,
+    },
+  );
+  const stagedBeforeReload = staged;
+  await page.goto(origin);
+  await page.reload();
+  await expect(page.getByLabel("缺少游戏插件")).toBeVisible();
+  await button("前往插件管理安装").click();
+  await expect(row).toContainText("请先更新软件");
+  assert.equal(staged, stagedBeforeReload);
+  const blocked = await inspect(page);
+  assert.equal(blocked.sha, cold.sha256);
+  assert.deepEqual(blocked.profiles, after.profiles);
+  assert.deepEqual(blocked.state, after.state);
+  await page.locator("[data-catalog-entry] button").first().click();
+  await expect(upload).toContainText("兼容范围");
+  await upload.getByRole("checkbox").check();
+  await upload.getByRole("button", { name: "确认安装" }).click();
+  await expect(button("日程")).toBeVisible({ timeout: 30_000 });
+  assert.equal((await inspect(page)).sha, before.sha);
   assert.deepEqual(problems, []);
   console.log(
     "网址、文件更新通过原地址清理、权限增量、跨窗口冲突、标识不符和防降级检查。",

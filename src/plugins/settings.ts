@@ -5,6 +5,7 @@ import type { Defaults, Field, GamePlugin, PluginPreference } from "./api";
 type Preferences = Record<string, string | boolean>;
 type Personal = { preferences?: Preferences; read?: boolean; state?: string };
 type Values = {
+  stateVersion?: number;
   game: Defaults;
   profiles: Record<string, Defaults>;
   preferences?: Preferences;
@@ -31,14 +32,23 @@ export function selectPlugin(db: Vault, p: Profile, plugin?: GamePlugin) {
 
 function savedFor(db: Vault, p: Profile, plugin: GamePlugin) {
   if (!p.game || binding(db, p) !== plugin.id) return;
-  return db.plugins?.[p.game.id]?.saved[plugin.id];
+  const values = db.plugins?.[p.game.id]?.saved[plugin.id];
+  if ((values?.stateVersion ?? 1) === (plugin.compatibility?.stateVersion ?? 1)) return values;
 }
 
 function editValues(db: Vault, p: Profile, plugin: GamePlugin) {
   if (!p.game || db.current !== p.id) return;
   const game = db.plugins?.[p.game.id];
   if (game?.active !== plugin.id) return;
-  return (game.saved[plugin.id] ??= { game: {}, profiles: {} });
+  const version = plugin.compatibility?.stateVersion ?? 1;
+  const saved = (game.saved[plugin.id] ??= {
+    game: {},
+    profiles: {},
+    stateVersion: version,
+  });
+  if ((saved.stateVersion ?? 1) !== version) return;
+  saved.stateVersion ??= version;
+  return saved;
 }
 
 function personal(saved: Values, p: Profile): Personal {

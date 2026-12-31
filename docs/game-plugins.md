@@ -51,6 +51,8 @@ npm run plugin:preview
 | 命令 | 用途 |
 |---|---|
 | `plugin:new -- <id> [名称]` | 在 `plugins/<id>/` 生成清单和示例页面。已有同名目录会退出并保留原文件。 |
+| `plugin:new:v3 -- <id> [名称]` | 生成带独立版本号、兼容声明和页面入口的 v3 沙箱插件。用 `plugin:pack` 打包后从插件管理导入。 |
+| `test:compat` | 同时检查软件版本、插件声明、旧格式档案迁移与包格式。 |
 | `plugin:check` | 校验全部清单、页面入口、示例和 Schema 同步情况。错误带有文件路径和字段位置。 |
 | `plugin:verify` | 一次完成 `plugin:check` 和所有项目插件的离线浏览器验收。项目未安装插件时跑示例。 |
 | `plugin:test [-- <id>]` | 测试指定插件，省略 ID 测示例。构建写到 `test-results/plugin-preview`，独立于普通版和演示版。 |
@@ -62,10 +64,12 @@ npm run plugin:preview
 
 ## 强制要求
 
-项目当前没有 CI。`plugin:verify` 是提交前可在本地重复运行的验收入口。各项要求由以下机制执行。
+[CI](../.github/workflows/ci.yml) 运行清单、SDK、迁移和升级测试。`npm run test:compat` 和 `npm run plugin:verify` 可在本地复验。
 
 | 执行位置 | 失败条件与处理 |
 |---|---|
+| `plugin:check`、`plugin:pack` 和发行清单 | 每个新编写或重新打包的插件都要声明 `compatibility`。内置与自定义插件使用相同字段，缺失、拼写错误、范围无效或与当前版本不符时退出。 |
+| 插件安装、更新和重载 | 在加载脚本前校验 API、软件、档案和本机设置版本。无法兼容时保留旧包与数据。模块导出的兼容声明必须与包清单相符，否则停止挂载。 |
 | `plugin:check`、`dev`、`build`、`build:demo` | 发现无效清单、冲突的页面、无效引导路径或入口文件错误时退出。构建会读取每个项目插件。`plugin:check` 另外检查示例和生成的 Schema。 |
 | `plugin:test`、`plugin:verify` | 桌面或窄屏的页面加载出错、页面为空、出现横向溢出、发起外部请求、焦点或引导步骤不符合预期时验收失败。浏览器验收需要本机主动运行。 |
 | Matchstamp 运行时 | 在受限的独立页面里执行插件。只接受当前页面的消息，拒绝越权访问、未经声明的目的地和无效状态写入。页面报错时提供重试和返回插件设置的入口。 |
@@ -173,6 +177,10 @@ Matchstamp 在页面脚本执行前注入全局对象 `matchreel`。下例可直
 
 ### 升级和存储
 
+内置与自定义插件都在自己的 `plugin.json` 里写[版本声明](compatibility.md#版本号和插件声明)。默认脚手架和 v3 脚手架都会填写当前软件与档案版本。`minHost` 是可运行的最早正式版，可选 `beforeHost` 是首个不支持的版本。`vaultVersions` 是可读写的档案格式。`stateVersion` 只标记该插件本机数据的含义。修改插件发布号不会自动改变设置格式。
+
+以[联赛手记](../examples/game-plugin/plugin.json)为例，修改页面排版时保留原声明。若新字段需要旧宿主没有的 API，提高 `minHost`。若要把已保存的训练清单改成不兼容的结构，先为旧值提供读取或迁移办法，再考虑提高 `stateVersion`。直接提高该值会阻止已有设置的用户安装新版。旧包未声明时仅按档案 v2、设置 v1 加载。
+
 v1 清单可保留原有 `settings` 和 `guide`。Matchstamp 按旧的作用域验证步骤，再为旧教程自动补上打开插件设置的操作。升级到 v2 后，默认值步骤的前置路径改为 `nav.settings`、`settings.plugin`，然后依次选择所需字段。保留插件 ID 和原步骤 ID 即可沿用有效进度。
 
 [本机存储](../src/plugins/settings.ts)分别保存启用选择、设置、权限和页面数据。停用、换插件或临时移除文件时保留设置。清单删掉的选项不会继续预填。用户可单独清除当前档案的页面数据。删除档案会清除个人选项、授权和页面数据，删除游戏会清除该游戏的插件绑定和保存值。档案备份保留已保存的对局字段，插件本机数据需要在新设备上重新设置。
@@ -183,7 +191,7 @@ v1 清单可保留原有 `settings` 和 `guide`。Matchstamp 按旧的作用域�
 
 SDK v3（[sdk/v3/](../sdk/v3/index.ts)）提供面向完整游戏功能的进程内模块接口（`runtime: "module"`），同时通过适配器兼容 v1/v2 沙箱 `iframe` 插件：
 
-- **清单与资源声明**：`plugin.json` 使用 `apiVersion: 3`，支持声明 `tabs`、`network`（直连/代理/凭证白名单）以及 `assets.fonts`、`assets.images`、`assets.licenses`（含 `templateId`）。
+- [v3 清单](game-plugin-v3.schema.json)使用 `apiVersion: 3`，声明插件自身 `version`、`runtime`、`entry` 与 `compatibility`，支持 `tabs`、`network` 和 `assets`。`npm run plugin:new:v3 -- club-v3` 创建可直接打包的沙箱示例。
 - **工作区与持久化挂载**：模块插件通过 `workspace.surface` 挂载到宿主持久层，利用 `pageSlot`、`toolbarSlot`、`bannerSlot`、`notesSlot` 渲染内容并保留跨页弹窗与状态；通过 `GameWorkspaceBridge` 与宿主导航、搜索、引导和设置协作。
 - **共享运行时**：动态加载的模块插件经 `globalThis.__matchstampHostRuntime`（[loader.ts](../src/host/registry/loader.ts)）复用宿主 React、SDK 与公共模块单例，避免重复打包与上下文分裂，并通过 `env` 读取当前宿主模式。
 - **独立打包**：执行 `npm run plugin:pack -- <pluginIdOrDir>`。对于提供 `index.ts`/`index.tsx` 的 v3 模块插件，[build-plugin-module.ts](../scripts/build-plugin-module.ts) 将源码与内联图片/字体 CSS 编译为自包含 ES 模块，在 `mount()` 注入样式与许可文本、在卸载时按挂载令牌清理，并生成 `.mspkg` 与 `.SHA256SUMS.txt`（限制：压缩 ≤ 32 MiB，解压 ≤ 64 MiB，文件数 ≤ 1024）。
@@ -225,10 +233,13 @@ SDK v3（[sdk/v3/](../sdk/v3/index.ts)）提供面向完整游戏功能的进程
 
 审查页列出新版权限和联网域名并标出新增项。模块级插件必须重新勾选信任。确认前不运行新版。若已安装的包在其他窗口发生变化，本次更新会停止。更新保留安装时间、档案、媒体和插件已保存的数据，成功后撤销各档案曾授予该插件的数据读取权限。模块启动或保存失败时尝试恢复旧包。第三方代码可自行修改数据，恢复插件文件不能撤回其已执行的操作。
 
+### 路由与存储
+
+工作区使用 `#/g/<gameId>/p/<profileId>/<page>[/<subpath>...][?<query>]`。本机工作格式保留扁平档案。SDK 快照使用 `ProfileV2.gameId` 与游戏索引。两者均为 `schemaVersion: 2`，通过[启动检查与投影](compatibility.md#数据入口)区分。支持导入 v1 和 v2 备份。
+
 ### 参考
 
 - [GitHub REST API · Release assets](https://docs.github.com/en/rest/releases/assets) 说明发行附件可直接返回内容或重定向。为支持官方附件且避免开放任意跳转，清单下载只允许一次指向指定 GitHub 资源域的 HTTPS 跳转，手动填写的 URL 仍禁止重定向。
-- **URL 路由与存储**：工作区状态编码至 Hash URL `#/g/<gameId>/p/<profileId>/<page>[/<subpath>...][?<query>]`；存储层采用 `VaultV2` / `ProfileV2`（`schemaVersion: 2`），提供无损幂等 `v1 → v2` 迁移并兼容 v1/v2 备份导入。
 
 ## 维护 SDK
 

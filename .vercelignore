@@ -22,10 +22,13 @@ docs/licenses/*
 !scripts
 scripts/*
 !scripts/plugin-catalog.ts
+!scripts/plugin-schema.ts
+!scripts/app-version.ts
 !scripts/check-web.mjs
 !sdk
 sdk/*
 !sdk/analysis.ts
+!sdk/versions.ts
 !sdk/matchreel.d.ts
 !sdk/runtime.js
 !sdk/v3

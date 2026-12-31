@@ -1,0 +1,642 @@
+{
+  "title": "Matchstamp 游戏插件 v3",
+  "definitions": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001f\\u007f\\u2028\\u2029]+$"
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "id",
+    "name",
+    "version",
+    "runtime",
+    "entry",
+    "compatibility"
+  ],
+  "properties": {
+    "$schema": {
+      "$ref": "#/definitions/text"
+    },
+    "apiVersion": {
+      "const": 3
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "not": {
+        "enum": [
+          "app",
+          "generic",
+          "prototype",
+          "constructor",
+          "__proto__"
+        ]
+      }
+    },
+    "name": {
+      "$ref": "#/definitions/text"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minHost",
+        "vaultVersions"
+      ],
+      "properties": {
+        "minHost": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+          "description": "最低软件版本，包含此版本。"
+        },
+        "beforeHost": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+          "description": "软件版本上界，不包含此版本。"
+        },
+        "vaultVersions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "stateVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "default": 1,
+          "description": "插件本机设置的格式版本。"
+        }
+      }
+    },
+    "runtime": {
+      "enum": [
+        "module",
+        "sandbox"
+      ]
+    },
+    "builtin": {
+      "type": "boolean"
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(?:^|/)(?:\\.{1,2}|__proto__|prototype|constructor)(?:/|$))[^\\\\:\\u0000-\\u001f\\u007f/]+(?:/[^\\\\:\\u0000-\\u001f\\u007f/]+)*$"
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "records:read",
+          "records:write",
+          "collections",
+          "video:scan",
+          "network",
+          "credentials",
+          "state:write"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "direct": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https:"
+          },
+          "uniqueItems": true
+        },
+        "proxy": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "method",
+              "path",
+              "upstream"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+              },
+              "method": {
+                "enum": [
+                  "GET",
+                  "POST"
+                ]
+              },
+              "path": {
+                "$ref": "#/definitions/text"
+              },
+              "upstream": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https:"
+              },
+              "description": {
+                "$ref": "#/definitions/text"
+              }
+            }
+          }
+        },
+        "credentials": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label",
+              "origin"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+              },
+              "label": {
+                "$ref": "#/definitions/text"
+              },
+              "origin": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https:"
+              },
+              "kind": {
+                "enum": [
+                  "token",
+                  "api-key",
+                  "cookie",
+                  "custom"
+                ]
+              },
+              "hint": {
+                "$ref": "#/definitions/text"
+              }
+            }
+          }
+        }
+      }
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fonts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "family",
+              "src"
+            ],
+            "properties": {
+              "family": {
+                "$ref": "#/definitions/text"
+              },
+              "src": {
+                "type": "string",
+                "pattern": "^(?!/)(?!.*(?:^|/)(?:\\.{1,2}|__proto__|prototype|constructor)(?:/|$))[^\\\\:\\u0000-\\u001f\\u007f/]+(?:/[^\\\\:\\u0000-\\u001f\\u007f/]+)*$"
+              },
+              "weight": {
+                "$ref": "#/definitions/text"
+              },
+              "style": {
+                "enum": [
+                  "normal",
+                  "italic"
+                ]
+              }
+            }
+          }
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "dir"
+            ],
+            "properties": {
+              "dir": {
+                "type": "string",
+                "pattern": "^(?!/)(?!.*(?:^|/)(?:\\.{1,2}|__proto__|prototype|constructor)(?:/|$))[^\\\\:\\u0000-\\u001f\\u007f/]+(?:/[^\\\\:\\u0000-\\u001f\\u007f/]+)*$"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            }
+          }
+        },
+        "licenses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "file"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/definitions/text"
+              },
+              "file": {
+                "type": "string",
+                "pattern": "^(?!/)(?!.*(?:^|/)(?:\\.{1,2}|__proto__|prototype|constructor)(?:/|$))[^\\\\:\\u0000-\\u001f\\u007f/]+(?:/[^\\\\:\\u0000-\\u001f\\u007f/]+)*$"
+              },
+              "spdx": {
+                "$ref": "#/definitions/text"
+              },
+              "templateId": {
+                "$ref": "#/definitions/text"
+              }
+            }
+          }
+        }
+      }
+    },
+    "tabs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "hint",
+          "icon"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "not": {
+              "enum": [
+                "app",
+                "generic",
+                "prototype",
+                "constructor",
+                "__proto__",
+                "home",
+                "battles",
+                "analysis",
+                "media",
+                "notes",
+                "settings"
+              ]
+            }
+          },
+          "label": {
+            "$ref": "#/definitions/text"
+          },
+          "hint": {
+            "$ref": "#/definitions/text"
+          },
+          "icon": {
+            "enum": [
+              "activity",
+              "calendar",
+              "chart",
+              "clipboard",
+              "flag",
+              "grid",
+              "map",
+              "notebook",
+              "puzzle",
+              "target",
+              "timer",
+              "trophy",
+              "users"
+            ]
+          },
+          "entry": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*(?:^|/)(?:\\.{1,2}|__proto__|prototype|constructor)(?:/|$))[^\\\\:\\u0000-\\u001f\\u007f/]+(?:/[^\\\\:\\u0000-\\u001f\\u007f/]+)*$"
+          },
+          "showOnHome": {
+            "type": "boolean"
+          },
+          "route": {
+            "$ref": "#/definitions/text"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "preferences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "hint",
+          "type",
+          "scope",
+          "default"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            "not": {
+              "enum": [
+                "app",
+                "splatoon3",
+                "generic",
+                "prototype",
+                "constructor"
+              ]
+            }
+          },
+          "label": {
+            "$ref": "#/definitions/text"
+          },
+          "hint": {
+            "$ref": "#/definitions/text"
+          },
+          "scope": {
+            "enum": [
+              "profile",
+              "game"
+            ],
+            "description": "profile 只影响当前档案，game 由本游戏各档案共享。"
+          },
+          "type": {
+            "enum": [
+              "toggle",
+              "select",
+              "text"
+            ]
+          },
+          "options": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/definitions/text"
+            }
+          },
+          "default": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "type": {
+                "const": "toggle"
+              },
+              "default": {
+                "type": "boolean"
+              }
+            },
+            "not": {
+              "required": [
+                "options"
+              ]
+            }
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "text"
+              },
+              "default": {
+                "type": "string",
+                "pattern": "^[^\\r\\n]*$"
+              }
+            },
+            "not": {
+              "required": [
+                "options"
+              ]
+            }
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "select"
+              },
+              "default": {
+                "$ref": "#/definitions/text"
+              }
+            },
+            "required": [
+              "options"
+            ]
+          }
+        ]
+      }
+    },
+    "settings": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scope",
+          "field",
+          "label",
+          "hint",
+          "options"
+        ],
+        "properties": {
+          "scope": {
+            "enum": [
+              "profile",
+              "game"
+            ],
+            "description": "profile 只影响当前档案，game 由本游戏各档案共享。"
+          },
+          "field": {
+            "enum": [
+              "mode",
+              "stage",
+              "weapon"
+            ],
+            "description": "新对局预填的模式、场地或角色字段。同一字段仅声明一次。"
+          },
+          "label": {
+            "$ref": "#/definitions/text"
+          },
+          "hint": {
+            "$ref": "#/definitions/text"
+          },
+          "options": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        }
+      }
+    },
+    "guide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "summary",
+        "steps"
+      ],
+      "properties": {
+        "title": {
+          "$ref": "#/definitions/text"
+        },
+        "summary": {
+          "$ref": "#/definitions/text"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "chapter",
+              "title",
+              "text",
+              "target"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                "description": "调整章节时保留原步骤 ID，方便继续练习。"
+              },
+              "chapter": {
+                "$ref": "#/definitions/text"
+              },
+              "title": {
+                "$ref": "#/definitions/text"
+              },
+              "text": {
+                "$ref": "#/definitions/text"
+              },
+              "target": {
+                "type": "string",
+                "anyOf": [
+                  {
+                    "enum": [
+                      "nav.home",
+                      "nav.battles",
+                      "nav.analysis",
+                      "nav.media",
+                      "nav.notes",
+                      "nav.settings",
+                      "settings.profile",
+                      "settings.game",
+                      "settings.plugin",
+                      "default.mode",
+                      "default.stage",
+                      "default.weapon",
+                      "manual",
+                      "title",
+                      "finish"
+                    ]
+                  },
+                  {
+                    "pattern": "^tab\\.[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+                  }
+                ],
+                "description": "由宿主定位的真实控件，使用 plugin:check 检查页面顺序。"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "runtime": {
+        "const": "module"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "entry": {
+        "pattern": "\\.[mM]?[jJ][sS]$"
+      }
+    }
+  },
+  "else": {
+    "if": {
+      "required": [
+        "tabs"
+      ]
+    },
+    "then": {
+      "properties": {
+        "tabs": {
+          "items": {
+            "required": [
+              "entry"
+            ],
+            "properties": {
+              "entry": {
+                "type": "string",
+                "pattern": "^(?!/)(?!.*(?:^|/)(?:\\.{1,2}|__proto__|prototype|constructor)(?:/|$))[^\\\\:\\u0000-\\u001f\\u007f/]+(?:/[^\\\\:\\u0000-\\u001f\\u007f/]+)*$",
+                "allOf": [
+                  {
+                    "pattern": "\\.[hH][tT][mM][lL]$"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "else": {
+      "properties": {
+        "entry": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)(?:\\.{1,2}|__proto__|prototype|constructor)(?:/|$))[^\\\\:\\u0000-\\u001f\\u007f/]+(?:/[^\\\\:\\u0000-\\u001f\\u007f/]+)*$",
+          "allOf": [
+            {
+              "pattern": "\\.[hH][tT][mM][lL]$"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

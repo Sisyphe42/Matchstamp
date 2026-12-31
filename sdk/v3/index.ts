@@ -1,5 +1,6 @@
 export * from "./model";
 export * from "./manifest";
+export * from "./compatibility";
 export * from "./router";
 export * from "./workspace";
 export * from "./media";

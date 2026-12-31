@@ -103,6 +103,8 @@ matchstamp
 
 **插件更新**在 **资料与设置 → 软件设置 → 插件管理**。桌面发行版插件可单独检查、下载和更新。网址安装的插件会在点击检查时从原地址重新取包，本地安装的 v3 插件可点 **选择新版**。确认前请核对版本、来源、权限和 SHA-256。更新后保留档案、媒体与插件数据，需要重新授权读取档案。详见[各来源的更新与恢复方式](docs/game-plugins.md#检查插件更新)。
 
+安装前可以看到插件支持的[软件和档案版本](docs/compatibility.md)。更新软件前，Matchstamp 会列出已声明不支持目标版本的已装插件。若新插件无法读取现有档案或本机设置，软件会停止安装，保留旧版本和数据。
+
 ### 从源码启动
 
 从源码启动本机版需要 Git、Node.js 和 npm。项目使用 Node.js 26 验证。下方命令会生成同版插件供本机安装，无需等待远程发布。
@@ -174,6 +176,7 @@ Windows 本机版加密保存模型密钥。[单独导出模型配置](docs/buil
 | 验证对局筛选和视图管理 | 构建离线版后运行 `node e2e/battleFilters.mjs` 和 `node e2e/savedViews.mjs` |
 | 验证日程与离线排班文件 | 构建网页版和普通离线版后运行 `node e2e/rotations.mjs` |
 | 验证数据与接口 | `npm test` |
+| 验证软件、内置与自定义插件、档案版本 | `npm run test:compat`，见[版本声明和验收](docs/compatibility.md) |
 | 从源码做本机全量验证 | `npm run test:local`，依赖和拆分命令见[本地测试与 CI](docs/release.md#本地测试与-ci) |
 | 验证 SDK 与独立插件包 | `npm run test:sdk` |
 | 验证当前系统桌面版 | `npm run test:client` |

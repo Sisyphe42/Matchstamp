@@ -6,7 +6,7 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { distributionPlugins } from "./plugin-catalog";
+import { checkAuthoredPlugin, distributionPlugins } from "./plugin-catalog";
 import { join, relative, resolve, sep } from "node:path";
 import { isSafeRelPath, parseAnyPluginManifest } from "../sdk/v3/manifest";
 import {
@@ -133,6 +133,7 @@ function readManifest(pluginDir: string) {
 async function pack({ target, outDir }: ReturnType<typeof parseArgs>, release = false) {
   const pluginDir = resolvePluginDir(release ? resolve("plugins", target) : target);
   const manifest = readManifest(pluginDir);
+  checkAuthoredPlugin(manifest);
   if (release && (
     manifest.apiVersion !== 3 || manifest.runtime !== "module" ||
     manifest.id !== target || !manifest.builtin || existsSync(join(pluginDir, manifest.entry))

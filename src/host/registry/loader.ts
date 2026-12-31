@@ -11,6 +11,7 @@ import {
   type UnpackedPluginPackage,
 } from "../../../sdk/v3";
 import { adaptV2Plugin } from "../sandbox/adaptV2Plugin";
+import { checkHostCompatibility } from "./compatibility";
 
 export type HostRuntimeEnv = Readonly<{
   MODE: string;
@@ -116,6 +117,7 @@ export function toBundledSandboxPlugin(
     }));
     return {
       apiVersion: 2,
+      ...(manifest.compatibility ? { compatibility: manifest.compatibility } : {}),
       id: manifest.id,
       name: manifest.name,
       ...(manifest.settings ? { settings: manifest.settings } : {}),
@@ -164,11 +166,15 @@ function validateLoadedModule(
       `模块插件版本不一致：期望 ${expected.version}，实际 ${candidate.manifest.version}`,
     );
   }
+  if (candidate.manifest.runtime !== expected.runtime ||
+      !sdkV3.samePluginCompatibility(candidate.manifest, expected))
+    throw new Error("模块导出的运行模式、接口或兼容范围与插件包不一致。");
   return candidate;
 }
 
 export async function stageBundleOnLocalServer(pkg: UnpackedPluginPackage): Promise<void> {
   const manifest = pkg.manifest;
+  checkHostCompatibility(manifest);
   if (manifest.apiVersion !== 3) return;
   const files: Record<string, string> = {};
   for (const [path, bytes] of Object.entries(pkg.files)) {
@@ -202,6 +208,7 @@ export async function loadUnpackedPlugin(
   pkg: UnpackedPluginPackage,
   options: { localServer: boolean },
 ): Promise<{ module: GamePluginModule; sandbox?: BundledPlugin }> {
+  checkHostCompatibility(pkg.manifest);
   if (pkg.manifest.apiVersion !== 3 || pkg.manifest.runtime === "sandbox") {
     const sandbox = toBundledSandboxPlugin(pkg);
     return { module: adaptV2Plugin(sandbox), sandbox };

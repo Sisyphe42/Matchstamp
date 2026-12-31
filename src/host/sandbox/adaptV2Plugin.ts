@@ -9,6 +9,7 @@ export function adaptV2Plugin(plugin: BundledPlugin): GamePluginModule {
     id: plugin.id,
     name: plugin.name,
     version,
+    ...(plugin.compatibility ? { compatibility: plugin.compatibility } : {}),
     runtime: "sandbox",
     entry,
     ...(plugin.permissions ? { permissions: [...plugin.permissions] } : {}),

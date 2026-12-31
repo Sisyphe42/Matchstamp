@@ -13,6 +13,10 @@ import {
   listBuiltinPlugins,
 } from "./host/registry/builtins";
 import { Modal } from "./Modal";
+import {
+  assertPluginCompatibility,
+  type SupportedPlugin,
+} from "../sdk/v3/compatibility";
 import { hasNewerRelease, newerSitePlugins } from "./updateVersion";
 
 declare const __MATCHSTAMP_UPDATES__: boolean;
@@ -199,7 +203,13 @@ function BackgroundExit({
   );
 }
 
-export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
+export function SoftwareUpdate({
+  blocked,
+  installed = [],
+}: {
+  blocked: () => string;
+  installed?: readonly SupportedPlugin[];
+}) {
   const scoop =
     __MATCHSTAMP_UPDATES__ &&
     document.documentElement.dataset.updateManager === "scoop";
@@ -319,6 +329,20 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
   const checking = status?.state === "checking";
   const ready = status?.state === "available";
   const reason = ready && !scoop ? blocked() : "";
+  const bounded = installed.filter(
+    (manifest) => manifest.compatibility?.beforeHost,
+  );
+  const affected =
+    ready && !status.offer.plugins
+      ? bounded.filter((manifest) => {
+          try {
+            assertPluginCompatibility(manifest, status.offer.version);
+            return false;
+          } catch {
+            return true;
+          }
+        })
+      : [];
   const Icon =
     busy || checking
       ? RefreshCw
@@ -340,7 +364,10 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
       {background && <BackgroundExit token={background} blocked={blocked} />}
       {status && (
         <Modal title="软件更新" close={close} locked={busy}>
-          <div className="softwareUpdate">
+          <div
+            className="softwareUpdate"
+            data-review-plugins={bounded.length > 0 || undefined}
+          >
             <div role="status" aria-live="polite" aria-atomic="true">
               <div className="updateHeadline">
                 <Icon
@@ -395,6 +422,12 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
                       : "刷新后使用本站新版，保留当前浏览器中的档案和插件。"))}
                 {busy && "请保持此页面打开。"}
               </p>
+              {affected.length > 0 && (
+                <p className="settingError">
+                  升级后以下插件将暂停加载，请先备份档案并确认有兼容版本。{" "}
+                  {affected.map((plugin) => plugin.name).join("、")}
+                </p>
+              )}
               {__MATCHSTAMP_UPDATES__ && busy && download !== undefined && (
                 <progress aria-label="下载进度" max={100} value={download} />
               )}

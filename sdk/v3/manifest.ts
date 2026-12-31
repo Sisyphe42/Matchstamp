@@ -3,6 +3,7 @@ import {
   fields,
   idPattern,
   pages,
+  pluginApiVersion,
   parseGamePlugin,
   tabIcons,
   type GamePlugin,
@@ -11,8 +12,12 @@ import {
   type PluginStep,
   type PluginTab,
 } from "../../src/plugins/api";
+import { validateCompatibility, type PluginCompatibility } from "../versions";
+
+export { validateCompatibility, type PluginCompatibility } from "../versions";
 
 export const pluginApiVersionV3 = 3 as const;
+export const supportedPluginApis = [1, pluginApiVersion, pluginApiVersionV3] as const;
 
 export const pluginPermissionsV3 = [
   "records:read",
@@ -72,6 +77,7 @@ export type GamePluginManifestV3 = {
   id: string;
   name: string;
   version: string;
+  compatibility?: PluginCompatibility;
   runtime: "module" | "sandbox";
   builtin?: boolean;
   entry: string;
@@ -97,14 +103,14 @@ export type GamePluginManifestV3 = {
 };
 
 const protoKeys = new Set(["__proto__", "prototype", "constructor"]);
-const reservedIdsV3 = new Set([
+export const reservedIdsV3: ReadonlySet<string> = new Set([
   "app",
   "generic",
   "prototype",
   "constructor",
   "__proto__",
 ]);
-const semverPattern =
+export const pluginVersionPattern =
   /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const controlChars = /[\u0000-\u001f\u007f]/;
 const lineBreakOrControl = /[\u0000-\u001f\u007f\u2028\u2029]/;
@@ -536,6 +542,7 @@ export function parseManifestV3(raw: unknown): GamePluginManifestV3 {
       "id",
       "name",
       "version",
+      "compatibility",
       "runtime",
       "builtin",
       "entry",
@@ -555,7 +562,8 @@ export function parseManifestV3(raw: unknown): GamePluginManifestV3 {
   check(!reservedIdsV3.has(raw.id), "保留的插件 ID " + raw.id);
   assertText(raw.name, "name");
   assertText(raw.version, "version");
-  check(semverPattern.test(raw.version), "version 必须符合 SemVer 格式");
+  check(pluginVersionPattern.test(raw.version), "version 必须符合 SemVer 格式");
+  if (raw.compatibility !== undefined) validateCompatibility(raw.compatibility);
   check(
     raw.runtime === "module" || raw.runtime === "sandbox",
     "runtime 仅支持 module 或 sandbox",
@@ -612,7 +620,10 @@ export function parseAnyPluginManifest(
     "插件 应为对象",
   );
   check(!hasPrototypeKey(raw), "插件 包含禁止的原型键");
-  if ((raw as Record<string, unknown>).apiVersion === pluginApiVersionV3) {
+  const api = (raw as Record<string, unknown>).apiVersion;
+  check(supportedPluginApis.some((value) => value === api),
+    "不支持的 apiVersion，请更新 Matchstamp 或使用兼容的插件版本。");
+  if (api === pluginApiVersionV3) {
     return parseManifestV3(raw);
   }
   return parseGamePlugin(raw);

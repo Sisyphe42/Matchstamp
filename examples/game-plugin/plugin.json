@@ -1,6 +1,11 @@
 {
   "$schema": "../../docs/game-plugin.schema.json",
   "apiVersion": 2,
+  "compatibility": {
+    "minHost": "0.5.0",
+    "vaultVersions": [2],
+    "stateVersion": 1
+  },
   "id": "league-kit",
   "name": "联赛手记",
   "permissions": [

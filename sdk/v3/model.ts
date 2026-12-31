@@ -83,3 +83,5 @@ export type VaultV2 = {
   rev: number;
   commit?: string;
 };
+
+export const vaultSchemaVersion: VaultV2["schemaVersion"] = 2;

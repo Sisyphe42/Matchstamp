@@ -31,7 +31,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk
-      - run: npm run ci:core
+      - name: Test SDK, version compatibility, offline, web and runtime
+        run: npm run ci:core
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: matchstamp-part-plugins
@@ -71,6 +72,8 @@ jobs:
           node-version: '26'
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Check host, custom plugin and vault compatibility
+        run: npm run test:compat
       - name: Install FFmpeg on Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -88,7 +91,8 @@ jobs:
         with:
           name: matchstamp-part-plugins
           path: dist-plugins
-      - run: npm run ci:desktop
+      - name: Test native client, migration, plugin and app upgrades
+        run: npm run ci:desktop
       - name: Prepare isolated Scoop CLI
         if: runner.os == 'Windows'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -628,6 +628,24 @@ export function validateStoredProfile(value: unknown): value is Profile {
   );
 }
 
+export function preservesStoredRecords(before: Profile, after: Profile) {
+  function retains(original: { id: string }[] = [], updated: { id: string }[] = []) {
+    const ids = new Set(updated.map((item) => item.id));
+    return ids.size === updated.length && original.every((item) => ids.has(item.id));
+  }
+  return (
+    retains(before.battles, after.battles) &&
+    retains(before.coops, after.coops) &&
+    retains(before.media, after.media) &&
+    retains(before.history, after.history) &&
+    retains(before.batches, after.batches) &&
+    retains(before.aiReviews, after.aiReviews) &&
+    Object.entries(before.collections ?? {}).every(([key, records]) =>
+      retains(records, after.collections?.[key]),
+    )
+  );
+}
+
 export function validateProfileV1(value: unknown): value is Profile {
   const battles = new Set<string>();
   const batches = new Set<string>();

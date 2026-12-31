@@ -5,7 +5,8 @@
   "required": [
     "apiVersion",
     "id",
-    "name"
+    "name",
+    "compatibility"
   ],
   "anyOf": [
     {
@@ -112,6 +113,45 @@
         1,
         2
       ]
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minHost",
+        "vaultVersions"
+      ],
+      "properties": {
+        "minHost": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+          "description": "最低软件版本，包含此版本。"
+        },
+        "beforeHost": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+          "description": "软件版本上界，不包含此版本。"
+        },
+        "vaultVersions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "stateVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "default": 1,
+          "description": "插件本机设置的格式版本。"
+        }
+      }
     },
     "id": {
       "type": "string",

@@ -7,16 +7,29 @@ import {
 } from "../../games";
 import { setLegacyLinkValidator } from "../vault/migrate";
 import { genericPlugin } from "../generic/plugin";
+import { checkHostCompatibility } from "./compatibility";
 
 const builtinPlugins = new Map<string, GamePluginModule>([
   [genericPlugin.manifest.id, genericPlugin],
 ]);
 
 const dynamicModulePlugins = new Map<string, GamePluginModule>();
+const startupFailures = new WeakMap<GamePluginModule, string>();
 let activeRemovedBuiltins: ReadonlySet<string> = new Set();
 
 export function registerBuiltinPlugin(plugin: GamePluginModule): void {
+  checkHostCompatibility(plugin.manifest);
+  startupFailures.delete(plugin);
   builtinPlugins.set(plugin.manifest.id, plugin);
+}
+
+export function suspendBuiltin(plugin: GamePluginModule, error: unknown) {
+  if (builtinPlugins.get(plugin.manifest.id) !== plugin) throw error;
+  startupFailures.set(plugin, error instanceof Error ? error.message : "无法安全升级档案。");
+}
+
+export function builtinStartupError(plugin: GamePluginModule) {
+  return startupFailures.get(plugin);
 }
 
 export function unregisterBuiltinPlugin(id: string): void {
@@ -49,7 +62,7 @@ export function listActivePlugins(options?: {
   const removed = options?.removedBuiltins ?? activeRemovedBuiltins;
   const active = new Map<string, GamePluginModule>();
   for (const [id, plugin] of builtinPlugins) {
-    if (!removed.has(id)) active.set(id, plugin);
+    if (!removed.has(id) && !startupFailures.has(plugin)) active.set(id, plugin);
   }
   for (const [id, plugin] of dynamicModulePlugins) {
     active.set(id, plugin);
@@ -65,7 +78,8 @@ export function getRegisteredPlugin(
   if (dynamic) return dynamic;
   const removed = options?.removedBuiltins ?? activeRemovedBuiltins;
   if (removed.has(id)) return undefined;
-  return builtinPlugins.get(id);
+  const plugin = builtinPlugins.get(id);
+  return plugin && !startupFailures.has(plugin) ? plugin : undefined;
 }
 
 function mergeAiAdapter(
@@ -116,5 +130,6 @@ setBuiltinGameLabelProvider((id) => getRegisteredPlugin(id)?.manifest.name);
 setLegacyLinkValidator((p, ctx) => {
   const id = gameId(p);
   const plugin = getRegisteredPlugin(id) ?? builtinPlugins.get(id);
+  if (plugin && startupFailures.has(plugin)) return true;
   return plugin?.data?.validateLegacyLinks?.(p, ctx) ?? true;
 });

@@ -1,5 +1,43 @@
 # Matchstamp 版本兼容
 
+## 版本号和插件声明
+
+软件、插件和档案分别发布或保存。宿主只比较与操作相关的版本号。新插件在自己的 `plugin.json` 里声明兼容范围，内置游戏、第三方模块与自定义沙箱插件共用同一套检查。
+
+| 标识 | 谁维护 | 使用位置 |
+| --- | --- | --- |
+| [软件版本](../package.json) `version` | Matchstamp | 构建、安装、更新、MCP 握手。浏览器和 Node 通过 `#matchstamp-version` 读取同一来源 |
+| 插件 `apiVersion` | SDK | v1、v2 走沙箱适配，v3 按 `runtime` 选择沙箱或模块。未知接口在解析时拒绝 |
+| v3 插件 `version` | 插件作者 | 插件独立发版与定向更新。插件版本与软件版本可不同 |
+| `compatibility.minHost`、`beforeHost` | 插件作者 | 软件最低版本包含在内。可选上限不包含在内。只写三段正式版号 |
+| `compatibility.vaultVersions` | 插件作者 | 支持的宿主档案格式版本列表，按完成迁移后的 `schemaVersion` 判断 |
+| `compatibility.stateVersion` | 插件作者 | 按游戏和插件保存的本机设置、授权与页面状态的格式，正整数，省略时为 1 |
+| [档案格式](../sdk/v3/model.ts) `schemaVersion` | 宿主存储层 | 当前工作格式为 2。`rev` 与 `commit` 只用于识别跨窗口写入冲突 |
+| 备份 `version` | 宿主导入导出 | 当前接受 `ink-archive` 版本 1、2。文件版本与软件、SDK 和浏览器存储键分别演进 |
+
+例如，以下片段适用于已经验证过 Matchstamp 0.5.x、档案 v2 与本机设置 v1 的插件。
+
+~~~json
+{
+  "compatibility": {
+    "minHost": "0.5.0",
+    "beforeHost": "0.6.0",
+    "vaultVersions": [2],
+    "stateVersion": 1
+  }
+}
+~~~
+
+软件版本按数字段比较，`0.5.10` 高于 `0.5.9`。`0.5.0-rc.1` 低于 `0.5.0`。没有验证硬性上限的作者可以省略 `beforeHost`。`vaultVersions` 至少包含一个不重复的正整数。尽量保持 `stateVersion` 稳定，在同一版本内添加字段时为缺失字段提供默认值。
+
+### 在哪里检查
+
+1. **开发与发行**　[清单类型与校验](../sdk/versions.ts)和两套编辑器 Schema 共用声明。`plugin:check` 检查仓库内的插件，`plugin:pack` 检查指定目录。缺少声明、字段拼错、上下界倒置或不支持当前软件和档案格式时退出。预装构建及发行清单执行同一检查。
+2. **安装与更新**　[宿主](../src/host/registry/compatibility.ts)先检查[版本范围](../sdk/v3/compatibility.ts)，再核对各游戏中同 ID 插件保留的设置版本。在暂存和执行脚本前拒绝不兼容的候选包。定向更新不能丢失原声明。开发目录中声明变动后需要重新审查。已装旧插件没有声明时，仅按历史支持的档案 v2、本机设置 v1 和原 API 加载，审查页标出未声明。
+3. **启动和使用**　重新核对安装记录、实际包与模块导出的版本声明。失败时停用出错的插件，保留包、档案和本机数据。沙箱[读写设置](../src/plugins/settings.ts)也要校验版本。软件更新面板会列出超出插件上限的名称，升级后仍由用户决定何时更换插件。
+4. **数据变更**　宿主不猜测第三方自定义 JSON 的含义。已有本机设置版本与候选插件不同时先拒绝加载。要改变其含义或结构，先提供旧数据样本与显式迁移、验证、回滚，再提高 `stateVersion`。档案中的 `ext`、`collections` 属于档案备份，插件作者需为自定义记录保留旧字段读取能力，并测试往返。插件声明不能保证第三方代码的实际行为。
+5. **插件升级函数**　[档案升级入口](../src/host/vault/upgrade.ts)只传入对应游戏的副本。对同一插件涉及的所有档案一起校验，拒绝更改档案 ID 或游戏归属，以及丢失或重复已有对局、集合记录、素材等 ID 的结果。失败时丢弃副本，动态更新尝试恢复旧包，预装模块只在本次启动暂停。高权限模块仍需用户信任，宿主无法撤销插件另行执行的操作。
+
 ## 数据入口
 
 客户端、Scoop、网站和离线 HTML 使用同一份[启动检查](../src/host/vault/open.ts)和[保存队列](../src/storage.ts)。浏览器配置、协议、主机、端口共同限定可访问的数据。桌面版默认使用 `127.0.0.1:4175`。升级程序、改变可执行文件的位置不会改变这个地址。浏览器对本地 HTML 的存储隔离方式可能不同，迁出前请在原文件中导出备份。
@@ -22,9 +60,13 @@
 3. 副本按 `inkarchive.v1.before-migration.<档案 ID>` 分开保存。每份只含该档案及其所属游戏信息，与常规档案备份一样含私人记录。插件安装记录、插件本机设置、凭证、浏览器授权、媒体文件和模型配置不进入副本。手动删除副本只清除此键。删除档案或游戏时在同一事务清理对应副本。
 4. 无法直接访问原站点时，按[备份与迁移](../README.md#备份与迁移)选择旧文件。软件不会扫描磁盘或读取其他浏览器的数据库。同一次选择中内容完全相同的备份只导入一次，再次主动恢复可创建独立档案。
 
-## 本机复验
+## 维护和验收
 
-`npm test` 包括[旧档案与未来版本](../tests/vault-migration.test.ts)和[SDK 数据转换](../tests/vault-v2.test.ts)。执行 `npm run build:app` 后运行 `npm run migration:test`。使用临时端口、合成档案和隔离浏览器，验证两个窗口并发迁移、空间不足回滚、缺少插件、升级前副本、拒绝较新版本及多份旧备份的确认和取消。Windows 和两种 macOS 架构的 CI 共用这项验收。
+- **修改软件或插件**　先运行 `npm run test:compat`。提升软件版本至某个插件的上界时，先验证该插件在新旧软件中的行为。确认支持后再修改声明并更新插件版本。清单格式有变动时，同步类型、解析器、[Schema 生成器](../scripts/plugin-schema.ts)、[示例](../examples/game-plugin/plugin.json)和两套脚手架，执行 `npm run plugin:schema` 与 `npm run plugin:verify`。
+- **修改档案**　破坏旧读写语义时，增加新的 `schemaVersion` 和逐版转换，保留历史读取分支。测试旧档案到新档案、二次打开、备份恢复、未来版本拒写、异常回滚。保留[固定的 0.1.0 样本](../tests/fixtures/vault-0.1.0.json)，样本取自仓库提交 `3dad2d3` 的合成对局并固定了标识与时间。新格式单独增加样本，避免用当前生成器覆盖历史证据。
+- **发布前**　`npm run build:app` 后可分别运行 `npm run migration:test`、`npm run plugin:update:test` 和 `npm run update:test`。Windows 另跑 `npm run scoop:test`。全量验证用 `npm run test:local`。已发布且缺少未来版本保护的旧程序无法补上此检查，回退前先备份，并避免同时运行不同版本。
+
+[CI](../.github/workflows/ci.yml) 的 Linux 任务运行全套单元测试、SDK 和网页验收。Windows x64 和两种 macOS 架构分别运行 `test:compat`、实际客户端迁移与升级。检查包括[版本边界和自定义插件](../tests/compatibility.test.ts)、[旧档案与未来版本](../tests/vault-migration.test.ts)、[SDK 转换](../tests/vault-v2.test.ts)、双窗口冲突、空间不足、旧插件、无效更新与失败恢复。Windows 用临时 Scoop 根目录检查同源旧档案。[发布工作流](../.github/workflows/release.yml)复用同一 CI，任一必需任务失败都会停止发布。
 
 ## 参考
 

@@ -1,4 +1,5 @@
 import { defaultGameId } from "../games";
+import { validateCompatibility, type PluginCompatibility } from "../../sdk/versions";
 import { pages as hostPages } from "../pages";
 import type { Page } from "../model";
 import type { Lesson, Scene } from "../tourSteps";
@@ -78,6 +79,7 @@ export type PluginStep = Pick<Lesson, "id" | "chapter" | "title" | "text"> & {
 export type GamePlugin = {
   $schema?: typeof pluginSchema;
   apiVersion: 1 | typeof pluginApiVersion;
+  compatibility?: PluginCompatibility;
   id: string;
   name: string;
   settings?: PluginSetting[];
@@ -86,7 +88,9 @@ export type GamePlugin = {
   permissions?: ("records:read" | "state:write")[];
   guide?: { title: string; summary: string; steps: PluginStep[] };
 };
-export type BundledPlugin = GamePlugin & { documents?: Record<string, string> };
+export type BundledPlugin = GamePlugin & {
+  documents?: Record<string, string>;
+};
 
 function check(valid: unknown, message: string): asserts valid {
   if (!valid) throw new Error(message);
@@ -332,6 +336,7 @@ export function parseGamePlugin(raw: unknown): GamePlugin {
     [
       "$schema",
       "apiVersion",
+      "compatibility",
       "id",
       "name",
       "settings",
@@ -350,6 +355,7 @@ export function parseGamePlugin(raw: unknown): GamePlugin {
     raw.apiVersion === 1 || raw.apiVersion === pluginApiVersion,
     "不支持的 apiVersion",
   );
+  if (raw.compatibility !== undefined) validateCompatibility(raw.compatibility);
   if (raw.apiVersion === 1)
     check(
       !("tabs" in raw || "preferences" in raw || "permissions" in raw),

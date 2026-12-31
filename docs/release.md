@@ -31,7 +31,7 @@ matchstamp
 
 运行 `npm run build:windows` 时，根据实际 ZIP 生成 `dist-release/matchstamp.json`，其中的版本、下载仓库取自根包，下载地址固定到该版本，摘要取 ZIP 的 SHA-256。已有 ZIP 可用 `npm run package:scoop` 重新生成。清单不执行安装脚本。仓库未声明软件许可，清单用 `Unknown`，不推定再分发授权。
 
-在 Windows 安装 PowerShell 7、Git 和 Scoop 后运行 `npm run scoop:test`。也可将 `MATCHSTAMP_SCOOP_SOURCE` 指向 Scoop 源码。验收使用临时配置、独立安装根目录和回环 HTTP 服务，将同一程序作为两版测试包，实际运行安装、命令入口、插件安装、错误摘要拦截、升级和卸载，再切回 ZIP 检查档案和插件。CI 的 Windows 任务固定 Scoop 源码提交，公开发布前还需验证真实下载地址。
+在 Windows 安装 PowerShell 7、Git 和 Scoop 后运行 `npm run scoop:test`。也可将 `MATCHSTAMP_SCOOP_SOURCE` 指向 Scoop 源码。验收使用临时配置、独立安装根目录和回环 HTTP 服务，将同一程序作为两版测试包，实际运行安装、命令入口、插件安装、错误摘要拦截、升级和卸载，再切回 ZIP 检查档案和插件。另一个隔离浏览器配置会在安装前写入 0.1.0 的合成档案，核对自动迁移与补装插件后记录是否保留。CI 的 Windows 任务固定 Scoop 源码提交，公开发布前还需验证真实下载地址。
 
 ## 其他包管理器
 
@@ -83,6 +83,7 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 | 命令 | 检查范围 |
 | --- | --- |
 | `npm test` | 数据、SDK 格式、架构边界、下载校验、存储和发行格式 |
+| `npm run test:compat` | 插件声明与打包、软件上下界、旧 SDK、设置版本、固定的 0.1.0 档案与未知版本保护 |
 | `npm run test:sdk` | 生成插件包，校验清单、Schema、示例页面，移除预装插件、上传、覆盖、刷新和再次移除 |
 | `npm run test:offline` | 离线构建、设置、跨游戏隔离、引导、导航、受限存储 |
 | `npm run test:web` | 两种网页单文件的构建、资源检查、浏览器验收和归档 |
@@ -93,6 +94,8 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 | `npm run update:test` | 原生平台打包后单独验证升级。在临时目录生成旧版，模拟发行源，验收取消下载、交接失败回滚、原端口重启、文件一致性、档案和插件保留、后台退出。打包预发布版时验证它不会被当成稳定版 |
 
 [CI 工作流](../.github/workflows/ci.yml)在分支推送、拉取请求或手动运行时启动。Ubuntu 执行 `npm run ci:core`，生成网页和一份独立插件。Windows x64、macOS arm64 和 macOS x64 分别下载同一份已测试的插件，执行 `npm run ci:desktop`。桌面任务只执行 `build:app:prepared` 及后续验收，不重建插件。最后在独立任务中汇总和复核文件。通过后可在该次运行的 Artifacts 中下载 `matchstamp-release`，保留七天。CI 只有仓库读取权限。
+
+每个桌面任务还会在打包前单独执行 `npm run test:compat`。提高软件或插件版本前先检查[兼容声明](compatibility.md)。若软件版本已达到某个发行插件的 `beforeHost`，必须先验证插件、更新声明并重新打包。独立插件的标签仍限定本次发布的目标软件，插件清单描述实际可运行的范围。兼容性检查和升级实测任一失败都会阻止发布。
 
 ## 合并与核验
 

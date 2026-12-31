@@ -10,7 +10,7 @@ import type {
 
 export type { BaseRecord, PluginRecord, VaultPluginState };
 
-export const vaultSchemaVersion = 2 as const;
+export { vaultSchemaVersion } from "../../../sdk/v3/model";
 
 export const GENERIC_BATTLE_KEYS = [
   "id",

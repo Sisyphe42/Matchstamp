@@ -76,6 +76,16 @@ function validEnvelope(value: Record<string, unknown>) {
             identifier(key) &&
             object(entry) &&
             object(entry.saved) &&
+            Object.values(entry.saved).every(
+              (settings) =>
+                object(settings) &&
+                object(settings.game) &&
+                object(settings.profiles) &&
+                (settings.stateVersion === undefined ||
+                  (typeof settings.stateVersion === "number" &&
+                    Number.isSafeInteger(settings.stateVersion) &&
+                    settings.stateVersion > 0)),
+            ) &&
             (entry.active === undefined || identifier(entry.active)),
         ))) &&
     (pluginState === undefined ||
