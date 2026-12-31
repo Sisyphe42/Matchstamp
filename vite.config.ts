@@ -104,6 +104,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
     define: {
       __MATCHSTAMP_CLIENT__: JSON.stringify(client),
       __MATCHSTAMP_UPDATES__: "false",
+      __MATCHSTAMP_WEB_EDITION__: JSON.stringify(web ? mode : ""),
       ...(baseWeb ? { "import.meta.env.MODE": JSON.stringify("web") } : {}),
       "import.meta.env.APP_VERSION": JSON.stringify(packageInfo.version),
       "import.meta.env.GAME_PLUGINS": JSON.stringify(
@@ -159,12 +160,15 @@ export default defineConfig(({ mode, command, isPreview }) => {
               ? "'self' 'unsafe-inline'"
               : "'unsafe-inline' blob:";
             const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src ${scripts}; img-src data: blob:; media-src blob:; font-src data:; base-uri 'none'; form-action 'none'; connect-src ${connections}`;
+            const release = web
+              ? `<meta name="matchstamp-release" content="${mode}@${packageInfo.version}">`
+              : "";
             return html
               .replace(
                 "<head>",
                 '<head><meta http-equiv="Content-Security-Policy" content="' +
                   csp +
-                  '">',
+                  '">' + release,
               )
               .replace(
                 "</body>",

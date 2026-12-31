@@ -10,10 +10,22 @@ assert(
   "网页版单文件超过 Cloudflare Workers 25 MiB 静态资源上限",
 );
 const html = readFileSync(join(dir, "index.html"), "utf8");
+const { distribution, version } = JSON.parse(
+  readFileSync("package.json", "utf8"),
+);
+assert(
+  html
+    .slice(0, 4096)
+    .includes(
+      `<meta name="matchstamp-release" content="${base ? "web-base" : "web"}@${version}">`,
+    ),
+  "缺少当前站点的版本标识",
+);
 for (const value of [
   "/__matchstamp/read",
   "/__matchstamp/stat-config",
   "/__matchstamp/plugins/catalog",
+  "/__matchstamp/updates/",
   "X-Matchstamp-Local-Key",
 ]) {
   assert(!html.includes(value), "网页版包含本机同步入口 " + value);
@@ -92,7 +104,6 @@ const licenseIds = ["third-party-licenses"];
 const game = [];
 const faces = [...html.matchAll(/@font-face\s*\{[^}]*\}/g)].map(([css]) => css);
 
-const { distribution } = JSON.parse(readFileSync("package.json", "utf8"));
 if (!base) {
   for (const id of distribution.plugins) {
     const pluginDir = join("plugins", id);

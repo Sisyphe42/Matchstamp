@@ -151,6 +151,78 @@
   letter-spacing: 0.01em;
 }
 
+.pluginSetup header:has(.checkUpdates) {
+  gap: 10px;
+}
+.pluginSetup header:has(.checkUpdates) .setupBrand {
+  margin-right: auto;
+  min-width: 0;
+}
+.pluginSetup header > .btn {
+  flex: none;
+}
+.pluginSetup header .backgroundExit {
+  width: 34px;
+  padding: 0;
+}
+.pluginSetup header .backgroundExit span {
+  display: none;
+}
+.sheet:has(.softwareUpdate) {
+  width: min(460px, 94vw);
+}
+.softwareUpdate {
+  display: grid;
+  gap: 16px;
+}
+.softwareUpdate [role="status"] {
+  block-size: 128px;
+  overflow: auto;
+}
+.softwareUpdate .updateHeadline,
+.softwareUpdate .updateActions,
+.softwareUpdate .updateActions a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.updateHeadline svg {
+  flex: none;
+  color: var(--accent);
+}
+.softwareUpdate p {
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 10px 0 0;
+}
+.softwareUpdate .updateVersion {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.softwareUpdate .updateActions a {
+  font-size: 13px;
+  color: var(--accent);
+  gap: 4px;
+}
+.softwareUpdate .updateActions .btn {
+  margin-left: auto;
+  width: 122px;
+  min-height: 38px;
+}
+@media (max-width: 480px) {
+  .softwareUpdate [role="status"] {
+    block-size: 170px;
+  }
+  .pluginSetup header .checkUpdates {
+    padding: 6px 9px;
+  }
+  .pluginSetup header .checkUpdates svg {
+    display: none;
+  }
+}
+
 /* Section group = crisp header above var(--surface) hairline card */
 .settingsGroup {
   display: flex;

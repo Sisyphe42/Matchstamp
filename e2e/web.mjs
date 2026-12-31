@@ -159,6 +159,7 @@ try {
     await expect(page.getByText(/Sendou 令牌直发官方站点/)).toBeVisible();
   await expect(page.getByLabel("自动检查新局")).toHaveCount(0);
   await button("软件设置").click();
+  await expect(button("检查更新")).toHaveCount(hosted ? 1 : 0);
   const limits = page.getByRole("region", { name: "网页版功能与限制" });
   await expect(limits).toContainText("本地视频解析");
   await expect(limits).toContainText("档案只保存在当前浏览器和站点");

@@ -28,7 +28,7 @@ export type RailMode = "pinned" | "compact" | "floating";
 
 const REPO_OWNER = "Sisyphe42";
 const REPO_NAME = "Matchstamp";
-const REPO_URL = ["https:", "", "github.com", REPO_OWNER, REPO_NAME].join("/");
+export const REPO_URL = ["https:", "", "github.com", REPO_OWNER, REPO_NAME].join("/");
 
 export function upgradeVault(v: Vault): Vault {
   const removedBuiltins = new Set(v.pluginState?.removedBuiltins ?? []);
@@ -76,6 +76,7 @@ export type AppSettingsProps = {
   runtime?: ReactNode;
   missingRuntimePlugin?: boolean;
   pluginManager?: ReactNode;
+  softwareUpdate?: ReactNode;
 };
 
 const COLOR_OPTIONS = [
@@ -209,6 +210,7 @@ export function AppSettings({
   runtime,
   missingRuntimePlugin,
   pluginManager,
+  softwareUpdate,
 }: AppSettingsProps) {
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
     prefersReducedMotion(),
@@ -458,12 +460,27 @@ export function AppSettings({
                 <i className="statusDot" aria-hidden="true" />
                 {online ? "本机服务模式" : web ? "网页版" : "离线单文件模式"}
               </span>
-              <span className="settingsVersionBadge">
-                v{import.meta.env.APP_VERSION}
-              </span>
+              {!softwareUpdate && (
+                <span className="settingsVersionBadge">
+                  v{import.meta.env.APP_VERSION}
+                </span>
+              )}
             </div>
           </div>
 
+          {softwareUpdate && (
+            <div className="settingRow">
+              <div className="settingInfo">
+                <b>软件版本</b>
+              </div>
+              <div className="settingControl">
+                <span className="settingsVersionBadge">
+                  v{import.meta.env.APP_VERSION}
+                </span>
+                {softwareUpdate}
+              </div>
+            </div>
+          )}
           <div className="settingRow settingsRepo">
             <span>开源仓库</span>
             <a

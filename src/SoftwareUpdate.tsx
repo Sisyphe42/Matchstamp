@@ -1,0 +1,342 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowUpCircle,
+  CheckCircle2,
+  CircleAlert,
+  ExternalLink,
+  Power,
+  RefreshCw,
+} from "lucide-react";
+import { REPO_URL } from "./AppSettings";
+import { Modal } from "./Modal";
+import { hasNewerRelease } from "./updateVersion";
+
+declare const __MATCHSTAMP_UPDATES__: boolean;
+declare const __MATCHSTAMP_WEB_EDITION__: string;
+
+export function supportsUpdates() {
+  return (
+    __MATCHSTAMP_UPDATES__ ||
+    !!(
+      __MATCHSTAMP_WEB_EDITION__ &&
+      ["https:", "http:"].includes(location.protocol)
+    )
+  );
+}
+
+type Offer = { version: string; bytes?: number; token?: string };
+type Status =
+  | { state: "checking" | "latest" }
+  | { state: "available" | "installing"; offer: Offer }
+  | { state: "failed"; message: string; installing?: boolean };
+
+class UpdateError extends Error {}
+
+async function desktopRequest(
+  action: "check" | "install" | "quit",
+  token: string,
+  signal: AbortSignal,
+) {
+  const response = await fetch("/__matchstamp/updates/" + action, {
+    method: "POST",
+    headers: { "X-Matchstamp-Update": token },
+    credentials: "omit",
+    redirect: "error",
+    mode: "same-origin",
+    signal,
+  });
+  const data = await response.json();
+  if (!response.ok)
+    throw new UpdateError(data?.error || "本机服务暂时无法更新，请重试。");
+  return data;
+}
+
+async function checkSite(signal: AbortSignal): Promise<Offer | undefined> {
+  const url = new URL(location.href);
+  url.hash = "";
+  url.search = "";
+  const response = await fetch(url, {
+    mode: "same-origin",
+    credentials: "omit",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
+    cache: "no-store",
+    headers: { Range: "bytes=0-4095" },
+    signal,
+  });
+  if (!response.ok || !response.body)
+    throw new UpdateError("无法读取当前站点的版本，请稍后重试。");
+  const reader = response.body.getReader();
+  const prefix = new Uint8Array(4096);
+  let length = 0;
+  try {
+    while (length < prefix.length) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const part = value.subarray(0, prefix.length - length);
+      prefix.set(part, length);
+      length += part.length;
+    }
+  } finally {
+    await reader.cancel();
+  }
+  const tag = new TextDecoder()
+    .decode(prefix)
+    .match(
+      /<meta name="matchstamp-release" content="(web(?:-base)?)@([^"]+)">/,
+    );
+  if (!tag || tag[1] !== __MATCHSTAMP_WEB_EDITION__)
+    throw new UpdateError("当前站点的版本标识不匹配，无法更新。");
+  return hasNewerRelease(import.meta.env.APP_VERSION, tag[2])
+    ? { version: tag[2] }
+    : undefined;
+}
+
+async function checkUpdate(signal: AbortSignal): Promise<Offer | undefined> {
+  if (!__MATCHSTAMP_UPDATES__) return checkSite(signal);
+  const data = await desktopRequest("check", "check", signal);
+  if (data.version === null) return;
+  if (
+    typeof data.version !== "string" ||
+    !hasNewerRelease(import.meta.env.APP_VERSION, data.version) ||
+    typeof data.token !== "string" ||
+    !Number.isSafeInteger(data.bytes) ||
+    data.bytes < 1
+  )
+    throw new UpdateError("当前页面与本机程序版本不一致，请刷新页面。");
+  return data;
+}
+
+function BackgroundExit({
+  token,
+  blocked,
+}: {
+  token: string;
+  blocked: () => string;
+}) {
+  const [exited, setExited] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function quit() {
+    const reason = blocked();
+    if (reason) return window.alert(reason);
+    if (
+      !window.confirm(
+        "退出后台运行的 Matchstamp？所有标签页与本机服务的连接都会断开。",
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      const data = await desktopRequest(
+        "quit",
+        token,
+        AbortSignal.timeout(5000),
+      );
+      if (!data.stopped) throw new Error();
+      setExited(true);
+    } catch {
+      window.alert("无法确认本机程序是否已退出，请稍后再试。");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <button
+        className="btn settingBtn backgroundExit"
+        type="button"
+        disabled={busy}
+        onClick={quit}
+        aria-label="退出本机程序"
+        title="退出本机程序"
+      >
+        <Power size={15} aria-hidden="true" />
+        <span>退出本机程序</span>
+      </button>
+      {exited && (
+        <Modal title="已退出本机程序" close={() => {}} locked>
+          可以关闭此页面了。下次使用时，请重新启动 Matchstamp。
+        </Modal>
+      )}
+    </>
+  );
+}
+
+export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
+  const background =
+    __MATCHSTAMP_UPDATES__ && document.documentElement.dataset.updateSession;
+  const [status, setStatus] = useState<Status>();
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+
+  function close() {
+    controller.current?.abort();
+    setStatus(undefined);
+  }
+
+  async function check() {
+    controller.current?.abort();
+    const request = new AbortController();
+    controller.current = request;
+    setStatus({ state: "checking" });
+    try {
+      const offer = await checkUpdate(
+        AbortSignal.any([request.signal, AbortSignal.timeout(20_000)]),
+      );
+      if (!request.signal.aborted)
+        setStatus(offer ? { state: "available", offer } : { state: "latest" });
+    } catch (error) {
+      if (!request.signal.aborted)
+        setStatus({
+          state: "failed",
+          message:
+            error instanceof UpdateError
+              ? error.message
+              : "无法检查更新，请检查网络后重试。",
+        });
+    }
+  }
+
+  async function install(offer: Offer) {
+    const reason = blocked();
+    if (reason)
+      return setStatus({ state: "failed", message: reason, installing: true });
+    setStatus({ state: "installing", offer });
+    try {
+      if (__MATCHSTAMP_UPDATES__) {
+        const result = await desktopRequest(
+          "install",
+          offer.token!,
+          AbortSignal.timeout(7 * 60_000),
+        );
+        if (result.version !== offer.version) throw new Error();
+      }
+      const pending = blocked();
+      if (pending) throw new UpdateError("请在保存完成后刷新页面。" + pending);
+      location.reload();
+    } catch (error) {
+      setStatus({
+        state: "failed",
+        installing: true,
+        message:
+          error instanceof UpdateError
+            ? error.message
+            : "无法确认安装结果。请检查本机程序是否正在运行，然后刷新页面。",
+      });
+    }
+  }
+
+  const busy = status?.state === "installing";
+  const checking = status?.state === "checking";
+  const ready = status?.state === "available";
+  const reason = ready ? blocked() : "";
+  const Icon =
+    busy || checking
+      ? RefreshCw
+      : ready
+        ? ArrowUpCircle
+        : status?.state === "latest"
+          ? CheckCircle2
+          : CircleAlert;
+  return (
+    <>
+      <button
+        type="button"
+        className="btn settingBtn checkUpdates"
+        onClick={check}
+      >
+        <RefreshCw size={14} aria-hidden="true" />
+        检查更新
+      </button>
+      {background && <BackgroundExit token={background} blocked={blocked} />}
+      {status && (
+        <Modal title="软件更新" close={close} locked={busy}>
+          <div className="softwareUpdate">
+            <div role="status" aria-live="polite" aria-atomic="true">
+              <div className="updateHeadline">
+                <Icon
+                  className={busy || checking ? "spinIcon" : undefined}
+                  size={22}
+                  aria-hidden="true"
+                />
+                <strong>
+                  {checking && "正在检查更新…"}
+                  {status.state === "latest" && "已是最新版本"}
+                  {status.state === "failed" &&
+                    (status.installing ? "安装未完成" : "无法检查更新")}
+                  {ready && "发现新版本 v" + status.offer.version}
+                  {busy &&
+                    (__MATCHSTAMP_UPDATES__
+                      ? "正在下载并安装…"
+                      : "正在刷新页面…")}
+                </strong>
+              </div>
+              <p className="updateVersion">
+                当前版本 v{import.meta.env.APP_VERSION}
+                {__MATCHSTAMP_UPDATES__ &&
+                  "offer" in status &&
+                  " · " +
+                    (status.offer.bytes! / 1024 / 1024).toFixed(1) +
+                    " MiB"}
+              </p>
+              <p
+                className={
+                  status.state === "failed" || reason ? "settingError" : ""
+                }
+              >
+                {checking &&
+                  (__MATCHSTAMP_UPDATES__
+                    ? "正在向 GitHub 查询最新稳定版。"
+                    : "正在查询当前站点。")}
+                {status.state === "failed" && status.message}
+                {ready &&
+                  (reason ||
+                    (__MATCHSTAMP_UPDATES__
+                      ? "请保存工作并关闭其他 Matchstamp 标签页。安装后程序会在后台重启并刷新此页，档案和插件会保留。"
+                      : "刷新后使用本站新版，保留当前浏览器中的档案和插件。"))}
+                {busy && "请保持此页面打开。"}
+              </p>
+            </div>
+            <div className="updateActions">
+              {ready && __MATCHSTAMP_UPDATES__ && (
+                <a
+                  href={
+                    REPO_URL +
+                    "/releases/tag/v" +
+                    encodeURIComponent(status.offer.version)
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  发行说明 <ExternalLink size={14} aria-hidden="true" />
+                </a>
+              )}
+              {ready && !reason ? (
+                <button
+                  className="btn primary"
+                  type="button"
+                  onClick={() => install(status.offer)}
+                >
+                  {__MATCHSTAMP_UPDATES__ ? "下载并安装" : "刷新并更新"}
+                </button>
+              ) : status.state === "failed" ? (
+                <button className="btn" type="button" onClick={check}>
+                  重新检查
+                </button>
+              ) : (
+                <button
+                  className="btn"
+                  type="button"
+                  disabled={busy}
+                  onClick={close}
+                >
+                  {busy ? "更新中…" : checking ? "取消" : "完成"}
+                </button>
+              )}
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}

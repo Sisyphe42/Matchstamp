@@ -46,6 +46,7 @@ import type {
 import { sha256Hex, unpackPluginPackage } from "../sdk/v3";
 import { AiLauncher, type LaunchReview } from "./ai/context";
 import { AppSettings, upgradeVault, type RailMode } from "./AppSettings";
+import { SoftwareUpdate, supportsUpdates } from "./SoftwareUpdate";
 import { useColorMode } from "./colorMode";
 import { GenericArtCredits } from "./community";
 import { isLoopback, webSyncAvailable } from "./communityHost";
@@ -1657,11 +1658,23 @@ function App({ initial, firstRun }: { initial: Vault; firstRun: boolean }) {
     />
   );
 
+  const softwareUpdate = supportsUpdates() && (
+    <SoftwareUpdate
+      blocked={() => {
+        if (practiceRef.current) return "请先退出临时练习，再更新软件。";
+        if (writer.stopped || error) return "档案尚未保存，请先备份并处理保存错误。";
+        if (writer.pending) return "正在保存档案，请稍后再试。";
+        return "";
+      }}
+    />
+  );
+
   if (setup) {
     return (
       <main className="pluginSetup" data-motion={motion}>
         <header>
           <div role="img" aria-label="Matchstamp" className="setupBrand" />
+          {softwareUpdate}
           <button
             className="btn colorToggle"
             aria-label={switchLabel}
@@ -2064,6 +2077,7 @@ function App({ initial, firstRun }: { initial: Vault; firstRun: boolean }) {
                         )
                       }
                       pluginManager={pluginManager}
+                      softwareUpdate={softwareUpdate}
                     />
                   ) : settingsTab === "plugin" && showPlugins ? (
                     <PluginSettings

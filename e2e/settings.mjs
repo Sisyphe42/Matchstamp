@@ -159,6 +159,7 @@ try {
     await expect(region).toContainText("离线单文件模式");
   }
   await show("软件设置");
+  await expect(region.getByRole("button", { name: "检查更新", exact: true })).toHaveCount(0);
   const englishLogo = page.getByRole("heading", { name: "Matchstamp", exact: true });
   await expect(englishLogo).toBeVisible();
   await expect(englishLogo).toHaveCSS("background-image", /(?:data:image\/svg\+xml|lockup-en)/);

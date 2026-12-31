@@ -6,11 +6,13 @@ export function Modal({
   children,
   close,
   wide = false,
+  locked = false,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   wide?: boolean;
+  locked?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   // Close before detaching the dialog so the browser can restore its opener.
@@ -28,16 +30,16 @@ export function Modal({
       onCancel={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        close();
+        if (!locked) close();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (!locked && e.target === e.currentTarget) close();
       }}
     >
       <div className="sheetContent">
         <div className="row between sheetTitle">
           <h2>{title}</h2>
-          <button aria-label="关闭" onClick={close}>
+          <button aria-label="关闭" onClick={close} disabled={locked}>
             <X />
           </button>
         </div>
