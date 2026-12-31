@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium, expect } from "@playwright/test";
+import { tsImport } from "tsx/esm/api";
 
 const { distribution } = JSON.parse(readFileSync("package.json", "utf8"));
 const id = distribution.plugins[0];
@@ -105,6 +106,7 @@ try {
     await button("资料与设置").click();
     await button("软件设置").click();
   }
+  await checkSourceUpdate(page);
   page.once("dialog", (dialog) => dialog.accept());
   await button("移除插件 " + name).click();
   await expect(page.locator(".local")).toHaveText("已保存到本地");
@@ -119,4 +121,74 @@ try {
   );
 } finally {
   await browser.close();
+}
+
+async function checkSourceUpdate(page) {
+  const { packPluginPackage } = await tsImport(
+    "../sdk/v3/package.ts",
+    import.meta.url,
+  );
+  const source = ["https:", "", "plugins.invalid", "latest.mspkg"].join("/");
+  const create = async (version) =>
+    packPluginPackage(
+      {
+        apiVersion: 3,
+        runtime: "sandbox",
+        entry: "index.html",
+        id: "url-example",
+        name: "示例插件",
+        version,
+        permissions: version === "1.0.0" ? [] : ["records:read"],
+      },
+      { "index.html": new TextEncoder().encode("<p>test</p>") },
+    );
+  let pkg = await create("1.0.0");
+  const requests = [];
+  await page
+    .context()
+    .addCookies([{ name: "session", value: "fixture", url: source }]);
+  await page.route(source + "*", async (route) => {
+    const request = route.request();
+    requests.push([
+      request.url(),
+      await request.headerValue("cookie"),
+      await request.headerValue("referer"),
+    ]);
+    return route.fulfill({
+      body: Buffer.from(pkg.bytes),
+      headers: {
+        "Access-Control-Allow-Origin": new URL(url).origin,
+        "Content-Type": "application/octet-stream",
+      },
+    });
+  });
+  const button = (name) =>
+    page.getByRole("button", { name, exact: true }).first();
+  const row = page.locator('[data-plugin-entry="url-example"]');
+  await page.getByLabel("插件包 HTTPS 链接").fill(source + "?temporary=one");
+  await button("拉取并校验").click();
+  const review = page.getByRole("dialog", { name: "审查并安装插件" });
+  await expect(review).toContainText("示例插件");
+  await expect(review).not.toContainText("temporary");
+  await button("确认安装").click();
+  await expect(row).toContainText("v1.0.0");
+  await page.reload();
+  await expect(row).toContainText("v1.0.0");
+  expect(requests).toHaveLength(1);
+  pkg = await create("1.1.0");
+  await button("检查更新 示例插件").click();
+  const update = page.getByRole("dialog", { name: "审查插件更新" });
+  await expect(update).toContainText("v1.0.0 → v1.1.0");
+  await expect(update).toContainText("新增权限");
+  await button("确认更新").click();
+  await expect(row).toContainText("v1.1.0");
+  await page.reload();
+  await expect(row).toContainText("v1.1.0");
+  expect(requests).toEqual([
+    [source + "?temporary=one", null, null],
+    [source, null, null],
+  ]);
+  page.once("dialog", (dialog) => dialog.accept());
+  await button("移除插件 示例插件").click();
+  await expect(row).toHaveCount(0);
 }

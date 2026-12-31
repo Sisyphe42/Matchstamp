@@ -53,7 +53,15 @@ async function inspectRelease(write: boolean) {
     if (edition) {
       const body = readArchive(edition, bytes);
       if (edition === "web" || edition === "web-base") {
+        const plugins = body
+          .subarray(0, 4096)
+          .toString()
+          .match(/<meta name="matchstamp-plugins" content="([^"]+)">/)?.[1];
         if (
+          plugins !==
+            (edition === "web"
+              ? catalog.map((item) => item.id + "@" + item.version).join(",")
+              : undefined) ||
           !body.includes("Content-Security-Policy") ||
           !body
             .subarray(0, 4096)

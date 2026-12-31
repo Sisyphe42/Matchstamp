@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { checkWebImport } from "./webImport.mjs";
 import { checkWebCredentials } from "./webCredentials.mjs";
 import { checkWebRotations } from "./rotations.mjs";
+import { checkSitePlugins } from "./webPluginUpdates.mjs";
 
 const site = process.argv[2]
   ? new URL(process.argv[2])
@@ -173,6 +174,7 @@ try {
   await checkWebImport(browser, hosted ? site.href : undefined);
   await checkWebCredentials(browser, hosted ? site.href : undefined);
   await checkWebRotations(browser, hosted ? site.href : undefined);
+  if (!hosted) await checkSitePlugins(browser);
   console.log(
     "网页版通过，已验证对局、打工、日程、素材、公开战绩导入与本机功能隔离。",
   );

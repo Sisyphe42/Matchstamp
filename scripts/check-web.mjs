@@ -105,6 +105,7 @@ assert(
 
 const licenseIds = ["third-party-licenses"];
 const game = [];
+const pluginVersions = [];
 const faces = [...html.matchAll(/@font-face\s*\{[^}]*\}/g)].map(([css]) => css);
 
 if (!base) {
@@ -112,6 +113,7 @@ if (!base) {
     const pluginDir = join("plugins", id);
     const manifestPath = join(pluginDir, "plugin.json");
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    pluginVersions.push(id + "@" + manifest.version);
     assert.equal(manifest.id, id);
     assert.equal(manifest.apiVersion, 3);
     assert.equal(manifest.builtin, true);
@@ -146,6 +148,13 @@ if (!base) {
   }
 }
 
+assert.equal(
+  html
+    .slice(0, 4096)
+    .match(/<meta name="matchstamp-plugins" content="([^"]+)">/)?.[1],
+  base ? undefined : pluginVersions.join(","),
+  "预装插件版本标识与发行配置不符",
+);
 for (const id of licenseIds) {
   assert(html.includes('<template id="' + id + '">'), "缺少许可 " + id);
 }

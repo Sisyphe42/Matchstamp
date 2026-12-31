@@ -20,7 +20,7 @@ import { createRuntimeServer, host, originFor } from "../mcp/server";
 import { desktopInstaller, removePrevious } from "../mcp/update-install";
 import { desktopUpdates, updatePath } from "../mcp/update-server";
 import { checkRelease, downloadRelease } from "../mcp/update-release";
-import { hasNewerRelease } from "../src/updateVersion";
+import { hasNewerRelease, newerSitePlugins } from "../src/updateVersion";
 
 const signal = new AbortController().signal;
 const target = "macos-arm64";
@@ -89,6 +89,29 @@ test("only newer stable releases qualify, including the final build after a prev
     "4.0.0\n",
   ])
     assert.throws(() => hasNewerRelease("1.0.0", bad));
+});
+
+test("site checks distinguish plugin upgrades, duplicates and mixed downgrades", () => {
+  const current = "a@1.9.0,b@2.0.0";
+  assert.deepEqual(newerSitePlugins(current, "b@2.0.0,a@1.10.0"), [
+    "a v1.9.0 → v1.10.0",
+  ]);
+  assert.deepEqual(newerSitePlugins(current, current), []);
+  assert.deepEqual(
+    newerSitePlugins(current, "a@1.10.0,b@2.0.0", new Set(["a"])),
+    [],
+  );
+  assert.deepEqual(newerSitePlugins(current, current + "+build,c@1.0.0"), [
+    "c v1.0.0",
+  ]);
+  for (const invalid of [
+    "a@1.0.0,b@3.0.0",
+    "a@2.0.0",
+    "a@2.0.0,b@2.0.0,a@3.0.0",
+    "bad",
+    "a@2.0.0-beta,b@2.0.0",
+  ])
+    assert.throws(() => newerSitePlugins(current, invalid));
 });
 
 test("the updater never offers a draft, downgrade, ambiguous or unverifiable asset", async () => {

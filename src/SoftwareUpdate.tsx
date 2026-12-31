@@ -8,8 +8,9 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { REPO_URL } from "./AppSettings";
+import { getRegisteredPlugin, listBuiltinPlugins } from "./host/registry/builtins";
 import { Modal } from "./Modal";
-import { hasNewerRelease } from "./updateVersion";
+import { hasNewerRelease, newerSitePlugins } from "./updateVersion";
 
 declare const __MATCHSTAMP_UPDATES__: boolean;
 declare const __MATCHSTAMP_WEB_EDITION__: string;
@@ -24,7 +25,12 @@ export function supportsUpdates() {
   );
 }
 
-type Offer = { version: string; bytes?: number; token?: string };
+type Offer = {
+  version: string;
+  bytes?: number;
+  token?: string;
+  plugins?: string[];
+};
 type Status =
   | { state: "checking" | "latest" }
   | { state: "available" | "installing"; offer: Offer }
@@ -80,14 +86,34 @@ async function checkSite(signal: AbortSignal): Promise<Offer | undefined> {
   } finally {
     await reader.cancel();
   }
-  const tag = new TextDecoder()
-    .decode(prefix)
-    .match(
-      /<meta name="matchstamp-release" content="(web(?:-base)?)@([^"]+)">/,
-    );
+  const header = new TextDecoder().decode(prefix);
+  const tag = header.match(
+    /<meta name="matchstamp-release" content="(web(?:-base)?)@([^"]+)">/,
+  );
   if (!tag || tag[1] !== __MATCHSTAMP_WEB_EDITION__)
     throw new UpdateError("当前站点的版本标识不匹配，无法更新。");
-  if (tag[2] === import.meta.env.APP_VERSION) return;
+  if (tag[2] === import.meta.env.APP_VERSION) {
+    if (tag[1] === "web-base") return;
+    const local = document.head.querySelector<HTMLMetaElement>(
+      'meta[name="matchstamp-plugins"]',
+    )?.content;
+    const remote = header.match(
+      /<meta name="matchstamp-plugins" content="([^"]+)">/,
+    )?.[1];
+    if (!local || !remote)
+      throw new UpdateError("无法读取预装插件版本，请稍后重试。");
+    try {
+      const excluded = new Set(
+        listBuiltinPlugins()
+          .filter((plugin) => getRegisteredPlugin(plugin.manifest.id) !== plugin)
+          .map((plugin) => plugin.manifest.id),
+      );
+      const plugins = newerSitePlugins(local, remote, excluded);
+      return plugins.length ? { version: tag[2], plugins } : undefined;
+    } catch {
+      throw new UpdateError("预装插件版本不匹配，请稍后重试。");
+    }
+  }
   return hasNewerRelease(import.meta.env.APP_VERSION, tag[2])
     ? { version: tag[2] }
     : undefined;
@@ -313,7 +339,10 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
                   {status.state === "latest" && "已是最新版本"}
                   {status.state === "failed" &&
                     (status.installing ? "安装未完成" : "无法检查更新")}
-                  {ready && "发现新版本 v" + status.offer.version}
+                  {ready &&
+                    (status.offer.plugins
+                      ? "发现预装插件更新"
+                      : "发现新版本 v" + status.offer.version)}
                   {busy &&
                     (__MATCHSTAMP_UPDATES__ && download !== undefined
                       ? "正在下载更新 · " + download + "%"
@@ -323,7 +352,9 @@ export function SoftwareUpdate({ blocked }: { blocked: () => string }) {
                 </strong>
               </div>
               <p className="updateVersion">
-                当前版本 v{import.meta.env.APP_VERSION}
+                {ready && status.offer.plugins
+                  ? status.offer.plugins.join("、")
+                  : "当前版本 v" + import.meta.env.APP_VERSION}
                 {__MATCHSTAMP_UPDATES__ &&
                   "offer" in status &&
                   " · " +

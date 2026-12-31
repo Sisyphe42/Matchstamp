@@ -163,12 +163,18 @@ export default defineConfig(({ mode, command, isPreview }) => {
             const release = web
               ? `<meta name="matchstamp-release" content="${mode}@${packageInfo.version}">`
               : "";
+            const pluginVersions =
+              web && preinstalled.length
+                ? `<meta name="matchstamp-plugins" content="${preinstalled
+                    .map(({ manifest }) => manifest.id + "@" + manifest.version)
+                    .join(",")}">`
+                : "";
             return html
               .replace(
                 "<head>",
                 '<head><meta http-equiv="Content-Security-Policy" content="' +
                   csp +
-                  '">' + release,
+                  '">' + release + pluginVersions,
               )
               .replace(
                 "</body>",
