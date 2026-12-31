@@ -68,6 +68,14 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 2. 运行 `npm run release:verify`。以只读方式复核所有内容与摘要，失败时检查来源并重新打包。不要为单个平台替换不同的插件包。
 3. 下载者可以在文件目录中用 PowerShell 的 `Get-FileHash -Algorithm SHA256 文件名` 或 macOS 的 `shasum -a 256 文件名` 核对相应条目。校验值用于检查内容一致性，仍需认准发布来源。
 
+## 桌面更新包
+
+更新通道只接受 `distribution.repository` 指定的公开仓库。客户端按稳定版标签和本机 CPU 选择唯一同名 ZIP，要求它和 `SHA256SUMS.txt` 都已上传并带有 GitHub 的 SHA-256 摘要。预发布、同版本重打包和低版本不会触发安装。仓库尚未公开发布或请求受限时，检查会报告原因。
+
+下载时重新构造固定仓库的附件地址，不采用响应里的任意下载地址。先核对清单摘要和目标条目，再核对 ZIP 的字节数、摘要、文件名、权限、解压上限、架构及程序内嵌的产品、版本和平台。压缩包中只允许一个程序。汇总发行文件时也校验这些标识，防止误发其他版本。
+
+以上校验依赖 GitHub 仓库和 HTTPS，清单与附件同源。取得仓库发布权限的人仍可能发布有害程序。建议开启不可变发行版、保护标签与发布权限。当前没有独立的发布者签名，不能依靠摘要判断发布者身份。
+
 ## GitHub Release
 
 [Release 工作流](../.github/workflows/release.yml)将构建验收和公开发布分开。标签名必须为小写 `v` 加 [package.json](../package.json) 的完整版本号，例如 `v0.5.0`。工作流还会检查当前仓库与 `distribution.repository` 一致，避免桌面客户端下载到另一仓库的插件。应用版本和插件版本可以不同。
@@ -90,3 +98,7 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 - [GitHub · Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) 说明手动触发、布尔输入与任务级权限。发布采用显式选项，仅授权最后一步写入。
 - [GitHub · Git references](https://docs.github.com/en/rest/git/refs) 与 [GitHub · Git tags](https://docs.github.com/en/rest/git/tags) 说明轻量标签和附注标签对象。分别解析其提交，在上传前拦截已移动的标签。
 - [GitHub CLI · gh release create](https://cli.github.com/manual/gh_release_create) 说明 `--verify-tag` 和预发布选项。强制要求已有远端标签，避免由发布命令隐式创建。
+- [GitHub · Get the latest release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 说明公开稳定发行版的查询接口及返回字段。更新检查采用这个入口，并再次核对草稿和预发布标志。
+- [GitHub · Release assets](https://docs.github.com/en/rest/releases/assets) 说明附件状态、大小与摘要字段。下载前先固定目标的大小与摘要，下载后再做本地比对。
+- [GitHub · Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) 说明如何防止发布后替换标签与附件，用于界定同源摘要的信任范围。
+- [Node.js · Zlib](https://nodejs.org/api/zlib.html) 说明 `maxOutputLength` 对单次解压的限制。安装前按已核对的单文件大小限制解压输出。

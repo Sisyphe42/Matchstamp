@@ -6,10 +6,11 @@ import { build } from "esbuild";
 import packageInfo from "../package.json" with { type: "json" };
 import { buildClient, desktopExecutable } from "./build";
 import {
-  checkExecutable,
+  checkDesktopRelease,
   desktopTarget,
   macNode,
   nodeLicense,
+  releaseMarker,
 } from "./platform";
 import { archive } from "./archive";
 import { windowsLauncher } from "./windows";
@@ -97,6 +98,17 @@ const licenses = notices
 const index = resolve("test-results/desktop/index.html");
 const catalogFile = resolve("test-results/desktop/catalog.json");
 await writeFile(catalogFile, JSON.stringify(catalog));
+const assets: Record<string, string> = {
+  "index.html": index,
+  "catalog.json": catalogFile,
+};
+if (target) {
+  assets["release.json"] = resolve("test-results/desktop/release.json");
+  await writeFile(
+    assets["release.json"],
+    releaseMarker(target, packageInfo.version),
+  );
+}
 await writeFile(
   index,
   page.replace(tag, () => tag + licenses + "\n\n"),
@@ -109,7 +121,7 @@ await writeFile(
     executable,
     useSnapshot: false,
     useCodeCache: false,
-    assets: { "index.html": index, "catalog.json": catalogFile },
+    assets,
     execArgvExtension: "none",
     disableExperimentalSEAWarning: true,
   }),
@@ -143,6 +155,6 @@ if (windows) {
 console.log("本机版已生成", destination);
 if (target) {
   const bytes = await readFile(destination);
-  checkExecutable(bytes, target);
+  checkDesktopRelease(bytes, target, packageInfo.version);
   await archive(target, bytes);
 }

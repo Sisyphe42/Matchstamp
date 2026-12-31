@@ -3,7 +3,8 @@ import { copyFile, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { archive, archiveName, readArchive } from "../mcp/archive";
 import { readCatalog } from "../mcp/build";
-import { checkExecutable, desktopTargets } from "../mcp/platform";
+import { checkDesktopRelease, desktopTargets } from "../mcp/platform";
+import packageInfo from "../package.json" with { type: "json" };
 import { formatSha256Sums } from "../sdk/v3";
 
 const directory = "dist-release";
@@ -32,7 +33,7 @@ async function inspectRelease(write: boolean) {
   const editions = [...pages, ...desktopTargets];
   const expected = [
     ...catalog.map(({ file }) => file),
-    ...editions.map(archiveName),
+    ...editions.map((edition) => archiveName(edition)),
   ].sort();
   const actual = files
     .map((file) => file.name)
@@ -60,7 +61,7 @@ async function inspectRelease(write: boolean) {
         )
           throw new Error("网页发行内容不符 " + name);
       } else {
-        checkExecutable(body, edition);
+        checkDesktopRelease(body, edition, packageInfo.version);
         if (!body.includes(JSON.stringify(catalog)))
           throw new Error("客户端与插件清单不符 " + name);
       }

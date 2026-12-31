@@ -18,33 +18,41 @@ const releaseHosts = new Set([
 ]);
 
 export function releaseAsset(entry: CatalogEntry): URL {
-  const { distribution, version } = packageInfo;
+  return releaseAssetURL(packageInfo.version, entry.file);
+}
+
+function releaseAssetURL(version: string, file: string) {
   return new URL(
     [
       "https:",
       "",
       "github.com",
-      distribution.repository,
+      packageInfo.distribution.repository,
       "releases",
       "download",
       "v" + encodeURIComponent(version),
-      encodeURIComponent(entry.file),
+      encodeURIComponent(file),
     ].join("/"),
   );
 }
 
 export class InvalidPackage extends Error {}
 
-async function releasedBytes(entry: CatalogEntry, fetcher: typeof fetch) {
+export async function releasedBytes(
+  entry: { file: string; bytes: number },
+  fetcher: typeof fetch,
+  version = packageInfo.version,
+  signal = AbortSignal.timeout(90_000),
+) {
   const options = {
     method: "GET",
     headers: { Accept: "application/octet-stream" },
     redirect: "manual",
     credentials: "omit",
     referrerPolicy: "no-referrer",
-    signal: AbortSignal.timeout(90_000),
+    signal,
   } as const;
-  let response = await fetcher(releaseAsset(entry), options);
+  let response = await fetcher(releaseAssetURL(version, entry.file), options);
   if ([301, 302, 303, 307, 308].includes(response.status)) {
     await response.body?.cancel();
     const asset = new URL(response.headers.get("location") ?? "");

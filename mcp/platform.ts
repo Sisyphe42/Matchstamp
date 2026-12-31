@@ -8,6 +8,20 @@ export const desktopTargets = [
 ] as const;
 export type DesktopTarget = (typeof desktopTargets)[number];
 
+export function releaseMarker(target: DesktopTarget, version: string) {
+  return JSON.stringify({ product: "Matchstamp", target, version });
+}
+
+export function checkDesktopRelease(
+  bytes: Buffer,
+  target: DesktopTarget,
+  version: string,
+) {
+  checkExecutable(bytes, target);
+  if (!bytes.includes(releaseMarker(target, version)))
+    throw new Error("程序与发行版本不匹配");
+}
+
 export function desktopTarget(platform: string, arch: string): DesktopTarget {
   const name = platform + "-" + arch;
   const target = desktopTargets.find((value) => value === name);
