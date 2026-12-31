@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Modal } from "../../Modal";
 import { catalog } from "./catalog";
+import { PluginUpdateAction } from "./PluginUpdateAction";
 import type { Vault } from "../../storage";
 import {
   approvalSignature,
@@ -32,6 +33,7 @@ import "./pluginManager.css";
 
 export type ManagedPluginEntry = {
   id: string;
+  apiVersion: number;
   name: string;
   version: string;
   runtime: "module" | "sandbox";
@@ -93,6 +95,7 @@ export function PluginManager({
   const watchGenRef = useRef(0);
   const dirHandleTokenRef = useRef(0);
   const approvedDevRef = useRef<{
+    pluginId: string;
     signature: string;
     dirIdentity: string;
     dirHandle?: DirectoryHandleLike;
@@ -109,8 +112,11 @@ export function PluginManager({
           !entries.some(
             (entry) =>
               entry.id === item.id &&
-              !entry.loadError &&
-              entry.sha256 === item.sha256,
+              !(
+                entry.loadError &&
+                entry.source === "catalog" &&
+                entry.version === item.version
+              ),
           ),
       )
     : [];
@@ -243,8 +249,10 @@ export function PluginManager({
       const dirId =
         preview.source === "dev-sync" ? currentDirIdentity() : undefined;
       const record = await installWithRollback(preview, false);
+      if (preview.source === "url") setPluginUrl("");
       if (preview.source === "dev-sync" && dirId) {
         approvedDevRef.current = {
+          pluginId: record.id,
           signature: approvalSignature({
             id: preview.manifest.id,
             runtime: preview.runtime,
@@ -255,11 +263,16 @@ export function PluginManager({
           dirIdentity: dirId,
           ...(dirHandle ? { dirHandle } : {}),
         };
+      } else if (approvedDevRef.current?.pluginId === record.id) {
+        invalidateDevWatch(true);
       }
       if (preview.mtimeHash) lastStamp.current = preview.mtimeHash;
       setPreview(undefined);
-      setMessage({ text: `已安装 ${record.manifest.name} (${record.id})` });
-      notify(`已安装插件 ${record.manifest.name}`);
+      const text = preview.update
+        ? `已更新 ${record.manifest.name} 至 v${preview.version}`
+        : `已安装插件 ${record.manifest.name}`;
+      setMessage({ text });
+      notify(text);
     } catch (error) {
       setMessage({
         text: error instanceof Error ? error.message : "安装失败",
@@ -383,14 +396,16 @@ export function PluginManager({
           entries.map((entry) => (
             <div
               className="settingRow"
-              key={entry.id}
+              key={entry.source + ":" + entry.id}
               data-plugin-entry={entry.id}
             >
               <div className="settingInfo">
                 <b className="pluginMetaLine">
                   <span>{entry.name}</span>
                   <span className="pluginBadge">
-                    {SOURCE_LABELS[entry.source]}
+                    {webMode && entry.source === "builtin"
+                      ? "预装 · 随网站更新"
+                      : SOURCE_LABELS[entry.source]}
                   </span>
                   <span className="pluginBadge muted">
                     {entry.runtime === "module" ? "模块级 v3" : "沙箱"}
@@ -409,16 +424,37 @@ export function PluginManager({
                   {entry.loadError ? ` · ${entry.loadError}` : ""}
                 </small>
               </div>
-              <button
-                type="button"
-                className="btn settingBtn danger"
-                disabled={busy}
-                aria-label={`移除插件 ${entry.name}`}
-                onClick={() => void handleRemove(entry)}
-              >
-                <Trash2 size={14} aria-hidden="true" />
-                移除
-              </button>
+              <div className="settingActions">
+                {entry.apiVersion === 3 &&
+                  entry.source !== "builtin" &&
+                  entry.source !== "dev-sync" && (
+                    <PluginUpdateAction
+                      target={entry}
+                      busy={busy}
+                      localServer={localServer}
+                      webMode={webMode}
+                      setBusy={setBusy}
+                      onReview={(next) => {
+                        setRiskAccepted(!next.highPrivilege);
+                        setPreview(next);
+                      }}
+                      onNotice={(text, error) => {
+                        if (text && !error && !onCreateGame) notify(text);
+                        else setMessage(text ? { text, error } : undefined);
+                      }}
+                    />
+                  )}
+                <button
+                  type="button"
+                  className="btn settingBtn danger"
+                  disabled={busy}
+                  aria-label={`移除插件 ${entry.name}`}
+                  onClick={() => void handleRemove(entry)}
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                  移除
+                </button>
+              </div>
             </div>
           ))
         )}
@@ -601,7 +637,8 @@ export function PluginManager({
       )}
       {preview && (
         <Modal
-          title="审查并安装插件"
+          title={preview.update ? "审查插件更新" : "审查并安装插件"}
+          locked={busy}
           close={() => {
             if (!busy) setPreview(undefined);
           }}
@@ -609,8 +646,7 @@ export function PluginManager({
           <div className="pluginReviewBox">
             {preview.source === "catalog" && (
               <p className="catalogVerified">
-                已核对本版插件清单和
-                SHA-256。安装后仅在当前浏览器的这个地址可用。
+                已核对发行清单和 SHA-256。安装后仅在当前浏览器的这个地址可用。
               </p>
             )}
             <dl className="pluginReviewMeta">
@@ -619,7 +655,10 @@ export function PluginManager({
               <dt>ID</dt>
               <dd>{preview.manifest.id}</dd>
               <dt>版本</dt>
-              <dd>{preview.version}</dd>
+              <dd>
+                {preview.update && `v${preview.update.version} → v`}
+                {preview.version}
+              </dd>
               <dt>运行模式</dt>
               <dd>
                 {preview.runtime === "module"
@@ -653,9 +692,20 @@ export function PluginManager({
 
             {entries.some((e) => e.id === preview.manifest.id) && (
               <div className="pluginReviewWarn" role="status">
+                {!!preview.update?.addedPermissions.length && (
+                  <div>
+                    新增权限　{preview.update.addedPermissions.join("、")}
+                  </div>
+                )}
+                {!!preview.update?.addedDomains.length && (
+                  <div>
+                    新增联网域名　{preview.update.addedDomains.join("、")}
+                  </div>
+                )}
                 <div>
-                  将替换已安装的同 ID 插件（{preview.manifest.id}
-                  ），此前授予的数据读取权限将被重置。
+                  {preview.update
+                    ? "更新保留档案和插件数据，此前授予的数据读取权限将被重置。"
+                    : `将替换已安装的同 ID 插件（${preview.manifest.id}），此前授予的数据读取权限将被重置。`}
                 </div>
               </div>
             )}
@@ -692,7 +742,13 @@ export function PluginManager({
                 disabled={busy || (preview.highPrivilege && !riskAccepted)}
                 onClick={() => void handleConfirmInstall()}
               >
-                {busy ? "安装中…" : "确认安装"}
+                {preview.update
+                  ? busy
+                    ? "更新中…"
+                    : "确认更新"
+                  : busy
+                    ? "安装中…"
+                    : "确认安装"}
               </button>
             </div>
             <div className="pluginInstallError" role="status">

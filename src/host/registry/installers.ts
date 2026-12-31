@@ -11,12 +11,16 @@ import {
 } from "../../../sdk/v3";
 import type { GamePlugin } from "../../plugins/api";
 import { isBuiltinModuleId } from "./builtins";
+import { hasNewerRelease } from "../../updateVersion";
 import { catalog, catalogPath, verifyCatalogEntry, type CatalogEntry } from "./catalog";
 import {
   deleteInstalledPackage,
   getInstalledPackage,
+  replaceInstalledPackage,
+  requireRevision,
   saveInstalledPackage,
   type InstalledPluginRecord,
+  type PluginRevision,
   type PluginInstallSource,
 } from "./store";
 import { loadUnpackedPlugin, stageBundleOnLocalServer, unstageBundleOnLocalServer } from "./loader";
@@ -71,6 +75,12 @@ export type InstallPreview = UnpackedPluginPackage & {
   networkDomains: string[];
   highPrivilege: boolean;
   mtimeHash?: string;
+  update?: {
+    previous: PluginRevision;
+    version: string;
+    addedPermissions: string[];
+    addedDomains: string[];
+  };
 };
 
 function isLoopbackHost(hostname: string): boolean {
@@ -108,6 +118,56 @@ function collectNetworkDomains(
     }
   }
   return [...domains].sort();
+}
+
+export type PluginUpdateTarget = {
+  id: string;
+  source: PluginInstallSource;
+  sourceUrl?: string;
+  sha256?: string;
+  version: string;
+  runtime: InstallPreview["runtime"];
+};
+
+export function reviewPluginUpdate(
+  candidate: InstallPreview,
+  target: PluginUpdateTarget,
+  current: InstalledPluginRecord | undefined,
+): InstallPreview | undefined {
+  if (!current || current.id !== target.id || current.sha256 !== target.sha256 ||
+      current.source !== target.source || current.sourceUrl !== target.sourceUrl ||
+      current.manifest.apiVersion !== 3 || current.manifest.version !== target.version ||
+      current.manifest.runtime !== target.runtime)
+    throw new Error("插件已变更，请刷新页面后重新检查。");
+  if (candidate.manifest.id !== target.id)
+    throw new Error("插件 ID 不一致，已停止更新。");
+  if (candidate.manifest.apiVersion !== 3 || candidate.runtime !== target.runtime)
+    throw new Error("插件接口或运行模式已变化，请在插件管理中单独安装。");
+  if (candidate.source !== "upload" &&
+      (candidate.source !== current.source || candidate.sourceUrl !== current.sourceUrl))
+    throw new Error("插件来源已变化，请重新安装。");
+  if (candidate.sha256 === current.sha256) return;
+  if (candidate.version === target.version)
+    throw new Error("插件版本相同但内容不同，已停止更新。请核对来源与版本。");
+  let newer: boolean;
+  try {
+    newer = hasNewerRelease(target.version, candidate.version);
+  } catch {
+    throw new Error("检查更新仅支持正式版本，预发布插件请手动安装。");
+  }
+  if (!newer) throw new Error("所选插件版本不高于当前版本，已停止更新。");
+  const permissions = new Set<string>(current.manifest.permissions ?? []);
+  const domains = new Set(collectNetworkDomains(current.manifest));
+  const { id, sha256, source, sourceUrl, updatedAt } = current;
+  return {
+    ...candidate,
+    update: {
+      previous: { id, sha256, source, sourceUrl, updatedAt },
+      version: target.version,
+      addedPermissions: candidate.permissions.filter(p => !permissions.has(p)),
+      addedDomains: candidate.networkDomains.filter(d => !domains.has(d)),
+    },
+  };
 }
 
 export async function previewPackageBytes(
@@ -304,18 +364,26 @@ async function readBoundedStream(response: Response): Promise<Uint8Array> {
 
 export async function previewFromCatalog(
   entry: CatalogEntry,
+  update = false,
+  signal?: AbortSignal,
 ): Promise<InstallPreview> {
-  const response = await fetch(catalogPath, {
+  const timeout = AbortSignal.timeout(100_000);
+  const response = await fetch(update ? catalogPath + "/update" : catalogPath, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: entry.id }),
+    body: JSON.stringify({ id: entry.id, ...(update && { sha256: entry.sha256 }) }),
     credentials: "omit",
     redirect: "error",
-    signal: AbortSignal.timeout(100_000),
+    mode: "same-origin",
+    signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
   }).catch(() => {
     throw new Error("无法连接本机服务，请检查连接后重试。");
   });
   if (!response.ok) {
+    if (update) {
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.error || "无法下载插件更新，请稍后重试。");
+    }
     await response.body?.cancel();
     throw new Error(
       response.status === 422
@@ -335,14 +403,14 @@ export async function previewFromCatalog(
     manifest.name !== entry.name ||
     manifest.version !== entry.version
   ) {
-    throw new Error("插件信息与本版清单不符。");
+    throw new Error("插件信息与发行清单不符。");
   }
   return preview;
 }
 
 export async function previewFromUrl(
   rawUrl: string,
-  options: { localServer: boolean; webMode: boolean },
+  options: { localServer: boolean; webMode: boolean; signal?: AbortSignal },
 ): Promise<InstallPreview> {
   if (!options.localServer && !options.webMode) {
     throw new Error("离线单文件版已禁用网络下载，请使用本地上传 .mspkg");
@@ -365,11 +433,16 @@ export async function previewFromUrl(
     throw new Error("仅允许通过 HTTPS 下载插件包");
   }
 
+  const timeout = AbortSignal.timeout(35_000);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   if (options.localServer) {
     const res = await fetch("/__matchstamp/plugins/fetch", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url: url.href }),
+      signal,
+      credentials: "omit",
+      redirect: "error",
     });
     const body = (await res.json().catch(() => null)) as
       | { ok?: boolean; error?: string; packageBase64?: string }
@@ -390,6 +463,7 @@ export async function previewFromUrl(
     referrerPolicy: "no-referrer",
     cache: "no-store",
     redirect: "error",
+    signal,
   });
   if (!response.ok) {
     await response.body?.cancel();
@@ -428,6 +502,7 @@ export async function commitInstall(
   }
   const { localServer, preservePermissions, onInstalled, onRollback } = options;
   const existing = await getInstalledPackage(preview.manifest.id);
+  if (preview.update) requireRevision(existing, preview.update.previous);
   const now = Date.now();
   const safeSourceUrl =
     preview.source === "url"
@@ -446,16 +521,20 @@ export async function commitInstall(
   let saved = false;
   try {
     const loaded = await loadUnpackedPlugin(preview, { localServer });
-    await saveInstalledPackage(record);
+    if (preview.update) await replaceInstalledPackage(record, preview.update.previous);
+    else await saveInstalledPackage(record);
     saved = true;
     await onInstalled({ record, loaded });
   } catch (error) {
     if (localServer && preview.runtime === "module") {
       await unstageBundleOnLocalServer(record.id);
-      if (existing?.manifest.apiVersion === 3 && existing.manifest.runtime === "module") {
+      const restore = preview.update && !saved
+        ? await getInstalledPackage(record.id).catch(() => existing)
+        : existing;
+      if (restore?.manifest.apiVersion === 3 && restore.manifest.runtime === "module") {
         try {
-          const previous = await unpackPluginPackage(existing.packageBytes);
-          if (previous.sha256 === existing.sha256 && previous.manifest.id === record.id)
+          const previous = await unpackPluginPackage(restore.packageBytes);
+          if (previous.sha256 === restore.sha256 && previous.manifest.id === record.id)
             await stageBundleOnLocalServer(previous);
         } catch {
           // Keep the saved package intact even if the local service went away.
@@ -463,7 +542,8 @@ export async function commitInstall(
       }
     }
     if (saved) {
-      if (existing) await saveInstalledPackage(existing);
+      if (existing && preview.update) await replaceInstalledPackage(existing, record);
+      else if (existing) await saveInstalledPackage(existing);
       else await deleteInstalledPackage(record.id);
       await onRollback?.();
     }
@@ -472,7 +552,7 @@ export async function commitInstall(
     }
     throw error;
   }
-  if (!preservePermissions) {
+  if (preview.update || !preservePermissions) {
     mutateVault((draft) => revokePluginReadAccess(draft, record.id));
   }
   return record;

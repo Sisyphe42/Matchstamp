@@ -15,8 +15,20 @@ import {
 import { pluginServer } from "../server/pluginServer";
 import { pluginTagPrefix, catalogUpdates } from "../server/catalogUpdates";
 import { localServices } from "../server/localServices";
-import { catalogPath, type CatalogEntry } from "../src/host/registry/catalog";
-import { previewFromCatalog } from "../src/host/registry/installers";
+import {
+  catalogPath,
+  checkCatalogUpdate,
+  type CatalogEntry,
+} from "../src/host/registry/catalog";
+import {
+  previewFromCatalog,
+  previewPackageBytes,
+  reviewPluginUpdate,
+} from "../src/host/registry/installers";
+import {
+  requireRevision,
+  type InstalledPluginRecord,
+} from "../src/host/registry/store";
 import { originFor } from "../src/runtime/address";
 
 const manifest: GamePluginManifestV3 = {
@@ -391,4 +403,132 @@ test("catalog rejects unverifiable releases and preserves the pinned version wit
       /校验/,
     );
   }
+});
+
+test("browser checks untrusted offer fields and pins the download to its digest", async (t) => {
+  const verified = {
+    ...entry,
+    version: "1.10.0",
+    file: nextFile,
+    bytes: nextPackage.bytes.length,
+    sha256: nextPackage.sha256,
+  };
+  let result = verified;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: string, init: RequestInit) => {
+      assert.equal(init.mode, "same-origin");
+      assert.equal(init.credentials, "omit");
+      assert.equal(init.redirect, "error");
+      if (input === catalogPath + "/check") {
+        assert.deepEqual(JSON.parse(String(init.body)), { id: entry.id });
+        return Response.json({ entry: result });
+      }
+      assert.equal(input, catalogPath + "/update");
+      assert.deepEqual(JSON.parse(String(init.body)), {
+        id: entry.id,
+        sha256: verified.sha256,
+      });
+      return new Response(Buffer.from(nextPackage.bytes));
+    },
+  );
+  const offer = await checkCatalogUpdate(entry, signal);
+  assert.deepEqual(offer, verified);
+  const next = await previewFromCatalog(offer, true, signal);
+  assert.equal(next.version, verified.version);
+  assert.equal(next.source, "catalog");
+  for (const patch of [
+    { name: "另一个插件" },
+    { id: "another" },
+    { file: "elsewhere.mspkg" },
+    { bytes: 0 },
+    { sha256: "untrusted" },
+    { ...entry, sha256: "0".repeat(64) },
+    { version: "1.0.0", file: entry.id + "-1.0.0.mspkg" },
+  ]) {
+    result = { ...verified, ...patch };
+    await assert.rejects(checkCatalogUpdate(entry, signal));
+  }
+});
+
+test("an update binds the installed source, runtime and revision, and reports new access", async () => {
+  const current: InstalledPluginRecord = {
+    id: entry.id,
+    manifest,
+    source: "catalog",
+    packageBytes: bytes,
+    sha256,
+    installedAt: 10,
+    updatedAt: 12,
+  };
+  const target = { ...entry, source: "catalog", runtime: "module" } as const;
+  const sourceUrl = ["https:", "", "plugins.invalid", "latest.mspkg"].join("/");
+  const next = await packPluginPackage(
+    {
+      ...manifest,
+      version: "1.10.0",
+      permissions: ["records:read", "network"],
+      network: { direct: [["https:", "", "stats.invalid", "v2/"].join("/")] },
+    },
+    { "index.js": new TextEncoder().encode("export default {}") },
+  );
+  const preview = await previewPackageBytes(next.bytes, "catalog");
+  const review = reviewPluginUpdate(preview, target, current);
+  assert.ok(review?.update && review.highPrivilege);
+  assert.equal(review.update.version, entry.version);
+  assert.deepEqual(review.update.addedPermissions, ["network"]);
+  assert.deepEqual(review.update.addedDomains, ["stats.invalid"]);
+  assert.equal(
+    reviewPluginUpdate(
+      await previewPackageBytes(bytes, "catalog"),
+      target,
+      current,
+    ),
+    undefined,
+  );
+  assert.ok(
+    reviewPluginUpdate(
+      { ...preview, source: "upload" },
+      { ...target, source: "upload" },
+      { ...current, source: "upload" },
+    ),
+  );
+  assert.throws(
+    () =>
+      reviewPluginUpdate(
+        { ...preview, source: "url", sourceUrl: sourceUrl + "/changed" },
+        { ...target, source: "url", sourceUrl },
+        { ...current, source: "url", sourceUrl },
+      ),
+    /来源/,
+  );
+  for (const patch of [
+    { version: "0.9.0" },
+    { version: "2.0.0-rc" },
+    { version: target.version },
+    { runtime: "sandbox" as const },
+    { source: "url" as const },
+    { manifest: { ...manifest, id: "other" } },
+  ])
+    assert.throws(() =>
+      reviewPluginUpdate({ ...preview, ...patch }, target, current),
+    );
+  for (const modified of [
+    undefined,
+    { ...current, sha256: next.sha256 },
+    { ...current, source: "upload" as const },
+    { ...current, sourceUrl },
+  ]) {
+    assert.throws(() => reviewPluginUpdate(preview, target, modified), /变更/);
+    assert.throws(
+      () => requireRevision(modified, review.update!.previous),
+      /变更/,
+    );
+  }
+  assert.throws(
+    () =>
+      requireRevision({ ...current, updatedAt: 13 }, review.update!.previous),
+    /变更/,
+  );
 });

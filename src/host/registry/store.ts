@@ -1,4 +1,4 @@
-import { createStore, del, get, keys, set } from "idb-keyval";
+import { createStore, del, get, keys, set, update } from "idb-keyval";
 import type { GamePlugin } from "../../plugins/api";
 import type { GamePluginManifestV3 } from "../../../sdk/v3";
 import type { Vault } from "../../storage";
@@ -40,6 +40,30 @@ export async function saveInstalledPackage(
   record: InstalledPluginRecord,
 ): Promise<void> {
   await set(record.id, record, pluginStore);
+}
+
+export type PluginRevision = Pick<InstalledPluginRecord,
+  "id" | "sha256" | "source" | "sourceUrl" | "updatedAt"
+>;
+
+export function requireRevision(
+  current: InstalledPluginRecord | undefined,
+  expected: PluginRevision,
+): asserts current is InstalledPluginRecord {
+  if (!current || current.id !== expected.id || current.sha256 !== expected.sha256 ||
+      current.updatedAt !== expected.updatedAt || current.source !== expected.source ||
+      current.sourceUrl !== expected.sourceUrl)
+    throw new Error("插件已在其他窗口变更，请刷新页面后重新检查。");
+}
+
+export async function replaceInstalledPackage(
+  record: InstalledPluginRecord,
+  expected: PluginRevision,
+) {
+  await update<InstalledPluginRecord>(record.id, (current) => {
+    requireRevision(current, expected);
+    return record;
+  }, pluginStore);
 }
 
 export async function deleteInstalledPackage(id: string): Promise<void> {

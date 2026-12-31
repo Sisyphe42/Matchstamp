@@ -173,6 +173,15 @@
 .pluginReviewBox .btn.primary {
   min-width: 92px;
 }
+.pluginManagerCard .pluginCheck {
+  width: 106px;
+}
+.pluginReviewBox .pluginDownload {
+  width: 140px;
+}
+.pluginReviewBox .pluginReviewWarn {
+  overflow-wrap: anywhere;
+}
 .pluginInstallError {
   block-size: 3em;
   line-height: 1.5;

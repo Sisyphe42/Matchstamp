@@ -824,6 +824,7 @@ function App({ initial, firstRun }: { initial: Vault; firstRun: boolean }) {
         list.push({
           id,
           name: mod.manifest.name,
+          apiVersion: mod.manifest.apiVersion,
           version: mod.manifest.version,
           runtime: mod.manifest.runtime,
           source: "builtin",
@@ -834,6 +835,7 @@ function App({ initial, firstRun }: { initial: Vault; firstRun: boolean }) {
       list.push({
         id: rec.id,
         name: rec.manifest.name,
+        apiVersion: rec.manifest.apiVersion,
         version:
           rec.manifest.apiVersion === 3
             ? rec.manifest.version
