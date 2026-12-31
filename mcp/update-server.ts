@@ -1,0 +1,100 @@
+import { randomUUID } from "node:crypto";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { localRequest } from "./endpoint";
+import type { DesktopTarget } from "./platform";
+import {
+  checkRelease,
+  downloadRelease,
+  UpdateError,
+  type DesktopRelease,
+} from "./update-release";
+
+export const updatePath = "/__matchstamp/updates/";
+
+export function desktopUpdates(
+  target: DesktopTarget,
+  install: (
+    bytes: Buffer,
+    version: string,
+    signal: AbortSignal,
+  ) => Promise<void>,
+  fetcher = fetch,
+  background?: { token: string; stop: () => void },
+) {
+  let offer:
+    { release: DesktopRelease; token: string; expires: number } | undefined;
+  let busy = false;
+
+  return async (req: IncomingMessage, res: ServerResponse) => {
+    const send = (status: number, body: object) => {
+      if (res.destroyed) return;
+      res.writeHead(status, {
+        "Content-Type": "application/json; charset=utf-8",
+        Connection: "close",
+      });
+      res.end(JSON.stringify(body));
+    };
+    const checking = req.url === updatePath + "check";
+    const quitting = background && req.url === updatePath + "quit";
+    if (!checking && !quitting && req.url !== updatePath + "install")
+      return send(404, {});
+    if (req.method !== "POST") return send(405, {});
+    if (!localRequest(req, false, true)) return send(403, {});
+    if (
+      req.headers["transfer-encoding"] ||
+      (req.headers["content-length"] ?? "0") !== "0"
+    )
+      return send(400, {});
+    if (busy) return send(409, { error: "正在处理其他更新请求，请稍后再试。" });
+    const token = req.headers["x-matchstamp-update"];
+    if (quitting) {
+      if (token !== background.token) return send(403, {});
+      res.once("finish", () => setImmediate(background.stop));
+      return send(200, { stopped: true });
+    }
+    if (checking && token !== "check") return send(403, {});
+
+    busy = true;
+    const controller = new AbortController();
+    res.once("close", () => controller.abort());
+    const { signal } = controller;
+    try {
+      if (checking) {
+        offer = undefined;
+        const release = await checkRelease(target, signal, fetcher);
+        if (!release) return send(200, { version: null });
+        offer = {
+          release,
+          token: randomUUID(),
+          expires: Date.now() + 15 * 60_000,
+        };
+        return send(200, {
+          version: release.version,
+          bytes: release.archive.bytes,
+          token: offer.token,
+        });
+      }
+      if (!offer || offer.expires <= Date.now() || token !== offer.token)
+        return send(409, { error: "更新确认已失效，请重新检查。" });
+      const { release } = offer;
+      offer = undefined;
+      const bytes = await downloadRelease(release, signal, fetcher);
+      signal.throwIfAborted();
+      await install(bytes, release.version, signal);
+      send(200, { version: release.version });
+    } catch (error) {
+      send(502, {
+        error:
+          error instanceof UpdateError
+            ? error.message
+            : checking
+              ? "无法连接 GitHub，请检查网络后重试。"
+              : "更新未完成，请重新检查。",
+      });
+    } finally {
+      busy = false;
+    }
+  };
+}
+
+export type UpdateHandler = ReturnType<typeof desktopUpdates>;

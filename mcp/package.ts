@@ -54,7 +54,7 @@ const destination =
 const output = windows
   ? resolve("test-results/desktop/launcher.exe")
   : destination;
-const { html, catalog } = await buildClient();
+const { html, catalog } = await buildClient(Boolean(target));
 await mkdir(dirname(destination), { recursive: true });
 const { metafile } = await build({
   metafile: true,

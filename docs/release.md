@@ -76,6 +76,14 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 
 以上校验依赖 GitHub 仓库和 HTTPS，清单与附件同源。取得仓库发布权限的人仍可能发布有害程序。建议开启不可变发行版、保护标签与发布权限。当前没有独立的发布者签名，不能依靠摘要判断发布者身份。
 
+仅 Windows 和 macOS 发行程序开启更新接口。本机服务要求同源 POST，安装还要提供最近一次检查返回的随机凭证，有效期 15 分钟且只能使用一次。客户端不能提交 URL、启动参数或文件路径。安装只替换当前程序，保留原来的监听地址、端口和启动时指定的插件目录。切换期间会断开已有的 MCP 和模型连接。
+
+安装时会在程序旁独占创建 `.<程序文件名>.update` 目录。写入并回读新版，在 macOS 上还会运行系统签名检查。旧程序移动为目录内的 `previous.exe` 或 `previous`，新版接替原文件。两个进程通过专用通道核对版本。旧程序在新版准备好之后才释放端口，并等待新版确认监听。启动失败会尝试恢复原文件和本机服务。成功后新版只清理与原程序文件标识匹配的备份。
+
+交接成功后新版独立在后台运行，避免旧程序退出时系统一并结束新版。只有这种启动方式会在当前页面提供退出入口，退出请求必须同源并携带本次启动的随机标识。下次手动启动仍由终端管理。
+
+如果断电、目录权限变化或系统拦截导致恢复中断，请先退出所有正在运行的 Matchstamp。若安装目录缺失原程序或新版无法启动，先保留现有文件，再把更新目录的 `previous.exe` 或 `previous` 移回程序原路径并改回原名。确认能启动后再移走残留的更新目录。不要删除浏览器站点数据、档案或插件。
+
 ## GitHub Release
 
 [Release 工作流](../.github/workflows/release.yml)将构建验收和公开发布分开。标签名必须为小写 `v` 加 [package.json](../package.json) 的完整版本号，例如 `v0.5.0`。工作流还会检查当前仓库与 `distribution.repository` 一致，避免桌面客户端下载到另一仓库的插件。应用版本和插件版本可以不同。
@@ -102,3 +110,6 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 - [GitHub · Release assets](https://docs.github.com/en/rest/releases/assets) 说明附件状态、大小与摘要字段。下载前先固定目标的大小与摘要，下载后再做本地比对。
 - [GitHub · Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) 说明如何防止发布后替换标签与附件，用于界定同源摘要的信任范围。
 - [Node.js · Zlib](https://nodejs.org/api/zlib.html) 说明 `maxOutputLength` 对单次解压的限制。安装前按已核对的单文件大小限制解压输出。
+- [Node.js · Child process](https://nodejs.org/api/child_process.html) 说明直接启动进程和 IPC 消息通道。交接只启动固定程序，等待新版确认就绪，不拼装命令行脚本。
+- [Node.js · HTTP server](https://nodejs.org/api/http.html#serverclosecallback) 说明停止监听时已有请求的处理方式。交接期间保留安装请求，待新版成功接管后再返回结果。
+- [libuv · Windows process](https://github.com/libuv/libuv/blob/v1.x/src/win/process.c) 说明普通子进程与父进程作业对象的关联。交接使用独立进程和独立标准流，让原程序退出后插件请求仍可访问新版服务。

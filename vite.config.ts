@@ -103,6 +103,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
     },
     define: {
       __MATCHSTAMP_CLIENT__: JSON.stringify(client),
+      __MATCHSTAMP_UPDATES__: "false",
       ...(baseWeb ? { "import.meta.env.MODE": JSON.stringify("web") } : {}),
       "import.meta.env.APP_VERSION": JSON.stringify(packageInfo.version),
       "import.meta.env.GAME_PLUGINS": JSON.stringify(

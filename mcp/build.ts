@@ -38,12 +38,15 @@ export async function readCatalog(directory = "dist-plugins") {
   return catalog;
 }
 
-export async function buildClient() {
+export async function buildClient(updates = false) {
   const catalog = await readCatalog();
   await build({
     mode: "client",
     logLevel: "warn",
-    define: { "import.meta.env.PLUGIN_CATALOG": JSON.stringify(catalog) },
+    define: {
+      "import.meta.env.PLUGIN_CATALOG": JSON.stringify(catalog),
+      __MATCHSTAMP_UPDATES__: JSON.stringify(updates),
+    },
   });
   const html = await readFile("test-results/client/index.html");
   if (

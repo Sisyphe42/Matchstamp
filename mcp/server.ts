@@ -1,14 +1,37 @@
-import { createServer } from "node:http";
+import { createServer, type Server } from "node:http";
+import { once } from "node:events";
 import { localServices } from "../server/localServices";
 import type { CatalogSource } from "../server/catalogDownload";
 import { pluginServer } from "../server/pluginServer";
 import { attachRuntime, localRequest } from "./endpoint";
+import { updatePath, type UpdateHandler } from "./update-server";
+import { host } from "../src/runtime/address";
 export { host, originFor } from "../src/runtime/address";
 
-export function createRuntimeServer(html: Buffer, catalog?: CatalogSource) {
+type RuntimeServer = {
+  server: Server;
+  stop: () => void;
+  suspend: () => void;
+  resume: (port: number) => Promise<RuntimeServer>;
+};
+
+export function createRuntimeServer(
+  html: Buffer,
+  catalog?: CatalogSource,
+  updates?: UpdateHandler,
+) {
   const active = new Set<string>();
   const services = localServices(catalog ? active : undefined);
   const plugins = pluginServer(fetch, false, catalog, active);
+  return createListener(html, updates, services, plugins);
+}
+
+function createListener(
+  html: Buffer,
+  updates: UpdateHandler | undefined,
+  services: ReturnType<typeof localServices>,
+  plugins: ReturnType<typeof pluginServer>,
+): RuntimeServer {
   const server = createServer();
   const { middleware, disconnect } = attachRuntime(server);
   server.on("request", (req, res) => {
@@ -22,6 +45,10 @@ export function createRuntimeServer(html: Buffer, catalog?: CatalogSource) {
       res.end();
     };
     if (!localRequest(req)) return end(403);
+    if (updates && req.url?.startsWith(updatePath)) {
+      void updates(req, res);
+      return;
+    }
     middleware(req, res, async () => {
       if (req.url !== "/" && req.url !== "/index.html") {
         try {
@@ -39,10 +66,19 @@ export function createRuntimeServer(html: Buffer, catalog?: CatalogSource) {
       res.end(html);
     });
   });
-  function stop() {
+  function suspend() {
     disconnect();
-    server.closeAllConnections();
     server.close();
   }
-  return { server, stop };
+  function stop() {
+    suspend();
+    server.closeAllConnections();
+  }
+  async function resume(port: number) {
+    const next = createListener(html, updates, services, plugins);
+    next.server.listen(port, host);
+    await once(next.server, "listening");
+    return next;
+  }
+  return { server, stop, suspend, resume };
 }

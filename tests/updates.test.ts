@@ -1,16 +1,30 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { once } from "node:events";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { zipSync } from "fflate";
 import packageInfo from "../package.json" with { type: "json" };
 import { archiveName, readArchive } from "../mcp/archive";
 import { releaseMarker } from "../mcp/platform";
+import { createRuntimeServer, host, originFor } from "../mcp/server";
+import { desktopInstaller, removePrevious } from "../mcp/update-install";
+import { desktopUpdates, updatePath } from "../mcp/update-server";
 import { checkRelease, downloadRelease } from "../mcp/update-release";
 import { hasNewerRelease } from "../src/updateVersion";
 
 const signal = new AbortController().signal;
 const target = "macos-arm64";
-const version = "0.10.0";
+const version = "1000000.0.0";
 const file = archiveName(target, version);
 const sha = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 
@@ -182,4 +196,132 @@ test("the single-file installer rejects local path confusion, trailing data and 
   zip.writeUInt32LE(2, dir + 24);
   zip.writeUInt32LE(2, 22);
   assert.throws(() => readArchive(target, zip));
+});
+
+test("the local update endpoint rejects external inputs and consumes one confirmation per install", async (t) => {
+  const { info, zip, exe, sums } = fixture();
+  let requests = 0;
+  let installed = 0;
+  let finish!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  let started!: () => void;
+  const installing = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  const updates = desktopUpdates(
+    target,
+    async (bytes, next) => {
+      assert.equal(next, version);
+      assert.deepEqual(bytes, exe);
+      installed++;
+      started();
+      await waiting;
+    },
+    async (input) => {
+      requests++;
+      if (String(input).endsWith("/latest")) return Response.json(info);
+      return new Response(
+        Uint8Array.from(String(input).endsWith(file) ? zip : sums),
+      );
+    },
+  );
+  const start = async (handler?: typeof updates) => {
+    const { server, stop } = createRuntimeServer(
+      Buffer.alloc(0),
+      undefined,
+      handler,
+    );
+    t.after(stop);
+    server.listen(0, host);
+    await once(server, "listening");
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    return originFor(address.port);
+  };
+  const plain = await start();
+  assert.equal((await fetch(plain + updatePath + "check")).status, 404);
+  const origin = await start(updates);
+  const post = (
+    action: string,
+    token = "check",
+    from = origin,
+    body?: string,
+  ) =>
+    fetch(origin + updatePath + action, {
+      method: "POST",
+      headers: { Origin: from, "X-Matchstamp-Update": token },
+      body,
+    });
+  assert.equal((await fetch(origin + updatePath + "check")).status, 405);
+  assert.equal(
+    (await fetch(origin + updatePath + "check", { method: "POST" })).status,
+    403,
+  );
+  assert.equal((await post("check", "check", "null")).status, 403);
+  assert.equal((await post("check", "check", plain)).status, 403);
+  assert.equal(
+    (await post("check", "check", origin, '{"path":"elsewhere"}')).status,
+    400,
+  );
+  assert.equal((await post("check?other=1")).status, 404);
+  assert.equal((await post("install")).status, 409);
+  assert.equal(requests, 0);
+  const stale = await (await post("check")).json();
+  const offer = await (await post("check")).json();
+  assert.equal(offer.bytes, zip.byteLength);
+  assert.equal(offer.version, version);
+  assert.equal((await post("install", stale.token)).status, 409);
+  assert.equal((await post("install", offer.token, plain)).status, 403);
+  const first = post("install", offer.token);
+  await Promise.race([
+    installing,
+    first.then(() => assert.fail("未进入安装阶段")),
+  ]);
+  assert.equal((await post("install", offer.token)).status, 409);
+  assert.equal((await post("check")).status, 409);
+  finish();
+  assert.equal((await first).status, 200);
+  assert.equal((await post("install", offer.token)).status, 409);
+  assert.equal(requests, 4);
+  assert.equal(installed, 1);
+});
+
+test("an interrupted restart restores the original and never removes another installation", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "matchstamp-update-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const executable = join(dir, "Matchstamp");
+  const stage = join(dir, ".Matchstamp.update");
+  const original = Buffer.from("previous");
+  const next =
+    process.platform === "darwin"
+      ? await readFile(process.execPath)
+      : Buffer.from("next");
+  await writeFile(executable, original);
+  const failed = desktopInstaller(executable, async () => {
+    assert.deepEqual(await readFile(executable), next);
+    throw new Error("start failed");
+  });
+  await assert.rejects(failed(next, version, signal), /已恢复旧版/);
+  assert.deepEqual(await readFile(executable), original);
+  assert.deepEqual(await readdir(dir), ["Matchstamp"]);
+  await assert.rejects(failed(next, version, AbortSignal.abort()));
+  assert.deepEqual(await readFile(executable), original);
+  let previous = "";
+  const install = desktopInstaller(executable, async (_, id) => {
+    previous = id;
+  });
+  await install(next, version, signal);
+  assert.deepEqual(await readFile(executable), next);
+  await assert.rejects(install(next, version, signal), /文件已变动/);
+  await removePrevious(executable, "wrong");
+  assert.equal((await readdir(stage)).length, 1);
+  await removePrevious(executable, previous);
+  assert.deepEqual(await readdir(dir), ["Matchstamp"]);
+  const fresh = desktopInstaller(executable, async () => {});
+  await mkdir(stage);
+  await writeFile(join(stage, "keep"), "owned by user");
+  await assert.rejects(fresh(next, version, signal), /更新目录已存在/);
+  assert.equal(await readFile(join(stage, "keep"), "utf8"), "owned by user");
 });
