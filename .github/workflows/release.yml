@@ -5,6 +5,10 @@ on:
     tags: ['v*', 'plugin-*-for-v*-v*']
   workflow_dispatch:
     inputs:
+      tag:
+        description: Existing tag when running from main. Leave blank on a tag.
+        type: string
+        required: false
       publish:
         description: Create a public GitHub Release for the selected tag
         type: boolean
@@ -15,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -25,24 +29,56 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      commit: ${{ steps.revision.outputs.commit }}
+      name: ${{ steps.target.outputs.name }}
+      object: ${{ steps.tag.outputs.object }}
+      commit: ${{ steps.tag.outputs.commit }}
       plugin: ${{ steps.tag.outputs.plugin }}
     steps:
+      - id: target
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" == tag && -z "$REQUESTED_TAG" ]]; then
+            tag=$GITHUB_REF_NAME
+          elif [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag=$REQUESTED_TAG
+          else
+            echo "Select one tag, directly or from main"; exit 1
+          fi
+          [[ "$tag" =~ ^(v[0-9]|plugin-[a-z])[a-zA-Z0-9._+-]+$ ]] || { echo "Invalid release tag"; exit 1; }
+          echo "name=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ steps.target.outputs.name }}
           persist-credentials: false
       - id: tag
-        run: node scripts/check-release.mjs
-      - id: revision
-        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        env:
+          RELEASE_TAG: ${{ steps.target.outputs.name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag_ref="refs/tags/$RELEASE_TAG"
+          object=$(git rev-parse --verify "$tag_ref")
+          commit=$(git rev-parse HEAD)
+          [[ "$(git rev-parse "$tag_ref^{commit}")" == "$commit" ]]
+          if [[ "$GITHUB_REF_TYPE" == tag && "$commit" != "$GITHUB_SHA" ]]; then
+            echo "Tag changed before checkout"; exit 1
+          fi
+          GITHUB_REF="$tag_ref" node scripts/check-release.mjs
+          echo "object=$object" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
   packages:
     needs: validate
     uses: ./.github/workflows/ci.yml
+    with:
+      commit: ${{ needs.validate.outputs.commit }}
 
   publish:
     name: Publish verified assets
-    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref_type == 'tag'
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
     needs: [validate, packages]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -58,6 +94,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.validate.outputs.name }}
+          EXPECTED_OBJECT: ${{ needs.validate.outputs.object }}
           EXPECTED_COMMIT: ${{ needs.validate.outputs.commit }}
           PLUGIN_FILE: ${{ needs.validate.outputs.plugin }}
         shell: bash
@@ -71,28 +109,33 @@ jobs:
             assets+=("$name")
           done < SHA256SUMS.txt
           sha256sum --check --strict SHA256SUMS.txt
-          ref=$(gh api "repos/$GH_REPO/git/ref/tags/$GITHUB_REF_NAME" --jq '.object | .type + " " + .sha')
+          ref=$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object | .type + " " + .sha')
+          [[ "${ref#* }" == "$EXPECTED_OBJECT" ]] || { echo "Tag object changed during the build"; exit 1; }
           notes=(--generate-notes --notes "桌面版首次启动时可选择下载安装游戏，或上传同版 .mspkg。macOS 包使用临时签名，未公证。web 已预装游戏，web-base 可自行安装。")
           if [[ "$ref" == tag\ * ]]; then
-            notes=(--notes-from-tag)
-            ref=$(gh api "repos/$GH_REPO/git/tags/${ref#tag }" --jq '.object | .type + " " + .sha')
+            object="repos/$GH_REPO/git/tags/$EXPECTED_OBJECT"
+            ref=$(gh api "$object" --jq '.object | .type + " " + .sha')
+            gh api "$object" --jq '.message' > "$RUNNER_TEMP/release.md"
+            notes=(--notes-file "$RUNNER_TEMP/release.md")
+          elif [[ "$RELEASE_TAG" == plugin-* ]]; then
+            notes=(--generate-notes)
           fi
           [[ "$ref" == "commit $EXPECTED_COMMIT" ]] || { echo "Tag changed during the build"; exit 1; }
-          if [[ "$GITHUB_REF_NAME" == plugin-* ]]; then
+          if [[ "$RELEASE_TAG" == plugin-* ]]; then
             [[ "$PLUGIN_FILE" =~ ^[a-z][a-z0-9-]*-[0-9]+\.[0-9]+\.[0-9]+\.mspkg$ ]]
             [[ "$(awk -v name="$PLUGIN_FILE" '$2 == name {n++} END {print n+0}' SHA256SUMS.txt)" == 1 ]]
             sha256sum "$PLUGIN_FILE" > SHA256SUMS.txt
-            gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false \
-              --title "Matchstamp · ${PLUGIN_FILE%.mspkg}" --notes-from-tag \
+            gh release create "$RELEASE_TAG" --verify-tag --latest=false \
+              --title "Matchstamp · ${PLUGIN_FILE%.mspkg}" "${notes[@]}" \
               "$PLUGIN_FILE" SHA256SUMS.txt
             exit 0
           fi
-          [[ "$GITHUB_REF_NAME" == v* && -z "$PLUGIN_FILE" ]]
+          [[ "$RELEASE_TAG" == v* && -z "$PLUGIN_FILE" ]]
           [[ "$(awk '$2 == "matchstamp.json" {n++} END {print n+0}' SHA256SUMS.txt)" == 1 ]]
           options=()
-          if [[ "${GITHUB_REF_NAME%%+*}" == *-* ]]; then
+          if [[ "${RELEASE_TAG%%+*}" == *-* ]]; then
             options+=(--prerelease)
           fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag "${notes[@]}" \
-            --title "Matchstamp $GITHUB_REF_NAME" "${options[@]}" \
+          gh release create "$RELEASE_TAG" --verify-tag "${notes[@]}" \
+            --title "Matchstamp $RELEASE_TAG" "${options[@]}" \
             "${assets[@]}" SHA256SUMS.txt
