@@ -6,8 +6,8 @@ import {
   readResponse,
   readSnapshot,
   type Snapshot,
-} from "./cache";
-import { parseSpla3 } from "./schedule";
+} from "./cache.js";
+import { parseSpla3 } from "./schedule.js";
 
 import type { ScheduleRequest, ScheduleSource } from "./transport";
 

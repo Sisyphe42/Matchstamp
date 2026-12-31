@@ -3,7 +3,7 @@ import {
   scheduleSite,
   sharedPath,
   type ScheduleSource,
-} from "../rotations/transport";
+} from "../rotations/transport.js";
 
 const backup = "spla3.yuu26.com";
 const destinations: Record<ScheduleSource, [string, string]> = {

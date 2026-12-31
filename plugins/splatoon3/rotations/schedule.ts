@@ -1,12 +1,12 @@
-import { suppliedRandom, coopModes } from "../model/coopRotation";
+import { suppliedRandom, coopModes } from "../model/coopRotation.js";
 import type { CoopShift } from "../../../sdk/compat";
 import {
   coopBossCanonicalName,
   coopStageCanonicalName,
   weaponName,
-} from "../model/splatTerms";
-import { stageName } from "../model/stageNames";
-import events from "../data/events.json";
+} from "../model/splatTerms.js";
+import { stageName } from "../model/stageNames.js";
+import events from "../data/events.json" with { type: "json" };
 
 function group(title: string, queue?: "挑战" | "开放") {
   return { title, queue, label: queue ? `${title}（${queue}）` : title };

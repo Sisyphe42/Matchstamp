@@ -1,4 +1,4 @@
-import weaponNames from "../data/weaponNames.json";
+import weaponNames from "../data/weaponNames.json" with { type: "json" };
 
 export const BUNDLED_BRAND_ALIASES: [string, string[]][] = [
   ["B00", ["战斗鱿鱼", "SquidForce", "バトロイカ"]],

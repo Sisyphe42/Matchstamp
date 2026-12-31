@@ -5,10 +5,10 @@ import {
   rules,
   type Schedule,
   type Slot,
-} from "./schedule";
-import { hour, ReadFailure, readJson, validTime, type Reason } from "./transport";
+} from "./schedule.js";
+import { hour, ReadFailure, readJson, validTime, type Reason } from "./transport.js";
 
-export { hour, scheduleSite, schedulePath, sharedPath, ReadFailure, retryAfter, readJson } from "./transport";
+export { hour, scheduleSite, schedulePath, sharedPath, ReadFailure, retryAfter, readJson } from "./transport.js";
 
 export const cacheKey = "matchstamp:schedules:v1";
 export type Snapshot = Schedule & { updated: number; provider?: "spla3" };

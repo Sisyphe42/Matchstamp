@@ -25,8 +25,8 @@
 
 ## 运行环境
 
-- `/api/schedules` 复用 [`api/schedules.ts`](../../../api/schedules.ts) 中的 `createSchedulesHandler`，以 `{ omitCredentials: true, cacheHeader: "cdn" }` 调用 [`publicScheduleCache`](../rotations/upstream.ts) 读取 Splatoon3.ink（失败时回退 Spla3 API），返回 `Cache-Control: public, max-age=0, must-revalidate` 与 `CDN-Cache-Control: public, s-maxage=<ttl>`，错误响应禁止缓存。
-- `/api/stat-uploads` 复用 [`api/stat-uploads.ts`](../../../api/stat-uploads.ts) 中的 `handleStatUploads` 做只读转发，仅允许同源 HTTPS `POST` 并转发给 stat.ink 的两个固定 `uuid-list` GET 接口，不保存或记录密钥。
+- [Vercel 入口](../../../api/schedules.ts)和 [Workers 服务清单](../../webServices.ts)分别调用插件的 [`createSchedulesHandler`](../server/schedules.ts)，各自创建一份匿名日程缓存。开发站使用 Node.js 的标准 Fetch 入口，正式站使用 Workers 的请求对象。两站都通过 [`publicScheduleCache`](../rotations/upstream.ts) 读取 Splatoon3.ink，失败时可回退到 Spla3 API。
+- `/api/stat-uploads` 复用插件的 [`handleStatUploads`](../server/stat-uploads.ts) 做只读转发，仅允许同源 HTTPS `POST` 并转发给 stat.ink 的两个固定 `uuid-list` GET 接口，不保存或记录密钥。
 - **CDN 缓存头**　`/api/schedules` 在 Vercel 上输出 `Vercel-CDN-Cache-Control`，在 Cloudflare Workers 上通过 `cacheHeader: "cdn"` 输出标准 `CDN-Cache-Control`。
 
 ## 参考
@@ -34,6 +34,5 @@
 - [Sendou API](https://docs.sendou.ink/api/) 和 [Endpoints](https://docs.sendou.ink/api/endpoints/) 说明令牌资格、用途与选手及比赛的读取范围。查询单独展示，不能代替个人历史导入。
 - [stat.ink v3 路由](https://github.com/fetus-hina/stat.ink/blob/master/config/web/urlRules/api3.php)和[鉴权配置](https://github.com/fetus-hina/stat.ink/blob/master/controllers/ApiV3Controller.php)说明上传编号的预检和 Bearer 鉴权范围。[MDN 跨源资源共享](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)解释了携带鉴权头的跨站请求为何需要预检，因此仅转发这两个无法直连的请求。
 - [MDN · AbortController.abort()](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort) 说明控制器可以中止请求和响应体读取。日程函数用同一计时器覆盖这两步，在一轮读取结束后取消计时。
-- [Vercel Edge Runtime](https://vercel.com/docs/functions/runtimes/edge) 说明边缘函数入口、请求对象、控制器和计时器。公开排班单独部署，错误分支按名称识别超时，避免依赖运行时的全局构造器。
-- [Using the Node.js Runtime with Vercel Functions](https://vercel.com/docs/functions/runtimes/node-js)说明 `api/` 入口及标准 Fetch 处理方式，适合将两个固定的只读请求集中在一个函数。
+- [Vercel Edge Runtime](https://vercel.com/docs/functions/runtimes/edge) 说明边缘环境支持的 API 范围和迁移建议。[Using the Node.js Runtime with Vercel Functions](https://vercel.com/docs/functions/runtimes/node-js) 说明标准 Fetch 入口。开发站的边缘函数曾在本地能读取公开数据时返回 502，两项服务现统一用 Node.js，可直接在本地运行同一构建产物。
 - [MDN deriveKey](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/deriveKey)、[MDN AesGcmParams](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams) 和 [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)用于核对浏览器密钥派生、IV、附加认证数据和迭代次数。使用浏览器原生接口，无需把口令发送到服务器。

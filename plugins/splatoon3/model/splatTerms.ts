@@ -5,11 +5,11 @@ import {
   type Battle,
   type CoopShift,
   type Profile,
-} from "../../../sdk/compat";
-import gearNames from "../data/gearNames.json";
-import medalNames from "../data/medalNames.json";
-import byname from "../data/byname.json";
-import { stageName } from "./stageNames";
+} from "../../../sdk/compat/index.js";
+import gearNames from "../data/gearNames.json" with { type: "json" };
+import medalNames from "../data/medalNames.json" with { type: "json" };
+import byname from "../data/byname.json" with { type: "json" };
+import { stageName } from "./stageNames.js";
 import {
   BUNDLED_BRAND_ALIASES,
   BUNDLED_COOP_ENEMY_ALIASES,
@@ -18,7 +18,7 @@ import {
   BUNDLED_SPECIAL_ALIASES,
   BUNDLED_SUB_ALIASES,
   BUNDLED_WEAPON_ALIASES,
-} from "./splatAliases";
+} from "./splatAliases.js";
 
 const norm = (s: string) =>
   s

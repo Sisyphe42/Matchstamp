@@ -1,6 +1,6 @@
-import { createScheduleCache } from "./cache";
-import { createScheduleReader } from "./reader";
-import { publicGet } from "../server/scheduleSources";
+import { createScheduleCache } from "./cache.js";
+import { createScheduleReader } from "./reader.js";
+import { publicGet } from "../server/scheduleSources.js";
 
 export function publicScheduleCache(
   fetcher: typeof fetch,

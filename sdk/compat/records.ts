@@ -1,5 +1,5 @@
 import type { Battle, Profile } from "./model";
-import { day } from "./labels";
+import { day } from "./labels.js";
 
 export const uid = () => crypto.randomUUID();
 export function blank(name: string): Profile {

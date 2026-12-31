@@ -1,4 +1,5 @@
 import { createScheduleRelay } from "../plugins/splatoon3/server/scheduleRelay";
+import { createSchedulesHandler } from "../plugins/splatoon3/server/schedules";
 import { createScheduleReader } from "../plugins/splatoon3/rotations/reader";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -101,7 +102,8 @@ test("公开日程只接受固定匿名读取，合并并发并按剩余时间�
     );
     return Response.json(primary);
   });
-  const { default: handler } = await import("../api/schedules");
+  const { default: schedules } = await import("../api/schedules");
+  const handler = schedules.fetch;
   const request = (suffix = "", init?: RequestInit) =>
     new Request(origin + sharedPath + suffix, init);
   for (const [r, code] of [
@@ -150,7 +152,6 @@ test("公开日程只接受固定匿名读取，合并并发并按剩余时间�
 });
 
 test("边缘函数无法使用静态超时方法时仍可读取主源和备用日程", async (t) => {
-  const { createSchedulesHandler } = await import("../api/schedules");
   const data = fixtures(Date.now());
   const request = new Request(origin + sharedPath);
   const timeout = Object.getOwnPropertyDescriptor(AbortSignal, "timeout")!;
@@ -208,7 +209,6 @@ test("日程主源超时会中止请求，备用源单独计时并在成功后�
 });
 
 test("边缘函数没有 DOMException 时区分超时和网络错误并返回重试时间", async (t) => {
-  const { createSchedulesHandler } = await import("../api/schedules");
   const request = new Request(origin + sharedPath);
   const descriptor = Object.getOwnPropertyDescriptor(
     globalThis,

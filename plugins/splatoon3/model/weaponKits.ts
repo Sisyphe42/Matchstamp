@@ -1,4 +1,4 @@
-import weaponNames from "../data/weaponNames.json";
+import weaponNames from "../data/weaponNames.json" with { type: "json" };
 import type { GearPiece } from "../../../sdk/compat";
 
 export type WeaponKit = {

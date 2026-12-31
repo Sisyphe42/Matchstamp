@@ -1,6 +1,6 @@
-import rotations from "../data/coopRotations.json";
+import rotations from "../data/coopRotations.json" with { type: "json" };
 import type { CoopShift } from "../../../sdk/compat";
-import { coopStageCanonicalName, weaponName } from "./splatTerms";
+import { coopStageCanonicalName, weaponName } from "./splatTerms.js";
 
 export const coopModes = {
   regular: "平时的打工",

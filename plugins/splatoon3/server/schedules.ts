@@ -1,5 +1,5 @@
-import { hour } from "../rotations/cache";
-import { publicScheduleCache } from "../rotations/upstream";
+import { hour } from "../rotations/cache.js";
+import { publicScheduleCache } from "../rotations/upstream.js";
 
 function error(status: number, retry?: number) {
   return Response.json(null, {
@@ -61,10 +61,4 @@ export function createSchedulesHandler(
       },
     });
   };
-}
-
-const defaultHandler = createSchedulesHandler();
-
-export default function handler(request: Request) {
-  return defaultHandler(request);
 }

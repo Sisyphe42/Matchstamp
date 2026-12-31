@@ -1,6 +1,6 @@
 import type { Battle } from "../../../sdk/compat";
 import { medalName } from "./splatTerms";
-import names from "../data/medalNames.json";
+import names from "../data/medalNames.json" with { type: "json" };
 
 const gold = new Set([
   "真格蛤蜊运送时间No.1",
