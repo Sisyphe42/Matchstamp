@@ -1,9 +1,16 @@
+import { term } from "../i18n/game";
+import { msg } from "../i18n";
 import { moduleServices } from "../../../sdk/v3";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Film } from "lucide-react";
 import { Modal } from "./Home";
 import { kingNames } from "../model/coopRecording";
-import type { Actions, CoopRecording, CoopShift, Media } from "../../../sdk/compat";
+import type {
+  Actions,
+  CoopRecording,
+  CoopShift,
+  Media,
+} from "../../../sdk/compat";
 
 function RecordingFields({
   file,
@@ -28,7 +35,7 @@ function RecordingFields({
       {url && (
         <video
           ref={video}
-          aria-label="录像预览"
+          aria-label={msg("录像预览")}
           src={url}
           controls
           playsInline
@@ -48,7 +55,7 @@ function RecordingFields({
               setTime(video.current?.currentTime);
             }}
           >
-            标记当前时间
+            {msg("标记当前时间")}
           </button>
         )}
         {time != null && (
@@ -60,7 +67,7 @@ function RecordingFields({
               className="textBtn"
               onClick={() => setTime(undefined)}
             >
-              清除时间
+              {msg("清除时间")}
             </button>
           </>
         )}
@@ -69,7 +76,7 @@ function RecordingFields({
         <div className="coopHpFields">
           {kings.map((name, i) => (
             <label key={name}>
-              {name}剩余血量（%）
+              {msg("{0}剩余血量（%）", term(name))}
               <input
                 type="number"
                 inputMode="decimal"
@@ -129,16 +136,16 @@ function RecordingPicker({
   }
 
   return (
-    <Modal title="关联录像" close={close}>
+    <Modal title={msg("关联录像")} close={close}>
       <form className="coopRecordingForm" onSubmit={submit}>
         <select
-          aria-label="选择录像"
+          aria-label={msg("选择录像")}
           value={id}
           required
           onChange={(event) => select(event.target.value)}
         >
           <option value="" disabled>
-            选择录像
+            {msg("选择录像")}
           </option>
           {videos.map((video) => (
             <option key={video.id} value={video.id}>
@@ -162,21 +169,23 @@ function RecordingPicker({
               onClick={() => {
                 if (
                   confirm(
-                    "解除本场录像关联并清除随录像记录的数据？原片不受影响。",
+                    msg(
+                      "解除本场录像关联并清除随录像记录的数据？原片不受影响。",
+                    ),
                   )
                 )
                   commit();
               }}
             >
-              解除关联
+              {msg("解除关联")}
             </button>
           )}
           <div className="spacer" />
           <button type="button" className="btn" onClick={close}>
-            取消
+            {msg("取消")}
           </button>
           <button type="submit" className="btn primary" disabled={!id}>
-            保存关联
+            {msg("保存关联")}
           </button>
         </div>
       </form>
@@ -216,7 +225,7 @@ export function CoopRecordingRow({
         className="textBtn"
         onClick={() => setEditing(true)}
       >
-        {linked ? "编辑录像关联" : "关联录像"}
+        {linked ? msg("编辑录像关联") : msg("关联录像")}
       </button>
       {editing && (
         <RecordingPicker

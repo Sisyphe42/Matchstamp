@@ -1,5 +1,7 @@
+import { term } from "./i18n/game";
+import { getLanguage, msg, type Language } from "./i18n";
 import { createElement } from "react";
-import { defineGamePlugin } from "../../sdk/v3";
+import { defineGamePlugin, type GuideCourse } from "../../sdk/v3";
 import { sortRows, type Profile } from "../../sdk/compat";
 import { splatoon3CorePlugin } from "./core";
 import { splatoonCueIcons } from "./media/CueIcon";
@@ -24,6 +26,7 @@ import "./rotations/rotations.css";
 import "./rotations/shifts.css";
 
 const baseCourse = splatoon3CorePlugin.onboarding!.courses![0];
+const localizedCourses = new Map<Language, GuideCourse[]>();
 
 export const splatoon3Plugin = defineGamePlugin({
   ...splatoon3CorePlugin,
@@ -37,8 +40,8 @@ export const splatoon3Plugin = defineGamePlugin({
   workspace: {
     ...splatoon3CorePlugin.workspace,
     surface: SplatoonWorkspace,
-    search(profile: Profile, term: string, helpers) {
-      const q = term.trim().toLowerCase();
+    search(profile: Profile, query: string, helpers) {
+      const q = query.trim().toLowerCase();
       const battleHits = sortRows(profile.battles)
         .filter(
           (b) =>
@@ -49,8 +52,8 @@ export const splatoon3Plugin = defineGamePlugin({
         .map((b) => ({
           id: b.id,
           kind: "battle",
-          title: b.title || stageLabel(b) || b.mode || "未命名对局",
-          subtitle: [b.title ? b.stage : "", b.weapon]
+          title: b.title || stageLabel(b) || b.mode || msg("未命名对局"),
+          subtitle: [b.title ? term(b.stage) : "", term(b.weapon)]
             .filter(Boolean)
             .join("　"),
           time: b.time,
@@ -64,9 +67,13 @@ export const splatoon3Plugin = defineGamePlugin({
             .map((c) => ({
               id: c.id,
               kind: "coop",
-              title: c.stage,
+              title: term(c.stage),
               subtitle:
-                c.cleared == null ? "打工" : c.cleared ? "通关" : "失败",
+                c.cleared == null
+                  ? msg("打工")
+                  : c.cleared
+                    ? msg("通关")
+                    : msg("失败"),
               time: c.time,
               open: () =>
                 helpers.openRecordKind
@@ -87,13 +94,20 @@ export const splatoon3Plugin = defineGamePlugin({
   },
   onboarding: {
     ...splatoon3CorePlugin.onboarding,
-    courses: [
-      {
-        ...baseCourse,
-        icon: gameBadge,
-        finishActions: SplatoonOnboardingFinish,
-      },
-    ],
+    get courses() {
+      const language = getLanguage();
+      const existing = localizedCourses.get(language);
+      if (existing) return existing;
+      const courses = [
+        {
+          ...baseCourse,
+          icon: gameBadge,
+          finishActions: SplatoonOnboardingFinish,
+        },
+      ];
+      localizedCourses.set(language, courses);
+      return courses;
+    },
   },
 });
 

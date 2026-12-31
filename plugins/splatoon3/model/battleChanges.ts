@@ -1,4 +1,11 @@
-import { day, duration, type Battle, type CoopShift } from "../../../sdk/compat";
+import { getLanguage, msg, uiLabel } from "../i18n";
+import { term } from "../i18n/game";
+import {
+  day,
+  duration,
+  type Battle,
+  type CoopShift,
+} from "../../../sdk/compat";
 import { lobbyName, modeName } from "./labels";
 import { stageName } from "./stageNames";
 
@@ -111,38 +118,54 @@ export function coopChangeLabels(before: CoopShift, after: CoopShift) {
       key !== "extra" &&
       JSON.stringify(before[key]) !== JSON.stringify(after[key]),
   );
-  return fields.map((key) => sourceLabels[key] ?? key).join("、") || "来源信息";
+  return (
+    fields
+      .map((key) => uiLabel(sourceLabels[key] ?? key))
+      .join(getLanguage() === "en" ? ", " : "、") || msg("来源信息")
+  );
 }
 
 function summary(b: Battle, key: keyof Battle) {
   const value = key === "extra" ? b.extra?.["上传编号"] : b[key];
-  if (key === "issue" && !value) return "可计入双队统计";
-  if (value == null || value === "") return "未填";
+  if (key === "issue" && !value) return msg("可计入双队统计");
+  if (value == null || value === "") return msg("未填");
   switch (key) {
     case "sourceCreated":
-      return new Date(b.sourceCreated!).toLocaleString("zh-CN");
+      return new Date(b.sourceCreated!).toLocaleString(getLanguage());
     case "time":
       return day(b.time) + " " + new Date(b.time!).toTimeString().slice(0, 8);
     case "duration":
       return duration(b.duration);
     case "mode":
-      return modeName(b.mode);
+      return term(modeName(b.mode));
     case "stage":
-      return stageName(b.stage);
+      return term(stageName(b.stage));
     case "lobby":
-      return lobbyName(b.lobby);
+      return term(lobbyName(b.lobby));
+    case "weapon":
+    case "eventName":
+      return term(String(value));
+    case "source":
+    case "scoreUnit":
+    case "issue":
+      return uiLabel(String(value));
     case "result":
-      return value === "win" ? "胜" : value === "lose" ? "负" : "其他";
+      return msg(value === "win" ? "胜" : value === "lose" ? "负" : "其他");
     case "tags":
-      return b.tags?.join("、") || "无";
+      return b.tags?.join(getLanguage() === "en" ? ", " : "、") || msg("无");
     case "medalTiers":
       return (
         b.medalTiers
-          ?.map((t) => (t === "gold" ? "金" : t === "silver" ? "银" : "未分级"))
-          .join("、") || "无"
+          ?.map((t) =>
+            msg(t === "gold" ? "金" : t === "silver" ? "银" : "未分级"),
+          )
+          .join(getLanguage() === "en" ? ", " : "、") || msg("无")
       );
     case "medals":
-      return b.medals?.join("、") || "无";
+      return (
+        b.medals?.map(term).join(getLanguage() === "en" ? ", " : "、") ||
+        msg("无")
+      );
     case "rankExpChange":
       return typeof value === "number" && value > 0
         ? "+" + value
@@ -151,17 +174,22 @@ function summary(b: Battle, key: keyof Battle) {
       return (
         b.teams
           ?.map((t) =>
-            [t.name, t.role, t.streak != null ? t.streak + "连胜" : ""]
+            [t.name, t.role, t.streak != null ? msg("{0}连胜", t.streak) : ""]
               .filter(Boolean)
               .join("/"),
           )
           .filter(Boolean)
-          .join(" vs ") || (b.teams?.length ? b.teams.length + " 队" : "无")
+          .join(" vs ") ||
+        (b.teams?.length ? msg("{0} 队", b.teams.length) : msg("无"))
       );
     case "players":
-      return b.players?.map((t) => t.length).join(" 对 ") || "无";
+      return (
+        b.players
+          ?.map((t) => t.length)
+          .join(getLanguage() === "zh-CN" ? " 对 " : " vs ") || msg("无")
+      );
   }
-  if (typeof value === "boolean") return value ? "是" : "否";
+  if (typeof value === "boolean") return msg(value ? "是" : "否");
   return String(value);
 }
 export function changes(a: Battle, b: Battle, keys = Object.keys(fieldNames)) {
@@ -179,12 +207,12 @@ export function changes(a: Battle, b: Battle, keys = Object.keys(fieldNames)) {
       ).length;
       if (changed)
         result.push({
-          field: "成员资料",
-          before: "原阵容",
-          after: "更新 " + changed + " 名成员",
+          field: msg("成员资料"),
+          before: msg("原阵容"),
+          after: msg("更新 {0} 名成员", changed),
         });
     } else if (before !== after) {
-      result.push({ field: fieldNames[k] || k, before, after });
+      result.push({ field: uiLabel(fieldNames[k] || k), before, after });
     }
   }
   return result;
@@ -192,5 +220,5 @@ export function changes(a: Battle, b: Battle, keys = Object.keys(fieldNames)) {
 export function diff(a: Battle, b: Battle, keys?: string[]) {
   return changes(a, b, keys)
     .map((item) => item.field + " " + item.before + " → " + item.after)
-    .join("，");
+    .join(getLanguage() === "en" ? ", " : getLanguage() === "ja" ? "、" : "，");
 }

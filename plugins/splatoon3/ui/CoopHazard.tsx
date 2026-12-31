@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import { Gauge } from "lucide-react";
 import { HazardMaxIcon } from "./GameIcons";
 
@@ -17,7 +18,8 @@ export function CoopHazard({
         ) : (
           <Gauge size={15} aria-hidden="true" />
         )}
-        危险度{max && <strong>MAX</strong>}
+        {msg("危险度")}
+        {max && <strong>MAX</strong>}
       </span>
       <b>{level == null ? "—" : `${level}%`}</b>
     </span>

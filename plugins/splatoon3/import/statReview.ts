@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import {
   knownStatInkIds,
   readHistory,
@@ -81,18 +82,20 @@ export async function auditHistory(
     scan.totalSeen > 0;
   const parts = [
     scan.status,
-    "本地缺少 " + count("new"),
-    "可补全 " + count("update"),
-    "无需补全 " + count("repeat"),
+    msg("本地缺少 {0}", count("new")),
+    msg("可补全 {0}", count("update")),
+    msg("无需补全 {0}", count("repeat")),
   ];
   if (count("candidate") + count("conflict"))
-    parts.push("需核对 " + (count("candidate") + count("conflict")));
+    parts.push(msg("需核对 {0}", count("candidate") + count("conflict")));
   if (complete) {
     const ids = knownStatInkIds(kind === "vs" ? local.battles : local.coops);
     for (const row of scan.parsed.rows)
       if (row.sourceId) ids.delete(row.sourceId);
     if (ids.size)
-      parts.push("公开列表未见 " + ids.size + " 条本地关联记录，保留本地数据");
-  } else if (scan.totalSeen) parts.push("仅核对已读部分");
+      parts.push(
+        msg("公开列表未见 {0} 条本地关联记录，保留本地数据", ids.size),
+      );
+  } else if (scan.totalSeen) parts.push(msg("仅核对已读部分"));
   return { ...scan, status: parts.join(" · ") };
 }

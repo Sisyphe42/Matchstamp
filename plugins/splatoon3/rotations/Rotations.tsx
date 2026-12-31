@@ -1,3 +1,5 @@
+import { term } from "../i18n/game";
+import { msg, uiLabel } from "../i18n";
 import { useRef, useState } from "react";
 import { CalendarClock, Download, Upload } from "lucide-react";
 import { download } from "../../../sdk/compat";
@@ -44,12 +46,12 @@ function Source({
       <div className="rotationSource">
         <div className="row">
           <div className="row wrap">
-            <span>示例排班 · 练习模式</span>
+            <span>{msg("示例排班 · 练习模式")}</span>
             <Zone now={data.now} />
           </div>
         </div>
         <div role="status">
-          <p>练习使用内置示例排班，不会联网或改动排班缓存。</p>
+          <p>{msg("练习使用内置示例排班，不会联网或改动排班缓存。")}</p>
         </div>
       </div>
     );
@@ -64,7 +66,7 @@ function Source({
         <div className="row wrap">
           {updated && (
             <span>
-              更新于{" "}
+              {msg("更新于")}{" "}
               <time dateTime={updated.toISOString()}>
                 {localTime(
                   updated.getTime(),
@@ -72,23 +74,27 @@ function Source({
                 )}
               </time>
               {stale ? (
-                " · 已过期"
+                " " + msg("· 已过期")
               ) : (
-                <span className="rotationFresh"> · 缓存有效</span>
+                <span className="rotationFresh"> {msg("· 缓存有效")}</span>
               )}
             </span>
           )}
-          {busy && !updated && <span role="status">正在匿名读取公开排班…</span>}
+          {busy && !updated && (
+            <span role="status">{msg("正在匿名读取公开排班…")}</span>
+          )}
           <Zone now={now} />
           {canReadSchedule && resume && !error && !offline && (
-            <span className="rotationNext">{resume} 后自动更新</span>
+            <span className="rotationNext">
+              {msg("{0} 后自动更新", resume)}
+            </span>
           )}
         </div>
         {canReadSchedule && snapshot && (
           <button
             className="rotationExport"
-            aria-label="导出排班"
-            title="保存为离线版可读取的排班文件"
+            aria-label={msg("导出排班")}
+            title={msg("保存为离线版可读取的排班文件")}
             onClick={() =>
               download(
                 "Matchstamp-schedules.json",
@@ -97,7 +103,7 @@ function Source({
             }
           >
             <Download size={15} />
-            <span>导出排班</span>
+            <span>{msg("导出排班")}</span>
           </button>
         )}
         {!canReadSchedule && (
@@ -107,7 +113,7 @@ function Source({
               ref={input}
               type="file"
               accept=".json,application/json"
-              aria-label="排班文件"
+              aria-label={msg("排班文件")}
               onChange={(event) => {
                 const f = event.target.files?.[0];
                 if (f) void data.restore(f);
@@ -116,12 +122,12 @@ function Source({
             />
             <button
               className="btn rotationImport"
-              aria-label="读取排班文件"
-              title="读取排班文件"
+              aria-label={msg("读取排班文件")}
+              title={msg("读取排班文件")}
               onClick={() => input.current?.click()}
             >
               <Upload size={15} />
-              <span>读取排班文件</span>
+              <span>{msg("读取排班文件")}</span>
             </button>
           </>
         )}
@@ -129,24 +135,27 @@ function Source({
       <div role="status">
         {!canReadSchedule && (
           <p>
-            此入口不联网。可在 Matchstamp 本机版或 HTTPS
-            网页版的「日程」页导出排班，再在此读取。
+            {msg(
+              "此入口不联网。可在 Matchstamp 本机版或 HTTPS 网页版的「日程」页导出排班，再在此读取。",
+            )}
           </p>
         )}
         {canReadSchedule && !busy && (error || offline) && (
           <p className="rotationWarning">
             {offline
-              ? "当前离线，联网后自动检查。"
-              : error && reasons[error] + "。"}
-            {error && resume && resume + " 后自动重试。"}
+              ? msg("当前离线，联网后自动检查。")
+              : error && uiLabel(reasons[error])}
+            {error && resume && msg("{0} 后自动重试。", resume)}
           </p>
         )}
         {stale && (
-          <p className="rotationWarning">仅供查阅，无法确认当前日程。</p>
+          <p className="rotationWarning">
+            {msg("仅供查阅，无法确认当前日程。")}
+          </p>
         )}
         {data.fileError && <p className="rotationWarning">{data.fileError}</p>}
         {snapshot && !scheduleCache.persistent() && (
-          <p>浏览器无法保存排班，关闭页面后缓存会丢失。</p>
+          <p>{msg("浏览器无法保存排班，关闭页面后缓存会丢失。")}</p>
         )}
       </div>
     </div>
@@ -180,10 +189,10 @@ function PeriodHeader({
         ))}
       </h2>
       {stale ? (
-        <strong>缓存已过期</strong>
+        <strong>{msg("缓存已过期")}</strong>
       ) : active ? (
         <>
-          <strong>进行中</strong>
+          <strong>{msg("进行中")}</strong>
           <PeriodProgress period={period} now={now} />
         </>
       ) : null}
@@ -196,7 +205,7 @@ export function Rotations(props: StageActions & { practice?: Snapshot }) {
   const { snapshot, now } = data;
   const [kind, change] = useState<Slot["kind"]>("battle");
   const [filter, choose] = useState<Filter>("all");
-  const jump = filter === "event" ? "跳到活动" : "跳到时段";
+  const jump = filter === "event" ? msg("跳到活动") : msg("跳到时段");
   const [selected, open] = useState<Selection>();
   const page = useRef<HTMLDivElement>(null);
   const stale = !!snapshot && !fresh(snapshot, now);
@@ -212,12 +221,16 @@ export function Rotations(props: StageActions & { practice?: Snapshot }) {
   return (
     <div className="rotations" data-kind={kind} ref={page}>
       <div className="rotationTools">
-        <div className="rotationFilters" role="group" aria-label="日程类型">
+        <div
+          className="rotationFilters"
+          role="group"
+          aria-label={msg("日程类型")}
+        >
           {(["battle", "coop"] as const).map((k) => (
             <button
               key={k}
               data-guide={k === "coop" ? "rotation-coop" : undefined}
-              aria-label={k === "battle" ? "对战" : "打工"}
+              aria-label={k === "battle" ? msg("对战") : msg("打工")}
               aria-pressed={kind === k}
               onClick={() => {
                 change(k);
@@ -227,33 +240,33 @@ export function Rotations(props: StageActions & { practice?: Snapshot }) {
               {k === "battle" ? (
                 <>
                   <LobbyIcon lobby="regular" size={21} />
-                  对战
+                  {msg("对战")}
                 </>
               ) : (
                 <>
                   <CoopRuleIcon rule="regular" size={22} />
-                  打工
+                  {msg("打工")}
                 </>
               )}
             </button>
           ))}
         </div>
         <select
-          aria-label="日程模式"
+          aria-label={msg("日程模式")}
           data-guide="rotation-mode"
           value={filter}
           onChange={(event) => selectMode(event.target.value as Filter)}
         >
-          <option value="all">全部模式</option>
+          <option value="all">{msg("全部模式")}</option>
           {kind === "battle" && (
             <>
-              <option value="bankara">蛮颓比赛（全部）</option>
-              <option value="festival">祭典（全部）</option>
+              <option value="bankara">{msg("蛮颓比赛（全部）")}</option>
+              <option value="festival">{msg("祭典（全部）")}</option>
             </>
           )}
           {modes(kind, "all").map((g) => (
             <option key={g} value={g}>
-              {groups[g].label}
+              {term(groups[g].label)}
             </option>
           ))}
         </select>
@@ -277,7 +290,7 @@ export function Rotations(props: StageActions & { practice?: Snapshot }) {
           {periods.map((period, i) => (
             <option key={i} value={i}>
               {period.sessions &&
-                (period.slots[0].event ?? groups.event.title) + " · "}
+                term(period.slots[0].event ?? groups.event.title) + " · "}
               {range(period, now)}
             </option>
           ))}
@@ -291,10 +304,10 @@ export function Rotations(props: StageActions & { practice?: Snapshot }) {
             <>
               {!stale && periods[0].start > now && filter !== "event" && (
                 <p className="rotationGap">
-                  当前没有排期，以下为已公布的时段。
+                  {msg("当前没有排期，以下为已公布的时段。")}
                 </p>
               )}
-              <ol className="rotationTimeline" aria-label="日程时间轴">
+              <ol className="rotationTimeline" aria-label={msg("日程时间轴")}>
                 {periods.map((period) => (
                   <li
                     key={
@@ -328,7 +341,9 @@ export function Rotations(props: StageActions & { practice?: Snapshot }) {
                   </li>
                 ))}
               </ol>
-              {!stale && <p className="rotationEnd">后续日程尚未公布</p>}
+              {!stale && (
+                <p className="rotationEnd">{msg("后续日程尚未公布")}</p>
+              )}
             </>
           )}
           {!!result.empty.size && (
@@ -339,23 +354,26 @@ export function Rotations(props: StageActions & { practice?: Snapshot }) {
               {!periods.length && <CalendarClock size={44} />}
               {[...result.empty].map(([status, names]) => (
                 <div className="rotationMissing" key={status}>
-                  <b>{names.map((g) => groups[g].label).join("、")}</b>
+                  <b>{names.map((g) => term(groups[g].label)).join("、")}</b>
                   <span>
                     {status === "cached"
-                      ? "缓存中没有可查阅的时段"
+                      ? msg("缓存中没有可查阅的时段")
                       : status === "festival" && snapshot.festival
-                        ? "祭典 " +
-                          range(snapshot.festival, now) +
-                          " · 具体日程尚未公布"
+                        ? msg(
+                            "祭典 {0} · 具体日程尚未公布",
+                            range(snapshot.festival, now),
+                          )
                         : status === "none"
-                          ? "当前没有排期"
-                          : "后续日程尚未公布"}
+                          ? msg("当前没有排期")
+                          : msg("后续日程尚未公布")}
                   </span>
                 </div>
               ))}
               {!periods.length && filter !== "all" && (
                 <button className="btn" onClick={() => selectMode("all")}>
-                  查看全部{kind === "battle" ? "对战" : "打工"}日程
+                  {msg(
+                    kind === "battle" ? "查看全部对战日程" : "查看全部打工日程",
+                  )}
                 </button>
               )}
             </div>
@@ -365,8 +383,8 @@ export function Rotations(props: StageActions & { practice?: Snapshot }) {
         !data.busy && (
           <div className="rotationBlank">
             <CalendarClock size={40} />
-            <h2>没有可用的排班缓存</h2>
-            <p>公开排班仅供查询，不会添加个人战绩。</p>
+            <h2>{msg("没有可用的排班缓存")}</h2>
+            <p>{msg("公开排班仅供查询，不会添加个人战绩。")}</p>
           </div>
         )
       )}

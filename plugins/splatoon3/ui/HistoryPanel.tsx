@@ -1,3 +1,6 @@
+import { term } from "../i18n/game";
+import { batchName, batchMessage, isUndone } from "../i18n/history";
+import { msg, uiLabel } from "../i18n";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -62,23 +65,21 @@ const effects = {
 };
 const timestamp = (time: number) => day(time) + " " + clock(time);
 const title = (b: Battle) =>
-  [
-    b.title || modeName(b.mode),
-    battleStageName(b),
-    b.weapon,
-  ]
+  [b.title || term(modeName(b.mode)), term(battleStageName(b)), term(b.weapon)]
     .filter(Boolean)
     .join(" · ");
-const gameTime = (b: Battle) => (b.time ? timestamp(b.time) : "时间未记录");
-const shiftTime = (c: CoopShift) => (c.time ? timestamp(c.time) : "时间未记录");
+const gameTime = (b: Battle) =>
+  b.time ? timestamp(b.time) : msg("时间未记录");
+const shiftTime = (c: CoopShift) =>
+  c.time ? timestamp(c.time) : msg("时间未记录");
 const shiftResult = (c: CoopShift) =>
   c.cleared == null
-    ? "结果未知"
+    ? msg("结果未知")
     : c.cleared
-      ? "通关"
+      ? msg("通关")
       : c.clearedWaves !== undefined
-        ? "Wave " + (c.clearedWaves + 1) + " 失败"
-        : "失败";
+        ? msg("Wave {0} 失败", c.clearedWaves + 1)
+        : msg("失败");
 const searchable = (b?: Battle) =>
   b ? [title(b), gameTime(b), b.stage, b.source].join(" ") : "";
 
@@ -107,22 +108,24 @@ function CoopShiftRow({
       <div className="history-line">
         <div>
           <strong>
-            {shift.private && "私人 · "}
-            {shift.stage} · {coopRuleName(shift)}
+            {shift.private && msg("私人 ·") + " "}
+            {term(shift.stage)} · {term(coopRuleName(shift))}
           </strong>
           <small className="history-coop-meta">
             {shiftResult(shift)}
             {shift.goldenEggs !== undefined
-              ? " · 金鲑鱼卵 " + shift.goldenEggs
+              ? " " + msg("· 金鲑鱼卵 {0}", shift.goldenEggs)
               : ""}
             {shift.hazardLevel !== undefined
-              ? " · 危险度 " + shift.hazardLevel + "%"
+              ? " " + msg("· 危险度 {0}%", shift.hazardLevel)
               : ""}
             {" · "}
             {shiftTime(shift)}
           </small>
           {fields && (
-            <small className="history-coop-meta">补全 · {fields}</small>
+            <small className="history-coop-meta">
+              {msg("补全 · {0}", fields)}
+            </small>
           )}
         </div>
         {effect && <b className="history-effect remove">{effect}</b>}
@@ -140,10 +143,10 @@ function Difference({ from, to }: { from: Battle; to: Battle }) {
         </div>
       ))}
       {from.extra?.["关联来源"] !== to.extra?.["关联来源"] && (
-        <div>关联来源变更</div>
+        <div>{msg("关联来源变更")}</div>
       )}
       {!items.length && from.extra?.["关联来源"] === to.extra?.["关联来源"] && (
-        <div>战绩字段无变化</div>
+        <div>{msg("战绩字段无变化")}</div>
       )}
     </div>
   );
@@ -154,16 +157,17 @@ function UndoRow({ item }: { item: UndoBatchItem }) {
       <div className="history-line">
         <Match battle={item.battle} />
         <b className={"history-effect " + item.action}>
-          {effects[item.action]}
+          {uiLabel(effects[item.action])}
         </b>
       </div>
       {item.action === "keep" && (
         <p>
-          保留{item.linked ? "媒体关联及现有内容" : "后续修改"}
-          ，转为待核对的手录对局。
+          {msg("保留")}
+          {item.linked ? msg("媒体关联及现有内容") : msg("后续修改")}
+          {msg("，转为待核对的手录对局。")}
         </p>
       )}
-      {item.action === "unchanged" && <p>当前内容无需回退。</p>}
+      {item.action === "unchanged" && <p>{msg("当前内容无需回退。")}</p>}
       {item.action === "revert" && item.after && (
         <Difference from={item.battle} to={item.after} />
       )}
@@ -247,9 +251,10 @@ export function HistoryPanel({
         ? profile.batches.filter((b) =>
             [
               b.name,
+              batchName(b.name),
               timestamp(b.time),
-              isCoopBatch(b) ? "打工" : "",
-              b.message?.startsWith("已撤销") ? "已撤销" : "",
+              isCoopBatch(b) ? msg("打工") : "",
+              isUndone(b.message) ? msg("已撤销") : "",
             ]
               .join(" ")
               .toLocaleLowerCase()
@@ -264,7 +269,7 @@ export function HistoryPanel({
         ? batchCoops.filter((c) =>
             [
               c.stage,
-              coopRuleName(c),
+              term(coopRuleName(c)),
               shiftResult(c),
               shiftTime(c),
               c.king || "",
@@ -367,19 +372,19 @@ export function HistoryPanel({
           (p) => {
             undoCoopBatch(p, screen.batch.id);
           },
-          () => setNotice("已撤销「" + screen.batch.name + "」"),
+          () => setNotice(msg("已撤销「{0}」", batchName(screen.batch.name))),
         );
       } else {
         update(
           (p) => undoBatch(p, screen.batch.id),
-          () => setNotice("已撤销「" + screen.batch.name + "」"),
+          () => setNotice(msg("已撤销「{0}」", batchName(screen.batch.name))),
         );
       }
       setStack([init({ kind: "batches" })]);
     } else if (screen.kind === "restore" && before) {
       update(
-        (p) => updateBattle(p, before, "恢复修订"),
-        () => setNotice("已恢复战绩，保留了当前笔记、标签和收藏。"),
+        (p) => updateBattle(p, before, msg("恢复修订")),
+        () => setNotice(msg("已恢复战绩，保留了当前笔记、标签和收藏。")),
       );
       back();
     }
@@ -400,51 +405,51 @@ export function HistoryPanel({
     >
       <header className="dt-heading">
         {stack.length > 1 && (
-          <button aria-label="返回上一级" onClick={back}>
+          <button aria-label={msg("返回上一级")} onClick={back}>
             <ArrowLeft size={19} />
           </button>
         )}
         <h2 id="dt-title" tabIndex={-1} ref={heading}>
           {isUndo
-            ? "核对撤销范围"
+            ? msg("核对撤销范围")
             : isRestore
-              ? "核对恢复内容"
+              ? msg("核对恢复内容")
               : batch
                 ? batchIsCoop
-                  ? "本批打工记录"
-                  : "本批修订"
-                : "批次与修订"}
+                  ? msg("本批打工记录")
+                  : msg("本批修订")
+                : msg("批次与修订")}
         </h2>
         <span className="dt-destination">{profile.name}</span>
-        <button aria-label="关闭" onClick={close}>
+        <button aria-label={msg("关闭")} onClick={close}>
           <X size={19} />
         </button>
       </header>
       {stack.length === 1 && (
-        <div className="dt-sources" role="group" aria-label="记录类型">
+        <div className="dt-sources" role="group" aria-label={msg("记录类型")}>
           <button
             aria-pressed={screen.kind === "batches"}
             onClick={() => choose("batches")}
           >
             <FileJson size={16} />
-            导入批次 {profile.batches.length}
+            {msg("导入批次 {0}", profile.batches.length)}
           </button>
           <button
             aria-pressed={screen.kind === "edits"}
             onClick={() => choose("edits")}
           >
             <History size={16} />
-            字段修订 {edits.length}
+            {msg("字段修订 {0}", edits.length)}
           </button>
         </div>
       )}
       {batch && (
         <div className="history-origin">
           <strong>
-            {batch.name}
-            {batchIsCoop && <span className="history-tag">打工</span>}
+            {batchName(batch.name)}
+            {batchIsCoop && <span className="history-tag">{msg("打工")}</span>}
           </strong>
-          <small>{timestamp(batch.time)} 导入</small>
+          <small>{msg("{0} 导入", timestamp(batch.time))}</small>
         </div>
       )}
       {isUndo ? (
@@ -453,7 +458,7 @@ export function HistoryPanel({
             <p>
               {batchCoops.length ? (
                 <>
-                  将移除{" "}
+                  {msg("将移除")}{" "}
                   <b>
                     {
                       batchCoops.filter(
@@ -461,10 +466,12 @@ export function HistoryPanel({
                       ).length
                     }
                   </b>{" "}
-                  场打工记录。保留笔记、收藏和录像关联，回退本批补全的未改动字段。
+                  {msg(
+                    "场打工记录。保留笔记、收藏和录像关联，回退本批补全的未改动字段。",
+                  )}
                 </>
               ) : (
-                "本批打工记录已不在档案中，确认后将清理批次记录。"
+                msg("本批打工记录已不在档案中，确认后将清理批次记录。")
               )}
             </p>
           ) : (
@@ -472,22 +479,25 @@ export function HistoryPanel({
               <p>
                 {removed ? (
                   <>
-                    将移除 <b>{removed}</b> 局。
+                    {msg("将移除")} <b>{removed}</b> {msg("局。")}
                   </>
                 ) : (
-                  "所有对局都会保留。"
+                  msg("所有对局都会保留。")
                 )}
                 {filter !== "all"
-                  ? "筛选只影响预览，确认后将撤销整批。"
-                  : "撤销仅影响本机档案。"}
+                  ? msg("筛选只影响预览，确认后将撤销整批。")
+                  : msg("撤销仅影响本机档案。")}
               </p>
               {!!undo.length && (
                 <div
                   className="dt-chips"
                   role="group"
-                  aria-label="按撤销结果筛选"
+                  aria-label={msg("按撤销结果筛选")}
                 >
-                  {[{ key: "all", label: "全部", n: undo.length }, ...counts]
+                  {[
+                    { key: "all", label: msg("全部"), n: undo.length },
+                    ...counts,
+                  ]
                     .filter((c) => c.n)
                     .map((c) => (
                       <button
@@ -495,7 +505,7 @@ export function HistoryPanel({
                         aria-pressed={filter === c.key}
                         onClick={() => change({ filter: c.key, limit: 30 })}
                       >
-                        {c.label} {c.n}
+                        {uiLabel(c.label)} {c.n}
                       </button>
                     ))}
                 </div>
@@ -509,19 +519,19 @@ export function HistoryPanel({
             <Search size={16} />
             <input
               type="search"
-              aria-label="搜索历史"
+              aria-label={msg("搜索历史")}
               value={query}
               placeholder={
                 screen.kind === "batches"
-                  ? "搜索文件名、用户名或导入日期"
+                  ? msg("搜索文件名、用户名或导入日期")
                   : batchIsCoop
-                    ? "搜索场地、规则、头目或日期"
-                    : "搜索标题、场地、武器或日期"
+                    ? msg("搜索场地、规则、头目或日期")
+                    : msg("搜索标题、场地、武器或日期")
               }
               onChange={(e) => change({ query: e.target.value, limit: 30 })}
             />
             <small role="status">
-              {count} {screen.kind === "batches" ? "批" : "条"}
+              {count} {screen.kind === "batches" ? msg("批") : msg("条")}
             </small>
           </div>
         )
@@ -536,14 +546,16 @@ export function HistoryPanel({
           <div className="history-restore">
             <Match battle={screen.current} />
             <p>
-              恢复到 {timestamp(screen.revision.time)}{" "}
-              修订之前。以下为当前值和恢复后的值。
+              {msg("恢复到 {0}", timestamp(screen.revision.time))}{" "}
+              {msg("修订之前。以下为当前值和恢复后的值。")}
             </p>
             <Difference from={screen.current} to={before} />
             <p>
               {unchanged
-                ? "当前战绩与修订前一致，无需恢复。"
-                : "保留现有笔记、标签、收藏和场次。本次恢复也会记入修订记录。"}
+                ? msg("当前战绩与修订前一致，无需恢复。")
+                : msg(
+                    "保留现有笔记、标签、收藏和场次。本次恢复也会记入修订记录。",
+                  )}
             </p>
           </div>
         ) : !count ? (
@@ -551,23 +563,23 @@ export function HistoryPanel({
             <History size={26} />
             <strong>
               {needle
-                ? "没有匹配的记录"
+                ? msg("没有匹配的记录")
                 : isUndo
                   ? batchIsCoop
-                    ? "本批打工记录已不在档案中"
-                    : "本批对局已不在档案中"
+                    ? msg("本批打工记录已不在档案中")
+                    : msg("本批对局已不在档案中")
                   : screen.kind === "batches"
-                    ? "还没有导入批次"
+                    ? msg("还没有导入批次")
                     : batchIsCoop
-                      ? "本批打工记录已不在档案中"
-                      : "还没有修订记录"}
+                      ? msg("本批打工记录已不在档案中")
+                      : msg("还没有修订记录")}
             </strong>
             {needle && (
               <button
                 className="btn"
                 onClick={() => change({ query: "", limit: 30 })}
               >
-                清空搜索
+                {msg("清空搜索")}
               </button>
             )}
           </div>
@@ -582,10 +594,10 @@ export function HistoryPanel({
                   fields={updates.get(shift.id)}
                   effect={
                     updates.has(shift.id)
-                      ? "回退补全"
+                      ? msg("回退补全")
                       : keepShift(shift)
-                        ? "保留"
-                        : "移除"
+                        ? msg("保留")
+                        : msg("移除")
                   }
                 />
               ))
@@ -596,7 +608,7 @@ export function HistoryPanel({
           )
         ) : screen.kind === "batches" ? (
           batches.slice(0, limit).map((b) => {
-            const undone = b.message?.startsWith("已撤销");
+            const undone = isUndone(b.message);
             const cloud =
               b.name.startsWith("stat.ink ") ||
               b.name.startsWith("Splashcat @");
@@ -607,8 +619,10 @@ export function HistoryPanel({
                   {cloud ? <CloudDownload size={20} /> : <FileJson size={20} />}
                   <div>
                     <strong>
-                      {b.name}
-                      {coop && <span className="history-tag">打工</span>}
+                      {batchName(b.name)}
+                      {coop && (
+                        <span className="history-tag">{msg("打工")}</span>
+                      )}
                     </strong>
                     <small>{timestamp(b.time)}</small>
                   </div>
@@ -617,7 +631,7 @@ export function HistoryPanel({
                       undone ? "history-effect" : "history-effect keep"
                     }
                   >
-                    {undone ? "已撤销" : "写入 " + b.count + " 条"}
+                    {undone ? msg("已撤销") : msg("写入 {0} 条", b.count)}
                   </b>
                 </div>
                 {!undone &&
@@ -627,37 +641,37 @@ export function HistoryPanel({
                         className="btn"
                         onClick={() => push({ kind: "batch", batch: b })}
                       >
-                        查看批次
+                        {msg("查看批次")}
                       </button>
                       <button
                         className="history-undo"
                         onClick={() => push({ kind: "undo", batch: b })}
                       >
                         <Undo2 size={15} />
-                        撤销本批
+                        {msg("撤销本批")}
                       </button>
                     </div>
                   ) : (
                     <div className="history-actions">
                       <button className="btn" onClick={() => openBatch(b.id)}>
-                        查看本批对局
+                        {msg("查看本批对局")}
                       </button>
                       <button onClick={() => push({ kind: "batch", batch: b })}>
-                        查看修订
+                        {msg("查看修订")}
                       </button>
                       <button
                         className="history-undo"
                         onClick={() => push({ kind: "undo", batch: b })}
                       >
                         <Undo2 size={15} />
-                        撤销批次
+                        {msg("撤销批次")}
                       </button>
                     </div>
                   ))}
                 {b.message && (
                   <details>
-                    <summary>导入明细</summary>
-                    <p>{b.message}</p>
+                    <summary>{msg("导入明细")}</summary>
+                    <p>{batchMessage(b.message)}</p>
                   </details>
                 )}
               </article>
@@ -683,12 +697,12 @@ export function HistoryPanel({
                 <div className="history-line">
                   <Match battle={b} />
                   <div className="history-date">
-                    {r.label}
+                    {uiLabel(r.label)}
                     <small>{timestamp(r.time)}</small>
                   </div>
                 </div>
                 {r.before && r.after && (
-                  <p>{diff(r.before, r.after) || "来源或附加信息变更"}</p>
+                  <p>{diff(r.before, r.after) || msg("来源或附加信息变更")}</p>
                 )}
                 {current ? (
                   <div className="history-actions">
@@ -699,7 +713,7 @@ export function HistoryPanel({
                         detail(b.id);
                       }}
                     >
-                      打开对局
+                      {msg("打开对局")}
                     </button>
                     {r.before && (
                       <button
@@ -707,12 +721,12 @@ export function HistoryPanel({
                           push({ kind: "restore", revision: r, current })
                         }
                       >
-                        恢复修订前
+                        {msg("恢复修订前")}
                       </button>
                     )}
                   </div>
                 ) : (
-                  <p>此对局已移除</p>
+                  <p>{msg("此对局已移除")}</p>
                 )}
               </article>
             );
@@ -723,14 +737,14 @@ export function HistoryPanel({
             className="btn dt-more"
             onClick={() => change({ limit: limit + 50 })}
           >
-            再显示 {Math.min(50, count - limit)} 条
+            {msg("再显示")} {Math.min(50, count - limit)} {msg("条")}
           </button>
         )}
       </section>
       {(isUndo || isRestore) && (
         <footer>
           <button className="btn" onClick={back}>
-            取消
+            {msg("取消")}
           </button>
           <button
             className={"btn " + (isUndo ? "history-danger" : "primary")}
@@ -738,7 +752,7 @@ export function HistoryPanel({
             onClick={confirm}
           >
             {isUndo ? <Undo2 size={16} /> : <Check size={16} />}
-            {isUndo ? "确认撤销整批" : "确认恢复"}
+            {isUndo ? msg("确认撤销整批") : msg("确认恢复")}
           </button>
         </footer>
       )}

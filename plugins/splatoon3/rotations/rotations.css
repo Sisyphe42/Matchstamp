@@ -58,7 +58,7 @@
 .rotationSource .rotationZone {
   display: none;
 }
-.rotationTools select[aria-label="日程模式"] {
+.rotationTools select[data-guide="rotation-mode"] {
   width: 168px;
 }
 .rotationJump:disabled {
@@ -1061,7 +1061,7 @@
     gap: 4px;
     font-size: 15px;
   }
-  .rotationTools select[aria-label="日程模式"],
+  .rotationTools select[data-guide="rotation-mode"],
   .rotationTools .rotationJump {
     width: 100%;
     padding: 6px 7px;

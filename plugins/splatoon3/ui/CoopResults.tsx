@@ -1,5 +1,12 @@
+import { term } from "../i18n/game";
+import { msg } from "../i18n";
 import { useState } from "react";
-import type { CoopBossStat, CoopPlayer, CoopShift, CoopWave } from "../../../sdk/compat";
+import type {
+  CoopBossStat,
+  CoopPlayer,
+  CoopShift,
+  CoopWave,
+} from "../../../sdk/compat";
 import {
   coopBossCanonicalName,
   coopEventCanonicalName,
@@ -42,13 +49,13 @@ function SmallLabel({ children }: { children: string }) {
 function Tide({ wave }: { wave: CoopWave }) {
   if (!wave.tide) return null;
   return (
-    <span className="coopTide">
+    <span className="coopTide" title={term(coopTideName(wave.tide))}>
       <TideIcon
         tide={tideClass(wave.tide)}
         night={Boolean(wave.event)}
         size={22}
       />
-      {coopTideName(wave.tide)}
+      {term(coopTideName(wave.tide))}
     </span>
   );
 }
@@ -58,9 +65,9 @@ function Specials({ names }: { names?: string[] }) {
   return (
     <span className="coopSpecials">
       {names.map((name, i) => (
-        <span key={i} title={name}>
+        <span key={i} title={term(name)}>
           <SpecialIcon mode="coop" name={name} size={21} />
-          <span className="sr-only">{name}</span>
+          <span className="sr-only">{term(name)}</span>
         </span>
       ))}
     </span>
@@ -82,7 +89,12 @@ function WaveRow({
       ? Math.round((delivered / quota) * 100)
       : undefined;
   return (
-    <tr className="coopWaveRow" data-wave={w.num} data-quota={quota} data-delivered={delivered}>
+    <tr
+      className="coopWaveRow"
+      data-wave={w.num}
+      data-quota={quota}
+      data-delivered={delivered}
+    >
       <th scope="row" className="coopWaveNum">
         WAVE {w.num}
         {w.hazardLevel != null && (
@@ -93,20 +105,20 @@ function WaveRow({
         <Tide wave={w} />
       </td>
       <td className="coopWaveEvent">
-        {w.event && coopEventCanonicalName(w.event)}
+        {w.event && term(coopEventCanonicalName(w.event))}
       </td>
       <td className="coopDelivery">
-        <SmallLabel>交付 / 目标</SmallLabel>
+        <SmallLabel>{msg("交付 / 目标")}</SmallLabel>
         <div className="coopWaveQuota">
           {pct != null && quota != null && delivered != null && (
             <span
               className="coopWaveBar"
               role="progressbar"
-              aria-label={`WAVE ${w.num} 金鲑鱼卵交付数量`}
+              aria-label={msg("WAVE {0} 金鲑鱼卵交付数量", w.num)}
               aria-valuenow={delivered}
               aria-valuemin={0}
               aria-valuemax={maxEggs}
-              aria-valuetext={`交付 ${delivered}，目标配额 ${quota}`}
+              aria-valuetext={msg("交付 {0}，目标配额 {1}", delivered, quota)}
               title={`${pct}%`}
             >
               <i
@@ -126,7 +138,7 @@ function WaveRow({
         </div>
       </td>
       <td className="coopPop">
-        <SmallLabel>出现数量</SmallLabel>
+        <SmallLabel>{msg("出现数量")}</SmallLabel>
         {w.appearances ?? "—"}
       </td>
       {showSpecials && (
@@ -141,7 +153,7 @@ function WaveRow({
               {w.cleared ? "GJ!" : "NG"}
             </span>
             <span className="coopOutcomeText">
-              {w.cleared ? "通关" : "失败"}
+              {w.cleared ? msg("通关") : msg("失败")}
             </span>
           </span>
         )}
@@ -176,24 +188,25 @@ export function WaveResults({ shift }: { shift: CoopShift }) {
       {shift.king && (
         <span className="coopKingName">
           <CoopBossIcon name={shift.king} size={28} />
-          <span className="sr-only">头目鲑鱼 </span>
-          <b>{shift.king}</b>
+          <span className="sr-only">{msg("头目鲑鱼")} </span>
+          <b>{term(shift.king)}</b>
         </span>
       )}
       {extra?.event && extra.event !== shift.king && (
-        <span>{coopEventCanonicalName(extra.event)}</span>
+        <span>{term(coopEventCanonicalName(extra.event))}</span>
       )}
       <ScalesInline scales={shift.scales} />
       {health.length > 0 && (
         <div className="coopKingHealth">
           {health.map(({ name, percent }) => (
             <span key={name}>
-              {name !== shift.king && name + " "}剩余血量
+              {name !== shift.king && term(name) + " "}
+              {msg("剩余血量")}
               <meter
                 min={0}
                 max={100}
                 value={percent}
-                aria-label={`${name}剩余血量`}
+                aria-label={msg("{0}剩余血量", term(name))}
               />
               <b>{percent}%</b>
             </span>
@@ -204,7 +217,7 @@ export function WaveResults({ shift }: { shift: CoopShift }) {
   );
   const result = defeated != null && (
     <span className={"coopStatus " + (defeated ? "clear" : "fail")}>
-      {defeated ? "已击倒" : "未击倒"}
+      {defeated ? msg("已击倒") : msg("未击倒")}
     </span>
   );
   if (!waves.length && !shift.king && !rewards && defeated == null) return null;
@@ -212,32 +225,32 @@ export function WaveResults({ shift }: { shift: CoopShift }) {
     <section className="coopSection">
       <h3 className="detailHeading">
         {waves.length
-          ? "WAVE 明细"
+          ? msg("WAVE 明细")
           : shift.king || defeated != null
-            ? "头目鲑鱼"
-            : "鳞片"}
+            ? msg("头目鲑鱼")
+            : msg("鳞片")}
       </h3>
       <div className="coopLedger">
         {regular.length > 0 && (
-          <table className="coopWaveTable" aria-label="WAVE 明细">
+          <table className="coopWaveTable" aria-label={msg("WAVE 明细")}>
             <thead>
               <tr>
                 <th scope="col">WAVE</th>
-                <th scope="col">潮位</th>
-                <th scope="col">特殊状况</th>
+                <th scope="col">{msg("潮位")}</th>
+                <th scope="col">{msg("特殊状况")}</th>
                 <th scope="col" className="coopDelivery">
-                  <EggIcon kind="golden" size={16} /> 交付 / 目标配额
+                  <EggIcon kind="golden" size={16} /> {msg("交付 / 目标配额")}
                 </th>
                 <th scope="col" className="coopPop">
-                  出现数量
+                  {msg("出现数量")}
                 </th>
                 {showSpecials && (
                   <th scope="col" className="coopSpecialCell">
-                    特殊武器
+                    {msg("特殊武器")}
                   </th>
                 )}
                 <th scope="col" className="coopWaveResult">
-                  结果
+                  {msg("结果")}
                 </th>
               </tr>
             </thead>
@@ -290,44 +303,42 @@ function crewStatsFor(species?: CoopPlayer["species"]) {
   return [
     {
       key: "golden",
-      label: "金鲑鱼卵",
+      label: msg("金鲑鱼卵"),
       icon: <EggIcon kind="golden" size={18} />,
     },
-    { key: "power", label: "鲑鱼卵", icon: <EggIcon kind="power" size={18} /> },
+    {
+      key: "power",
+      label: msg("鲑鱼卵"),
+      icon: <EggIcon kind="power" size={18} />,
+    },
     {
       key: "rescues",
-      label: "救援",
+      label: msg("救援"),
       icon: <RescueIcon kind="rescue" species={species} size={19} />,
     },
     {
       key: "rescued",
-      label: "被救助",
+      label: msg("被救助"),
       icon: <RescueIcon kind="rescued" species={species} size={19} />,
     },
     {
       key: "bosses",
-      label: "巨大鲑鱼",
+      label: msg("巨大鲑鱼"),
       icon: <CoopRuleIcon rule="regular" size={19} />,
     },
   ] as const;
 }
 
-const crewStats = crewStatsFor();
+type CrewStat = ReturnType<typeof crewStatsFor>[number];
 
-function CrewValue({
-  player,
-  stat,
-}: {
-  player: CoopPlayer;
-  stat: (typeof crewStats)[number];
-}) {
+function CrewValue({ player, stat }: { player: CoopPlayer; stat: CrewStat }) {
   const assists = stat.key === "golden" ? player.assist : undefined;
   return (
     <span className="coopValue">
       {player[stat.key] ?? "—"}
       {assists != null && assists > 0 && (
-        <span className="coopAssists" title={`助攻 ${assists}`}>
-          <span className="sr-only">助攻 </span>+{assists}
+        <span className="coopAssists" title={msg("助攻 {0}", assists)}>
+          <span className="sr-only">{msg("助攻")} </span>+{assists}
         </span>
       )}
     </span>
@@ -356,7 +367,7 @@ function CoopPlayerKit({
     <>
       {player.weapons?.some(Boolean) && (
         <section className="pcSection">
-          <h3 className="pcSectionTitle">使用的武器</h3>
+          <h3 className="pcSectionTitle">{msg("使用的武器")}</h3>
           <div className="pcWeaponShowcase coopWeapons">
             {player.weapons.map((name, i) => {
               if (!name) return null;
@@ -379,7 +390,7 @@ function CoopPlayerKit({
                   ) : (
                     <WeaponSticker name={name} inline />
                   )}
-                  <b className="pcGearPieceName">{name}</b>
+                  <b className="pcGearPieceName">{term(name)}</b>
                 </div>
               );
             })}
@@ -388,18 +399,18 @@ function CoopPlayerKit({
       )}
       {(player.special || player.uniform) && (
         <section className="pcSection">
-          <h3 className="pcSectionTitle">使用的装备</h3>
+          <h3 className="pcSectionTitle">{msg("使用的装备")}</h3>
           <div className="pcGearGrid coopGear">
             {player.special && (
               <div className="pcGearCol">
-                <span className="pcGearSlotTag">特殊武器</span>
+                <span className="pcGearSlotTag">{msg("特殊武器")}</span>
                 <SpecialIcon mode="coop" name={player.special} size={54} />
-                <b className="pcGearPieceName">{player.special}</b>
+                <b className="pcGearPieceName">{term(player.special)}</b>
               </div>
             )}
             {player.uniform && (
               <div className="pcGearCol">
-                <span className="pcGearSlotTag">工作服</span>
+                <span className="pcGearSlotTag">{msg("工作服")}</span>
                 {suit && (
                   <img
                     className="pcHiIcon"
@@ -409,7 +420,7 @@ function CoopPlayerKit({
                     height={64}
                   />
                 )}
-                <b className="pcGearPieceName">{player.uniform}</b>
+                <b className="pcGearPieceName">{term(player.uniform)}</b>
               </div>
             )}
           </div>
@@ -417,7 +428,7 @@ function CoopPlayerKit({
       )}
       {recorded.length > 0 && (
         <section className="pcSection">
-          <h3 className="pcSectionTitle">个人表现</h3>
+          <h3 className="pcSectionTitle">{msg("个人表现")}</h3>
           <dl className="coopPlayerStats">
             {recorded.map((stat) => (
               <div key={stat.key}>
@@ -450,18 +461,18 @@ export function CoopCrew({ shift }: { shift: CoopShift }) {
         title={
           <>
             <CoopRuleIcon rule={shift.rule} size={24} />
-            <b className="rosterTeamName">成员表现</b>
+            <b className="rosterTeamName">{msg("成员表现")}</b>
           </>
         }
       >
-        <table className="roster coopCrewTable" aria-label="成员表现">
+        <table className="roster coopCrewTable" aria-label={msg("成员表现")}>
           <thead>
             <tr>
               <th scope="col">
-                <span className="sr-only">玩家</span>
+                <span className="sr-only">{msg("玩家")}</span>
               </th>
-              <th scope="col">武器</th>
-              {crewStats.map(({ key, label, icon }) => (
+              <th scope="col">{msg("武器")}</th>
+              {crewStatsFor().map(({ key, label, icon }) => (
                 <th key={key} scope="col" className="rosterNumTh">
                   <span className="coopStatHead" title={label}>
                     {icon}
@@ -482,18 +493,25 @@ export function CoopCrew({ shift }: { shift: CoopShift }) {
                     (player.me ? " mine" : "") +
                     (player.disconnected ? " disconnected" : "")
                   }
-                  data-summary={`交付 ${player.golden ?? "—"} · 救援 ${player.rescues ?? "—"} · 被救助 ${player.rescued ?? "—"}`}
+                  data-summary={msg(
+                    "交付 {0} · 救援 {1} · 被救助 {2}",
+                    player.golden ?? "—",
+                    player.rescues ?? "—",
+                    player.rescued ?? "—",
+                  )}
                   onClick={openCard}
                 >
                   <RosterPlayerCell player={player} openCard={openCard} />
                   <td className="rosterWeaponCell">
                     <span className="coopCrewKit">
-                      {player.weapons?.map((name, j) => !name ? null : (
-                        <span key={j} title={name}>
-                          <WeaponSticker name={name} inline />
-                          <span className="sr-only">{name}</span>
-                        </span>
-                      ))}
+                      {player.weapons?.map((name, j) =>
+                        !name ? null : (
+                          <span key={j} title={term(name)}>
+                            <WeaponSticker name={name} inline />
+                            <span className="sr-only">{term(name)}</span>
+                          </span>
+                        ),
+                      )}
                       {player.special && (
                         <span className="coopSpecial" title={player.special}>
                           <SpecialIcon
@@ -501,12 +519,14 @@ export function CoopCrew({ shift }: { shift: CoopShift }) {
                             name={player.special}
                             size={23}
                           />
-                          <span className="sr-only">{player.special}</span>
+                          <span className="sr-only">
+                            {term(player.special)}
+                          </span>
                         </span>
                       )}
                     </span>
                   </td>
-                  {crewStats.map((stat, k) => (
+                  {crewStatsFor().map((stat, k) => (
                     <td key={stat.key} className={"rosterNum rosterNum-" + k}>
                       <span className="rosterSmallLabel" aria-hidden="true">
                         {stat.label}
@@ -525,7 +545,7 @@ export function CoopCrew({ shift }: { shift: CoopShift }) {
           variant="coop"
           player={active}
           teamInk={teamInk}
-          teamLabel="熊先生商会"
+          teamLabel={msg("熊先生商会")}
           close={() => setActive(null)}
         >
           <CoopPlayerKit player={active} shift={shift} />
@@ -545,21 +565,21 @@ export function BossCard({ boss }: { boss: CoopBossStat }) {
   return (
     <div className="coopBossCard">
       <CoopBossIcon name={name} size={36} />
-      <b>{name}</b>
+      <b>{term(name)}</b>
       <span className="coopBossBar" aria-hidden="true">
         <i className="teamFill" style={{ width: width(teamDefeated) }} />
         <i className="meFill" style={{ width: width(defeated) }} />
       </span>
       <span className="coopBossCount">
-        <span className="sr-only">全队击倒 </span>
+        <span className="sr-only">{msg("全队击倒")} </span>
         <b>{teamDefeated ?? "—"}</b>
         {defeated != null && (
           <span className="coopPersonal">
-            (<span className="sr-only">我击倒 </span>
+            (<span className="sr-only">{msg("我击倒")} </span>
             <b>{defeated}</b>)
           </span>
         )}
-        /<span className="sr-only">出现 </span>
+        /<span className="sr-only">{msg("出现")} </span>
         {appearances ?? "—"}
       </span>
     </div>

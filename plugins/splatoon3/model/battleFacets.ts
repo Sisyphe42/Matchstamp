@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import { type Battle, duration } from "../../../sdk/compat";
 import { weaponKit } from "./weaponKits";
 
@@ -34,8 +35,10 @@ export function readDuration(option: string) {
 
 export function durationLabel(seconds: number, margin = defaultMargin) {
   return margin
-    ? duration(Math.max(0, seconds - margin)) +
-        " 至 " +
-        duration(seconds + margin)
+    ? msg(
+        "{0} 至 {1}",
+        duration(Math.max(0, seconds - margin)),
+        duration(seconds + margin),
+      )
     : duration(seconds);
 }

@@ -1,3 +1,5 @@
+import { term } from "../i18n/game";
+import { msg, uiLabel } from "../i18n";
 import {
   BattleFlags,
   FilterHit,
@@ -14,7 +16,13 @@ import { RuleIcon } from "./RuleIcon";
 import { LobbyIcon, RankTierIcon } from "./GameIcons";
 import { WeaponSticker } from "./Stickers";
 import { battleStageName, stageImage } from "./stageArt";
-import { day, clock, duration, type Actions, type Battle } from "../../../sdk/compat";
+import {
+  day,
+  clock,
+  duration,
+  type Actions,
+  type Battle,
+} from "../../../sdk/compat";
 import { lobbyName, modeName } from "../model/labels";
 import { eligible } from "../model/workspaceCore";
 import "./battleCards.css";
@@ -31,13 +39,21 @@ type Props = {
 
 function Result({ b, append }: { b: Battle; append: Append }) {
   const result =
-    b.result === "win" ? "WIN!" : b.result === "lose" ? "LOSE..." : "未定";
-  const unit = b.scoreUnit || "";
-  const suffix = unit === "分" ? "" : unit;
+    b.result === "win" ? "WIN!" : b.result === "lose" ? "LOSE..." : msg("未定");
+  const unit = uiLabel(b.scoreUnit || "");
+  const suffix = b.scoreUnit === "分" ? "" : unit;
   const label =
     b.third == null
-      ? `我方 ${b.ours}${unit}，对方 ${b.theirs}${unit}`
-      : `我方 ${b.ours}${unit}，第二队 ${b.theirs}${unit}，第三队 ${b.third}${unit}`;
+      ? msg("我方 {0}{1}，对方 {2}{3}", b.ours, unit, b.theirs, unit)
+      : msg(
+          "我方 {0}{1}，第二队 {2}{3}，第三队 {4}{5}",
+          b.ours,
+          unit,
+          b.theirs,
+          unit,
+          b.third,
+          unit,
+        );
   return (
     <span className="bcResult">
       <span className={"bcOutcome " + b.result}>
@@ -57,7 +73,7 @@ function Result({ b, append }: { b: Battle; append: Append }) {
             append={append}
             field="score"
             label={label}
-            title={"追加筛选 · " + label}
+            title={msg("追加筛选 · {0}", label)}
           >
             {b.ours}
             {suffix}
@@ -78,9 +94,7 @@ function Result({ b, append }: { b: Battle; append: Append }) {
   );
 }
 
-function cardPowerIconKind(
-  kind?: string,
-): "anarchy" | "x" | "fest" | "event" {
+function cardPowerIconKind(kind?: string): "anarchy" | "x" | "fest" | "event" {
   if (!kind) return "anarchy";
   if (/x/i.test(kind)) return "x";
   if (/祭典|fest/i.test(kind)) return "fest";
@@ -113,17 +127,19 @@ export function BattleCards({
       {page.map((b) => {
         const hit = { b, append };
         const stageNameText = battleStageName(b);
-        const stage = stageNameText || b.title || "场地待补";
+        const stage = term(stageNameText) || b.title || msg("场地待补");
         const scene = stageImage(stageNameText);
-        const stamp = b.time ? day(b.time) + " " + clock(b.time) : "时间待补";
-        const name = modeName(b.mode);
+        const stamp = b.time
+          ? day(b.time) + " " + clock(b.time)
+          : msg("时间待补");
+        const name = term(modeName(b.mode));
         const hasMedia = linked.has(b.id);
         const stats = [
-          ["纯击倒", b.kills],
-          ["助攻", b.assists],
-          ["阵亡", b.deaths],
-          ["特殊", b.specials],
-          ["涂地", b.ink != null ? `${b.ink}p` : undefined],
+          [msg("纯击倒"), b.kills],
+          [msg("助攻"), b.assists],
+          [msg("阵亡"), b.deaths],
+          [msg("特殊"), b.specials],
+          [msg("涂地"), b.ink != null ? `${b.ink}p` : undefined],
         ] as const;
         const rank = b.rankAfter ?? b.rankBefore;
         const powerVal = b.powerAfter ?? b.powerBefore;
@@ -131,18 +147,18 @@ export function BattleCards({
           b.powerKind === "X 战力"
             ? "X"
             : b.powerKind === "蛮颓开放分"
-              ? "开放"
+              ? msg("开放")
               : b.powerKind === "活动战力"
-                ? "活动"
+                ? msg("活动")
                 : b.powerKind === "祭典战力"
-                  ? "祭典"
+                  ? msg("祭典")
                   : b.powerKind === "武器战力"
-                    ? "武器"
-                    : b.powerKind || "战力";
+                    ? msg("武器")
+                    : uiLabel(b.powerKind || "") || msg("战力");
         const powerTag =
           powerVal != null ? `${powerPrefix} ${Math.round(powerVal)}` : "";
         const medalCount = b.medals?.length ?? 0;
-        const lobbyLabel = b.lobby ? lobbyName(b.lobby) : "";
+        const lobbyLabel = b.lobby ? term(lobbyName(b.lobby)) : "";
         const hasRich = Boolean(
           lobbyLabel || rank || powerTag || medalCount > 0,
         );
@@ -176,8 +192,8 @@ export function BattleCards({
                   <FilterHit
                     {...hit}
                     field="stage"
-                    label={"筛选场地 " + stage}
-                    title={"追加筛选 · " + stage}
+                    label={msg("筛选场地 {0}", stage)}
+                    title={msg("追加筛选 · {0}", stage)}
                   >
                     <img
                       className="bcStage"
@@ -202,7 +218,7 @@ export function BattleCards({
                       <FilterHit
                         {...hit}
                         field={!stageNameText && b.title ? "title" : "stage"}
-                        title={"追加筛选 · " + stage}
+                        title={msg("追加筛选 · {0}", stage)}
                       >
                         {stage}
                       </FilterHit>
@@ -232,7 +248,7 @@ export function BattleCards({
                 <b>
                   <FilterHit {...hit} field="weapon">
                     <WeaponSticker name={b.weapon} inline />
-                    {b.weapon || "武器待补"}
+                    {term(b.weapon) || msg("武器待补")}
                   </FilterHit>
                 </b>
                 <TimeFilters {...hit} session={sessions.get(b.id)} card />
@@ -255,7 +271,7 @@ export function BattleCards({
                           cardRankTierClass(rank) +
                           (b.rankUp ? " bcRankUp" : "")
                         }
-                        title={b.rankUp ? `${rank} · 升段战` : rank}
+                        title={b.rankUp ? msg("{0} · 升段战", rank) : rank}
                       >
                         <RankTierIcon kind="anarchy" size={14} />
                         {rank}
@@ -266,7 +282,7 @@ export function BattleCards({
                     <FilterHit {...hit} field="power">
                       <span
                         className="bcChip bcPower"
-                        title={`${b.powerKind || "战力"} ${powerVal}`}
+                        title={`${uiLabel(b.powerKind || "") || msg("战力")} ${powerVal}`}
                       >
                         <RankTierIcon
                           kind={cardPowerIconKind(b.powerKind)}
@@ -305,26 +321,26 @@ export function BattleCards({
               {!eligible(b) && (
                 <span className="bcIssue">
                   <FilterHit {...hit} field="status">
-                    {b.issue || "未纳入常规统计"}
+                    {uiLabel(b.issue || "") || msg("未纳入常规统计")}
                   </FilterHit>
                 </span>
               )}
             </div>
             <button
               className="bcOpen"
-              aria-label={"查看对局 " + stage + " " + stamp}
-              title="查看详情"
+              aria-label={msg("查看对局 {0} {1}", stage, stamp)}
+              title={msg("查看详情")}
               onClick={() => a.detail(b.id)}
             >
               <ArrowUpRight size={18} />
             </button>
             <label
               className="bcCheck"
-              title={selected.has(b.id) ? "取消选择" : "选择对局"}
+              title={selected.has(b.id) ? msg("取消选择") : msg("选择对局")}
             >
               <input
                 type="checkbox"
-                aria-label={`选择 ${stage} ${stamp}`}
+                aria-label={msg("选择 {0} {1}", stage, stamp)}
                 checked={selected.has(b.id)}
                 onChange={(e) => toggle(b.id, e.target.checked)}
               />

@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import type { Battle, CoopShift, Profile } from "../../../sdk/compat";
 
 type Row = Battle | CoopShift;
@@ -62,10 +63,10 @@ function incomingAccounts(rows: Identity[]) {
   const incoming = new Map<string, string>();
   for (const { source, account } of rows) {
     if (!providers.includes(source)) continue;
-    if (!account) throw Error("缺少 " + source + " 账号，无法校验来源。");
+    if (!account) throw Error(msg("缺少 {0} 账号，无法校验来源。", source));
     if (incoming.has(source) && incoming.get(source) !== account)
       throw Error(
-        "文件包含多个 " + source + " 账号，请按账号拆分并分别导入独立档案。",
+        msg("文件包含多个 {0} 账号，请按账号拆分并分别导入独立档案。", source),
       );
     incoming.set(source, account);
   }
@@ -73,7 +74,7 @@ function incomingAccounts(rows: Identity[]) {
 }
 
 const mismatch = (title: string) =>
-  title + "。请切换到独立档案，或重新核对后强行导入。";
+  msg("{0}。请切换到独立档案，或重新核对后强行导入。", title);
 
 export function checkAccounts(
   existing: Identity[],
@@ -85,7 +86,7 @@ export function checkAccounts(
   for (const [source, id] of incoming) {
     const previous = accounts(existing, source);
     if (previous.size && !previous.has(id))
-      throw Error(mismatch(source + " 账号与当前档案不一致"));
+      throw Error(mismatch(msg("{0} 账号与当前档案不一致", source)));
   }
 }
 
@@ -138,7 +139,7 @@ export function reviewImport(p: Profile, rows: Row[]): ImportReview {
         warning: {
           kind: "account",
           key: JSON.stringify([batch, source, [...previous].sort(), id]),
-          title: source + " 账号与当前档案不一致",
+          title: msg("{0} 账号与当前档案不一致", source),
           previous:
             previous.size === 1
               ? accountLabel(existing, source, [...previous][0])
@@ -164,7 +165,7 @@ export function reviewImport(p: Profile, rows: Row[]): ImportReview {
         [...past].sort(),
         [...next].sort(),
       ]),
-      title: "本人名牌与历史记录不同",
+      title: msg("本人名牌与历史记录不同"),
       previous: [...past].join("、"),
       incoming: [...next].join("、"),
     },

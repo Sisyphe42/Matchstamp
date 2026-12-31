@@ -1,3 +1,4 @@
+import { uiLabel } from "../i18n";
 import { defaultMargin } from "../model/battleFacets";
 
 type Explanation = readonly [name: string, detail: string];
@@ -25,7 +26,7 @@ const fields: Record<string, Explanation> = {
   ],
   duration: [
     "局时范围",
-    `以这局时长为中心，默认前后各 ${defaultMargin} 秒。用顶部条件旁的下拉框调整范围，选「精确」只匹配相同秒数。`,
+    `以这局时长为中心，默认前后各 {0} 秒。用顶部条件旁的下拉框调整范围，选「精确」只匹配相同秒数。`,
   ],
   result: [
     "按结果筛选",
@@ -149,5 +150,10 @@ export function battleTopic(el: Element) {
   const hint = target.dataset.filter
     ? fields[target.dataset.filter]
     : controls[target.dataset.battleHelp ?? ""];
-  if (hint) return { target, name: hint[0], detail: hint[1] };
+  if (hint)
+    return {
+      target,
+      name: uiLabel(hint[0]),
+      detail: uiLabel(hint[1], defaultMargin),
+    };
 }

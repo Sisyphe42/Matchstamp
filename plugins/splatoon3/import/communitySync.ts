@@ -1,10 +1,7 @@
+import { msg, uiLabel } from "../i18n";
 import { planImport, parseStatInk, type Parsed } from "./importer";
 import type { Battle } from "../../../sdk/compat";
-import {
-  isCommunityToken,
-  isSendouPath,
-  webSyncAvailable,
-} from "../network";
+import { isCommunityToken, isSendouPath, webSyncAvailable } from "../network";
 import { isPublicStatPath, uploadKind } from "./statPath";
 import { splashRequest } from "./splashcatRequest";
 
@@ -285,7 +282,7 @@ export async function readStatInk(
     throw Error("请检查起始页与页数。");
   let ids: Set<string> | undefined;
   if (matchedOnly) {
-    progress("正在核对最近上传的对局…");
+    progress(msg("正在核对最近上传的对局…"));
     ids = await recentUploads(get);
     if (!ids.size)
       throw Error("此密钥下没有近期上传编号。可改为读取公开列表。");
@@ -297,11 +294,9 @@ export async function readStatInk(
   const matched = new Set<string>();
   for (let n = page; n < page + budget; n++) {
     progress(
-      "正在读取第 " +
-        n +
-        " 页" +
+      msg("正在读取第 {0} 页", n) +
         (ids
-          ? " · 已匹配 " + matched.size + " / " + ids.size + " 个编号"
+          ? " · " + msg("已匹配 {0} / {1} 个编号", matched.size, ids.size)
           : "…"),
     );
     const data = await get("/@" + name + "/spl3/index.json?page=" + n, false);
@@ -341,11 +336,9 @@ export async function readStatInk(
       (lastPage === page ? "" : "–" + lastPage) +
       " 页",
     status:
-      "读取 " +
-      seen.size +
-      " 条" +
+      msg("读取 {0} 条", seen.size) +
       (ids
-        ? " · 近期上传匹配 " + matched.size + " / " + ids.size + " 个编号"
+        ? " · " + msg("近期上传匹配 {0} / {1} 个编号", matched.size, ids.size)
         : ""),
   };
 }
@@ -532,7 +525,7 @@ export async function readStatInkIncremental(
   const knownIds = knownStatInkIds(battles);
   let ids: Set<string> | undefined;
   if (options?.matchedOnly) {
-    progress("正在核对最近上传的对局…");
+    progress(msg("正在核对最近上传的对局…"));
     ids = await recentUploads(get);
     if (!ids.size)
       throw Error("此密钥下没有近期上传编号。可改为读取公开列表。");
@@ -541,7 +534,7 @@ export async function readStatInkIncremental(
       return {
         parsed: { rows: [], errors: [] },
         name: "stat.ink @" + name + " · 增量同步",
-        status: "近期上传的 " + cov.total + " 局已全部在当前档案中",
+        status: msg("近期上传的 {0} 局已全部在当前档案中", cov.total),
         stoppedReason: "up-to-date",
         pagesRead: 0,
         totalSeen: 0,
@@ -563,10 +556,8 @@ export async function readStatInkIncremental(
   for (let page = 1; page <= maxPages; page++) {
     if (options?.signal?.aborted) throw makeAbortError(options.signal);
     progress(
-      "正在增量读取第 " +
-        page +
-        " 页" +
-        (fresh ? " · 已发现 " + fresh + " 局新记录" : "…"),
+      msg("正在增量读取第 {0} 页", page) +
+        (fresh ? " · " + msg("已发现 {0} 局新记录", fresh) : "…"),
     );
     const data = await fetchStatInkPage(name, page, get, {
       signal: options?.signal,
@@ -574,13 +565,12 @@ export async function readStatInkIncremental(
       retryDelayMs: options?.retryDelayMs,
       onRetry: (attempt, maxRetries) =>
         progress(
-          "第 " +
-            page +
-            " 页读取受限，正在第 " +
-            attempt +
-            "/" +
-            maxRetries +
-            " 次重试…",
+          msg(
+            "第 {0} 页读取受限，正在第 {1}/{2} 次重试…",
+            page,
+            attempt,
+            maxRetries,
+          ),
         ),
     });
     pagesRead++;
@@ -664,20 +654,19 @@ export async function readStatInkIncremental(
     name: "stat.ink @" + name + " · 第 " + pageSpan + " 页",
     status:
       parsed.rows.length > 0
-        ? "已扫描 " +
-          pagesRead +
-          " 页（" +
-          seen.size +
-          " 条）· 发现 " +
-          parsed.rows.length +
-          " 条待核对 · " +
-          reasonLabel[stoppedReason]
-        : "已扫描 " +
-          pagesRead +
-          " 页（" +
-          seen.size +
-          " 条），本次未发现变化 · " +
-          reasonLabel[stoppedReason],
+        ? msg(
+            "已扫描 {0} 页（{1} 条）· 发现 {2} 条待核对 · {3}",
+            pagesRead,
+            seen.size,
+            parsed.rows.length,
+            uiLabel(reasonLabel[stoppedReason]),
+          )
+        : msg(
+            "已扫描 {0} 页（{1} 条），本次未发现变化 · {2}",
+            pagesRead,
+            seen.size,
+            uiLabel(reasonLabel[stoppedReason]),
+          ),
     stoppedReason,
     pagesRead,
     totalSeen: seen.size,
@@ -744,10 +733,8 @@ export async function readHistory<
     }
     if (options?.signal?.aborted) throw makeAbortError(options.signal);
     progress(
-      "正在补录第 " +
-        page +
-        " 页" +
-        (seen.size ? " · 累计 " + seen.size + " 条" : "…"),
+      msg("正在补录第 {0} 页", page) +
+        (seen.size ? " · " + msg("累计 {0} 条", seen.size) : "…"),
     );
 
     let data: unknown[];
@@ -759,13 +746,12 @@ export async function readHistory<
         kind,
         onRetry: (attempt, maxRetries) =>
           progress(
-            "第 " +
-              page +
-              " 页读取受限，正在第 " +
-              attempt +
-              "/" +
-              maxRetries +
-              " 次重试…",
+            msg(
+              "第 {0} 页读取受限，正在第 {1}/{2} 次重试…",
+              page,
+              attempt,
+              maxRetries,
+            ),
           ),
       });
     } catch (err) {
@@ -778,15 +764,13 @@ export async function readHistory<
       return {
         parsed: parse(rows),
         name: label + name + " · 第 " + pageSpan + " 页",
-        status:
-          "已读取 " +
-          seen.size +
-          " 条（第 " +
-          pageSpan +
-          " 页），第 " +
-          page +
-          " 页失败：" +
-          partialError,
+        status: msg(
+          "已读取 {0} 条（第 {1} 页），第 {2} 页失败：{3}",
+          seen.size,
+          pageSpan,
+          page,
+          uiLabel(partialError),
+        ),
         startPage,
         lastPage,
         nextPage: page,
@@ -840,12 +824,9 @@ export async function readHistory<
     parsed,
     name: label + name + " · 第 " + pageSpan + " 页",
     status:
-      "读取 " +
-      seen.size +
-      " 条（第 " +
-      pageSpan +
-      " 页）" +
-      (reachedEnd ? " · 已到末页" : " · 下一批从第 " + nextPage + " 页继续"),
+      msg("读取 {0} 条（第 {1} 页）", seen.size, pageSpan) +
+      " · " +
+      (reachedEnd ? msg("已到末页") : msg("下一批从第 {0} 页继续", nextPage)),
     startPage,
     lastPage,
     nextPage,

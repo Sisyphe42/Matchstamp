@@ -1,3 +1,4 @@
+import { getLanguage, msg, uiLabel } from "../i18n";
 import { aggregate, dateKey } from "../../../sdk/analysis";
 export { dateKey, grouped } from "../../../sdk/analysis";
 import type { Battle } from "../../../sdk/compat";
@@ -26,8 +27,16 @@ export type Key = keyof typeof names;
 export type Unit = "累计" | "场均" | "每分钟";
 export const keys = Object.keys(names) as Key[];
 export const units: Unit[] = ["累计", "场均", "每分钟"];
-export const metricName = (key: Key, unit: Unit) =>
-  (["win", "ko", "duration", "kd"].includes(key) ? "" : unit) + names[key];
+export function metricName(key: Key, unit: Unit) {
+  const name =
+    key === "specials" && getLanguage() !== "zh-CN"
+      ? msg("特殊武器次数")
+      : uiLabel(names[key]);
+  if (["win", "ko", "duration", "kd"].includes(key)) return name;
+  if (unit === "累计")
+    return msg("累计{0}", getLanguage() === "en" ? name.toLowerCase() : name);
+  return msg(unit === "场均" ? "场均{0}" : "每分钟{0}", name);
+}
 export const isValid = (b: Battle) =>
   eligible(b) && (b.result === "win" || b.result === "lose");
 export function settlementCounts(rows: Battle[]) {
@@ -49,7 +58,7 @@ export const wins = (list: Battle[]) =>
   list.reduce((n, r) => n + Number(r.result === "win"), 0);
 export const winLoss = (list: Battle[]) => {
   const w = wins(list);
-  return w + " 胜 " + (list.length - w) + " 负";
+  return msg("{0} 胜 {1} 负", w, list.length - w);
 };
 export const byTime = (a: Battle, b: Battle) =>
   (a.time ?? Infinity) - (b.time ?? Infinity) || a.id.localeCompare(b.id);
@@ -110,29 +119,29 @@ export function measure(rows: Battle[], key: Key, unit: Unit = "每分钟") {
       : (numerator * (pct ? 100 : perMinute ? 60 : 1)) / denominator;
   const label = metricName(key, unit);
   const calculation = !used.length
-    ? "无有效样本"
+    ? msg("无有效样本")
     : sum
-      ? numerator + "（" + used.length + " 局合计）"
+      ? msg("{0}（{1} 局合计）", numerator, used.length)
       : numerator +
         (perMinute ? " × 60" : "") +
         " ÷ " +
         denominator +
         (perMinute
-          ? " 秒"
+          ? " " + msg("秒")
           : pct
             ? " × 100%"
             : key === "kd"
-              ? " 次阵亡"
-              : " 局");
+              ? " " + msg("次阵亡")
+              : " " + msg("局"));
   const text =
     value == null
       ? used.length && key === "kd"
-        ? "无阵亡"
+        ? msg("无阵亡")
         : "—"
       : pct
         ? value.toFixed(1) + "%"
         : key === "duration"
-          ? value.toFixed(1) + " 秒"
+          ? msg("{0} 秒", value.toFixed(1))
           : sum
             ? String(value)
             : value.toFixed(2);
@@ -158,7 +167,11 @@ export function gap(a: Metric, b: Metric) {
   return (
     (n > 0 ? "+" : "") +
     n.toFixed(a.pct || a.key === "duration" ? 1 : 2) +
-    (a.pct ? " 个百分点" : a.key === "duration" ? " 秒" : "")
+    (a.pct
+      ? " " + msg("个百分点")
+      : a.key === "duration"
+        ? " " + msg("秒")
+        : "")
   );
 }
 export function intersection(a: Battle[], b: Battle[]) {

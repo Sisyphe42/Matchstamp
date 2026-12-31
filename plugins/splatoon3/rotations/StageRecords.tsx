@@ -1,3 +1,5 @@
+import { term } from "../i18n/game";
+import { msg } from "../i18n";
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Result } from "../ui/Home";
@@ -40,34 +42,38 @@ export function Records({
             <Result b={row} />
           ) : (
             <b>
-              {row.cleared == null ? "未知" : row.cleared ? "通关" : "未通关"}
+              {row.cleared == null
+                ? msg("未知")
+                : row.cleared
+                  ? msg("通关")
+                  : msg("未通关")}
             </b>
           )}
           <span>
             <strong>
-              {recordStage(row) || "场地未知"} ·{" "}
+              {term(recordStage(row)) || msg("场地未知")} ·{" "}
               {"mode" in row ? (
                 <>
                   <RuleIcon mode={row.mode} decorative />
                   {Object.hasOwn(rules, row.mode)
-                    ? rules[row.mode as keyof typeof rules]
-                    : modeName(row.mode)}
+                    ? term(rules[row.mode as keyof typeof rules])
+                    : term(modeName(row.mode))}
                 </>
               ) : (
-                coopRuleName(row)
+                term(coopRuleName(row))
               )}
             </strong>
             <small>
-              {row.time ? localTime(row.time, true) : "时间未知"}
+              {row.time ? localTime(row.time, true) : msg("时间未知")}
               {"mode" in row
                 ? " · " +
                   (isEventBattle(row)
-                    ? [groups.event.label, row.eventName]
+                    ? [term(groups.event.label), term(row.eventName)]
                         .filter(Boolean)
                         .join(" · ")
-                    : lobbyName(row.lobby)) +
+                    : term(lobbyName(row.lobby))) +
                   " · " +
-                  row.weapon
+                  term(row.weapon)
                 : ""}
             </small>
           </span>
@@ -76,7 +82,7 @@ export function Records({
       ))}
       {rows.length > limit && (
         <button className="btn" onClick={() => more(limit + 20)}>
-          显示更多记录
+          {msg("显示更多记录")}
         </button>
       )}
     </>

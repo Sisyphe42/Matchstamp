@@ -1,3 +1,4 @@
+import { msg, uiLabel } from "../i18n";
 import type { CoopScales } from "../../../sdk/compat";
 import { ScaleIcon } from "./GameIcons";
 
@@ -19,9 +20,9 @@ export function ScalesInline({ scales }: { scales?: CoopScales }) {
         const count = scales[kind];
         if (!count || count < 0) return null;
         return (
-          <span key={kind} className="coopScaleItem" title={label}>
+          <span key={kind} className="coopScaleItem" title={uiLabel(label)}>
             <ScaleIcon kind={kind} size={17} />
-            <span className="sr-only">{label} </span>
+            <span className="sr-only">{uiLabel(label)} </span>
             <b>×{count}</b>
           </span>
         );
@@ -50,12 +51,12 @@ export function ScaleSummary({
           kind={scales.gold ? "gold" : scales.silver ? "silver" : "bronze"}
           size={16}
         />
-        鳞片
+        {msg("鳞片")}
       </span>
       <strong>
         {total > 0 ? <ScalesInline scales={scales} /> : recorded ? 0 : "—"}
       </strong>
-      <small>{recorded ? `共 ${total} 枚` : "暂无记录"}</small>
+      <small>{recorded ? msg("共 {0} 枚", total) : msg("暂无记录")}</small>
     </div>
   );
 }

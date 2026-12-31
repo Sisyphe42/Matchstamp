@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import { Inflate } from "pako";
 
 type Dict = Record<string, unknown>;
@@ -73,7 +74,7 @@ export function readImportFile(bytes: Uint8Array, budget = importLimit) {
       try {
         rows.push(JSON.parse(line));
       } catch {
-        errors.push("第 " + (i + 1) + " 行 JSON 语法错误");
+        errors.push(msg("第 {0} 行 JSON 语法错误", i + 1));
       }
     }
     if (!rows.length) throw err;

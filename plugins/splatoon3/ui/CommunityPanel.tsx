@@ -1,3 +1,4 @@
+import { msg, uiLabel } from "../i18n";
 import {
   isCommunityToken,
   webSyncAvailable,
@@ -19,7 +20,13 @@ import {
   X,
 } from "lucide-react";
 import type { Parsed } from "../import/importer";
-import { type Batch, type Battle, type CoopShift, day, clock } from "../../../sdk/compat";
+import {
+  type Batch,
+  type Battle,
+  type CoopShift,
+  day,
+  clock,
+} from "../../../sdk/compat";
 import {
   clearBackfill,
   loadBackfill,
@@ -43,7 +50,11 @@ import {
   type ParsedCoop,
 } from "../import/coopImport";
 import type { AutoSyncInterval, AutoSyncPrefs } from "../import/autoSync";
-import { readSendou, type SendouQuery, type SendouSummary } from "../import/sendou";
+import {
+  readSendou,
+  type SendouQuery,
+  type SendouSummary,
+} from "../import/sendou";
 import { stageName } from "./stageArt";
 
 export type Site = CredentialSite;
@@ -163,7 +174,7 @@ export function CommunityPanel({
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setError("无法检查本机配置，当前未使用本机密钥。");
+          setError(msg("无法检查本机配置，当前未使用本机密钥。"));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -201,7 +212,7 @@ export function CommunityPanel({
   function cancel() {
     pending.current?.abort();
     setBusy(false);
-    setStatus("已取消读取。");
+    setStatus(msg("已取消读取。"));
   }
   function invalid(el: HTMLInputElement | null, message: string) {
     if (el && advanced.current?.contains(el)) advanced.current.open = true;
@@ -227,25 +238,28 @@ export function CommunityPanel({
       )
         return invalid(
           identity.current,
-          "请输入 stat.ink 用户名或个人主页地址。",
+          msg("请输入 stat.ink 用户名或个人主页地址。"),
         );
     } else if (!checkOnly && !checkLocalAuto && stat) {
       if (syncKind === "coop") {
         if (!tryScreenName(effectiveUser)) {
           return invalid(
             identity.current,
-            "请输入 stat.ink 用户名或个人主页地址。",
+            msg("请输入 stat.ink 用户名或个人主页地址。"),
           );
         }
         if (coopPages !== "auto" && !start.current?.checkValidity())
-          return invalid(start.current, "起始页需填 1 至 99995 之间的整数。");
+          return invalid(
+            start.current,
+            msg("起始页需填 1 至 99995 之间的整数。"),
+          );
       } else {
         try {
           screenName(effectiveUser);
         } catch {
           return invalid(
             identity.current,
-            "请输入 stat.ink 用户名或个人主页地址。",
+            msg("请输入 stat.ink 用户名或个人主页地址。"),
           );
         }
         if (
@@ -255,7 +269,10 @@ export function CommunityPanel({
           pages !== "incremental" &&
           !start.current?.checkValidity()
         )
-          return invalid(start.current, "起始页需填 1 至 99995 之间的整数。");
+          return invalid(
+            start.current,
+            msg("起始页需填 1 至 99995 之间的整数。"),
+          );
       }
     } else if (
       !stat &&
@@ -264,23 +281,33 @@ export function CommunityPanel({
     ) {
       return invalid(
         identity.current,
-        player ? "请输入数字选手编号。" : "请输入单场比赛的数字编号。",
+        player
+          ? msg("请输入数字选手编号。")
+          : msg("请输入单场比赛的数字编号。"),
       );
     }
     const useRelay =
-      web && stat && relay && !isBackfill && !reviewMode && !opts?.forcePublicVerify;
+      web &&
+      stat &&
+      relay &&
+      !isBackfill &&
+      !reviewMode &&
+      !opts?.forcePublicVerify;
     const key =
       web && stat && !useRelay
         ? ""
         : unlocked.current || token.current?.value.trim() || "";
     if (useRelay && !key)
-      return invalid(token.current, "请填写或解锁密钥，或切换到公开列表。");
+      return invalid(
+        token.current,
+        msg("请填写或解锁密钥，或切换到公开列表。"),
+      );
     if (!stat && !key)
-      return invalid(token.current, "请填写或解锁 Sendou 读取令牌。");
+      return invalid(token.current, msg("请填写或解锁 Sendou 读取令牌。"));
     if (key && !isCommunityToken(key))
       return invalid(
         token.current,
-        "请只粘贴密钥本身，去掉空格与 Bearer 前缀。",
+        msg("请只粘贴密钥本身，去掉空格与 Bearer 前缀。"),
       );
     const controller = new AbortController();
     pending.current = controller;
@@ -296,7 +323,9 @@ export function CommunityPanel({
     setVerified(undefined);
     try {
       if (checkOnly || checkLocalAuto) {
-        setStatus(web ? "正在核对近期上传编号…" : "正在检查本机密钥…");
+        setStatus(
+          web ? msg("正在核对近期上传编号…") : msg("正在检查本机密钥…"),
+        );
         if (syncKind === "coop") {
           const ids = await recentCoopUploads(get);
           if (signal.aborted) return;
@@ -308,7 +337,7 @@ export function CommunityPanel({
         }
         setStatus("");
       } else if (stat && reviewMode === "single") {
-        setStatus("正在读取公开结算…");
+        setStatus(msg("正在读取公开结算…"));
         const result = await readStatDetail(
           detailInput,
           syncKind,
@@ -317,8 +346,8 @@ export function CommunityPanel({
         );
         if (signal.aborted) return;
         if (result.kind === "vs")
-          preview(result.name, result.parsed, "公开对战详情");
-        else previewCoop(result.name, result.parsed, "公开打工详情");
+          preview(result.name, result.parsed, msg("公开对战详情"));
+        else previewCoop(result.name, result.parsed, msg("公开打工详情"));
         setStatus("");
       } else if (stat && reviewMode === "audit") {
         const result = await auditHistory(
@@ -334,7 +363,7 @@ export function CommunityPanel({
         if (signal.aborted) return;
         if (!result.totalSeen)
           setUpToDate({
-            message: "未找到公开历史记录。",
+            message: msg("未找到公开历史记录。"),
             canVerifyPublic: false,
           });
         else if (result.kind === "vs")
@@ -399,7 +428,7 @@ export function CommunityPanel({
           setUpToDate({
             message:
               result.stoppedReason === "up-to-date"
-                ? "近期上传已全部在当前档案中"
+                ? msg("近期上传已全部在当前档案中")
                 : result.status,
             canVerifyPublic: true,
           });
@@ -444,7 +473,7 @@ export function CommunityPanel({
           setCursor(saved);
           onBackfillResult?.(meta);
           setUpToDate({
-            message: result.status || "已到末页，没有更多可补录的对局。",
+            message: result.status || msg("已到末页，没有更多可补录的对局。"),
             canVerifyPublic: false,
           });
           setStatus("");
@@ -467,7 +496,7 @@ export function CommunityPanel({
         preview(result.name, result.parsed, result.status);
         setStatus("");
       } else {
-        setStatus("正在查询比赛资料…");
+        setStatus(msg("正在查询比赛资料…"));
         const data = await readSendou(query, effectiveUser, get, stageName);
         if (signal.aborted) return;
         setSummary(data);
@@ -482,8 +511,8 @@ export function CommunityPanel({
           !(e instanceof TypeError || e instanceof SyntaxError)
           ? e.message
           : web
-            ? "未能读取，请检查网络或稍后重试。"
-            : "未能读取，请检查本机服务与网络。",
+            ? msg("未能读取，请检查网络或稍后重试。")
+            : msg("未能读取，请检查本机服务与网络。"),
       );
     } finally {
       if (!signal.aborted) setBusy(false);
@@ -527,11 +556,14 @@ export function CommunityPanel({
   const hintParts: string[] = [];
   if (previous && user === account)
     hintParts.push(
-      "上次导入 " + day(previous.time) + " " + clock(previous.time),
+      msg("上次导入 {0} {1}", day(previous.time), clock(previous.time)),
     );
-  if (verified && !user.trim()) hintParts.push("填写用户名后即可读取逐局战绩");
+  if (verified && !user.trim())
+    hintParts.push(msg("填写用户名后即可读取逐局战绩"));
   else if (local && syncKind === "vs" && typeof pages === "number")
-    hintParts.push("本机密钥仅匹配近期 500 条，补录旧局请切换完整历史补录");
+    hintParts.push(
+      msg("本机密钥仅匹配近期 500 条，补录旧局请切换完整历史补录"),
+    );
   const hintText = hintParts.join(" · ");
 
   const secret = (
@@ -539,9 +571,9 @@ export function CommunityPanel({
       <label htmlFor="community-key">
         {stat
           ? web
-            ? "stat.ink API 密钥"
-            : "stat.ink API 密钥（选填）"
-          : "Sendou 读取令牌"}
+            ? msg("stat.ink API 密钥")
+            : msg("stat.ink API 密钥（选填）")
+          : msg("Sendou 读取令牌")}
       </label>
       {!stat && (
         <a
@@ -549,7 +581,7 @@ export function CommunityPanel({
           target="_blank"
           rel="noreferrer"
         >
-          获取令牌 <ExternalLink size={13} />
+          {msg("获取令牌")} <ExternalLink size={13} />
         </a>
       )}
       <div>
@@ -567,15 +599,15 @@ export function CommunityPanel({
           placeholder={
             stat
               ? web
-                ? "粘贴 stat.ink 密钥"
-                : "留空读取公开战绩"
-              : "粘贴 Sendou 读取令牌"
+                ? msg("粘贴 stat.ink 密钥")
+                : msg("留空读取公开战绩")
+              : msg("粘贴 Sendou 读取令牌")
           }
         />
         {hasKey && (
           <button
             type="button"
-            aria-label="清空密钥"
+            aria-label={msg("清空密钥")}
             onClick={() => {
               token.current!.value = "";
               setHasKey(false);
@@ -631,11 +663,15 @@ export function CommunityPanel({
         {stat ? (
           <>
             <div className="dt-wide dt-local">
-              <div className="dt-mode-tabs" role="group" aria-label="同步类型">
+              <div
+                className="dt-mode-tabs"
+                role="group"
+                aria-label={msg("同步类型")}
+              >
                 {(
                   [
-                    ["vs", "对战"],
-                    ["coop", "打工"],
+                    ["vs", msg("对战")],
+                    ["coop", msg("打工")],
                   ] as const
                 ).map(([kind, label]) => (
                   <button
@@ -660,7 +696,11 @@ export function CommunityPanel({
               </div>
               {configured && !reviewMode && (
                 <div className="dt-local-right">
-                  <div className="dt-chips" role="group" aria-label="读取方式">
+                  <div
+                    className="dt-chips"
+                    role="group"
+                    aria-label={msg("读取方式")}
+                  >
                     {[true, false].map((useLocal) => (
                       <button
                         key={String(useLocal)}
@@ -678,7 +718,9 @@ export function CommunityPanel({
                           else setCoopPages("auto");
                         }}
                       >
-                        {useLocal ? "本机密钥" : "公开列表 / 其他密钥"}
+                        {useLocal
+                          ? msg("本机密钥")
+                          : msg("公开列表 / 其他密钥")}
                       </button>
                     ))}
                   </div>
@@ -688,25 +730,25 @@ export function CommunityPanel({
                       className="dt-verify"
                       onClick={() => void run({ checkOnly: true })}
                     >
-                      <KeyRound size={14} /> 检查密钥
+                      <KeyRound size={14} /> {msg("检查密钥")}
                     </button>
                   )}
                 </div>
               )}
             </div>
             <label>
-              stat.ink 用户名
+              {msg("stat.ink 用户名")}
               <input
                 ref={identity}
                 autoComplete="off"
-                placeholder="@用户名或主页地址"
+                placeholder={msg("@用户名或主页地址")}
                 value={user}
                 onChange={(e) => setUser(e.target.value)}
               />
             </label>
             {syncKind === "vs" ? (
               <label>
-                读取范围
+                {msg("读取范围")}
                 <select
                   value={reviewMode || pages}
                   onChange={(e) => {
@@ -732,26 +774,30 @@ export function CommunityPanel({
                   }}
                 >
                   {(local || relay) && (
-                    <option value="auto">自动匹配近期上传</option>
+                    <option value="auto">{msg("自动匹配近期上传")}</option>
                   )}
-                  <option value="incremental">增量同步（拉新并补全）</option>
-                  <option value="backfill">
-                    完整历史补录（公开列表·断点续传）
+                  <option value="incremental">
+                    {msg("增量同步（拉新并补全）")}
                   </option>
-                  <option value="single">单局补录（链接或编号）</option>
-                  <option value="audit">核对公开历史</option>
+                  <option value="backfill">
+                    {msg("完整历史补录（公开列表·断点续传）")}
+                  </option>
+                  <option value="single">
+                    {msg("单局补录（链接或编号）")}
+                  </option>
+                  <option value="audit">{msg("核对公开历史")}</option>
                   {[1, 3, 5].map((n) => (
                     <option key={n} value={n}>
                       {page === "1"
-                        ? "最近 " + n * 100 + " 局"
-                        : "从第 " + page + " 页起，最多 " + n * 100 + " 局"}
+                        ? msg("最近 {0} 局", n * 100)
+                        : msg("从第 {0} 页起，最多 {1} 局", page, n * 100)}
                     </option>
                   ))}
                 </select>
               </label>
             ) : (
               <label>
-                读取范围
+                {msg("读取范围")}
                 <select
                   value={reviewMode || coopPages}
                   onChange={(e) => {
@@ -780,15 +826,19 @@ export function CommunityPanel({
                     }
                   }}
                 >
-                  <option value="auto">增量同步（按页核对）</option>
-                  <option value="backfill">完整历史补录（公开列表）</option>
-                  <option value="single">单局补录（链接或编号）</option>
-                  <option value="audit">核对公开历史</option>
+                  <option value="auto">{msg("增量同步（按页核对）")}</option>
+                  <option value="backfill">
+                    {msg("完整历史补录（公开列表）")}
+                  </option>
+                  <option value="single">
+                    {msg("单局补录（链接或编号）")}
+                  </option>
+                  <option value="audit">{msg("核对公开历史")}</option>
                   {[1, 3, 5].map((n) => (
                     <option key={n} value={n}>
                       {page === "1"
-                        ? "读取前 " + n + " 页打工记录"
-                        : "从第 " + page + " 页起读 " + n + " 页"}
+                        ? msg("读取前 {0} 页打工记录", n)
+                        : msg("从第 {0} 页起读 {1} 页", page, n)}
                     </option>
                   ))}
                 </select>
@@ -796,25 +846,26 @@ export function CommunityPanel({
             )}
             {reviewMode === "single" && (
               <label className="dt-wide">
-                单局链接或服务端 UUID
+                {msg("单局链接或服务端 UUID")}
                 <input
                   value={detailInput}
                   autoComplete="off"
                   onChange={(e) => setDetailInput(e.target.value)}
-                  placeholder="粘贴分享链接，或填写记录 id 和上方用户名"
+                  placeholder={msg("粘贴分享链接，或填写记录 id 和上方用户名")}
                 />
               </label>
             )}
             {reviewMode === "audit" && (
               <p className="dt-wide muted">
-                从第一页核对公开历史，最多 100
-                页。可预览缺失与补全项，不删除本地记录，不改补录断点。
+                {msg(
+                  "从第一页核对公开历史，最多 100 页。可预览缺失与补全项，不删除本地记录，不改补录断点。",
+                )}
               </p>
             )}
             {isBackfill && (
               <>
                 <label>
-                  起始页
+                  {msg("起始页")}
                   <input
                     type="number"
                     min={1}
@@ -826,15 +877,17 @@ export function CommunityPanel({
                   />
                 </label>
                 <label>
-                  单批页数
+                  {msg("单批页数")}
                   <select
                     value={backfillBatch}
                     onChange={(e) =>
                       setBackfillBatch(Number(e.target.value) as 5 | 10)
                     }
                   >
-                    <option value={5}>每次 5 页（最多 500 局）</option>
-                    <option value={10}>每次 10 页（最多 1000 局）</option>
+                    <option value={5}>{msg("每次 5 页（最多 500 局）")}</option>
+                    <option value={10}>
+                      {msg("每次 10 页（最多 1000 局）")}
+                    </option>
                   </select>
                 </label>
                 {matchingCursor && (
@@ -842,17 +895,20 @@ export function CommunityPanel({
                     <div className="dt-backfill-info">
                       <strong>
                         {matchingCursor.reachedEnd
-                          ? "上次补录已到末页 · 累计 " +
-                            matchingCursor.totalRead +
-                            " 条"
-                          : "上次已补录至第 " +
-                            lastCompletedPage +
-                            " 页 · 累计 " +
-                            matchingCursor.totalRead +
-                            " 条"}
+                          ? msg(
+                              "上次补录已到末页 · 累计 {0} 条",
+                              matchingCursor.totalRead,
+                            )
+                          : msg(
+                              "上次已补录至第 {0} 页 · 累计 {1} 条",
+                              lastCompletedPage,
+                              matchingCursor.totalRead,
+                            )}
                       </strong>
                       {matchingCursor.lastError && (
-                        <small>上次异常：{matchingCursor.lastError}</small>
+                        <small>
+                          {msg("上次异常：{0}", matchingCursor.lastError)}
+                        </small>
                       )}
                     </div>
                     <div className="dt-backfill-actions">
@@ -860,7 +916,7 @@ export function CommunityPanel({
                         <button
                           type="button"
                           className="btn"
-                          title="自动回叠 1 页避免遗漏"
+                          title={msg("自动回叠 1 页避免遗漏")}
                           onClick={() => {
                             const nextUser =
                               user.trim() || matchingCursor.username;
@@ -872,7 +928,7 @@ export function CommunityPanel({
                             });
                           }}
                         >
-                          从第 {resumePage} 页继续
+                          {msg("从第 {0} 页继续", resumePage)}
                         </button>
                       )}
                       <button
@@ -883,7 +939,7 @@ export function CommunityPanel({
                           setPage("1");
                         }}
                       >
-                        <RotateCcw size={14} /> 重置进度
+                        <RotateCcw size={14} /> {msg("重置进度")}
                       </button>
                     </div>
                   </div>
@@ -893,8 +949,9 @@ export function CommunityPanel({
             {web && !reviewMode && !isBackfill && (
               <div className="dt-wide dt-stat-access">
                 <p className="muted">
-                  公开列表无需密钥。核对近期上传时，密钥会经本站只读接口转给
-                  stat.ink，接口只返回上传编号，不保存密钥。
+                  {msg(
+                    "公开列表无需密钥。核对近期上传时，密钥会经本站只读接口转给 stat.ink，接口只返回上传编号，不保存密钥。",
+                  )}
                 </p>
                 <div className="dt-vault-row">
                   <button
@@ -911,7 +968,7 @@ export function CommunityPanel({
                     }}
                   >
                     <KeyRound size={14} />
-                    {relay ? "改用公开列表" : "使用密钥核对"}
+                    {relay ? msg("改用公开列表") : msg("使用密钥核对")}
                   </button>
                   {relay && (
                     <button
@@ -920,7 +977,7 @@ export function CommunityPanel({
                       disabled={!hasKey}
                       onClick={() => void run({ checkOnly: true })}
                     >
-                      检查密钥
+                      {msg("检查密钥")}
                     </button>
                   )}
                 </div>
@@ -930,10 +987,16 @@ export function CommunityPanel({
             {verified && (
               <div className="dt-wide dt-verified" role="status">
                 <ShieldCheck size={16} />
-                <strong>密钥有效 · 近期上传 {verified.total} 个编号</strong>
+                <strong>
+                  {msg("密钥有效 · 近期上传 {0} 个编号", verified.total)}
+                </strong>
                 <span>
-                  本档案已匹配 {verified.known} 个，未匹配 {verified.unmatched}{" "}
-                  个
+                  {msg(
+                    "本档案已匹配 {0} 个，未匹配 {1}",
+                    verified.known,
+                    verified.unmatched,
+                  )}{" "}
+                  {msg("个")}
                 </span>
               </div>
             )}
@@ -948,7 +1011,7 @@ export function CommunityPanel({
                 pages !== "backfill") ||
                 (syncKind === "coop" && typeof coopPages === "number")) && (
                 <label>
-                  起始页
+                  {msg("起始页")}
                   <input
                     type="number"
                     min={1}
@@ -963,15 +1026,15 @@ export function CommunityPanel({
             {!reviewMode && !local && !web && !isBackfill && (
               <details className="dt-wide" ref={advanced}>
                 <summary>
-                  <ChevronDown size={16} /> 起始页与 API 密钥
+                  <ChevronDown size={16} /> {msg("起始页与 API 密钥")}
                   <span>
-                    {page !== "1" && page ? "第 " + page + " 页" : ""}
-                    {hasKey ? " 已按密钥筛选" : ""}
+                    {page !== "1" && page ? msg("第 {0} 页", page) : ""}
+                    {hasKey ? " " + msg("已按密钥筛选") : ""}
                   </span>
                 </summary>
                 <div className="dt-advanced">
                   <label>
-                    起始页
+                    {msg("起始页")}
                     <input
                       type="number"
                       min={1}
@@ -985,7 +1048,7 @@ export function CommunityPanel({
                   {secret}
                 </div>
                 <p className="muted">
-                  每页最多 100 局；留空密钥可补录全部公开旧局。
+                  {msg("每页最多 100 局；留空密钥可补录全部公开旧局。")}
                 </p>
               </details>
             )}
@@ -993,7 +1056,7 @@ export function CommunityPanel({
         ) : (
           <>
             <label>
-              查询类型
+              {msg("查询类型")}
               <select
                 value={query}
                 onChange={(e) => {
@@ -1003,26 +1066,27 @@ export function CommunityPanel({
                   setQuery(next);
                 }}
               >
-                <option value="user">选手资料</option>
-                <option value="active">进行中的比赛</option>
-                <option value="sendouq">SendouQ 单场</option>
-                <option value="tournament">赛事单场</option>
+                <option value="user">{msg("选手资料")}</option>
+                <option value="active">{msg("进行中的比赛")}</option>
+                <option value="sendouq">{msg("SendouQ 单场")}</option>
+                <option value="tournament">{msg("赛事单场")}</option>
               </select>
             </label>
             <label>
-              {player ? "站内选手 ID" : "单场比赛 ID"}
+              {player ? msg("站内选手 ID") : msg("单场比赛 ID")}
               <input
                 ref={identity}
                 inputMode="numeric"
                 value={user}
                 onChange={(e) => setUser(e.target.value)}
-                placeholder={player ? "数字选手编号" : "数字比赛编号"}
+                placeholder={player ? msg("数字选手编号") : msg("数字比赛编号")}
               />
             </label>
             <div className="dt-wide">{credential}</div>
             <p className="dt-wide muted">
-              {web && "浏览器将令牌直接发往 Sendou。请先向站方确认复盘用途。"}
-              结果仅在此预览，不计入个人战绩。
+              {web &&
+                msg("浏览器将令牌直接发往 Sendou。请先向站方确认复盘用途。")}
+              {msg("结果仅在此预览，不计入个人战绩。")}
             </p>
           </>
         )}
@@ -1030,20 +1094,20 @@ export function CommunityPanel({
       <div ref={feedback}>
         {error && (
           <p className="dt-warning" role="alert">
-            {error}
+            {uiLabel(error)}
           </p>
         )}
         {upToDate && (
           <div className="dt-uptodate" role="status">
             <CheckCircle2 size={16} />
-            <span>{upToDate.message}</span>
+            <span>{uiLabel(upToDate.message)}</span>
             {upToDate.canVerifyPublic && (
               <button
                 type="button"
                 className="btn"
                 onClick={() => void run({ forcePublicVerify: true })}
               >
-                仍拉取公开列表核对
+                {msg("仍拉取公开列表核对")}
               </button>
             )}
           </div>
@@ -1052,9 +1116,15 @@ export function CommunityPanel({
           <div className="dt-partial" role="alert">
             <div>
               <strong>
-                第 {partialBackfill.result.failedPage} 页读取失败，已保留前{" "}
-                {partialBackfill.result.pagesRead} 页（
-                {partialBackfill.result.totalSeen} 条）
+                {msg(
+                  "第 {0} 页读取失败，已保留前",
+                  partialBackfill.result.failedPage,
+                )}{" "}
+                {msg(
+                  "{0} 页（ {1} 条）",
+                  partialBackfill.result.pagesRead,
+                  partialBackfill.result.totalSeen,
+                )}
               </strong>
               <p>{partialBackfill.result.partialError}</p>
             </div>
@@ -1068,7 +1138,7 @@ export function CommunityPanel({
                   void run({ overridePage: retryPage });
                 }}
               >
-                重新读取本批
+                {msg("重新读取本批")}
               </button>
               <button
                 type="button"
@@ -1078,7 +1148,7 @@ export function CommunityPanel({
                   previewHistory(result, meta);
                 }}
               >
-                先预览已读记录
+                {msg("先预览已读记录")}
               </button>
             </div>
           </div>
@@ -1098,22 +1168,22 @@ export function CommunityPanel({
             ) : (
               <ShieldCheck size={16} />
             )}
-            {status ||
+            {uiLabel(status) ||
               (loading
-                ? "正在检查本机配置…"
+                ? msg("正在检查本机配置…")
                 : reviewMode
-                  ? "只读公开数据，无需密钥"
+                  ? msg("只读公开数据，无需密钥")
                   : isBackfill
-                    ? "公开列表补录，进度仅存本机"
+                    ? msg("公开列表补录，进度仅存本机")
                     : local
-                      ? "本机密钥读取，预览后再导入"
+                      ? msg("本机密钥读取，预览后再导入")
                       : web && relay
-                        ? "通过本站核对密钥，公开列表仍直连"
+                        ? msg("通过本站核对密钥，公开列表仍直连")
                         : stat && !hasKey
-                          ? "公开战绩无需密钥"
+                          ? msg("公开战绩无需密钥")
                           : web
-                            ? "仅查询所选的资料或比赛"
-                            : "密钥仅发往 " + site + "，关闭时清空")}
+                            ? msg("仅查询所选的资料或比赛")
+                            : msg("密钥仅发往 {0}，关闭时清空", site))}
           </div>
           <button
             type="button"
@@ -1128,7 +1198,7 @@ export function CommunityPanel({
             ) : (
               <Search size={16} />
             )}
-            {busy ? "取消读取" : stat ? "同步预览" : "查询"}
+            {busy ? msg("取消读取") : stat ? msg("同步预览") : msg("查询")}
           </button>
         </div>
         {stat && configured && autoSyncPrefs && onAutoSyncPrefsChange && (
@@ -1144,10 +1214,10 @@ export function CommunityPanel({
                   })
                 }
               />
-              自动检查新局
+              {msg("自动检查新局")}
             </label>
             <select
-              aria-label="自动检查频率"
+              aria-label={msg("自动检查频率")}
               value={autoSyncPrefs.intervalMin}
               disabled={!autoSyncPrefs.enabled}
               onChange={(e) =>
@@ -1157,9 +1227,9 @@ export function CommunityPanel({
                 })
               }
             >
-              <option value={5}>5 分钟</option>
-              <option value={10}>10 分钟</option>
-              <option value={30}>30 分钟</option>
+              <option value={5}>{msg("5 分钟")}</option>
+              <option value={10}>{msg("10 分钟")}</option>
+              <option value={30}>{msg("30 分钟")}</option>
             </select>
             {onCheckAutoSync && (
               <button
@@ -1171,7 +1241,7 @@ export function CommunityPanel({
                   void run({ checkLocalAuto: true });
                 }}
               >
-                立即检查
+                {msg("立即检查")}
               </button>
             )}
           </div>

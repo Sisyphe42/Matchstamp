@@ -1,3 +1,5 @@
+import { term } from "../i18n/game";
+import { msg } from "../i18n";
 import { Shield, Swords } from "lucide-react";
 import type { CSSProperties } from "react";
 import { coopStageBadge } from "./stageArt";
@@ -69,7 +71,7 @@ export function LobbyIcon({
       className="hiIcon lobbyIcon"
       src={src}
       alt=""
-      title={lobbyName(lobby)}
+      title={term(lobbyName(lobby))}
       width={size}
       height={size}
       style={{ width: size, height: size } as CSSProperties}
@@ -109,8 +111,8 @@ export function CrownIcon({
     <img
       className="hiIcon crownIcon"
       src={resolveCrownImage(crown)}
-      alt="皇冠"
-      title={isFest ? "祭典皇冠" : "X 皇冠"}
+      alt={msg("皇冠")}
+      title={isFest ? msg("祭典皇冠") : msg("X 皇冠")}
       width={size}
       height={size}
       style={{ width: size, height: size } as CSSProperties}
@@ -118,13 +120,7 @@ export function CrownIcon({
   );
 }
 
-export function RoleIcon({
-  role,
-  size = 15,
-}: {
-  role: string;
-  size?: number;
-}) {
+export function RoleIcon({ role, size = 15 }: { role: string; size?: number }) {
   const Icon = /^(attacker|attack[12]?)$|进攻/i.test(role)
     ? Swords
     : /^(defender|defense)$|防守/i.test(role)
@@ -197,7 +193,7 @@ export function EggIcon({
       className={`hiIcon eggIcon ${kind}`}
       src={kind === "golden" ? srGoldenEgg : srPowerEgg}
       alt=""
-      width={kind === "golden" ? size : Math.round(size * 22 / 16)}
+      width={kind === "golden" ? size : Math.round((size * 22) / 16)}
       height={size}
     />
   );
@@ -238,9 +234,17 @@ export function GradeDeltaArrow({
       width={size}
       height={size}
       aria-hidden="true"
-      style={{ width: size, height: size, transform: `rotate(${rot}deg)`, flexShrink: 0 }}
+      style={{
+        width: size,
+        height: size,
+        transform: `rotate(${rot}deg)`,
+        flexShrink: 0,
+      }}
     >
-      <path d="M12 2 21 11.5h-4.5V21H14v-3.5h-4V21H7.5v-9.5H3L12 2Z" fill="currentColor" />
+      <path
+        d="M12 2 21 11.5h-4.5V21H14v-3.5h-4V21H7.5v-9.5H3L12 2Z"
+        fill="currentColor"
+      />
     </svg>
   );
 }
@@ -317,15 +321,20 @@ export function RescueIcon({
   size?: number;
 }) {
   const octo = species === "OCTOLING";
-  const src = kind === "rescue"
-    ? octo ? srRescueOcto : srRescue
-    : octo ? srRescuedOcto : srRescued;
+  const src =
+    kind === "rescue"
+      ? octo
+        ? srRescueOcto
+        : srRescue
+      : octo
+        ? srRescuedOcto
+        : srRescued;
   return (
     <img
       className="hiIcon rescueIcon"
       src={src}
       alt=""
-      width={Math.round(size * 8 / 3)}
+      width={Math.round((size * 8) / 3)}
       height={size}
     />
   );
@@ -370,7 +379,7 @@ export function CoopBossIcon({
       className="hiIcon coopBossHiIcon"
       src={src}
       alt=""
-      title={name}
+      title={term(name)}
       width={size}
       height={size}
       style={{ width: size, height: size } as CSSProperties}
@@ -396,7 +405,7 @@ export function SpecialIcon({
       className={"hiIcon specialHiIcon " + className}
       src={src}
       alt=""
-      title={name}
+      title={term(name)}
       width={size}
       height={size}
       style={mode === "coop" ? undefined : { width: size, height: size }}

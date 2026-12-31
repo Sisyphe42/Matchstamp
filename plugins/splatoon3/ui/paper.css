@@ -212,7 +212,7 @@
       transform: rotate(-3deg);
       z-index: -1;
     }
-    & .sheetTitle button[aria-label="关闭"] {
+    & .sheetTitle button.splatClose {
       border-radius: 50%;
       width: 36px;
       height: 36px;
@@ -221,7 +221,7 @@
       border: 0;
       color: var(--edge-ink);
     }
-    & .sheetTitle button[aria-label="关闭"]:not(:disabled):hover {
+    & .sheetTitle button.splatClose:not(:disabled):hover {
       background: var(--edge-ink);
       color: var(--surface);
     }

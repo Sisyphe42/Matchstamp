@@ -1,3 +1,5 @@
+import { resultMark, term } from "../i18n/game";
+import { msg, uiLabel } from "../i18n";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { clock, day, duration, type Battle } from "../../../sdk/compat";
@@ -17,11 +19,11 @@ type SeriesProps = {
 
 function matchLabel(b: Battle) {
   return [
-    b.time ? day(b.time) + " " + clock(b.time) : "时间待补",
-    modeName(b.mode),
+    b.time ? day(b.time) + " " + clock(b.time) : msg("时间待补"),
+    term(modeName(b.mode)),
     stageLabel(b),
-    b.result === "win" ? "胜" : "负",
-    b.weapon || "武器待补",
+    b.result === "win" ? msg("胜") : msg("负"),
+    term(b.weapon) || msg("武器待补"),
     duration(b.duration),
   ].join(" · ");
 }
@@ -84,21 +86,26 @@ export function BattleSeries({
       className={plot ? "barChart" : "timeline"}
       role="toolbar"
       aria-label={
-        (plot ? "逐局" + names[plot.metric] : "逐局结果") + "，从早到晚"
+        (plot ? msg("逐局{0}", uiLabel(names[plot.metric])) : msg("逐局结果")) +
+        msg("，从早到晚")
       }
-      aria-description="用左右方向键切换，Home 和 End 跳到首尾，回车查看对局。"
+      aria-description={msg(
+        "用左右方向键切换，Home 和 End 跳到首尾，回车查看对局。",
+      )}
       onKeyDown={navigate}
     >
       {battles.map((b, i) => {
-        const result = b.result === "win" ? "胜" : "负";
+        const result = resultMark(b.result === "win");
         const index = (plot?.start ?? 0) + i + 1;
         const value = plot && b[plot.metric];
         const label =
-          "第 " +
-          index +
-          " 局 · " +
-          matchLabel(b) +
-          (plot ? " · " + names[plot.metric] + " " + (value ?? "无数据") : "");
+          msg("第 {0} 局 · {1}", index, matchLabel(b)) +
+          (plot
+            ? " · " +
+              uiLabel(names[plot.metric]) +
+              " " +
+              (value ?? msg("无数据"))
+            : "");
         return (
           <button
             key={b.id}
@@ -190,12 +197,12 @@ export function PerformancePlot({
     <>
       <div className="between row plotHead">
         <h2 aria-live="polite" aria-atomic="true">
-          逐局{names[metric]}
+          {msg("逐局{0}", uiLabel(names[metric]))}
         </h2>
         {pages > 1 ? (
           <div className="plotPages">
             <button
-              aria-label="查看较早对局"
+              aria-label={msg("查看较早对局")}
               aria-disabled={page === pages - 1}
               onClick={() => {
                 if (start > 0) pin(battles[start - 1].id);
@@ -204,10 +211,10 @@ export function PerformancePlot({
               <ChevronLeft size={18} />
             </button>
             <span aria-live="polite" aria-atomic="true">
-              {start + 1}–{end} / {count} 局
+              {msg("{0}–{1} / {2} 局", start + 1, end, count)}
             </span>
             <button
-              aria-label="查看较新对局"
+              aria-label={msg("查看较新对局")}
               aria-disabled={page === 0}
               onClick={() => {
                 if (end < count) pin(battles[end].id);
@@ -217,7 +224,7 @@ export function PerformancePlot({
             </button>
           </div>
         ) : (
-          <span className="muted">最近 {count} 局 · 原值</span>
+          <span className="muted">{msg("最近 {0} 局 · 原值", count)}</span>
         )}
       </div>
       <div className="barArea">
@@ -238,18 +245,20 @@ export function PerformancePlot({
       <div className="plotKey">
         {(!active || width >= 320) && (
           <div className="legend">
-            <i />胜 <i />负
+            <i />
+            {msg("胜")} <i />
+            {msg("负")}
           </div>
         )}
         <span className="plotReadout" aria-hidden="true">
           {active
             ? [
-                active.result === "win" ? "胜" : "负",
+                active.result === "win" ? msg("胜") : msg("负"),
                 clock(active.time),
-                modeName(active.mode),
+                term(modeName(active.mode)),
                 stageLabel(active),
               ].join(" · ")
-            : "从早到晚"}
+            : msg("从早到晚")}
         </span>
       </div>
     </>

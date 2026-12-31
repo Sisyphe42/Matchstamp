@@ -1,3 +1,5 @@
+import { term } from "../i18n/game";
+import { getLanguage, msg, uiLabel } from "../i18n";
 import { NotebookPen, Video } from "lucide-react";
 import type { ReactNode } from "react";
 import { MedalIcon, SpecialIcon } from "./GameIcons";
@@ -39,8 +41,8 @@ export function FilterHit({
       title={
         title ??
         (field === "duration" && b.duration != null
-          ? "追加局时 · " + durationLabel(b.duration)
-          : "追加筛选")
+          ? msg("追加局时 · {0}", durationLabel(b.duration))
+          : msg("追加筛选"))
       }
       onDoubleClick={(e) => e.stopPropagation()}
       onClick={(e) => {
@@ -69,7 +71,9 @@ export function TimeFilters({
   card,
 }: HitProps & { session?: string }) {
   if (!b.time)
-    return <span className={card ? "bcTime" : "btTimeCell"}>时间待补</span>;
+    return (
+      <span className={card ? "bcTime" : "btTimeCell"}>{msg("时间待补")}</span>
+    );
   const date = day(b.time);
   const stamp = date + " " + clock(b.time);
   return (
@@ -79,7 +83,7 @@ export function TimeFilters({
         append={append}
         field="time"
         label={date}
-        title={"筛选日期 · " + date}
+        title={msg("筛选日期 · {0}", date)}
       >
         <span className="btYear">{date.slice(0, 5)}</span>
         {date.slice(5)}
@@ -89,7 +93,7 @@ export function TimeFilters({
         append={append}
         field="session"
         label={clock(b.time)}
-        title={stamp + " · 筛选场次 " + (session || "未知")}
+        title={msg("{0} · 筛选场次", stamp) + " " + (session || msg("未知"))}
       >
         {clock(b.time)}
       </FilterHit>
@@ -107,16 +111,16 @@ export function SpecialFilters({ b, append, card }: HitProps) {
           b={b}
           append={append}
           field="specialWeapon"
-          label={name}
-          title={"筛选特殊武器 · " + name}
+          label={term(name)}
+          title={msg("筛选特殊武器 · {0}", term(name))}
         >
           <span className="bcStatSp">
             <SpecialIcon name={name} size={card ? 14 : 17} />
-            <span>{card ? "特殊" : name}</span>
+            <span>{card ? msg("特殊") : term(name)}</span>
           </span>
         </FilterHit>
       ) : card ? (
-        <span>特殊</span>
+        <span>{msg("特殊")}</span>
       ) : (
         <StatSticker index={3} />
       )}
@@ -124,8 +128,8 @@ export function SpecialFilters({ b, append, card }: HitProps) {
         b={b}
         append={append}
         field="specials"
-        label={"特殊武器使用次数 " + uses}
-        title={"筛选使用次数 · " + uses}
+        label={msg("特殊武器使用次数 {0}", uses)}
+        title={msg("筛选使用次数 · {0}", uses)}
       >
         {card ? <strong>{uses}</strong> : uses}
       </FilterHit>
@@ -146,10 +150,14 @@ export function FilterChip({
 }) {
   const range = field === "duration" ? readDuration(item) : undefined;
   const prefix =
-    field === "time" ? "日期 " : field === "session" ? "场次 " : "";
+    field === "time"
+      ? msg("日期") + " "
+      : field === "session"
+        ? msg("场次") + " "
+        : "";
   const remove = (
     <button className="chip" onClick={() => change()}>
-      {range ? "局时 " + duration(range.seconds) : prefix + text} ×
+      {range ? msg("局时 {0}", duration(range.seconds)) : prefix + text} ×
     </button>
   );
   if (!range) return remove;
@@ -158,7 +166,7 @@ export function FilterChip({
     <span className="durationChip" title={title}>
       {remove}
       <select
-        aria-label={"局时 " + duration(range.seconds) + " 的浮动范围"}
+        aria-label={msg("局时 {0} 的浮动范围", duration(range.seconds))}
         title={title}
         value={range.margin}
         onChange={(e) =>
@@ -167,7 +175,7 @@ export function FilterChip({
       >
         {margins.map((n) => (
           <option key={n} value={n}>
-            {n ? "±" + n + " 秒" : "精确"}
+            {n ? msg("±{0} 秒", n) : msg("精确")}
           </option>
         ))}
       </select>
@@ -196,8 +204,8 @@ export function BattleFlags({
           b={b}
           append={append}
           field="hasNotes"
-          label="有笔记"
-          title="追加筛选 · 有笔记"
+          label={msg("有笔记")}
+          title={msg("追加筛选 · 有笔记")}
         >
           <NotebookPen size={size} aria-hidden="true" />
         </FilterHit>
@@ -207,8 +215,8 @@ export function BattleFlags({
           b={b}
           append={append}
           field="hasMedia"
-          label="已关联素材"
-          title="追加筛选 · 已关联素材"
+          label={msg("已关联素材")}
+          title={msg("追加筛选 · 已关联素材")}
         >
           <Video size={size} aria-hidden="true" />
         </FilterHit>
@@ -229,11 +237,11 @@ export function MedalCounts({ b, append }: { b: Battle; append: Append }) {
     <span className="medalCounts">
       {(["gold", "silver", "unknown"] as const).map((t) => {
         if (!counts[t]) return null;
-        const label = tierLabels[t] + "徽章";
+        const label = msg("{0}徽章", uiLabel(tierLabels[t]));
         const content = (
           <span className={"medalCount " + t}>
             {t !== "unknown" && <MedalIcon tier={t} size={15} />}
-            <span>{tierLabels[t]}</span> {counts[t]}
+            <span>{uiLabel(tierLabels[t])}</span> {counts[t]}
           </span>
         );
         return (
@@ -242,9 +250,15 @@ export function MedalCounts({ b, append }: { b: Battle; append: Append }) {
             b={b}
             field="medals"
             append={append}
-            option={label}
-            label={tierLabels[t] + " " + counts[t]}
-            title={label + " ×" + counts[t] + " · " + b.medals?.join("、")}
+            option={tierLabels[t] + "徽章"}
+            label={uiLabel(tierLabels[t]) + " " + counts[t]}
+            title={
+              label +
+              " ×" +
+              counts[t] +
+              " · " +
+              b.medals?.map(term).join(getLanguage() === "en" ? ", " : "、")
+            }
           >
             {content}
           </FilterHit>

@@ -1,3 +1,4 @@
+import { msg, uiLabel } from "../i18n";
 import { parseStatInk, linked, type Parsed } from "./importer";
 import { rules, results, tricolorRole, uploadId } from "./splatnetExport";
 import type { Battle } from "../../../sdk/compat";
@@ -279,9 +280,7 @@ export async function readSplashcat({
     stop = "";
   for (; pages < pageLimit;) {
     signal?.throwIfAborted();
-    progress?.(
-      "正在读取第 " + (pages + 1) + " 页 · 已核对 " + seen.size + " 场",
-    );
+    progress?.(msg("正在读取第 {0} 页 · 已核对 {1} 场", pages + 1, seen.size));
     let response: Fields;
     try {
       response = obj(await get(splashPath(username, before)));
@@ -313,7 +312,7 @@ export async function readSplashcat({
     } catch (e) {
       signal?.throwIfAborted();
       if (!pages) throw e;
-      stop = "第 " + (pages + 1) + " 页读取中断，已保留前面记录";
+      stop = msg("第 {0} 页读取中断，已保留前面记录", pages + 1);
       break;
     }
     const user = obj(obj(response.data).userByUsername);
@@ -355,12 +354,12 @@ export async function readSplashcat({
         parsed.rows.push(await convert(node, account));
       } catch (e) {
         parsed.errors.push(
-          "第 " +
-            (pages + 1) +
-            " 页第 " +
-            (index + 1) +
-            " 场 · " +
-            (e instanceof Error ? e.message : "结算无效"),
+          msg(
+            "第 {0} 页第 {1} 场 · {2}",
+            pages + 1,
+            index + 1,
+            uiLabel(e instanceof Error ? e.message : "结算无效"),
+          ),
         );
       }
     }
@@ -385,10 +384,10 @@ export async function readSplashcat({
   const resume =
     range === "history" && before ? { username, account, before } : undefined;
   const status = [
-    "读取 " + pages + " 页 · " + seen.size + " / " + total + " 场",
-    stop || "已达本批上限",
-    light ? "有 " + light + " 页未能读取装备与名牌" : "",
-    resume ? "可续传" : "",
+    msg("读取 {0} 页 · {1} / {2} 场", pages, seen.size, total),
+    uiLabel(stop || "已达本批上限"),
+    light ? msg("有 {0} 页未能读取装备与名牌", light) : "",
+    resume ? msg("可续传") : "",
   ]
     .filter(Boolean)
     .join(" · ");

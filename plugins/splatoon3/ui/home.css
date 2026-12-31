@@ -1188,3 +1188,15 @@
     visibility: hidden;
   }
 }
+
+@container overview (max-width: 490px) {
+  .ink-mode .homeGrid:lang(en) .heroTag span {
+    padding-inline: 10px 14px;
+    font-size: 12px;
+  }
+  .ink-mode .homeGrid:lang(en) .totals .perMinute {
+    display: block;
+    line-height: 1;
+    font-size: 10px;
+  }
+}

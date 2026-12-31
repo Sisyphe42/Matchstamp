@@ -1,3 +1,5 @@
+import { term } from "../i18n/game";
+import { msg } from "../i18n";
 import {
   useLayoutEffect,
   useMemo,
@@ -30,13 +32,17 @@ const SLOT_ORDER: Record<GearPiece["slot"], number> = {
 };
 
 function slotLabel(slot: GearPiece["slot"]): string {
-  return slot === "head" ? "头部" : slot === "clothing" ? "服装" : "鞋子";
+  return slot === "head"
+    ? msg("头部")
+    : slot === "clothing"
+      ? msg("服装")
+      : msg("鞋子");
 }
 
 function crownLabel(crown: string): string {
   const low = crown.trim().toLowerCase();
-  if (low === "crown" || low === "true") return "皇冠";
-  if (low === "x" || low === "x_rank") return "X 皇冠";
+  if (low === "crown" || low === "true") return msg("皇冠");
+  if (low === "x" || low === "x_rank") return msg("X 皇冠");
   return crown;
 }
 
@@ -46,7 +52,7 @@ function OfficialSkillOrb({ name, size }: { name?: string; size: number }) {
       className="pcHiIcon pcSkillImg"
       src={resolveOfficialSkillImage(name)}
       alt=""
-      title={name || "空槽"}
+      title={term(name) || msg("空槽")}
       width={size}
       height={size}
       style={{ width: size, height: size }}
@@ -97,7 +103,7 @@ export function PlayerCardModal({
     <dialog
       ref={ref}
       className="playerCardDialog"
-      aria-label={`${displayName} 的名牌与配装`}
+      aria-label={msg("{0} 的名牌与配装", displayName)}
       style={
         {
           "--team-ink": teamInk,
@@ -176,7 +182,7 @@ export function PlayerCardModal({
         <div className="pcBody">{children}</div>
 
         <button type="button" className="pcCloseBtn" onClick={close}>
-          关闭
+          {msg("关闭")}
         </button>
       </div>
     </dialog>
@@ -207,14 +213,14 @@ export function BattlePlayerKit({ player }: { player: Player }) {
   return (
     <>
       <section className="pcSection">
-        <h3 className="pcSectionTitle">使用的武器</h3>
+        <h3 className="pcSectionTitle">{msg("使用的武器")}</h3>
         <div className="pcWeaponShowcase">
           <div className="pcWeaponArt">
             {weaponImg ? (
               <img
                 className="pcHiIcon pcWeaponFlatImg"
                 src={weaponImg}
-                alt={player.weapon || "武器"}
+                alt={term(player.weapon) || msg("武器")}
                 width={84}
                 height={84}
               />
@@ -225,22 +231,28 @@ export function BattlePlayerKit({ player }: { player: Player }) {
           {kit && (subImg || specialImg) && (
             <div className="pcKitStack">
               {subImg && (
-                <span className="pcKitSlot" title={`副武器 · ${kit.sub}`}>
+                <span
+                  className="pcKitSlot"
+                  title={msg("副武器 · {0}", term(kit.sub))}
+                >
                   <img
                     className="pcHiIcon pcKitImg"
                     src={subImg}
-                    alt={kit.sub}
+                    alt={term(kit.sub)}
                     width={32}
                     height={32}
                   />
                 </span>
               )}
               {specialImg && (
-                <span className="pcKitSlot" title={`特殊武器 · ${kit.special}`}>
+                <span
+                  className="pcKitSlot"
+                  title={msg("特殊武器 · {0}", term(kit.special))}
+                >
                   <img
                     className="pcHiIcon pcKitImg"
                     src={specialImg}
-                    alt={kit.special}
+                    alt={term(kit.special)}
                     width={32}
                     height={32}
                   />
@@ -250,11 +262,13 @@ export function BattlePlayerKit({ player }: { player: Player }) {
           )}
         </div>
         <div className="pcWeaponMeta">
-          <b className="pcWeaponName">{player.weapon || "未知武器"}</b>
+          <b className="pcWeaponName">
+            {term(player.weapon) || msg("未知武器")}
+          </b>
           {kit && (kit.sub || kit.special) && (
             <span className="pcWeaponKitText">
-              {kit.sub && <span>副：{kit.sub}</span>}
-              {kit.special && <span>特：{kit.special}</span>}
+              {kit.sub && <span>{msg("副：{0}", term(kit.sub))}</span>}
+              {kit.special && <span>{msg("特：{0}", term(kit.special))}</span>}
             </span>
           )}
         </div>
@@ -262,7 +276,7 @@ export function BattlePlayerKit({ player }: { player: Player }) {
 
       {sortedGear.length > 0 && (
         <section className="pcSection">
-          <h3 className="pcSectionTitle">使用的装备</h3>
+          <h3 className="pcSectionTitle">{msg("使用的装备")}</h3>
           <div className="pcGearGrid">
             {sortedGear.map((g, gi) => {
               const gearImg = resolveGearImage(g.name);
@@ -277,7 +291,7 @@ export function BattlePlayerKit({ player }: { player: Player }) {
                           className="pcHiIcon pcBrandImg"
                           src={brandImg}
                           alt={g.brand || ""}
-                          title={g.brand}
+                          title={term(g.brand)}
                           width={18}
                           height={18}
                         />
@@ -287,20 +301,23 @@ export function BattlePlayerKit({ player }: { player: Player }) {
                       <img
                         className="pcGearImg"
                         src={gearImg}
-                        alt={g.name || slotLabel(g.slot)}
+                        alt={term(g.name) || slotLabel(g.slot)}
                         width={68}
                         height={68}
                         loading="lazy"
                       />
                     )}
                     {g.name && (
-                      <span className="pcGearPieceName" title={g.name}>
-                        {g.name}
+                      <span className="pcGearPieceName" title={term(g.name)}>
+                        {term(g.name)}
                       </span>
                     )}
                   </div>
                   <div className="pcGearOrbs">
-                    <span className="pcMainOrb" title={`主技能 · ${g.main}`}>
+                    <span
+                      className="pcMainOrb"
+                      title={msg("主技能 · {0}", term(g.main))}
+                    >
                       <OfficialSkillOrb name={g.main} size={26} />
                     </span>
                     <span className="pcSubOrbs">
@@ -308,7 +325,7 @@ export function BattlePlayerKit({ player }: { player: Player }) {
                         <span
                           key={si}
                           className="pcSubOrb"
-                          title={`副技能 · ${sub}`}
+                          title={msg("副技能 · {0}", term(sub))}
                         >
                           <OfficialSkillOrb name={sub} size={17} />
                         </span>
@@ -325,7 +342,7 @@ export function BattlePlayerKit({ player }: { player: Player }) {
       {tally.length > 0 && (
         <section className="pcSection pcTallySection">
           <div className="pcTallyHead">
-            <h3 className="pcSectionTitle">词条统计</h3>
+            <h3 className="pcSectionTitle">{msg("词条统计")}</h3>
             <span className="pcTallyTotal">{totalAp} AP</span>
           </div>
           <div className="pcTallyGrid">
@@ -333,15 +350,21 @@ export function BattlePlayerKit({ player }: { player: Player }) {
               <div
                 key={item.name}
                 className={"pcTallyItem" + (item.mainOnly ? " isMainOnly" : "")}
-                title={`${item.name} · 主 ${item.mains} 副 ${item.subs} (${item.ap} AP)`}
+                title={msg(
+                  "{0} · 主 {1} 副 {2} ({3} AP)",
+                  term(item.name),
+                  item.mains,
+                  item.subs,
+                  item.ap,
+                )}
               >
                 <span className="pcTallyIcon">
                   <OfficialSkillOrb name={item.name} size={22} />
                 </span>
                 <span className="pcTallyInfo">
-                  <span className="pcTallyName">{item.name}</span>
+                  <span className="pcTallyName">{term(item.name)}</span>
                   <span className="pcTallyVal">
-                    {item.mainOnly ? "主技能" : item.notation}
+                    {item.mainOnly ? msg("主技能") : item.notation}
                     <small>{item.ap} AP</small>
                   </span>
                 </span>

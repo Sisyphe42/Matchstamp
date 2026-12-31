@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import {
   useEffect,
   useRef,
@@ -29,8 +30,13 @@ export function WebCredential({
   busy: (value: boolean) => void;
   change: (active: boolean) => void;
 }) {
-  const { savedCredential, openCredential, sealCredential, saveCredential, forgetCredential } =
-    moduleServices().credentials;
+  const {
+    savedCredential,
+    openCredential,
+    sealCredential,
+    saveCredential,
+    forgetCredential,
+  } = moduleServices().credentials;
   const [state, setState] = useState<State>("checking");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -38,7 +44,8 @@ export function WebCredential({
   const password = useRef<HTMLInputElement>(null);
   const repeat = useRef<HTMLInputElement>(null);
   const scope = { profileId, site };
-  const label = site === "stat.ink" ? "stat.ink API 密钥" : "Sendou 读取令牌";
+  const label =
+    site === "stat.ink" ? msg("stat.ink API 密钥") : msg("Sendou 读取令牌");
   const locked = state === "locked";
   const active = state === "unlocked";
   const manual =
@@ -87,18 +94,19 @@ export function WebCredential({
     if (kind === "save") {
       if (!isCommunityToken(token)) {
         input.current?.focus();
-        return setError("请先填写有效的" + label + "，无需 Bearer 前缀。");
+        return setError(msg("请先填写有效的{0}，无需 Bearer 前缀。", label));
       }
       if (passphrase.trim().length < 8 || passphrase === token)
-        return setError("请设置至少 8 位的独立口令，不能使用凭证本身。");
+        return setError(msg("请设置至少 8 位的独立口令，不能使用凭证本身。"));
       if (passphrase !== repeat.current?.value)
-        return setError("两次输入的口令不一致。");
+        return setError(msg("两次输入的口令不一致。"));
     }
-    if (kind === "unlock" && !passphrase) return setError("请输入解锁口令。");
+    if (kind === "unlock" && !passphrase)
+      return setError(msg("请输入解锁口令。"));
     if (
       kind === "delete" &&
       !confirm(
-        "删除当前档案在此浏览器保存的" + label + "？不会撤销官方站点的凭证。",
+        msg("删除当前档案在此浏览器保存的{0}？不会撤销官方站点的凭证。", label),
       )
     )
       return;
@@ -124,7 +132,7 @@ export function WebCredential({
         if (signal.aborted) return;
         if (record === undefined) {
           reset("empty");
-          return setError("浏览器中的凭证已被清除，请重新填写。");
+          return setError(msg("浏览器中的凭证已被清除，请重新填写。"));
         }
         value = await openCredential(scope, record, passphrase);
       }
@@ -138,10 +146,12 @@ export function WebCredential({
       if (signal.aborted) return;
       setError(
         kind === "unlock"
-          ? "无法解锁，请检查口令。若凭证已损坏，可以删除后重新保存。"
+          ? msg("无法解锁，请检查口令。若凭证已损坏，可以删除后重新保存。")
           : kind === "save"
-            ? "未保存。请检查浏览器存储权限或重新打开此窗口，仍可临时使用。"
-            : "未能删除凭证，请检查浏览器存储权限。",
+            ? msg(
+                "未保存。请检查浏览器存储权限或重新打开此窗口，仍可临时使用。",
+              )
+            : msg("未能删除凭证，请检查浏览器存储权限。"),
       );
     } finally {
       action.current = null;
@@ -170,13 +180,15 @@ export function WebCredential({
           void perform(locked ? "unlock" : "save");
       }}
     >
-      {state === "checking" && <span role="status">正在检查浏览器存储…</span>}
+      {state === "checking" && (
+        <span role="status">{msg("正在检查浏览器存储…")}</span>
+      )}
       {manual && children}
       {(locked || active) && (
         <div className="dt-vault-row">
           <b role="status">
             {active ? <LockKeyholeOpen size={15} /> : <LockKeyhole size={15} />}
-            {label} · {active ? "已解锁" : "已加密保存"}
+            {label} · {active ? msg("已解锁") : msg("已加密保存")}
           </b>
           {active && (
             <button
@@ -184,7 +196,7 @@ export function WebCredential({
               className="dt-verify"
               onClick={() => reset("locked")}
             >
-              锁定
+              {msg("锁定")}
             </button>
           )}
           <button
@@ -193,25 +205,27 @@ export function WebCredential({
             onClick={() => void perform("delete")}
           >
             <Trash2 size={14} />
-            删除凭证
+            {msg("删除凭证")}
           </button>
         </div>
       )}
       {(saving || locked) && (
         <div className="dt-vault-controls">
           <label>
-            {locked ? "解锁口令" : "设置独立口令"}
+            {locked ? msg("解锁口令") : msg("设置独立口令")}
             <input
               ref={password}
               type="password"
               autoComplete="off"
               maxLength={256}
-              placeholder={locked ? "输入保存时设置的口令" : "至少 8 位"}
+              placeholder={
+                locked ? msg("输入保存时设置的口令") : msg("至少 8 位")
+              }
             />
           </label>
           {saving && (
             <label>
-              确认口令
+              {msg("确认口令")}
               <input
                 ref={repeat}
                 type="password"
@@ -225,7 +239,7 @@ export function WebCredential({
             className="btn"
             onClick={() => void perform(locked ? "unlock" : "save")}
           >
-            {locked ? "解锁" : "确认保存"}
+            {locked ? msg("解锁") : msg("确认保存")}
           </button>
         </div>
       )}
@@ -241,7 +255,7 @@ export function WebCredential({
             }}
           >
             <LockKeyhole size={14} />
-            {saving ? "取消保存" : "加密保存到此浏览器"}
+            {saving ? msg("取消保存") : msg("加密保存到此浏览器")}
           </button>
         )}
         {(locked || state === "temporary") && (
@@ -250,18 +264,18 @@ export function WebCredential({
             className="dt-verify"
             onClick={() => reset(locked ? "temporary" : "locked")}
           >
-            {locked ? "临时使用其他凭证" : "使用已保存的凭证"}
+            {locked ? msg("临时使用其他凭证") : msg("使用已保存的凭证")}
           </button>
         )}
         <small className="muted">
           {state === "unavailable"
-            ? "本浏览器无法加密保存，只能临时使用。"
+            ? msg("本浏览器无法加密保存，只能临时使用。")
             : saving
-              ? "请自行保管口令，忘记后无法找回。"
+              ? msg("请自行保管口令，忘记后无法找回。")
               : active
-                ? "仅本次窗口可用，关闭或切换来源后锁定。"
+                ? msg("仅本次窗口可用，关闭或切换来源后锁定。")
                 : manual
-                  ? "默认仅本次使用。"
+                  ? msg("默认仅本次使用。")
                   : ""}
         </small>
       </div>
@@ -272,7 +286,9 @@ export function WebCredential({
       )}
       {state !== "unavailable" && (
         <small className="muted">
-          加密凭证按档案保存。浏览器可能自动清理缓存和网站数据，档案备份不含凭证，请另行保管。
+          {msg(
+            "加密凭证按档案保存。浏览器可能自动清理缓存和网站数据，档案备份不含凭证，请另行保管。",
+          )}
         </small>
       )}
     </div>

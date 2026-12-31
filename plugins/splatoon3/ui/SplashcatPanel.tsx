@@ -1,3 +1,4 @@
+import { msg, uiLabel } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { readCommunity } from "../import/communitySync";
@@ -35,10 +36,10 @@ export function saveSplashProgress(
     if (resume) localStorage.setItem(key(id), JSON.stringify(resume));
     else if (load(id)?.username === username) localStorage.removeItem(key(id));
     return resume
-      ? "可从上次位置继续补录 Splashcat 对战"
-      : "已读到 Splashcat 历史末页";
+      ? msg("可从上次位置继续补录 Splashcat 对战")
+      : msg("已读到 Splashcat 历史末页");
   } catch {
-    return "本机未能保存续传进度";
+    return msg("本机未能保存续传进度");
   }
 }
 type Result = Awaited<ReturnType<typeof readSplashcat>>;
@@ -91,7 +92,7 @@ export function SplashcatPanel({
       });
       if (signal.aborted) return;
       if (!result.parsed.rows.length && !result.parsed.errors.length) {
-        setStatus("该账号暂无可读取的公开对战。");
+        setStatus(msg("该账号暂无可读取的公开对战。"));
         return;
       }
       setStatus("");
@@ -102,7 +103,9 @@ export function SplashcatPanel({
     } catch (e) {
       if (!signal.aborted) {
         setStatus("");
-        setError(e instanceof Error ? e.message : "读取失败，请稍后重试。");
+        setError(
+          e instanceof Error ? e.message : msg("读取失败，请稍后重试。"),
+        );
       }
     } finally {
       if (pending.current === controller) {
@@ -115,7 +118,7 @@ export function SplashcatPanel({
     pending.current?.abort();
     pending.current = null;
     setBusy(false);
-    setStatus("已取消，未写入档案。");
+    setStatus(msg("已取消，未写入档案。"));
   }
   return (
     <form
@@ -127,10 +130,10 @@ export function SplashcatPanel({
     >
       <fieldset disabled={busy} className="dt-fields" onChange={clear}>
         <label>
-          Splashcat 用户名
+          {msg("Splashcat 用户名")}
           <input
             required
-            placeholder="@用户名"
+            placeholder={msg("@用户名")}
             maxLength={31}
             autoComplete="off"
             spellCheck={false}
@@ -147,30 +150,31 @@ export function SplashcatPanel({
           />
         </label>
         <label>
-          读取范围
+          {msg("读取范围")}
           <select
             value={range}
             onChange={(e) => setRange(e.target.value as typeof range)}
           >
-            <option value="recent">最近 10 场</option>
-            <option value="incremental">增量同步</option>
-            <option value="history">历史补录（从最新开始）</option>
-            {available && <option value="resume">继续上次补录</option>}
+            <option value="recent">{msg("最近 10 场")}</option>
+            <option value="incremental">{msg("增量同步")}</option>
+            <option value="history">{msg("历史补录（从最新开始）")}</option>
+            {available && <option value="resume">{msg("继续上次补录")}</option>}
           </select>
         </label>
         <p className="dt-wide muted dt-hint">
           {range === "recent"
-            ? "仅预览公开对战。"
+            ? msg("仅预览公开对战。")
             : range === "incremental"
-              ? "读到整页已入库记录时停止，每次最多 100 场。"
-              : "每批最多 100 场，保存进度后可继续读取更早的对战。"}{" "}
-          请核对上传者。与 stat.ink 或 SplatNet
-          相近的对战默认跳过，可逐局确认合并。
+              ? msg("读到整页已入库记录时停止，每次最多 100 场。")
+              : msg("每批最多 100 场，保存进度后可继续读取更早的对战。")}{" "}
+          {msg(
+            "请核对上传者。与 stat.ink 或 SplatNet 相近的对战默认跳过，可逐局确认合并。",
+          )}
         </p>
       </fieldset>
       {error && (
         <p className="dt-warning" role="alert">
-          {error}
+          {uiLabel(error)}
         </p>
       )}
       <div className="dt-between dt-run">
@@ -180,17 +184,17 @@ export function SplashcatPanel({
           ) : (
             <ShieldCheck size={16} />
           )}
-          {status || "公开对战无需密钥，确认后写入"}
+          {uiLabel(status) || msg("公开对战无需密钥，确认后写入")}
         </div>
         {busy ? (
           <button key="cancel" type="button" className="btn" onClick={cancel}>
             <X size={16} />
-            取消读取
+            {msg("取消读取")}
           </button>
         ) : (
           <button key="preview" type="submit" className="btn primary">
             <RefreshCw size={16} />
-            同步预览
+            {msg("同步预览")}
           </button>
         )}
       </div>

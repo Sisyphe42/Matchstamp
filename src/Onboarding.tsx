@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { ArrowUpRight, Check, Gamepad2, Play, X } from "lucide-react";
-import type { GamePluginModule } from "../sdk/v3";
+import type { GamePluginModule, GuideCourse } from "../sdk/v3";
 import { Poster } from "./Generic";
 import { GuideCoach } from "./GuideCoach";
 import { appCourse, titles, type Guide, type Lesson } from "./tourSteps";
@@ -33,9 +33,8 @@ const app: Course = {
 function gameCourseFor(
   profile: Profile,
   plugin?: GamePlugin,
-  activePlugin?: GamePluginModule,
+  moduleCourse?: GuideCourse,
 ): Course | undefined {
-  const moduleCourse = activePlugin?.onboarding?.courses?.[0];
   if (moduleCourse) {
     return {
       id: moduleCourse.id,
@@ -115,9 +114,10 @@ export function useOnboarding({
   exit,
   closeSearch,
 }: Options) {
+  const moduleCourse = activePlugin?.onboarding?.courses?.[0];
   const game = useMemo(
-    () => gameCourseFor(profile, plugin, activePlugin),
-    [profile, plugin, activePlugin],
+    () => gameCourseFor(profile, plugin, moduleCourse),
+    [profile, plugin, moduleCourse],
   );
   const [progress, setProgress] = useState<Partial<Record<Guide, Progress>>>(
     {},

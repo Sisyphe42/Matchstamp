@@ -1782,3 +1782,16 @@
     display: none;
   }
 }
+
+.coopView:lang(en) .coopStageTitle b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.coopWaveTable:lang(en) .coopTide {
+  flex-direction: column;
+  gap: 2px;
+  white-space: normal;
+  text-align: center;
+  font-size: 12px;
+}

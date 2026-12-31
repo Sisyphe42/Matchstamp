@@ -1,3 +1,5 @@
+import { term } from "../i18n/game";
+import { getLanguage, msg, uiLabel } from "../i18n";
 import { ChartNoAxesColumn, CircleHelp } from "lucide-react";
 import {
   CoopRuleIcon,
@@ -21,21 +23,25 @@ function Loadout({ slot }: { slot: Extract<Slot, { kind: "coop" }> }) {
     <div className="rotationSupply" data-supply={mode}>
       <div className="shiftKit">
         <h4>
-          配发武器
-          {mode !== "regular" && <strong>{coopModes[mode]}</strong>}
+          {msg("配发武器")}
+          {mode !== "regular" && <strong>{term(coopModes[mode])}</strong>}
         </h4>
-        <ol className="rotationWeapons" aria-label="配发武器">
+        <ol className="rotationWeapons" aria-label={msg("配发武器")}>
           {weapons.map((name, i) => {
             const random = randomSlot(name);
             const label =
-              random === "rare" ? coopModes.grizzco : random ? "随机" : name;
+              random === "rare"
+                ? coopModes.grizzco
+                : random
+                  ? msg("随机")
+                  : name;
             return (
-              <li key={i} title={label}>
+              <li key={i} title={term(label)}>
                 <span className="shiftWeaponArt" aria-hidden="true">
                   <WeaponSticker name={name} inline />
                 </span>
                 <span className={allRandom ? "sr-only" : undefined}>
-                  {label}
+                  {term(label)}
                 </span>
               </li>
             );
@@ -44,13 +50,13 @@ function Loadout({ slot }: { slot: Extract<Slot, { kind: "coop" }> }) {
       </div>
       {(boss || rule !== "eggstra_work") && (
         <div className="rotationKing">
-          <h4>头目鲑鱼</h4>
+          <h4>{msg("头目鲑鱼")}</h4>
           {boss && ["横纲", "辰龙", "巨颚", "头目联合"].includes(boss) ? (
             <SalmometerIcon king={boss} size={78} />
           ) : (
             <CircleHelp aria-hidden size={42} />
           )}
-          <strong>{boss ?? "尚未公布"}</strong>
+          <strong>{term(boss) || msg("尚未公布")}</strong>
         </div>
       )}
     </div>
@@ -69,15 +75,15 @@ export function Stages({ slot, open }: SlotAction) {
         const image = stageImage(stage);
         return stage === "各地同时发生" ? (
           <span className="rotationUnknown" key={i}>
-            {stage}
+            {term(stage)}
           </span>
         ) : (
           <button
             key={i}
             className="rotationMap"
-            aria-label={"场地数据 · " + stage}
+            aria-label={msg("场地数据 · {0}", term(stage))}
             aria-haspopup="dialog"
-            title={"查看" + stage + "的场地数据"}
+            title={msg("查看{0}的场地数据", term(stage))}
             onClick={() => open({ slot, stage: i })}
           >
             {image && <img alt="" src={image} loading="lazy" />}
@@ -85,14 +91,14 @@ export function Stages({ slot, open }: SlotAction) {
               {slot.kind === "coop" && (
                 <CoopStageIcon stage={stage} size={34} />
               )}
-              {stage}
+              {term(stage)}
             </b>
             <ChartNoAxesColumn size={17} strokeWidth={3} aria-hidden />
           </button>
         );
       })}
       {!slot.stages.length && (
-        <span className="rotationUnknown">场地尚未公布</span>
+        <span className="rotationUnknown">{msg("场地尚未公布")}</span>
       )}
     </div>
   );
@@ -106,11 +112,11 @@ export function RotationSlot({ slot, open }: SlotAction) {
   return (
     <section
       className="rotationSlot"
-      aria-label={label}
+      aria-label={term(label)}
       data-group={slot.group}
     >
       <header>
-        <h3 aria-label={label}>
+        <h3 aria-label={term(label)}>
           {slot.kind === "battle" ? (
             <LobbyIcon
               lobby={slot.group === "tricolor" ? "splatfest_open" : slot.group}
@@ -119,15 +125,19 @@ export function RotationSlot({ slot, open }: SlotAction) {
           ) : (
             <CoopRuleIcon rule={slot.rule} size={24} />
           )}
-          {title}
+          {term(title)}
         </h3>
         {showRule && (
           <strong className="rotationRule">
             <RuleIcon mode={slot.rule} decorative />
-            {rules[slot.rule]}
+            {term(rules[slot.rule])}
             {queue && (
               <span className="rotationQueue" aria-hidden="true">
-                {queue}
+                {queue === "挑战" &&
+                slot.group === "splatfest_challenge" &&
+                getLanguage() === "en"
+                  ? "Pro"
+                  : uiLabel(queue)}
               </span>
             )}
           </strong>

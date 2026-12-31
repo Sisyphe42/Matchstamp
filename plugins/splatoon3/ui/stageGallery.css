@@ -549,13 +549,13 @@
 .matchMeta b {
   color: var(--ink);
 }
-.matchMeta button[title$="一局"] {
+.matchMeta .metaNav button {
   width: 32px;
   height: 32px;
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.matchMeta button[title$="一局"] svg {
+.matchMeta .metaNav button svg {
   width: 18px;
 }
 .scoreGauge {

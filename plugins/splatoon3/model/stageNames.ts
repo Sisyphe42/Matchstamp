@@ -1,6 +1,6 @@
 import type { Battle } from "../../../sdk/compat";
 
-const stages = [
+export const stages = [
   [
     "AutoWalk",
     "龙宫转运站",

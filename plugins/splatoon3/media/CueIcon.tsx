@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import splats from "../assets/splatAssets/battleUI/splats.png";
 import splatted from "../assets/splatAssets/battleUI/splatted.png";
 import squid from "../assets/splatAssets/battleUI/squid.png";
@@ -30,7 +31,9 @@ export function SplatoonCueIcon({
   const src = Object.hasOwn(art, kind) ? art[kind] : undefined;
   if (!src) return null;
   const count =
-    kind === "kill" ? ["", "", "双杀", "三杀", "四杀"].indexOf(title) : -1;
+    kind === "kill"
+      ? ["", "", msg("双杀"), msg("三杀"), msg("四杀")].indexOf(title)
+      : -1;
   return (
     <span
       aria-hidden

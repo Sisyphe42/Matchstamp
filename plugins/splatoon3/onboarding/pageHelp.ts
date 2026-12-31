@@ -33,7 +33,7 @@ export const splatoon3HelpDescriptions: [string, string, string][] = [
     "在「对战」与「打工」排班间切换。活动比赛在对战的模式筛选里查看。",
   ],
   [
-    ".rotationTools select[aria-label=日程模式]",
+    ".rotationTools select[data-guide=rotation-mode]",
     "筛选日程模式",
     "按一般、蛮颓、X、活动、祭典或打工类型筛选时间轴。",
   ],
@@ -59,7 +59,7 @@ export const splatoon3HelpDescriptions: [string, string, string][] = [
     "最近活跃日会定位到有记录的最后一天。选择全部日期可以扩大样本。",
   ],
   [
-    ".scopeTools select[aria-label=样本范围]",
+    ".scopeTools select[data-guide=sample]",
     "样本范围",
     "常规模式统计一般比赛、蛮颓挑战、蛮颓开放和 X 比赛。要找没有计入统计的记录，去「对局」选「全部记录」。",
   ],
@@ -84,17 +84,17 @@ export const splatoon3HelpDescriptions: [string, string, string][] = [
     "点击带 × 的条件可单独移除，其他条件会保留。点列表内相同内容不会取消已选条件。",
   ],
   [
-    ".scopeTools button[title=保存视图],.scopeTools select[aria-label=我的视图]",
+    ".scopeViews button[data-guide=save-view],.scopeViews select",
     "保存筛选视图",
     "点书签保存当前范围、日期和筛选条件。选「我的视图」恢复，使用已有的自定义名称可更新条件。内置视图有锁标记。",
   ],
   [
-    ".scopeViews button[title=删除视图],.scopeViews button[title=内置视图不能删除]",
+    ".scopeViews button[data-guide=delete-view]",
     "删除筛选视图",
     "选中自定义视图后，点垃圾桶并确认删除。内置视图已锁定。删除视图会保留当前筛选和对局记录。",
   ],
   [
-    ".scopeTools button[title=撤销筛选]",
+    ".scopeTools button[data-guide=undo-filter]",
     "撤销筛选",
     "回到上一次调整之前的筛选条件，保留原有的对局数据。",
   ],

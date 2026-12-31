@@ -1,3 +1,5 @@
+import { getLanguage, msg } from "../i18n";
+import { term } from "../i18n/game";
 import { modes } from "../model/labels";
 import { weaponName } from "../model/splatTerms";
 
@@ -34,21 +36,31 @@ function label(value: unknown) {
 function userSummary(id: string, user: Record<string, unknown>) {
   if (String(positive(user.id)) !== id) invalid();
   const lines: string[] = [];
-  if (user.inGameName) lines.push("游戏名 · " + label(user.inGameName));
+  if (user.inGameName) lines.push(msg("游戏名 · {0}", label(user.inGameName)));
   if (user.currentRank) {
     const rank = record(user.currentRank);
     const tier = record(rank.tier);
     lines.push(
-      `Sendou 第 ${positive(rank.season)} 赛季 · ${label(tier.name)}${tier.isPlus === true ? "+" : ""}`,
+      msg(
+        "Sendou 第 {0} 赛季 · {1}",
+        positive(rank.season),
+        label(tier.name) + (tier.isPlus === true ? "+" : ""),
+      ),
     );
   }
   if (Array.isArray(user.weaponPool) && user.weaponPool.length) {
     const names = user.weaponPool.map((w) => weaponName(label(record(w).name)));
-    lines.push("武器池 · " + names.join("、"));
+    lines.push(
+      msg(
+        "武器池 · {0}",
+        names.map(term).join(getLanguage() === "en" ? ", " : "、"),
+      ),
+    );
   }
   if (Array.isArray(user.teams) && user.teams.length)
-    lines.push("主队 · #" + positive(record(user.teams[0]).id));
-  if (!lines.length) lines.push("暂无公开的游戏名、段位、武器或队伍资料。");
+    lines.push(msg("主队 · #{0}", positive(record(user.teams[0]).id)));
+  if (!lines.length)
+    lines.push(msg("暂无公开的游戏名、段位、武器或队伍资料。"));
   return { title: `${label(user.name)} · #${id}`, lines };
 }
 
@@ -69,13 +81,15 @@ function matchSummary(
   const queue = kind === "sendouq";
   const a = team(queue ? match.teamAlpha : match.teamOne);
   const b = team(queue ? match.teamBravo : match.teamTwo);
-  const title = (queue ? "SendouQ" : "赛事对阵") + " #" + id;
+  const title = (queue ? "SendouQ" : msg("赛事对阵")) + " #" + id;
   const lines: string[] = [];
   const round = [match.bracketName, match.roundName].filter(Boolean).map(label);
   if (round.length) lines.push(round.join(" · "));
   if (a && b)
-    lines.push(`队伍 #${a.id}　${a.score} ∶ ${b.score}　队伍 #${b.id}`);
-  else lines.push("对阵待定");
+    lines.push(
+      msg("队伍 #{0}　{1} ∶ {2}　队伍 #{3}", a.id, a.score, b.score, b.id),
+    );
+  else lines.push(msg("对阵待定"));
 
   if (!queue && match.mapList === null) return { title, lines };
   if (!Array.isArray(match.mapList)) invalid();
@@ -87,9 +101,12 @@ function matchSummary(
     const name = stageName(label(record(stage).name));
     const result =
       winnerTeamId === null
-        ? "待赛"
-        : `队伍 #${positive(winnerTeamId)} 胜${ko === true ? " · KO" : ""}`;
-    lines.push(`第 ${i + 1} 局 · ${rule} · ${name} · ${result}`);
+        ? msg("待赛")
+        : msg("队伍 #{0} 胜", positive(winnerTeamId)) +
+          (ko === true ? " · KO" : "");
+    lines.push(
+      msg("第 {0} 局 · {1} · {2} · {3}", i + 1, term(rule), term(name), result),
+    );
   }
   return { title, lines };
 }
@@ -109,9 +126,9 @@ export async function readSendou(
     const { matchId, lobby } = record(
       await get(`/api/user/${id}/active-match`),
     );
-    const title = `选手 #${id}`;
+    const title = msg("选手 #{0}", id);
     if (matchId === null && lobby === null)
-      return { title, lines: ["当前没有进行中的比赛。"] };
+      return { title, lines: [msg("当前没有进行中的比赛。")] };
     if (lobby !== "sendouq" && lobby !== "tournament") invalid();
     const match = await readSendou(
       lobby,

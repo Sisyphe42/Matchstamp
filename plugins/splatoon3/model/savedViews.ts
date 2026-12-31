@@ -1,4 +1,10 @@
-import { type Scope, defaultGameId, gameId, type Profile } from "../../../sdk/compat";
+import { msg } from "../i18n";
+import {
+  type Scope,
+  defaultGameId,
+  gameId,
+  type Profile,
+} from "../../../sdk/compat";
 import { demoViews } from "./demoData";
 
 export type Saved = { name: string; q: Scope };
@@ -43,11 +49,9 @@ export function removeSavedView(
     view === defaultView(views, p.prefs.scope as Scope | undefined);
   if (
     !confirm(
-      "删除视图「" +
-        view.name +
-        "」？" +
-        (isDefault ? "将同时取消该默认视图。" : "") +
-        "对局记录会保留。",
+      msg("删除视图「{0}」？", view.name) +
+        (isDefault ? msg("将同时取消该默认视图。") : "") +
+        msg("对局记录会保留。"),
     )
   )
     return;
@@ -55,5 +59,5 @@ export function removeSavedView(
     d.prefs.views = views.filter((v) => v !== view);
     if (isDefault) delete d.prefs.scope;
   });
-  notify("视图已删除");
+  notify(msg("视图已删除"));
 }

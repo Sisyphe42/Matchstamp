@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import { ArrowUpRight } from "lucide-react";
 
 export function SplatoonOnboardingFinish({
@@ -15,12 +16,12 @@ export function SplatoonOnboardingFinish({
   );
   return (
     <>
-      {action("file", "本地文件")}
-      {action("manual", "手记一局")}
+      {action("file", msg("本地文件"))}
+      {action("manual", msg("手记一局"))}
       {online && (
         <>
-          {action("stat.ink", "stat.ink 同步")}
-          {action("splashcat.ink", "Splashcat 同步")}
+          {action("stat.ink", msg("stat.ink 同步"))}
+          {action("splashcat.ink", msg("Splashcat 同步"))}
         </>
       )}
     </>

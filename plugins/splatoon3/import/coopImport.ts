@@ -1,3 +1,4 @@
+import { getLanguage, msg, uiLabel } from "../i18n";
 import { verifyImport, type ImportDecision } from "./importIdentity";
 import {
   coopGradeName,
@@ -427,10 +428,11 @@ export function parseStatInkCoop(input: unknown): ParsedCoop {
       rows.push(parseStatInkCoopRow(raw));
     } catch (e) {
       errors.push(
-        "第 " +
-          (i + 1) +
-          " 条 · " +
-          (e instanceof Error ? e.message : "格式未知"),
+        msg(
+          "第 {0} 条 · {1}",
+          i + 1,
+          uiLabel(e instanceof Error ? e.message : "格式未知"),
+        ),
       );
     }
   }
@@ -787,10 +789,11 @@ export async function parseSplatNetCoop(input: unknown): Promise<ParsedCoop> {
       parsed.rows.push(await parseSplatNetCoopRow(item));
     } catch (e) {
       parsed.errors.push(
-        "第 " +
-          (i + 1) +
-          " 条 · " +
-          (e instanceof Error ? e.message : "文件格式错误"),
+        msg(
+          "第 {0} 条 · {1}",
+          i + 1,
+          uiLabel(e instanceof Error ? e.message : "文件格式错误"),
+        ),
       );
     }
   }
@@ -864,7 +867,12 @@ function enrichShift(old: CoopShift, row: CoopShift): CoopPlanItem {
       type: "conflict",
       row,
       match: old,
-      reason: conflicts.join("、") + "不一致，保留原记录",
+      reason: msg(
+        "{0}不一致，保留原记录",
+        conflicts
+          .map((label) => uiLabel(label))
+          .join(getLanguage() === "en" ? ", " : "、"),
+      ),
     };
   const next = { ...old };
   // Older stat.ink imports treated an absent result as a failure.
@@ -1287,7 +1295,7 @@ export async function readStatInkCoop(
 
   let ids: Set<string> | undefined;
   if (matchedOnly) {
-    progress("正在核对最近上传的打工记录…");
+    progress(msg("正在核对最近上传的打工记录…"));
     const list = await get("/api/v3/salmon/uuid-list", true);
     if (
       !Array.isArray(list) ||
@@ -1320,11 +1328,9 @@ export async function readStatInkCoop(
 
   for (let n = page; n < page + budget; n++) {
     progress(
-      "正在读取打工第 " +
-        n +
-        " 页" +
+      msg("正在读取打工第 {0} 页", n) +
         (ids
-          ? " · 已匹配 " + matched.size + " / " + ids.size + " 个编号"
+          ? " · " + msg("已匹配 {0} / {1} 个编号", matched.size, ids.size)
           : "…"),
     );
     const data = await fetchStatInkPage(name, n, get, {
@@ -1395,12 +1401,10 @@ export async function readStatInkCoop(
       (lastPage === page ? "" : "–" + lastPage) +
       " 页",
     status:
-      "读取 " +
-      seen.size +
-      " 场打工" +
-      (stoppedEarly ? "（已衔接本地记录并早停）" : "") +
+      msg("读取 {0} 场打工", seen.size) +
+      (stoppedEarly ? msg("（已衔接本地记录并早停）") : "") +
       (ids
-        ? " · 近期上传匹配 " + matched.size + " / " + ids.size + " 个编号"
+        ? " · " + msg("近期上传匹配 {0} / {1} 个编号", matched.size, ids.size)
         : ""),
     pagesRead,
     stoppedEarly,

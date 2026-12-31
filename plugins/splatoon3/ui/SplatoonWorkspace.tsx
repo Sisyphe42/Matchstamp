@@ -1,3 +1,6 @@
+import { term } from "../i18n/game";
+import { useLanguage } from "../i18n/useLanguage";
+import { msg, uiLabel } from "../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -63,6 +66,7 @@ import { Battles, Detail } from "./Battles";
 import { CoopView } from "./CoopView";
 import { DataTools, type ImportSite } from "./DataTools";
 import { Home, Result } from "./Home";
+import { battleStageName } from "../model/stageNames";
 import { initialStages, stageLabel } from "./StageGallery";
 
 type Compare = { a: string[]; b: string[]; token: number };
@@ -110,22 +114,35 @@ function fieldValues(
 const def: Scope = { period: "latest", kind: "standard" };
 const display = (k: string, v: string) =>
   Object.hasOwn(quickLabels, k)
-    ? quickLabels[k] + " " + (v || "未知")
+    ? uiLabel(quickLabels[k]) + " " + (v || msg("未知"))
     : k === "mode"
-      ? modeName(v)
+      ? term(modeName(v))
       : k === "lobby"
-        ? lobbyName(v)
+        ? term(lobbyName(v))
         : k === "result"
           ? v === "win"
-            ? "胜"
+            ? msg("胜")
             : v === "lose"
-              ? "负"
-              : "其他"
-          : v || "未知";
+              ? msg("负")
+              : msg("其他")
+          : ([
+              "stage",
+              "weapon",
+              "specialWeapon",
+              "medals",
+              "ko",
+              "status",
+              "hasNotes",
+              "hasMedia",
+            ].includes(k)
+              ? term(v)
+              : v) || msg("未知");
 
 function workspaceLabel(pg: string) {
-  if (pg === "rotations") return "日程";
-  return Object.hasOwn(pages, pg) ? pages[pg as keyof typeof pages] : pg;
+  if (pg === "rotations") return msg("日程");
+  return Object.hasOwn(pages, pg)
+    ? uiLabel(pages[pg as keyof typeof pages])
+    : pg;
 }
 
 export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
@@ -151,6 +168,7 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
     onRouteStateChange,
     onSyncStateChange,
   } = props;
+  const language = useLanguage();
   const p = profile as Profile;
   const [scope, scopeSet] = useState<Scope>(
     () =>
@@ -230,7 +248,9 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
     onRouteStateChange?.({
       recordKind: page === "battles" ? recordKind : undefined,
       shiftId:
-        page === "battles" && recordKind === "coop" ? coopTarget?.id : undefined,
+        page === "battles" && recordKind === "coop"
+          ? coopTarget?.id
+          : undefined,
       detailId: focus,
     });
   }, [page, recordKind, coopTarget, focus, onRouteStateChange]);
@@ -321,7 +341,10 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
     }
     open({ mode: "edit", battle: b });
   }
-  function startImport(initialSite: ImportSite = "file", initialKind?: "vs" | "coop") {
+  function startImport(
+    initialSite: ImportSite = "file",
+    initialKind?: "vs" | "coop",
+  ) {
     if (p.demo) {
       keepToolOnNextProfileRef.current = true;
       ensurePersonal();
@@ -367,17 +390,17 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
     );
     const list = p.battles.filter((b) => ids.has(b.id));
     if (!list.length) {
-      notify("本批对局已移除或撤销。");
+      notify(msg("本批对局已移除或撤销。"));
       return;
     }
     notify("");
-    drill(list, "本批导入");
+    drill(list, msg("本批导入"));
   }
   function saveView() {
-    const name = prompt("给筛选视图命名，同名将更新")?.trim();
+    const name = prompt(msg("给筛选视图命名，同名将更新"))?.trim();
     if (!name) return;
     if (views.some((v) => v.name === name && builtInView(p, v))) {
-      notify("内置视图不能覆盖，请换个名称");
+      notify(msg("内置视图不能覆盖，请换个名称"));
       return;
     }
     const q = { ...scope };
@@ -385,16 +408,13 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
       defaultView(views, p.prefs.scope as Scope | undefined)?.name === name;
     scopeSet(q);
     update((d: Profile) => {
-      d.prefs.views = [
-        { name, q },
-        ...views.filter((v) => v.name !== name),
-      ];
+      d.prefs.views = [{ name, q }, ...views.filter((v) => v.name !== name)];
       if (isDefault) {
         d.prefs.scope = q;
         if (q.kind === "archive") d.prefs.start = "battles";
       }
     });
-    notify("视图已保存");
+    notify(msg("视图已保存"));
   }
   function removeView(view: Saved) {
     removeSavedView(p, views, view, update, notify);
@@ -425,7 +445,11 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
     openImport(initialSite, initialKind) {
       startImport(
         (initialSite as ImportSite) || "file",
-        initialKind === "coop" ? "coop" : initialKind === "vs" ? "vs" : undefined,
+        initialKind === "coop"
+          ? "coop"
+          : initialKind === "vs"
+            ? "vs"
+            : undefined,
       );
     },
     openHistory() {
@@ -434,7 +458,7 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
     openPendingReview() {
       drill(
         sorted.filter((b) => !eligible(b)),
-        "未纳入常规统计",
+        msg("未纳入常规统计"),
       );
     },
     openBatch,
@@ -513,9 +537,7 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
       return {
         scope,
         undo,
-        drilled: drilled
-          ? { ...drilled, list: [...drilled.list] }
-          : undefined,
+        drilled: drilled ? { ...drilled, list: [...drilled.list] } : undefined,
         compare,
         stageView,
         recordKind,
@@ -621,11 +643,12 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
     ? createPortal(
         <button
           className="btn primary"
+          lang={language}
           data-guide="import"
           onClick={() => startImport("file")}
         >
           <Upload size={16} />
-          导入
+          {msg("导入")}
         </button>,
         toolbarSlot,
       )
@@ -643,11 +666,13 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
           <div className="syncNotice" role="status">
             <CloudDownload size={15} />
             <span>
-              stat.ink 检测到{" "}
+              {msg("stat.ink 检测到")}{" "}
               {[
-                autoSync.unmatched ? autoSync.unmatched + " 局新记录" : "",
+                autoSync.unmatched
+                  ? msg("{0} 局新记录", autoSync.unmatched)
+                  : "",
                 autoSync.coopUnmatched
-                  ? autoSync.coopUnmatched + " 班新打工"
+                  ? msg("{0} 班新打工", autoSync.coopUnmatched)
                   : "",
               ]
                 .filter(Boolean)
@@ -664,11 +689,11 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                 })
               }
             >
-              去同步
+              {msg("去同步")}
             </button>
             <button
               type="button"
-              aria-label="忽略新局提醒"
+              aria-label={msg("忽略新局提醒")}
               onClick={autoSync.dismiss}
             >
               <X size={15} />
@@ -697,12 +722,12 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
             <div className="notes">
               <section className="panel notePaper">
                 <div className="lockerHead">
-                  <h2>笔记与收藏</h2>
+                  <h2>{msg("笔记与收藏")}</h2>
                   <p className="muted">
-                    从对局详情写下观察，或在媒体中记录带时间的书签。
+                    {msg("从对局详情写下观察，或在媒体中记录带时间的书签。")}
                   </p>
                   <button className="btn" onClick={() => goPage("battles")}>
-                    选择对局
+                    {msg("选择对局")}
                   </button>
                 </div>
                 {battleNotes.length > 0 ? (
@@ -718,14 +743,14 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                           <Result b={b} />
                           <strong className="noteTitle">
                             {b.title ||
-                              modeName(b.mode) + " · " + stageLabel(b)}
+                              term(modeName(b.mode)) + " · " + stageLabel(b)}
                           </strong>
                           {b.favorite && (
                             <Star
                               size={14}
                               className="noteFav"
                               fill="currentColor"
-                              aria-label="已收藏"
+                              aria-label={msg("已收藏")}
                             />
                           )}
                           {b.time && (
@@ -745,14 +770,14 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                   </div>
                 ) : (
                   <p className="muted noteEmpty">
-                    还没有对战笔记或收藏，可从对局详情添加。
+                    {msg("还没有对战笔记或收藏，可从对局详情添加。")}
                   </p>
                 )}
               </section>
               {coopNotes.length > 0 && (
                 <section className="panel coopNotesPanel">
                   <div className="row between wrap">
-                    <h2>打工笔记与收藏</h2>
+                    <h2>{msg("打工笔记与收藏")}</h2>
                     <button
                       className="btn"
                       onClick={() => {
@@ -760,7 +785,7 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                         setRecordKind("coop");
                       }}
                     >
-                      查看打工记录
+                      {msg("查看打工记录")}
                     </button>
                   </div>
                   <div className="noteList">
@@ -783,20 +808,20 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                             }
                           >
                             {c.cleared == null
-                              ? "结果未知"
+                              ? msg("结果未知")
                               : c.cleared
-                                ? "通关"
+                                ? msg("通关")
                                 : c.clearedWaves != null
-                                  ? "W" + (c.clearedWaves + 1) + " 失败"
-                                  : "失败"}
+                                  ? msg("W{0} 失败", c.clearedWaves + 1)
+                                  : msg("失败")}
                           </span>
-                          <strong className="noteTitle">{c.stage}</strong>
+                          <strong className="noteTitle">{term(c.stage)}</strong>
                           <span className={"coopRuleTag " + c.rule}>
-                            {coopRuleName(c)}
+                            {term(coopRuleName(c))}
                           </span>
                           {c.goldenEggs != null && (
                             <span className="noteMeta">
-                              金鲑鱼卵 {c.goldenEggs}
+                              {msg("金鲑鱼卵 {0}", c.goldenEggs)}
                             </span>
                           )}
                           {c.favorite && (
@@ -804,7 +829,7 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                               size={14}
                               className="noteFav"
                               fill="currentColor"
-                              aria-label="已收藏"
+                              aria-label={msg("已收藏")}
                             />
                           )}
                           {c.time && (
@@ -826,9 +851,9 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
               )}
               <section className="panel">
                 <div className="row between wrap">
-                  <h2>片段书签</h2>
+                  <h2>{msg("片段书签")}</h2>
                   <button className="btn" onClick={() => goPage("media")}>
-                    打开媒体库
+                    {msg("打开媒体库")}
                   </button>
                 </div>
                 {bookmarks.length > 0 ? (
@@ -847,7 +872,7 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                             {duration(k.time)}
                           </span>
                           <strong className="noteTitle">
-                            {k.title || "未命名书签"}
+                            {k.title || msg("未命名书签")}
                           </strong>
                           <span className="bookmarkMedia">{m.name}</span>
                         </div>
@@ -864,7 +889,7 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                   </div>
                 ) : (
                   <p className="muted noteEmpty">
-                    还没有片段书签，可在媒体库播放或查看回放码时添加。
+                    {msg("还没有片段书签，可在媒体库播放或查看回放码时添加。")}
                   </p>
                 )}
               </section>
@@ -878,7 +903,7 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
     pageSlot && !["media", "settings", "plugin", "notes"].includes(page);
 
   const pageBody = (
-    <div key={`${p.id}:${page}:${visit}`} className="pageStage">
+    <div key={`${p.id}:${page}:${visit}`} className="pageStage" lang={language}>
       {page === "rotations" && (
         <Rotations
           key={p.id + ":" + visit}
@@ -890,13 +915,18 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
         />
       )}
       {page === "battles" && !drilled && (
-        <div className="recordTabs" role="group" aria-label="记录模式">
+        <div
+          className="recordTabs"
+          lang={language}
+          role="group"
+          aria-label={msg("记录模式")}
+        >
           <button
             type="button"
             aria-pressed={recordKind === "vs"}
             onClick={() => setRecordKind("vs")}
           >
-            对战
+            {msg("对战")}
           </button>
           <button
             type="button"
@@ -904,7 +934,8 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
             data-guide="coop"
             onClick={() => setRecordKind("coop")}
           >
-            打工{p.coops?.length ? " " + p.coops.length : ""}
+            {msg("打工")}
+            {p.coops?.length ? " " + p.coops.length : ""}
           </button>
         </div>
       )}
@@ -921,11 +952,9 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
               }}
             >
               <ArrowLeft size={16} />
-              返回{workspaceLabel(drilled.page)}
+              {msg("返回{0}", workspaceLabel(drilled.page))}
             </button>
-            <b>
-              {drilled.label} · {rows.length} 局
-            </b>
+            <b>{msg("{0} · {1} 局", drilled.label, rows.length)}</b>
             {Object.entries(drilled.filters?.fields ?? {}).flatMap(
               ([k, values]) =>
                 values.map((v) => (
@@ -954,17 +983,21 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
               className="textBtn"
               onClick={() => setQ({ kind: "archive" })}
             >
-              全部记录
+              {msg("全部记录")}
             </button>
           </div>
         ) : (
-          <div className="scopeBar">
+          <div className="scopeBar" lang={language}>
             <div className="row wrap scopeTools">
-              <div className="scopeRange" role="group" aria-label="筛选范围">
+              <div
+                className="scopeRange"
+                role="group"
+                aria-label={msg("筛选范围")}
+              >
                 <label className="scopeSelect">
                   <CalendarDays size={16} />
                   <select
-                    aria-label="时间范围"
+                    aria-label={msg("时间范围")}
                     data-guide="period"
                     value={qperiod}
                     onChange={(e) => {
@@ -980,27 +1013,28 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                       });
                     }}
                   >
-                    <option value="latest">最近活跃日</option>
-                    <option value="today">今天</option>
-                    <option value="session">最近一组</option>
-                    <option value="n20">最近 20 局</option>
-                    <option value="n50">最近 50 局</option>
-                    <option value="all">全部日期</option>
+                    <option value="latest">{msg("最近活跃日")}</option>
+                    <option value="today">{msg("今天")}</option>
+                    <option value="session">{msg("最近一组")}</option>
+                    <option value="n20">{msg("最近 20 局")}</option>
+                    <option value="n50">{msg("最近 50 局")}</option>
+                    <option value="all">{msg("全部日期")}</option>
                   </select>
                 </label>
                 <label className="scopeSelect">
                   <ListFilter size={16} />
                   <select
-                    aria-label="样本范围"
+                    data-guide="sample"
+                    aria-label={msg("样本范围")}
                     value={scope.kind || "standard"}
                     onChange={(e) =>
                       setQ({ ...scope, kind: e.target.value as Scope["kind"] })
                     }
                   >
-                    <option value="standard">常规模式</option>
-                    <option value="valid">全部双队</option>
+                    <option value="standard">{msg("常规模式")}</option>
+                    <option value="valid">{msg("全部双队")}</option>
                     {page === "battles" && (
-                      <option value="archive">全部记录</option>
+                      <option value="archive">{msg("全部记录")}</option>
                     )}
                   </select>
                 </label>
@@ -1010,13 +1044,24 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                   onClick={() => filters(!filter)}
                 >
                   <SlidersHorizontal size={15} />
-                  筛选{changed ? " " + changed : ""}
+                  {msg("筛选")}
+                  {changed ? " " + changed : ""}
                 </button>
               </div>
-              <div className="scopeViews" role="group" aria-label="筛选视图">
+              <div
+                className="scopeViews"
+                role="group"
+                aria-label={msg("筛选视图")}
+              >
                 <select
-                  aria-label="我的视图"
-                  title={selectedView?.name ?? "我的视图"}
+                  aria-label={msg("我的视图")}
+                  title={
+                    selectedView
+                      ? builtInView(p, selectedView)
+                        ? uiLabel(selectedView.name)
+                        : selectedView.name
+                      : msg("我的视图")
+                  }
                   disabled={!views.length}
                   value={selectedView ? views.indexOf(selectedView) : ""}
                   onChange={(e) => {
@@ -1026,14 +1071,14 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                   }}
                 >
                   <option value="" disabled>
-                    我的视图
+                    {msg("我的视图")}
                   </option>
                   {[true, false].map((builtin) => {
                     const options = views.flatMap((v, i) =>
                       builtInView(p, v) === builtin
                         ? [
                             <option key={i} value={i}>
-                              {v.name}
+                              {builtInView(p, v) ? uiLabel(v.name) : v.name}
                             </option>,
                           ]
                         : [],
@@ -1041,18 +1086,25 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                     return options.length ? (
                       <optgroup
                         key={String(builtin)}
-                        label={builtin ? "内置视图（只读）" : "自定义视图"}
+                        label={
+                          builtin ? msg("内置视图（只读）") : msg("自定义视图")
+                        }
                       >
                         {options}
                       </optgroup>
                     ) : null;
                   })}
                 </select>
-                <button title="保存视图" onClick={saveView}>
+                <button
+                  data-guide="save-view"
+                  title={msg("保存视图")}
+                  onClick={saveView}
+                >
                   <BookmarkPlus size={17} />
                 </button>
                 <button
-                  title={lockedView ? "内置视图不能删除" : "删除视图"}
+                  data-guide="delete-view"
+                  title={lockedView ? msg("内置视图不能删除") : msg("删除视图")}
                   disabled={!selectedView || lockedView}
                   onClick={() => selectedView && removeView(selectedView)}
                 >
@@ -1067,14 +1119,15 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                 {scope.period === "latest" && rows[0]?.time ? (
                   <time>{day(rows[0].time)}</time>
                 ) : null}
-                <span title="当前范围 / 档案总局数">
+                <span title={msg("当前范围 / 档案总局数")}>
                   <b style={{ minWidth: String(sorted.length).length + "ch" }}>
                     {rows.length}
                   </b>{" "}
-                  / {sorted.length} 局
+                  {msg("/ {0} 局", sorted.length)}
                 </span>
                 <button
-                  title="撤销筛选"
+                  data-guide="undo-filter"
+                  title={msg("撤销筛选")}
                   disabled={!undo}
                   onClick={() => {
                     if (!undo) return;
@@ -1093,7 +1146,7 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                     })
                   }
                 >
-                  <RotateCcw size={14} /> 重置
+                  <RotateCcw size={14} /> {msg("重置")}
                 </button>
               </div>
             </div>
@@ -1128,13 +1181,11 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                     className="chip"
                     onClick={() => setQ({ ...scope, fav: false })}
                   >
-                    收藏 ×
+                    {msg("收藏 ×")}
                   </button>
                 )}
                 {(scope.from || scope.to) && (
-                  <span>
-                    {scope.from} 至 {scope.to}
-                  </span>
+                  <span>{msg("{0} 至 {1}", scope.from, scope.to)}</span>
                 )}
               </div>
             )}
@@ -1142,7 +1193,7 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
               <div className="panel filters">
                 <div className="row wrap">
                   <input
-                    placeholder="筛选标题、日期、武器、笔记"
+                    placeholder={msg("筛选标题、日期、武器、笔记")}
                     value={scope.query || ""}
                     onChange={(e) => setQ({ ...scope, query: e.target.value })}
                   />
@@ -1158,7 +1209,7 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                       })
                     }
                   />
-                  至
+                  {msg("至")}
                   <input
                     type="date"
                     value={scope.to || ""}
@@ -1175,9 +1226,11 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                     <input
                       type="checkbox"
                       checked={!!scope.fav}
-                      onChange={(e) => setQ({ ...scope, fav: e.target.checked })}
+                      onChange={(e) =>
+                        setQ({ ...scope, fav: e.target.checked })
+                      }
                     />
-                    仅收藏
+                    {msg("仅收藏")}
                   </label>
                 </div>
                 {Object.entries(fields).map(([k, label]) => {
@@ -1195,7 +1248,7 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                   const chosen = f[k] || [];
                   return options.length ? (
                     <div key={k} className="row filterRow">
-                      <b>{label}</b>
+                      <b>{uiLabel(label)}</b>
                       <div>
                         {filterOptions(k, options).map((v) => (
                           <button
@@ -1222,7 +1275,7 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
                   ) : null;
                 })}
                 <button className="btn primary" onClick={() => filters(false)}>
-                  查看 {rows.length} 局
+                  {msg("查看 {0} 局", rows.length)}
                 </button>
               </div>
             )}
@@ -1232,24 +1285,26 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
         <section className="panel empty inkStart">
           <Database size={44} />
           <h2>
-            {sorted.length ? "当前范围没有匹配的有效对局" : "建立自己的战绩库"}
+            {sorted.length
+              ? msg("当前范围没有匹配的有效对局")
+              : msg("建立自己的战绩库")}
           </h2>
           <p>
             {sorted.length
-              ? "检查模式、时间范围或未纳入统计的原因。"
+              ? msg("检查模式、时间范围或未纳入统计的原因。")
               : webSyncAvailable()
-                ? "从 stat.ink、Splashcat 或本地文件导入，或先手记一局。"
-                : "导入 stat.ink 个人列表 JSON，或从一条手记开始。"}
+                ? msg("从 stat.ink、Splashcat 或本地文件导入，或先手记一局。")
+                : msg("导入 stat.ink 个人列表 JSON，或从一条手记开始。")}
           </p>
           <div className="row wrap">
             <button className="btn primary" onClick={() => startImport("file")}>
-              导入战绩
+              {msg("导入战绩")}
             </button>
             <button className="btn" onClick={() => goPage("battles")}>
-              查看全部记录
+              {msg("查看全部记录")}
             </button>
             <button className="btn" onClick={() => openMedia()}>
-              打开录像
+              {msg("打开录像")}
             </button>
           </div>
         </section>
@@ -1321,19 +1376,21 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
           step={(n) => {
             const index = rows.indexOf(focused);
             if (index >= 0 && rows[index + n]) detail(rows[index + n].id);
-            else notify("已到范围边界");
+            else notify(msg("已到范围边界"));
           }}
           facet={(k, v) => {
             const event = k === "mode" && isEventBattle(focused);
             drill(
               (rows.includes(focused) ? rows : sorted).filter((b) => {
-                if (k === "stage") return stageLabel(b) === stageLabel(focused);
+                if (k === "stage")
+                  return battleStageName(b) === battleStageName(focused);
                 if (k === "mode") return matchesBattleRule(b, v, event);
                 return value(b, k, sessions) === v;
               }),
               k === "stage"
                 ? stageLabel(focused)
-                : (event ? lobbyName("event") + " · " : "") + display(k, v),
+                : (event ? term(lobbyName("event")) + " · " : "") +
+                    display(k, v),
             );
           }}
         />
@@ -1352,8 +1409,8 @@ export function SplatoonWorkspace(props: GameWorkspaceSurfaceProps) {
           onImported={(batch, count, note) => {
             notify(
               note
-                ? "已导入 " + count + " 条，" + note
-                : "已导入 " + count + " 条",
+                ? msg("已导入 {0} 条，{1}", count, note)
+                : msg("已导入 {0} 条", count),
               batch,
             );
           }}

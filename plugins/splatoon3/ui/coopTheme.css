@@ -149,11 +149,11 @@
     transform: none;
     box-shadow: none;
   }
-  & .sheetTitle button[aria-label="关闭"] {
+  & .sheetTitle button.splatClose {
     background: #ffffff20;
     color: white;
   }
-  & .sheetTitle button[aria-label="关闭"]:hover {
+  & .sheetTitle button.splatClose:hover {
     background: #b8341b;
   }
   & .sheetBody {

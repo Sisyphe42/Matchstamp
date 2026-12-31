@@ -1,3 +1,5 @@
+import { term } from "../i18n/game";
+import { getLanguage, msg, uiLabel } from "../i18n";
 import { moduleServices } from "../../../sdk/v3";
 import {
   BattleFlags,
@@ -90,10 +92,10 @@ function roleLabel(role?: string): string {
     case "attack":
     case "attack1":
     case "attack2":
-      return "进攻";
+      return msg("进攻");
     case "defender":
     case "defense":
-      return "防守";
+      return msg("防守");
     default:
       return role;
   }
@@ -220,7 +222,9 @@ function BattleRoster({ b }: { b: Battle }) {
             const teamInk =
               safeColor(teamMeta?.color) ||
               (i === 0 ? "#c7f432" : i === 1 ? "#ff4f79" : "#2be0b8");
-            const fallback = ["我方", "对方", "第三队"][i] || `队伍 ${i + 1}`;
+            const fallback =
+              [msg("我方"), msg("对方"), msg("第三队")][i] ||
+              msg("队伍 {0}", i + 1);
             const teamTitle = teamMeta?.name
               ? `${fallback} · ${teamMeta.name}`
               : fallback;
@@ -266,7 +270,7 @@ function BattleRoster({ b }: { b: Battle }) {
                     )}
                     {teamMeta?.streak != null && teamMeta.streak > 0 && (
                       <span className="teamStreak">
-                        {teamMeta.streak} 连胜
+                        {msg("{0} 连胜", teamMeta.streak)}
                       </span>
                     )}
                   </>
@@ -277,14 +281,17 @@ function BattleRoster({ b }: { b: Battle }) {
                       {totalKills != null && (
                         <span
                           className="rosterTeamSum"
-                          title="全队纯击倒小计"
+                          title={msg("全队纯击倒小计")}
                         >
                           <StatSticker index={0} />
                           <strong>{totalKills}</strong>
                         </span>
                       )}
                       {totalInk != null && (
-                        <span className="rosterTeamSum" title="全队涂地小计">
+                        <span
+                          className="rosterTeamSum"
+                          title={msg("全队涂地小计")}
+                        >
                           <StatSticker index={4} />
                           <strong>{totalInk}p</strong>
                         </span>
@@ -293,34 +300,39 @@ function BattleRoster({ b }: { b: Battle }) {
                   )
                 }
               >
-                <table className="roster" aria-label={teamTitle + "成员战绩"}>
+                <table
+                  className="roster"
+                  aria-label={msg("{0}成员战绩", teamTitle)}
+                >
                   <thead>
                     <tr>
                       <th>
-                        <span className="sr-only">玩家</span>
+                        <span className="sr-only">{msg("玩家")}</span>
                       </th>
                       <th>
-                        <span className="sr-only">武器</span>
+                        <span className="sr-only">{msg("武器")}</span>
                       </th>
-                      {rosterStats.map((label, idx) => (
-                        <th
-                          key={label}
-                          className="rosterNumTh"
-                          title={label}
-                          aria-label={label}
-                        >
-                          <span
-                            className="rosterStatTh"
+                      {rosterStats
+                        .map((label) => uiLabel(label))
+                        .map((label, idx) => (
+                          <th
+                            key={label}
+                            className="rosterNumTh"
                             title={label}
                             aria-label={label}
-                            data-tip={label}
-                            tabIndex={0}
                           >
-                            <StatSticker index={idx} />
-                            <span className="sr-only">{label}</span>
-                          </span>
-                        </th>
-                      ))}
+                            <span
+                              className="rosterStatTh"
+                              title={label}
+                              aria-label={label}
+                              data-tip={label}
+                              tabIndex={0}
+                            >
+                              <StatSticker index={idx} />
+                              <span className="sr-only">{label}</span>
+                            </span>
+                          </th>
+                        ))}
                     </tr>
                   </thead>
                   <tbody>
@@ -336,7 +348,12 @@ function BattleRoster({ b }: { b: Battle }) {
                         <tr
                           key={i + "-" + j}
                           data-team={i}
-                          data-summary={`击倒 ${x.kills ?? "—"} · 助攻 ${x.assists ?? "—"} · 倒下 ${x.deaths ?? "—"}`}
+                          data-summary={msg(
+                            "击倒 {0} · 助攻 {1} · 倒下 {2}",
+                            x.kills ?? "—",
+                            x.assists ?? "—",
+                            x.deaths ?? "—",
+                          )}
                           className={
                             "rosterRowClickable " +
                             (x.me ? "mine " : "") +
@@ -347,8 +364,8 @@ function BattleRoster({ b }: { b: Battle }) {
                           <RosterPlayerCell player={x} openCard={openCard} />
                           <td className="rosterWeaponCell">
                             <span className="rosterWeapon">
-                              <WeaponSticker name={x.weapon} inline />
-                              <span>{x.weapon}</span>
+                              <WeaponSticker name={term(x.weapon)} inline />
+                              <span>{term(x.weapon)}</span>
                             </span>
                           </td>
                           {(
@@ -360,15 +377,12 @@ function BattleRoster({ b }: { b: Battle }) {
                               x.ink,
                             ] as const
                           ).map((v, k) => (
-                            <td
-                              key={k}
-                              className={"rosterNum rosterNum-" + k}
-                            >
+                            <td key={k} className={"rosterNum rosterNum-" + k}>
                               <span
                                 className="rosterSmallLabel"
                                 aria-hidden="true"
                               >
-                                {rosterStats[k]}
+                                {uiLabel(rosterStats[k])}
                               </span>
                               {k === 3 ? (
                                 <span className="rosterSpecialCell">
@@ -403,7 +417,7 @@ function BattleRoster({ b }: { b: Battle }) {
           })}
         </div>
       ) : (
-        <p className="muted">没有完整的成员记录</p>
+        <p className="muted">{msg("没有完整的成员记录")}</p>
       )}
       {activePlayer && (
         <PlayerCardModal
@@ -432,7 +446,8 @@ export function Detail({
   step: (n: number) => void;
   facet: (k: string, v: string) => void;
 }) {
-  const { HighlightNotes, ReviewList, removeReviews, detachNote } = moduleServices();
+  const { HighlightNotes, ReviewList, removeReviews, detachNote } =
+    moduleServices();
   const { leave, editor } = useDetailNotes(a, b);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<number | undefined>(undefined);
@@ -460,34 +475,34 @@ export function Detail({
       ? undefined
       : (from ?? "—") + " → " + (to ?? "—");
   const settlement = [
-    ["活动", b.eventName ?? b.eventKey],
-    ["祭典倍率赛", b.festDragon],
-    ["海螺争夺战", b.conchClash],
-    ["段位分", transition(b.rankExpBefore, b.rankExpAfter)],
-    ["金钱", transition(b.cashBefore, b.cashAfter)],
-    ["己方总涂地", b.ourTeamInk],
-    ["对方总涂地", b.theirTeamInk],
-    ["第三队总涂地", b.thirdTeamInk],
-    ["第三队", b.third == null ? undefined : b.third + "%"],
-    ["信号", b.signal],
-    ["队内排名", b.teamRank],
+    [msg("活动"), b.eventName ? term(b.eventName) : b.eventKey],
+    [msg("祭典倍率赛"), b.festDragon],
+    [msg("海螺争夺战"), b.conchClash],
+    [msg("段位分"), transition(b.rankExpBefore, b.rankExpAfter)],
+    [msg("金钱"), transition(b.cashBefore, b.cashAfter)],
+    [msg("己方总涂地"), b.ourTeamInk],
+    [msg("对方总涂地"), b.theirTeamInk],
+    [msg("第三队总涂地"), b.thirdTeamInk],
+    [msg("第三队"), b.third == null ? undefined : b.third + "%"],
+    [msg("信号"), b.signal],
+    [msg("队内排名"), b.teamRank],
     [
-      "等级",
+      msg("等级"),
       [b.levelBefore, b.levelAfter].filter((v) => v != null).join(" → ") ||
         undefined,
     ],
     [
-      "挑战",
+      msg("挑战"),
       b.challengeWins != null || b.challengeLosses != null
-        ? (b.challengeWins ?? "—") + " 胜 " + (b.challengeLosses ?? "—") + " 负"
+        ? msg("{0} 胜 {1} 负", b.challengeWins ?? "—", b.challengeLosses ?? "—")
         : undefined,
     ],
     [
-      "祭典贡献度",
+      msg("祭典贡献度"),
       [b.cloutBefore, b.cloutAfter].filter((v) => v != null).join(" → ") ||
         undefined,
     ],
-    ["获得贡献度", b.cloutChange],
+    [msg("获得贡献度"), b.cloutChange],
   ].filter(([, value]) => value != null);
   const rich = extractRichMeta(b);
   const showTeams = Boolean(
@@ -505,7 +520,7 @@ export function Detail({
       // Clipboard API may be unavailable in restricted contexts
     }
     setCopied(true);
-    a.notify("已复制回放码");
+    a.notify(msg("已复制回放码"));
     if (copyTimer.current !== undefined) clearTimeout(copyTimer.current);
     copyTimer.current = window.setTimeout(() => {
       setCopied(false);
@@ -515,7 +530,7 @@ export function Detail({
   return (
     <Modal
       wide
-      title={b.title || "对局详情"}
+      title={b.title || msg("对局详情")}
       close={() => {
         if (leave()) close();
       }}
@@ -529,7 +544,7 @@ export function Detail({
           <Result b={b} />
           {b.ko != null && (
             <b className={"metaKo" + (b.ko ? " isKo" : "")}>
-              {b.ko ? "KO" : "非 KO"}
+              {b.ko ? "KO" : msg("非 KO")}
             </b>
           )}
           <b className="metaChip metaTime">
@@ -538,21 +553,26 @@ export function Detail({
           <span className="metaChip">{duration(b.duration)}</span>
           <span className="metaChip metaLobby">
             <LobbyIcon lobby={b.lobby} size={15} />
-            <span>{lobbyName(b.lobby)}</span> · {b.version || "未知版本"}
+            <span>{term(lobbyName(b.lobby))}</span> ·{" "}
+            {b.version || msg("未知版本")}
           </span>
           <Fav a={a} b={b} />
           <div className="spacer" />
           <DetailNav step={(n) => leave() && step(n)} />
         </div>
-        {b.issue && <div className="notice">未纳入常规统计 · {b.issue}</div>}
+        {b.issue && (
+          <div className="notice">
+            {msg("未纳入常规统计 · {0}", uiLabel(b.issue))}
+          </div>
+        )}
         <MatchScore b={b} select={(k) => leave() && facet(k, b[k])} />
         <div className="quickStats">
           {[
-            ["纯击倒", b.kills],
-            ["助攻", b.assists],
-            ["阵亡", b.deaths],
-            ["特殊", b.specials],
-            ["涂地", b.ink != null ? `${b.ink}p` : undefined],
+            [msg("纯击倒"), b.kills],
+            [msg("助攻"), b.assists],
+            [msg("阵亡"), b.deaths],
+            [msg("特殊"), b.specials],
+            [msg("涂地"), b.ink != null ? `${b.ink}p` : undefined],
           ].map(([k, v], index) => (
             <div key={k}>
               {index === 3 && myKit?.special ? (
@@ -566,7 +586,9 @@ export function Detail({
           ))}
         </div>
         {b.totalKills != null && (
-          <small className="totalKillsHint">含助攻击倒 {b.totalKills}</small>
+          <small className="totalKillsHint">
+            {msg("含助攻击倒 {0}", b.totalKills)}
+          </small>
         )}
         {!!settlement.length && (
           <div className="richStrip">
@@ -596,7 +618,7 @@ export function Detail({
                     {(rich.rankText || rich.rankExpChange != null) && (
                       <span className="richItem">
                         <RankTierIcon kind="anarchy" size={18} />
-                        <span className="richLabel">段位</span>
+                        <span className="richLabel">{msg("段位")}</span>
                         {rich.rankText && (
                           <strong className={"richRankVal " + rich.rankTier}>
                             {rich.rankText}
@@ -619,14 +641,18 @@ export function Detail({
                         )}
                       </span>
                     )}
-                    {rich.rankUp && <span className="richBadge">升段战</span>}
+                    {rich.rankUp && (
+                      <span className="richBadge">{msg("升段战")}</span>
+                    )}
                     {rich.powerText && (
                       <span className="richItem">
                         <RankTierIcon
                           kind={powerIconKind(rich.powerKind)}
                           size={17}
                         />
-                        <span className="richLabel">{rich.powerKind}</span>
+                        <span className="richLabel">
+                          {uiLabel(rich.powerKind || "")}
+                        </span>
                         <strong className="richPowerVal">
                           {rich.powerText}
                         </strong>
@@ -636,22 +662,24 @@ export function Detail({
                 )}
                 {rich.replayCode && (
                   <span className="richItem richReplay">
-                    <span className="richLabel">回放码</span>
+                    <span className="richLabel">{msg("回放码")}</span>
                     <button
                       type="button"
                       className={"richReplayBtn" + (copied ? " copied" : "")}
-                      title={copied ? "已复制回放码" : "点击复制回放码"}
+                      title={
+                        copied ? msg("已复制回放码") : msg("点击复制回放码")
+                      }
                       aria-label={
                         copied
-                          ? "已复制回放码"
-                          : `复制回放码 ${rich.replayCode}`
+                          ? msg("已复制回放码")
+                          : msg("复制回放码 {0}", rich.replayCode)
                       }
                       onClick={copyReplay}
                     >
                       <code className="richCode">{rich.replayCode}</code>
                       <span className="richCopy">
                         {copied ? <Check size={13} /> : <Copy size={13} />}
-                        {copied ? "已复制 ✓" : "复制"}
+                        {copied ? msg("已复制 ✓") : msg("复制")}
                       </span>
                     </button>
                   </span>
@@ -666,12 +694,12 @@ export function Detail({
                     <span
                       key={m}
                       className={"richMedal " + tier}
-                      title={tierLabels[tier] + "徽章"}
+                      title={msg("{0}徽章", uiLabel(tierLabels[tier]))}
                     >
                       {tier !== "unknown" && (
                         <MedalIcon tier={tier} size={32} />
                       )}
-                      <span className="richMedalText">{m}</span>
+                      <span className="richMedalText">{term(m)}</span>
                       <span className="richMedalTab" aria-hidden="true" />
                     </span>
                   );
@@ -686,7 +714,9 @@ export function Detail({
               if (!t.name && !t.role && t.streak == null && !t.color)
                 return null;
               const swatch = safeColor(t.color);
-              const fallback = ["我方", "对方", "第三队"][i] || `队伍 ${i + 1}`;
+              const fallback =
+                [msg("我方"), msg("对方"), msg("第三队")][i] ||
+                msg("队伍 {0}", i + 1);
               return (
                 <span
                   key={i}
@@ -712,7 +742,9 @@ export function Detail({
                     </span>
                   )}
                   {t.streak != null && t.streak > 0 && (
-                    <span className="teamStreak">{t.streak} 连胜</span>
+                    <span className="teamStreak">
+                      {msg("{0} 连胜", t.streak)}
+                    </span>
                   )}
                 </span>
               );
@@ -721,7 +753,7 @@ export function Detail({
         )}
         <BattleRoster key={b.id} b={b} />
         <div className="row wrap detailMediaRow">
-          <b>关联素材</b>
+          <b>{msg("关联素材")}</b>
           {media.length ? (
             media.map((m) => (
               <button
@@ -743,13 +775,17 @@ export function Detail({
               className="textBtn"
               onClick={() => leave() && a.openMedia()}
             >
-              去媒体库关联
+              {msg("去媒体库关联")}
             </button>
           )}
         </div>
-        <HighlightNotes profile={a.profile} battleId={b.id} openHighlight={(id, clip) => {
-          if (leave()) a.openHighlight(id, clip);
-        }} />
+        <HighlightNotes
+          profile={a.profile}
+          battleId={b.id}
+          openHighlight={(id, clip) => {
+            if (leave()) a.openHighlight(id, clip);
+          }}
+        />
         <ReviewList {...a} target="battle" id={b.id} />
         {editor}
         <DetailSource record={b}>
@@ -757,7 +793,7 @@ export function Detail({
             .filter((r) => r.after?.id === b.id)
             .map((h) => (
               <p key={h.id}>
-                {day(h.time)} {h.label}
+                {day(h.time)} {uiLabel(h.label)}
               </p>
             ))}
         </DetailSource>
@@ -767,9 +803,10 @@ export function Detail({
             onClick={() => {
               if (
                 !confirm(
-                  "移除此局和笔记、修订记录，并解除 " +
-                    media.length +
-                    " 个素材关联？原始文件不受影响。",
+                  msg(
+                    "移除此局和笔记、修订记录，并解除 {0} 个素材关联？原始文件不受影响。",
+                    media.length,
+                  ),
                 )
               )
                 return;
@@ -787,11 +824,11 @@ export function Detail({
             }}
           >
             <Trash2 size={15} />
-            移除对局
+            {msg("移除对局")}
           </button>
           <button className="btn" onClick={() => leave() && a.edit(b)}>
             <Pencil size={15} />
-            修订对局
+            {msg("修订对局")}
           </button>
         </div>
       </div>
@@ -826,11 +863,15 @@ function cellTitle(k: Key, b: Battle, sessions: Map<string, string>) {
   if (k === "duration") return;
   const label =
     k === "mode"
-      ? modeName(b.mode)
+      ? term(modeName(b.mode))
       : k === "lobby"
-        ? lobbyName(b.lobby)
+        ? term(lobbyName(b.lobby))
         : value(b, k === "issue" ? "status" : k, sessions);
-  return fields[k] + " · " + (label || "—");
+  return (
+    uiLabel(fields[k]) +
+    " · " +
+    ((k === "weapon" || k === "issue" ? term(label) : label) || "—")
+  );
 }
 
 export function Battles({
@@ -865,7 +906,7 @@ export function Battles({
     try {
       localStorage.setItem(viewKey, next ? "1" : "0");
     } catch {
-      a.notify("本次切换已生效，无法记住视图偏好");
+      a.notify(msg("本次切换已生效，无法记住视图偏好"));
     }
   }
   const [offset, move] = useState(0),
@@ -907,7 +948,7 @@ export function Battles({
             s *
             (typeof l === "number"
               ? l - Number(r)
-              : String(l).localeCompare(String(r), "zh"))
+              : String(l).localeCompare(String(r), getLanguage()))
           );
         }
         return 0;
@@ -928,7 +969,7 @@ export function Battles({
   const selectPage = (
     <input
       type="checkbox"
-      aria-label="全选此页"
+      aria-label={msg("全选此页")}
       disabled={!page.length}
       checked={!!page.length && page.every((b) => sel.has(b.id))}
       onChange={(e) => {
@@ -945,12 +986,14 @@ export function Battles({
         ? "yes"
         : prompt(
             key === "tags"
-              ? "要添加的标签，用空格分隔"
-              : "输入场次名称，选择部分对局可拆分或合并场次。留空恢复自动分组。",
+              ? msg("要添加的标签，用空格分隔")
+              : msg(
+                  "输入场次名称，选择部分对局可拆分或合并场次。留空恢复自动分组。",
+                ),
           )?.trim();
     if (
       val == null ||
-      !confirm("将修改 " + picked.length + " 场对局，可在当前页面撤销。")
+      !confirm(msg("将修改 {0} 场对局，可在当前页面撤销。", picked.length))
     )
       return;
     const batch = changes(picked, key, val);
@@ -966,16 +1009,20 @@ export function Battles({
     <section className="panel">
       <div className="row wrap">
         <h2>
-          {notes ? "复盘手记" : "对局记录"} · {rows.length}
+          {notes ? msg("复盘手记") : msg("对局记录")} · {rows.length}
         </h2>
-        <div className="battleView" role="group" aria-label="对局视图">
+        <div className="battleView" role="group" aria-label={msg("对局视图")}>
           <button aria-pressed={!cards} onClick={() => changeView(false)}>
             <List size={16} />
-            表格
+            {msg("表格")}
           </button>
-          <button data-guide="cards" aria-pressed={cards} onClick={() => changeView(true)}>
+          <button
+            data-guide="cards"
+            aria-pressed={cards}
+            onClick={() => changeView(true)}
+          >
             <LayoutGrid size={16} />
-            卡片
+            {msg("卡片")}
           </button>
         </div>
         <div className="spacer" />
@@ -985,7 +1032,7 @@ export function Battles({
           data-battle-help="export"
           onClick={() => exportRows(picked.length ? picked : sorted, "csv")}
         >
-          导出 CSV
+          {msg("导出 CSV")}
         </button>
         <button
           className="btn"
@@ -993,7 +1040,7 @@ export function Battles({
           data-battle-help="export"
           onClick={() => exportRows(picked.length ? picked : sorted, "json")}
         >
-          导出 JSON
+          {msg("导出 JSON")}
         </button>
         {!cards && (
           <button
@@ -1005,24 +1052,30 @@ export function Battles({
               })
             }
           >
-            {p.prefs.dense ? "舒展" : "紧凑"}
+            {p.prefs.dense ? msg("舒展") : msg("紧凑")}
           </button>
         )}
       </div>
       {cards ? (
         <div className="row wrap bcToolbar">
-          <label>{selectPage}全选此页</label>
+          <label>
+            {selectPage}
+            {msg("全选此页")}
+          </label>
           <div className="spacer" />
           {sort.length > 1 && (
             <span className="muted">
-              多列排序 ·{" "}
+              {msg("多列排序 ·")}{" "}
               {sort
-                .map(([field, dir]) => fields[field] + (dir === 1 ? "↑" : "↓"))
+                .map(
+                  ([field, dir]) =>
+                    uiLabel(fields[field]) + (dir === 1 ? "↑" : "↓"),
+                )
                 .join(" / ")}
             </span>
           )}
           <select
-            aria-label="卡片排序"
+            aria-label={msg("卡片排序")}
             value={sort[0][0]}
             onChange={(e) => {
               setSort([[e.target.value as Key, sort[0][1]]]);
@@ -1031,7 +1084,7 @@ export function Battles({
           >
             {keys.map((k) => (
               <option key={k} value={k}>
-                {fields[k]}
+                {uiLabel(fields[k])}
               </option>
             ))}
           </select>
@@ -1042,18 +1095,20 @@ export function Battles({
               move(0);
             }}
           >
-            {sort[0][1] === 1 ? "升序 ↑" : "降序 ↓"}
+            {sort[0][1] === 1 ? msg("升序 ↑") : msg("降序 ↓")}
           </button>
         </div>
       ) : (
         <details className="battleColumns">
-          <summary>显示列与排序</summary>
+          <summary>{msg("显示列与排序")}</summary>
           <small className="muted">
-            单击切换，长按拖动调整列顺序。点击表头排序，按住 Shift 追加。
+            {msg(
+              "单击切换，长按拖动调整列顺序。点击表头排序，按住 Shift 追加。",
+            )}
           </small>
           <OrderOptions
             items={order}
-            label={(k) => fields[k]}
+            label={(k) => uiLabel(fields[k])}
             hidden={hidden}
             onChange={(order, hidden) =>
               a.update((d) => {
@@ -1069,21 +1124,21 @@ export function Battles({
           className={"row wrap notice" + (cards ? " bcBatch" : "")}
           data-battle-help="batch"
         >
-          <b>已选 {picked.length} 局</b>
+          <b>{msg("已选 {0} 局", picked.length)}</b>
           {!!picked.length && (
             <>
               <button className="btn" onClick={() => bulk("favorite")}>
-                收藏
+                {msg("收藏")}
               </button>
               <button className="btn" onClick={() => bulk("tags")}>
-                加标签
+                {msg("加标签")}
               </button>
               <button
                 className="btn"
                 data-battle-help="assign"
                 onClick={() => bulk("session")}
               >
-                分配场次
+                {msg("分配场次")}
               </button>
               <button
                 className="btn"
@@ -1093,7 +1148,7 @@ export function Battles({
                   select([]);
                 }}
               >
-                作为 A 组
+                {msg("作为 A 组")}
               </button>
               {!!group.length && (
                 <button
@@ -1106,7 +1161,7 @@ export function Battles({
                     )
                   }
                 >
-                  与 A 组 {group.length} 局比较
+                  {msg("与 A 组 {0} 局比较", group.length)}
                 </button>
               )}
             </>
@@ -1117,7 +1172,7 @@ export function Battles({
               setGroup([]);
             }}
           >
-            清空选择
+            {msg("清空选择")}
           </button>
           {!!undo.length && (
             <button
@@ -1127,7 +1182,7 @@ export function Battles({
                 history([]);
               }}
             >
-              撤销批量修改
+              {msg("撤销批量修改")}
             </button>
           )}
         </div>
@@ -1148,7 +1203,7 @@ export function Battles({
             <thead>
               <tr>
                 <th className="btCheckCol">{selectPage}</th>
-                <th className="btDetailCol">详情</th>
+                <th className="btDetailCol">{msg("详情")}</th>
                 {cols.map((k) => {
                   const activeSort = sort.find((s) => s[0] === k);
                   const statIdx = STAT_COL_INDEX[k];
@@ -1162,9 +1217,11 @@ export function Battles({
                     >
                       <button
                         className={activeSort ? "isSorted" : undefined}
-                        title={fields[k]}
-                        aria-label={fields[k]}
-                        data-tip={statIdx != null ? fields[k] : undefined}
+                        title={uiLabel(fields[k])}
+                        aria-label={uiLabel(fields[k])}
+                        data-tip={
+                          statIdx != null ? uiLabel(fields[k]) : undefined
+                        }
                         onClick={(e) => {
                           const pair: [Key, number] = [
                             k,
@@ -1181,17 +1238,19 @@ export function Battles({
                         {statIdx != null ? (
                           <>
                             <StatSticker index={statIdx} />
-                            <span className="sr-only">{fields[k]}</span>
+                            <span className="sr-only">
+                              {uiLabel(fields[k])}
+                            </span>
                           </>
                         ) : (
-                          fields[k]
+                          uiLabel(fields[k])
                         )}
                         {activeSort?.[1] === -1 ? " ↓" : activeSort ? " ↑" : ""}
                       </button>
                     </th>
                   );
                 })}
-                <th className="btFavCol">收藏</th>
+                <th className="btFavCol">{msg("收藏")}</th>
               </tr>
             </thead>
             <tbody>
@@ -1199,7 +1258,8 @@ export function Battles({
                 const hit = { b, append };
                 const stageNameText = battleStageName(b);
                 const stageImg = stageImage(stageNameText);
-                const stageText = stageNameText || b.title || "未命名";
+                const stageText =
+                  term(stageNameText) || b.title || msg("未命名");
                 const rankVal = b.rankAfter ?? b.rankBefore;
                 const powerVal = b.powerAfter ?? b.powerBefore;
                 const hasMedia = linked.has(b.id);
@@ -1213,7 +1273,7 @@ export function Battles({
                     <td className="btCheckCol">
                       <input
                         type="checkbox"
-                        aria-label={"选择 " + b.id}
+                        aria-label={msg("选择 {0}", b.id)}
                         checked={sel.has(b.id)}
                         onChange={(e) => toggle(b.id, e.target.checked)}
                       />
@@ -1221,19 +1281,17 @@ export function Battles({
                     <td className="btDetailCol">
                       <button
                         className="deepLink btOpenBtn"
-                        aria-label="查看"
-                        title={
-                          "查看详情 · " +
-                          stageText +
-                          " " +
-                          day(b.time) +
-                          " " +
-                          clock(b.time)
-                        }
+                        aria-label={msg("查看")}
+                        title={msg(
+                          "查看详情 · {0} {1} {2}",
+                          stageText,
+                          day(b.time),
+                          clock(b.time),
+                        )}
                         onClick={() => a.detail(b.id)}
                       >
                         {hasMedia && <Video size={13} />}
-                        <span>查看</span>
+                        <span>{msg("查看")}</span>
                         <ArrowUpRight
                           size={15}
                           className="btCompactOpen"
@@ -1258,12 +1316,13 @@ export function Battles({
                                 {...hit}
                                 field="result"
                                 title={
-                                  "筛选结果 · " +
+                                  msg("筛选结果 ·") +
+                                  " " +
                                   (b.result === "win"
-                                    ? "胜"
+                                    ? msg("胜")
                                     : b.result === "lose"
-                                      ? "负"
-                                      : "未定")
+                                      ? msg("负")
+                                      : msg("未定"))
                                 }
                               >
                                 <Result b={b} />
@@ -1275,7 +1334,7 @@ export function Battles({
                                       b={b}
                                       append={append}
                                       field="rank"
-                                      title={"筛选段位 · " + rankVal}
+                                      title={msg("筛选段位 · {0}", rankVal)}
                                     >
                                       <span
                                         className={
@@ -1292,7 +1351,8 @@ export function Battles({
                                       append={append}
                                       field="power"
                                       title={
-                                        (b.powerKind || "战力") +
+                                        (uiLabel(b.powerKind || "") ||
+                                          msg("战力")) +
                                         " · " +
                                         powerVal
                                       }
@@ -1314,7 +1374,7 @@ export function Battles({
                                   !stageNameText && b.title ? "title" : "stage"
                                 }
                                 label={stageText}
-                                title={"追加筛选 · " + stageText}
+                                title={msg("追加筛选 · {0}", stageText)}
                               >
                                 <span className="btStageBtn">
                                   {stageImg && (
@@ -1352,11 +1412,11 @@ export function Battles({
                               field={k === "issue" ? "status" : k}
                               label={
                                 k === "mode"
-                                  ? modeName(b.mode)
+                                  ? term(modeName(b.mode))
                                   : k === "weapon"
-                                    ? b.weapon || "武器待补"
+                                    ? term(b.weapon) || msg("武器待补")
                                     : k === "lobby"
-                                      ? lobbyName(b.lobby)
+                                      ? term(lobbyName(b.lobby))
                                       : undefined
                               }
                               title={cellTitle(k, b, sessions)}
@@ -1364,12 +1424,12 @@ export function Battles({
                               {k === "weapon" ? (
                                 <span className="btWeaponCell">
                                   <WeaponSticker name={b.weapon} inline />
-                                  <span>{b.weapon || "—"}</span>
+                                  <span>{term(b.weapon) || "—"}</span>
                                 </span>
                               ) : k === "mode" ? (
                                 <span className="btModeCell">
                                   <RuleIcon mode={b.mode} />
-                                  <span>{modeName(b.mode)}</span>
+                                  <span>{term(modeName(b.mode))}</span>
                                 </span>
                               ) : k === "ko" ? (
                                 b.ko == null ? (
@@ -1377,14 +1437,14 @@ export function Battles({
                                 ) : b.ko ? (
                                   <span className="btKo isKo">KO</span>
                                 ) : (
-                                  <span className="btKo">否</span>
+                                  <span className="btKo">{msg("否")}</span>
                                 )
                               ) : k === "session" ? (
                                 sessions.get(b.id) || "—"
                               ) : k === "lobby" ? (
                                 <span className="btLobbyCell">
                                   <LobbyIcon lobby={b.lobby} size={15} />
-                                  <span>{lobbyName(b.lobby)}</span>
+                                  <span>{term(lobbyName(b.lobby))}</span>
                                 </span>
                               ) : k === "ink" ? (
                                 b.ink != null ? (
@@ -1395,7 +1455,8 @@ export function Battles({
                               ) : k === "duration" ? (
                                 duration(b.duration)
                               ) : k === "issue" ? (
-                                b.issue || (eligible(b) ? "有效" : "待确认")
+                                uiLabel(b.issue || "") ||
+                                (eligible(b) ? msg("有效") : msg("待确认"))
                               ) : (
                                 (b[k] ?? "—")
                               )}
@@ -1415,7 +1476,7 @@ export function Battles({
         </div>
       )}
       {!rows.length && (
-        <p className="muted">没有匹配的对局。调整筛选或手记一局。</p>
+        <p className="muted">{msg("没有匹配的对局。调整筛选或手记一局。")}</p>
       )}
       <div className="row between battlePages">
         <span className="muted">
@@ -1427,14 +1488,14 @@ export function Battles({
             disabled={!start}
             onClick={(e) => goPage(e.currentTarget, start - 50)}
           >
-            上一页
+            {msg("上一页")}
           </button>
           <button
             className="btn"
             disabled={start + 50 >= rows.length}
             onClick={(e) => goPage(e.currentTarget, start + 50)}
           >
-            下一页
+            {msg("下一页")}
           </button>
         </div>
       </div>

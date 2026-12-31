@@ -1,3 +1,5 @@
+import { term } from "../i18n/game";
+import { getLanguage, msg, uiLabel } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { readCommunity } from "../import/communitySync";
 import { gearName, weaponName } from "../model/splatTerms";
@@ -19,7 +21,7 @@ const name = (v: unknown) => label(obj(v).name);
 function start(v: unknown) {
   const time = Date.parse(label(v));
   return Number.isFinite(time)
-    ? new Date(time).toLocaleString("zh-CN", {
+    ? new Date(time).toLocaleString(getLanguage(), {
         month: "numeric",
         day: "numeric",
         hour: "2-digit",
@@ -33,7 +35,7 @@ export function publicLines(key: Resource, input: unknown) {
   const lines: string[] = [];
   if (key === "coop") {
     const gear = name(obj(d.coopResult).monthlyGear);
-    if (gear) lines.push(gearName(gear));
+    if (gear) lines.push(term(gearName(gear)));
   } else if (key === "festivals") {
     for (const region of ["AP", "JP", "US", "EU"]) {
       const records = nodes(obj(obj(obj(input)[region]).data).festRecords);
@@ -47,10 +49,10 @@ export function publicLines(key: Resource, input: unknown) {
   } else {
     const season = obj(obj(d.xRanking).currentSeason);
     for (const [rule, title] of [
-      ["Ar", "区域"],
-      ["Lf", "塔楼"],
-      ["Gl", "鱼虎"],
-      ["Cl", "蛤蜊"],
+      ["Ar", msg("区域")],
+      ["Lf", msg("塔楼")],
+      ["Gl", msg("鱼虎")],
+      ["Cl", msg("蛤蜊")],
     ]) {
       for (const [i, row] of nodes(season["xRanking" + rule])
         .slice(0, 5)
@@ -60,7 +62,7 @@ export function publicLines(key: Resource, input: unknown) {
             [
               title + " #" + (typeof row.rank === "number" ? row.rank : i + 1),
               name(row),
-              weaponName(name(row.weapon)),
+              term(weaponName(name(row.weapon))),
               typeof row.xPower === "number" ? row.xPower : "",
             ]
               .filter(Boolean)
@@ -70,7 +72,7 @@ export function publicLines(key: Resource, input: unknown) {
     }
     if (lines.length && name(season)) lines.unshift(name(season));
   }
-  if (!lines.length) throw Error("没有可显示的公开资料。");
+  if (!lines.length) throw Error(msg("没有可显示的公开资料。"));
   return lines;
 }
 
@@ -94,20 +96,21 @@ export function PublicData({ openRotations }: { openRotations: () => void }) {
       );
       show(publicLines(key, response));
     } catch {
-      if (!controller.signal.aborted) show(["公开资料暂不可用，请稍后再试。"]);
+      if (!controller.signal.aborted)
+        show([msg("公开资料暂不可用，请稍后再试。")]);
     } finally {
       if (!controller.signal.aborted) setBusy(false);
     }
   }
   return (
     <details className="publicLookup">
-      <summary>Splatoon3.ink 公开资料</summary>
+      <summary>{msg("Splatoon3.ink 公开资料")}</summary>
       <button className="btn" type="button" onClick={openRotations}>
-        查看比赛与打工日程
+        {msg("查看比赛与打工日程")}
       </button>
       <div className="dt-fields">
         <label>
-          查询内容
+          {msg("查询内容")}
           <select
             value={key}
             disabled={busy}
@@ -118,17 +121,17 @@ export function PublicData({ openRotations }: { openRotations: () => void }) {
           >
             {Object.entries(resources).map(([value, title]) => (
               <option key={value} value={value}>
-                {title}
+                {uiLabel(title)}
               </option>
             ))}
           </select>
         </label>
         <button className="btn" type="button" disabled={busy} onClick={run}>
-          {busy ? "读取中…" : "查询资料"}
+          {busy ? msg("读取中…") : msg("查询资料")}
         </button>
       </div>
       <p className="muted">
-        本机缓存一小时，按本地时间显示。查询结果不写入个人战绩。
+        {msg("本机缓存一小时，按本地时间显示。查询结果不写入个人战绩。")}
       </p>
       <div role="status">
         {lines.map((line, i) => (

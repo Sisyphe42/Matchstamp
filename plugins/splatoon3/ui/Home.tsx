@@ -1,3 +1,5 @@
+import { term } from "../i18n/game";
+import { getLanguage, msg, uiLabel } from "../i18n";
 import { moduleServices } from "../../../sdk/v3";
 import {
   StageGallery,
@@ -23,7 +25,13 @@ import {
   ChevronRight,
   ChartNoAxesCombined,
 } from "lucide-react";
-import { day, clock, duration, type Actions, type Battle } from "../../../sdk/compat";
+import {
+  day,
+  clock,
+  duration,
+  type Actions,
+  type Battle,
+} from "../../../sdk/compat";
 import { modeName } from "../model/labels";
 import {
   measure,
@@ -68,6 +76,7 @@ export function Modal({
   }, []);
   return (
     <dialog
+      lang={getLanguage()}
       className={"sheet " + (wide ? "wide" : "")}
       aria-label={title}
       ref={ref}
@@ -83,7 +92,11 @@ export function Modal({
       <div className="sheetContent">
         <div className="row between sheetTitle">
           <h2>{title}</h2>
-          <button aria-label="关闭" onClick={close}>
+          <button
+            className="splatClose"
+            aria-label={msg("关闭")}
+            onClick={close}
+          >
             <X />
           </button>
         </div>
@@ -98,7 +111,11 @@ export function Result({ b }: { b: Battle }) {
       className={"outcome " + b.result}
       role="img"
       aria-label={
-        b.result === "win" ? "胜" : b.result === "lose" ? "负" : "未定"
+        b.result === "win"
+          ? msg("胜")
+          : b.result === "lose"
+            ? msg("负")
+            : msg("未定")
       }
     >
       {b.result === "win" ? "WIN!" : b.result === "lose" ? "LOSE..." : "—"}
@@ -116,8 +133,8 @@ export function Fav({
 }) {
   return (
     <button
-      title={b.favorite ? "取消收藏" : "收藏"}
-      aria-label={context ? "收藏 " + context : undefined}
+      title={b.favorite ? msg("取消收藏") : msg("收藏")}
+      aria-label={context ? msg("收藏 {0}", context) : undefined}
       aria-pressed={context ? !!b.favorite : undefined}
       className={b.favorite ? "gold" : ""}
       onClick={() =>
@@ -147,26 +164,37 @@ function Recent({
       <table className="recent" aria-label={label}>
         <thead>
           <tr>
-            {["结果", "时间", "规则 / 场地", "武器", "局时"].map((t) => (
+            {[
+              msg("结果"),
+              msg("时间"),
+              msg("规则 / 场地"),
+              msg("武器"),
+              msg("局时"),
+            ].map((t) => (
               <th key={t} scope="col">
                 {t}
               </th>
             ))}
             {performanceKeys.map((k, index) => (
-              <th key={k} scope="col" className="recentValue" title={names[k]}>
+              <th
+                key={k}
+                scope="col"
+                className="recentValue"
+                title={uiLabel(names[k])}
+              >
                 <StatSticker index={index} />
-                <span>{shortName[k]}</span>
+                <span>{uiLabel(shortName[k])}</span>
               </th>
             ))}
-            <th scope="col">收藏</th>
+            <th scope="col">{msg("收藏")}</th>
           </tr>
         </thead>
         <tbody>
           {list.map((b) => {
             const time = b.time
               ? day(b.time).slice(5) + " " + clock(b.time)
-              : "时间待补";
-            const place = modeName(b.mode) + " · " + stageLabel(b);
+              : msg("时间待补");
+            const place = term(modeName(b.mode)) + " · " + stageLabel(b);
             return (
               <tr key={b.id}>
                 <td className="recentResult">
@@ -178,11 +206,11 @@ function Recent({
                     className="deepLink"
                     onClick={() => a.detail(b.id)}
                     aria-haspopup="dialog"
-                    aria-label={place + "，" + time + "，查看对局"}
+                    aria-label={msg("{0}，{1}，查看对局", place, time)}
                   >
                     <RuleIcon mode={b.mode} />
                     <span>
-                      {modeName(b.mode)}
+                      {term(modeName(b.mode))}
                       <span className="stageSeparator"> · </span>
                       <span className="recentStage">{stageLabel(b)}</span>
                     </span>
@@ -191,7 +219,7 @@ function Recent({
                 <td className="recentWeapon">
                   <span className="weaponName">
                     <WeaponSticker name={b.weapon} inline />
-                    <span>{b.weapon || "—"}</span>
+                    <span>{term(b.weapon) || "—"}</span>
                   </span>
                 </td>
                 <td className="recentLength">
@@ -201,7 +229,7 @@ function Recent({
                 {performanceKeys.map((k) => (
                   <td key={k} className="recentValue">
                     <span className="compactLabel" aria-hidden="true">
-                      {shortName[k]}
+                      {uiLabel(shortName[k])}
                     </span>
                     {b[k] == null ? "—" : b[k] + (k === "ink" ? "p" : "")}
                   </td>
@@ -231,19 +259,21 @@ function RuleSummary({ a: { rows, drill } }: { a: Actions }) {
   return (
     <section className="panel full ruleSummary">
       <div className="row between wrap">
-        <h2>规则与结束方式</h2>
-        <span className="muted">选择数字查看对局</span>
+        <h2>{msg("规则与结束方式")}</h2>
+        <span className="muted">{msg("选择数字查看对局")}</span>
       </div>
       <div className="homeTable">
-        <table aria-label="规则与结束方式">
+        <table aria-label={msg("规则与结束方式")}>
           <thead>
             <tr>
-              <th scope="col">规则</th>
-              {endings.map((label) => (
-                <th key={label} scope="col">
-                  {label}
-                </th>
-              ))}
+              <th scope="col">{msg("规则")}</th>
+              {endings
+                .map((label) => uiLabel(label))
+                .map((label) => (
+                  <th key={label} scope="col">
+                    {label}
+                  </th>
+                ))}
             </tr>
           </thead>
           <tbody>
@@ -253,7 +283,7 @@ function RuleSummary({ a: { rows, drill } }: { a: Actions }) {
                   <span aria-hidden="true">
                     <RuleIcon mode={key} />
                   </span>
-                  {modeName(key)}
+                  {term(modeName(key))}
                 </th>
                 {[
                   list,
@@ -266,16 +296,21 @@ function RuleSummary({ a: { rows, drill } }: { a: Actions }) {
                   ),
                   list.filter((b) => !knowsKO(b)),
                 ].map((matches, i) => {
-                  const label = modeName(key) + " · " + endings[i];
+                  const label =
+                    term(modeName(key)) + " · " + uiLabel(endings[i]);
                   return (
                     <td key={label}>
                       <span className="compactLabel" aria-hidden="true">
-                        {endings[i]}
+                        {uiLabel(endings[i])}
                       </span>
                       {matches.length ? (
                         <button
                           className="deepLink"
-                          aria-label={label + " · " + matches.length + " 局"}
+                          aria-label={msg(
+                            "{0} · {1} 局",
+                            label,
+                            matches.length,
+                          )}
                           onClick={() => drill(matches, label)}
                         >
                           {matches.length}
@@ -324,14 +359,16 @@ export function Home({
   const linked = profile.media.filter((m) => m.kind === "video");
   const links = linked.flatMap((m) => m.links.map((l) => ({ ...l, m })));
   const groups = [
-    ["关联录像", links],
+    [msg("关联录像"), links],
     [
-      "本次可播放",
-      links.filter((l) => moduleServices().media.status(profile.id, l.m.id) === "ready"),
+      msg("本次可播放"),
+      links.filter(
+        (l) => moduleServices().media.status(profile.id, l.m.id) === "ready",
+      ),
     ],
-    ["已校时", links.filter((l) => l.offset != null)],
+    [msg("已校时"), links.filter((l) => l.offset != null)],
     [
-      "含标记",
+      msg("含标记"),
       links.filter((l) =>
         l.m.marks.some(
           (k) => k.time >= l.start && k.time < (l.end ?? Infinity),
@@ -345,10 +382,10 @@ export function Home({
   const showChart = !hidden.includes("chart");
   const alltime = rows.reduce((s, b) => s + (b.duration || 0), 0);
   return (
-    <div className="homeGrid">
+    <div className="homeGrid" lang={getLanguage()}>
       <section
         className="hero"
-        aria-label="对战战绩"
+        aria-label={msg("对战战绩")}
         style={
           ink
             ? ({
@@ -396,7 +433,7 @@ export function Home({
           <div>
             <h2 className="heroTag">
               <span>
-                {masked ? "已筛选结果" : "胜率 · " + rows.length + " 局"}
+                {masked ? msg("已筛选结果") : msg("胜率 · {0} 局", rows.length)}
               </span>
             </h2>
             <button
@@ -404,14 +441,14 @@ export function Home({
               onClick={() => setInspect(true)}
               aria-label={
                 (masked
-                  ? rows.length + " 局"
-                  : "胜率 " + parseFloat(pct) + "%") + "，查看统计口径"
+                  ? msg("{0} 局", rows.length)
+                  : msg("胜率 {0}%", parseFloat(pct))) + msg("，查看统计口径")
               }
               aria-haspopup="dialog"
-              title="查看统计口径"
+              title={msg("查看统计口径")}
             >
               {masked ? rows.length : parseFloat(pct)}
-              <small>{masked ? " 局" : "%"}</small>
+              <small>{masked ? " " + msg("局") : "%"}</small>
             </button>
           </div>
           <div className="breakdown">
@@ -421,11 +458,11 @@ export function Home({
                 onClick={() =>
                   drill(
                     rows.filter((b) => b.result === "win"),
-                    "胜局",
+                    msg("胜局"),
                   )
                 }
               >
-                {w} 胜
+                {msg("{0} 胜", w)}
               </button>
               <i>/</i>
               <button
@@ -433,11 +470,11 @@ export function Home({
                 onClick={() =>
                   drill(
                     rows.filter((b) => b.result === "lose"),
-                    "败局",
+                    msg("败局"),
                   )
                 }
               >
-                {rows.length - w} 负
+                {msg("{0} 负", rows.length - w)}
               </button>
             </div>
             {!masked && (
@@ -447,7 +484,8 @@ export function Home({
               </span>
             )}
             <button aria-haspopup="dialog" onClick={() => setInspect(true)}>
-              <Timer size={15} /> 对战时长 {alltime ? duration(alltime) : "—"}
+              <Timer size={15} /> {msg("对战时长")}{" "}
+              {alltime ? duration(alltime) : "—"}
             </button>
           </div>
           <button
@@ -455,13 +493,13 @@ export function Home({
             aria-haspopup="dialog"
             onClick={() => setInspect(true)}
           >
-            统计口径 <ArrowUpRight size={14} />
+            {msg("统计口径")} <ArrowUpRight size={14} />
           </button>
         </div>
         <BattleSeries {...series} />
         <div className="row between timelineCaption">
           <span className="timeRange">
-            {rows.length > 30 ? "最近 30 局" : "逐局结果"}
+            {rows.length > 30 ? msg("最近 30 局") : msg("逐局结果")}
             <span>
               {chart[0].time && chart.at(-1)?.time && chart.length > 1 ? (
                 day(chart[0].time) === day(chart.at(-1)?.time) ? (
@@ -476,12 +514,12 @@ export function Home({
                   </>
                 )
               ) : (
-                "从早到晚"
+                msg("从早到晚")
               )}
             </span>
           </span>
-          <button onClick={() => drill(rows, "当前范围")}>
-            查看 {rows.length} 局 <ChevronRight size={15} />
+          <button onClick={() => drill(rows, msg("当前范围"))}>
+            {msg("查看 {0} 局", rows.length)} <ChevronRight size={15} />
           </button>
         </div>
       </section>
@@ -490,8 +528,8 @@ export function Home({
         role="group"
         aria-label={
           showChart
-            ? "每分钟表现，选择逐局图表指标"
-            : "每分钟表现，查看统计口径"
+            ? msg("每分钟表现，选择逐局图表指标")
+            : msg("每分钟表现，查看统计口径")
         }
       >
         {performanceKeys.map((k, index) => {
@@ -499,7 +537,7 @@ export function Home({
           return (
             <button
               key={k}
-              title={m.calculation + " · " + m.used.length + " 局"}
+              title={msg("{0} · {1} 局", m.calculation, m.used.length)}
               aria-label={m.label + " " + m.text}
               aria-pressed={showChart ? select === k : undefined}
               aria-controls={showChart ? "home-performance" : undefined}
@@ -512,8 +550,8 @@ export function Home({
             >
               <StatSticker index={index} />
               <span>
-                {shortName[k]}
-                <span className="perMinute">/分</span>
+                {uiLabel(shortName[k])}
+                <span className="perMinute">{msg("/分")}</span>
               </span>
               <strong>{m.text}</strong>
             </button>
@@ -529,32 +567,32 @@ export function Home({
           />
           <div className="plotActions">
             <button className="textBtn" onClick={() => a.goto("analysis")}>
-              专题分析 <ChartNoAxesCombined size={16} />
+              {msg("专题分析")} <ChartNoAxesCombined size={16} />
             </button>
             <details>
-              <summary>逐局数据表</summary>
-              <Recent a={a} list={chart} label="逐局数据表" />
+              <summary>{msg("逐局数据表")}</summary>
+              <Recent a={a} list={chart} label={msg("逐局数据表")} />
             </details>
           </div>
         </section>
       )}
       {!hidden.includes("weapons") && (
         <section className="panel weaponPanel">
-          <h2>常用武器</h2>
+          <h2>{msg("常用武器")}</h2>
           {grouped(rows, (b) => b.weapon || "未知")
             .slice(0, 5)
             .map(([k, list]) => (
               <button
                 key={k}
                 className="weaponItem"
-                onClick={() => drill(list, "武器 · " + k)}
+                onClick={() => drill(list, msg("武器 · {0}", term(k)))}
               >
                 <span className="row between">
                   <b>
                     <WeaponSticker name={k} />
-                    {k}
+                    {term(k)}
                   </b>
-                  <span>{list.length} 局</span>
+                  <span>{msg("{0} 局", list.length)}</span>
                 </span>
                 <span className="gauge">
                   <i
@@ -568,7 +606,7 @@ export function Home({
                   />
                 </span>
                 <span className="muted">
-                  {wins(list)} 胜 {list.length - wins(list)} 负
+                  {msg("{0} 胜 {1} 负", wins(list), list.length - wins(list))}
                 </span>
               </button>
             ))}
@@ -585,17 +623,20 @@ export function Home({
       )}
       <section className="panel full recentPanel">
         <div className="row between">
-          <h2>最近对局</h2>
-          <button className="textBtn" onClick={() => drill(rows, "当前范围")}>
-            全部对局 <ChevronRight size={16} />
+          <h2>{msg("最近对局")}</h2>
+          <button
+            className="textBtn"
+            onClick={() => drill(rows, msg("当前范围"))}
+          >
+            {msg("全部对局")} <ChevronRight size={16} />
           </button>
         </div>
-        <Recent a={a} list={rows.slice(0, 5)} label="最近对局" />
+        <Recent a={a} list={rows.slice(0, 5)} label={msg("最近对局")} />
       </section>
       <RuleSummary a={a} />
       {!hidden.includes("coverage") && (
         <section className="panel full recordingCoverage">
-          <h2>录像覆盖</h2>
+          <h2>{msg("录像覆盖")}</h2>
           <div className="row wrap">
             {groups.map(([label, g]) => {
               const ids = new Set(g.map((l) => l.battleId)),
@@ -619,155 +660,165 @@ export function Home({
               onClick={() =>
                 drill(
                   rows.filter((b) => !links.some((l) => l.battleId === b.id)),
-                  "无录像",
+                  msg("无录像"),
                 )
               }
             >
-              查看未关联对局
+              {msg("查看未关联对局")}
             </button>
           </div>
         </section>
       )}
-      {(profile.coops?.length ?? 0) > 0 && (() => {
-        const coops = profile.coops!.filter(s=>!s.private);
-        if (!coops.length) return null;
-        const cs = coopSummary(coops);
-        const latest = [...coops].sort(
-          (x, y) => (y.time || 0) - (x.time || 0),
-        )[0];
-        return (
-          <section className="panel full coopCard">
-            <div className="row between wrap">
-              <h2>
-                <CoopRuleIcon rule="regular" size={18} />
-                打工近况
-              </h2>
-              <button className="textBtn" onClick={() => openCoop?.()}>
-                查看打工记录 <ChevronRight size={16} />
-              </button>
-            </div>
-            <div className="coopCardStats">
-              <div className="coopCardItem">
-                <span className="coopCardLabel">
-                  <CoopRuleIcon rule="regular" size={14} />
-                  打工次数
-                </span>
-                <strong>{cs.total}</strong>
-                <small>{cs.cleared} 场通关</small>
+      {(profile.coops?.length ?? 0) > 0 &&
+        (() => {
+          const coops = profile.coops!.filter((s) => !s.private);
+          if (!coops.length) return null;
+          const cs = coopSummary(coops);
+          const latest = [...coops].sort(
+            (x, y) => (y.time || 0) - (x.time || 0),
+          )[0];
+          return (
+            <section className="panel full coopCard">
+              <div className="row between wrap">
+                <h2>
+                  <CoopRuleIcon rule="regular" size={18} />
+                  {msg("打工近况")}
+                </h2>
+                <button className="textBtn" onClick={() => openCoop?.()}>
+                  {msg("查看打工记录")} <ChevronRight size={16} />
+                </button>
               </div>
-              <div className="coopCardItem">
-                <span className="coopCardLabel">
-                  <TideIcon tide="normal" size={14} />
-                  通关率
-                </span>
-                <strong>
-                  {cs.known ? (cs.clearRate * 100).toFixed(1) + "%" : "—"}
-                </strong>
-                <small>
-                  {cs.cleared} / {cs.known}
-                </small>
-              </div>
-              <div className="coopCardItem">
-                <span className="coopCardLabel">
-                  <EggIcon kind="golden" size={14} />
-                  平均金鲑鱼卵
-                </span>
-                <strong>{cs.avgGolden?.toFixed(1) ?? "—"}</strong>
-                <small>最高 {cs.maxGolden ?? "—"}</small>
-              </div>
-              <div className="coopCardItem">
-                <span className="coopCardLabel">
-                  <SalmometerIcon size={14} />
-                  击退头目鲑鱼
-                </span>
-                <strong>
-                  {cs.kingKnown ? cs.kingDefeated : "—"} / {cs.kingSeen}
-                </strong>
-                <small>
-                  {cs.kingSeen ? `遇敌 ${cs.kingSeen} 次` : "暂无遇敌"}
-                </small>
-              </div>
-              <ScaleSummary
+              <div className="coopCardStats">
+                <div className="coopCardItem">
+                  <span className="coopCardLabel">
+                    <CoopRuleIcon rule="regular" size={14} />
+                    {msg("打工次数")}
+                  </span>
+                  <strong>{cs.total}</strong>
+                  <small>{msg("{0} 场通关", cs.cleared)}</small>
+                </div>
+                <div className="coopCardItem">
+                  <span className="coopCardLabel">
+                    <TideIcon tide="normal" size={14} />
+                    {msg("通关率")}
+                  </span>
+                  <strong>
+                    {cs.known ? (cs.clearRate * 100).toFixed(1) + "%" : "—"}
+                  </strong>
+                  <small>
+                    {cs.cleared} / {cs.known}
+                  </small>
+                </div>
+                <div className="coopCardItem">
+                  <span className="coopCardLabel">
+                    <EggIcon kind="golden" size={14} />
+                    {msg("平均金鲑鱼卵")}
+                  </span>
+                  <strong>{cs.avgGolden?.toFixed(1) ?? "—"}</strong>
+                  <small>
+                    {msg("最高")} {cs.maxGolden ?? "—"}
+                  </small>
+                </div>
+                <div className="coopCardItem">
+                  <span className="coopCardLabel">
+                    <SalmometerIcon size={14} />
+                    {msg("击退头目鲑鱼")}
+                  </span>
+                  <strong>
+                    {cs.kingKnown ? cs.kingDefeated : "—"} / {cs.kingSeen}
+                  </strong>
+                  <small>
+                    {cs.kingSeen
+                      ? msg("遇敌 {0} 次", cs.kingSeen)
+                      : msg("暂无遇敌")}
+                  </small>
+                </div>
+                <ScaleSummary
                   scales={cs.scales}
                   recorded={cs.hasScaleRecord}
                   home
                 />
               </div>
-            <button
-              type="button"
-              className="coopLatestBar"
-              onClick={() => openCoop?.()}
-            >
-              <span className="coopLatestLeft">
-                <span className="coopLatestLabel">最近一场</span>
-                <span
-                  className={
-                    "coopStatus " +
-                    (latest.cleared == null
-                      ? ""
-                      : latest.cleared
-                        ? "clear"
-                        : "fail")
-                  }
-                >
-                  {latest.cleared == null
-                    ? "结果未知"
-                    : latest.cleared
-                      ? "通关"
-                      : latest.clearedWaves != null
-                        ? `WAVE ${latest.clearedWaves + 1} 失败`
-                        : "失败"}
-                </span>
-                <b className="coopStage">
-                  <CoopStageIcon stage={latest.stage} size={18} />
-                  {latest.stage}
-                </b>
-                <span className={"coopRuleTag " + latest.rule}>
-                  <CoopRuleIcon rule={latest.rule} size={14} />
-                  {coopRuleName(latest)}
-                </span>
-              </span>
-              <span className="coopLatestRight">
-                {latest.hazardLevel != null && (
-                  <CoopHazard
-                    level={latest.hazardLevel}
-                    className="coopMetric"
-                  />
-                )}
-                {latest.goldenEggs != null && (
-                  <span className="coopMetric">
-                    <EggIcon kind="golden" size={15} />
-                    <span className="sr-only">金鲑鱼卵 </span>
-                    <b>{latest.goldenEggs}</b>
-                  </span>
-                )}
-                {latest.king && (
+              <button
+                type="button"
+                className="coopLatestBar"
+                onClick={() => openCoop?.()}
+              >
+                <span className="coopLatestLeft">
+                  <span className="coopLatestLabel">{msg("最近一场")}</span>
                   <span
                     className={
-                      "coopKing" + (latest.kingDefeated ? " defeated" : "")
+                      "coopStatus " +
+                      (latest.cleared == null
+                        ? ""
+                        : latest.cleared
+                          ? "clear"
+                          : "fail")
                     }
                   >
-                    <span aria-hidden="true">
-                      <CoopBossIcon name={latest.king} size={18} />
+                    {latest.cleared == null
+                      ? msg("结果未知")
+                      : latest.cleared
+                        ? msg("通关")
+                        : latest.clearedWaves != null
+                          ? msg("WAVE {0} 失败", latest.clearedWaves + 1)
+                          : msg("失败")}
+                  </span>
+                  <b className="coopStage">
+                    <CoopStageIcon stage={latest.stage} size={18} />
+                    {term(latest.stage)}
+                  </b>
+                  <span className={"coopRuleTag " + latest.rule}>
+                    <CoopRuleIcon rule={latest.rule} size={14} />
+                    {term(coopRuleName(latest))}
+                  </span>
+                </span>
+                <span className="coopLatestRight">
+                  {latest.hazardLevel != null && (
+                    <CoopHazard
+                      level={latest.hazardLevel}
+                      className="coopMetric"
+                    />
+                  )}
+                  {latest.goldenEggs != null && (
+                    <span className="coopMetric">
+                      <EggIcon kind="golden" size={15} />
+                      <span className="sr-only">{msg("金鲑鱼卵")} </span>
+                      <b>{latest.goldenEggs}</b>
                     </span>
-                    {latest.king}
-                    {latest.kingDefeated ? " · 成功击倒！" : ""}
-                  </span>
-                )}
-                {latest.time && (
-                  <span className="coopTime">
-                    {day(latest.time).slice(5)} {clock(latest.time)}
-                  </span>
-                )}
-              </span>
-            </button>
-          </section>
-        );
-      })()}
+                  )}
+                  {latest.king && (
+                    <span
+                      className={
+                        "coopKing" + (latest.kingDefeated ? " defeated" : "")
+                      }
+                    >
+                      <span aria-hidden="true">
+                        <CoopBossIcon name={latest.king} size={18} />
+                      </span>
+                      {term(latest.king)}
+                      {latest.kingDefeated ? " " + msg("· 成功击倒！") : ""}
+                    </span>
+                  )}
+                  {latest.time && (
+                    <span className="coopTime">
+                      {day(latest.time).slice(5)} {clock(latest.time)}
+                    </span>
+                  )}
+                </span>
+              </button>
+            </section>
+          );
+        })()}
       {inspect && (
-        <Modal title="当前范围 · 指标口径" close={() => setInspect(false)}>
+        <Modal
+          title={msg("当前范围 · 指标口径")}
+          close={() => setInspect(false)}
+        >
           <p>
-            胜率 95% Wilson 区间　{wilson(w, rows.length)}。缺失数据逐项排除。
+            {msg("胜率 95% Wilson 区间")}
+            {wilson(w, rows.length)}
+            {msg("。缺失数据逐项排除。")}
           </p>
           {(["win", "duration", "ko", ...performanceKeys] as const).map((k) => {
             const m = measure(rows, k);
@@ -784,13 +835,20 @@ export function Home({
                       className="textBtn"
                       disabled={!v.length}
                       aria-label={
-                        m.label + (i ? "排除" : "纳入") + v.length + " 局"
+                        m.label +
+                        (i ? msg("排除") : msg("纳入")) +
+                        v.length +
+                        (" " + msg("局"))
                       }
                       onClick={() =>
-                        drill(v, m.label + (i ? " · 缺失" : " · 有效"))
+                        drill(
+                          v,
+                          m.label +
+                            (i ? " " + msg("· 缺失") : " " + msg("· 有效")),
+                        )
                       }
                     >
-                      {i ? "排除" : "纳入"} {v.length}
+                      {i ? msg("排除") : msg("纳入")} {v.length}
                     </button>
                   ))}
                 </div>

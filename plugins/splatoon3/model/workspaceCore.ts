@@ -1,14 +1,16 @@
-import { blank, type Scope, day, type Battle, type Profile } from "../../../sdk/compat";
+import { searchAliases } from "../i18n/game";
+import {
+  blank,
+  type Scope,
+  day,
+  type Battle,
+  type Profile,
+} from "../../../sdk/compat";
 import { isEventBattle, statisticalRule } from "./battleRules";
 import { readDuration, scoreOption, specialWeapon } from "./battleFacets";
 import { battleStageName } from "./stageNames";
 import { medalOptions } from "./medals";
-import {
-  demoBattles,
-  demoCoops,
-  demoMedia,
-  demoViews,
-} from "./demoData";
+import { demoBattles, demoCoops, demoMedia, demoViews } from "./demoData";
 import { lobbyName, modeName } from "./labels";
 
 export function example(): Profile {
@@ -65,6 +67,14 @@ export function searchText(b: Battle, generic = false) {
     b.lobby,
     generic ? "" : modeName(b.mode),
     generic ? "" : lobbyName(b.lobby),
+    ...searchAliases(
+      battleStageName(b),
+      b.weapon,
+      modeName(b.mode),
+      lobbyName(b.lobby),
+      specialWeapon(b),
+      ...(b.medals ?? []),
+    ),
     b.notes,
     ...(b.tags || []),
     ...(b.aliases || []),

@@ -1,3 +1,5 @@
+import { useLanguage } from "../i18n/useLanguage";
+import { msg, setLanguage, uiLabel } from "../i18n";
 import {
   moduleServices,
   type GameSettingsProps,
@@ -6,6 +8,7 @@ import {
 import { useSyncExternalStore } from "react";
 import {
   Archive,
+  Languages,
   Cloud,
   LockKeyhole,
   RefreshCw,
@@ -44,6 +47,7 @@ export function SplatoonGameSettingsSection({
   notify,
   workspaceApi,
 }: GameSettingsProps) {
+  const language = useLanguage();
   const { LicenseNotice } = moduleServices();
   const p = (profile ?? profiles[0]) as Profile | undefined;
   const demo = Boolean(p?.demo);
@@ -66,49 +70,95 @@ export function SplatoonGameSettingsSection({
     if (
       !keys.length ||
       !confirm(
-        "清空《斯普拉遁 3》全部档案的 " +
-          keys.length +
-          " 个 stat.ink 补录断点？已导入的战绩会保留。",
+        msg(
+          "清空《斯普拉遁 3》全部档案的 {0} 个 stat.ink 补录断点？已导入的战绩会保留。",
+          keys.length,
+        ),
       )
     )
       return;
     keys.forEach(clearBackfill);
-    notify(progress().length ? "部分断点未清空，请重试" : "已清空补录断点");
+    notify(
+      progress().length ? msg("部分断点未清空，请重试") : msg("已清空补录断点"),
+    );
   }
   const web = webSyncAvailable();
   const status = !isOnline
     ? import.meta.env.MODE === "web"
-      ? "网页版"
-      : "离线单文件模式"
+      ? msg("网页版")
+      : msg("离线单文件模式")
     : demo
-      ? "演示档案已暂停检查"
+      ? msg("演示档案已暂停检查")
       : sync?.checking
-        ? "检查中…"
+        ? msg("检查中…")
         : !sync?.checkedAt
-          ? "尚未检查"
+          ? msg("尚未检查")
           : !sync?.configured
-            ? "未配置密钥"
+            ? msg("未配置密钥")
             : sync.username
               ? "@" + sync.username
-              : "已配置密钥";
+              : msg("已配置密钥");
 
   return (
     <>
-      <section className="settingsGroup">
+      <section className="settingsGroup" lang={language}>
+        <h2 className="settingsGroupTitle">
+          <Languages size={16} aria-hidden />
+          <label htmlFor="splatoon3-language">{msg("插件语言")}</label>
+        </h2>
+        <div className="settingsCard">
+          <div className="settingRow">
+            <b>
+              {language === "zh-CN"
+                ? "斯普拉遁 3"
+                : language === "ja"
+                  ? "スプラトゥーン3"
+                  : "Splatoon 3"}
+            </b>
+            <div className="settingControl">
+              <div className="settingSelectLabel">
+                <select
+                  id="splatoon3-language"
+                  value={language}
+                  onChange={(e) => {
+                    if (!setLanguage(e.currentTarget.value))
+                      notify(msg("只在本窗口生效，无法保存语言偏好。"));
+                  }}
+                >
+                  <option lang="zh-CN" value="zh-CN">
+                    简体中文
+                  </option>
+                  <option lang="ja" value="ja">
+                    日本語
+                  </option>
+                  <option lang="en" value="en">
+                    English
+                  </option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="settingsGroup" lang={language}>
         <h2 className="settingsGroupTitle">
           <Cloud size={16} aria-hidden="true" />
-          {web ? "战绩导入与社区查询" : "stat.ink 战绩检查"}
+          {web ? msg("战绩导入与社区查询") : msg("stat.ink 战绩检查")}
         </h2>
         <div className="settingsCard">
           <div className="settingRow">
             <div className="settingInfo">
-              <b>{web ? "手动同步与查询" : "本机服务"}</b>
+              <b>{web ? msg("手动同步与查询") : msg("本机服务")}</b>
               <small>
                 {isOnline
-                  ? "本机服务从 .env 读取密钥，仅在个人档案检查新对战与打工记录。"
+                  ? msg(
+                      "本机服务从 .env 读取密钥，仅在个人档案检查新对战与打工记录。",
+                    )
                   : web
-                    ? "在「导入」中同步 stat.ink 对战和打工、Splashcat 对战，或用 Sendou 令牌查询选手和比赛。「日程」可匿名查看比赛和打工排班。自动检查新局需要本机版。"
-                    : "自动检查需要本机服务。当前可从文件导入战绩。"}
+                    ? msg(
+                        "在「导入」中同步 stat.ink 对战和打工、Splashcat 对战，或用 Sendou 令牌查询选手和比赛。「日程」可匿名查看比赛和打工排班。自动检查新局需要本机版。",
+                      )
+                    : msg("自动检查需要本机服务。当前可从文件导入战绩。")}
               </small>
             </div>
             <span
@@ -124,11 +174,11 @@ export function SplatoonGameSettingsSection({
           {web && (
             <div className="settingRow">
               <div className="settingInfo">
-                <b>社区凭证按档案保存</b>
+                <b>{msg("社区凭证按档案保存")}</b>
                 <small>
-                  在导入窗口可选择加密保存或删除凭证。Sendou
-                  令牌直发官方站点，只有选择密钥核对时，stat.ink
-                  密钥才经本站转发。浏览器可能自动清理网站数据，请另行保管凭证。
+                  {msg(
+                    "在导入窗口可选择加密保存或删除凭证。Sendou 令牌直发官方站点，只有选择密钥核对时，stat.ink 密钥才经本站转发。浏览器可能自动清理网站数据，请另行保管凭证。",
+                  )}
                 </small>
               </div>
             </div>
@@ -136,9 +186,11 @@ export function SplatoonGameSettingsSection({
           {isOnline && (
             <div className="settingRow">
               <div className="settingInfo">
-                <b>自动检查新局</b>
+                <b>{msg("自动检查新局")}</b>
                 <small>
-                  本游戏的个人档案共用此偏好。发现新记录时提醒你手动导入。
+                  {msg(
+                    "本游戏的个人档案共用此偏好。发现新记录时提醒你手动导入。",
+                  )}
                 </small>
               </div>
               <div className="settingControl">
@@ -147,16 +199,16 @@ export function SplatoonGameSettingsSection({
                     <input
                       type="checkbox"
                       className="settingToggleInput"
-                      aria-label="自动检查新局"
+                      aria-label={msg("自动检查新局")}
                       checked={prefs.enabled}
                       onChange={(e) =>
                         change({ ...prefs, enabled: e.target.checked })
                       }
                     />
-                    <span>{prefs.enabled ? "已开启" : "已关闭"}</span>
+                    <span>{prefs.enabled ? msg("已开启") : msg("已关闭")}</span>
                   </label>
                   <label className="settingSelectLabel">
-                    <span>检查间隔</span>
+                    <span>{msg("检查间隔")}</span>
                     <select
                       value={prefs.intervalMin}
                       disabled={!prefs.enabled}
@@ -171,7 +223,7 @@ export function SplatoonGameSettingsSection({
                     >
                       {[5, 10, 30].map((n) => (
                         <option key={n} value={n}>
-                          {n} 分钟
+                          {msg("{0} 分钟", n)}
                         </option>
                       ))}
                     </select>
@@ -183,20 +235,27 @@ export function SplatoonGameSettingsSection({
           {isOnline && !demo && sync && (
             <div className="settingRow">
               <div className="settingInfo" role="status">
-                <b>当前档案</b>
+                <b>{msg("当前档案")}</b>
                 <small>
                   {sync.checkedAt
-                    ? "上次检查 " +
-                      day(sync.checkedAt) +
-                      " " +
-                      clock(sync.checkedAt)
-                    : "可以随时手动检查。"}
-                  {!!sync.unmatched && " · 新对战 " + sync.unmatched + " 局"}
+                    ? msg(
+                        "上次检查 {0} {1}",
+                        day(sync.checkedAt),
+                        clock(sync.checkedAt),
+                      )
+                    : msg("可以随时手动检查。")}
+                  {!!sync.unmatched &&
+                    " " + msg("· 新对战 {0} 局", sync.unmatched)}
                   {!!sync.coopUnmatched &&
-                    " · 新打工 " + sync.coopUnmatched + " 班"}
+                    " " + msg("· 新打工 {0} 班", sync.coopUnmatched)}
                 </small>
                 {sync.error && (
-                  <small className="settingError">{sync.error}</small>
+                  <small className="settingError">
+                    {sync.error
+                      .split(" · ")
+                      .map((error) => uiLabel(error))
+                      .join(" · ")}
+                  </small>
                 )}
               </div>
               <button
@@ -209,17 +268,17 @@ export function SplatoonGameSettingsSection({
                   size={14}
                   className={sync.checking ? "spinIcon" : undefined}
                 />
-                {sync.checking ? "检查中…" : "立即检查"}
+                {sync.checking ? msg("检查中…") : msg("立即检查")}
               </button>
             </div>
           )}
           {count > 0 && (
             <div className="settingRow">
               <div className="settingInfo">
-                <b>历史补录断点</b>
+                <b>{msg("历史补录断点")}</b>
                 <small>
-                  本游戏各档案共 {count}{" "}
-                  个断点。清空后，下一次补录将从最新记录开始。
+                  {msg("本游戏各档案共 {0}", count)}{" "}
+                  {msg("个断点。清空后，下一次补录将从最新记录开始。")}
                 </small>
               </div>
               <button
@@ -228,7 +287,7 @@ export function SplatoonGameSettingsSection({
                 onClick={clearProgress}
               >
                 <Trash2 size={14} />
-                清空补录断点
+                {msg("清空补录断点")}
               </button>
             </div>
           )}
@@ -237,7 +296,7 @@ export function SplatoonGameSettingsSection({
       <div className="settingsCard">
         <LicenseNotice
           id={["splatoon-code-license", "splatoon-licenses"]}
-          title="插件许可与游戏字体版权"
+          title={msg("插件许可与游戏字体版权")}
         />
         <SplatoonCredits />
       </div>
@@ -252,22 +311,23 @@ export function SplatoonProfileSettingsSection({
   workspaceApi,
   resetDemo,
 }: ProfileSettingsProps) {
+  const language = useLanguage();
   const p = profile as unknown as Profile;
-  const views = ((p.prefs.views as Saved[] | undefined) ?? []);
+  const views = (p.prefs.views as Saved[] | undefined) ?? [];
   const pending = workspaceApi?.getPendingCount?.() ?? 0;
 
   return (
     <>
-      <section className="settingsGroup">
+      <section className="settingsGroup" lang={language}>
         <h2 className="settingsGroupTitle">
           <Archive size={16} aria-hidden />
-          战绩管理
+          {msg("战绩管理")}
         </h2>
         <div className="settingsCard">
           <div className="settingRow">
             <div className="settingInfo">
-              <b>批次与核对</b>
-              <small>查看导入历史，核对未纳入常规统计的记录。</small>
+              <b>{msg("批次与核对")}</b>
+              <small>{msg("查看导入历史，核对未纳入常规统计的记录。")}</small>
             </div>
             <div className="settingActions">
               <button
@@ -275,22 +335,22 @@ export function SplatoonProfileSettingsSection({
                 className="btn settingBtn"
                 onClick={() => workspaceApi?.openHistory?.()}
               >
-                批次与修订
+                {msg("批次与修订")}
               </button>
               <button
                 type="button"
                 className="btn settingBtn"
                 onClick={() => workspaceApi?.openPendingReview?.()}
               >
-                待核对 {pending} 局
+                {msg("待核对 {0} 局", pending)}
               </button>
             </div>
           </div>
           {p.demo && resetDemo && (
             <div className="settingRow">
               <div className="settingInfo">
-                <b>演示数据</b>
-                <small>还原示例对局、打工记录和媒体标记。</small>
+                <b>{msg("演示数据")}</b>
+                <small>{msg("还原示例对局、打工记录和媒体标记。")}</small>
               </div>
               <button
                 type="button"
@@ -298,27 +358,27 @@ export function SplatoonProfileSettingsSection({
                 onClick={resetDemo}
               >
                 <RotateCcw size={14} />
-                重置演示数据
+                {msg("重置演示数据")}
               </button>
             </div>
           )}
         </div>
       </section>
-      <section className="settingsGroup">
+      <section className="settingsGroup" lang={language}>
         <h2 className="settingsGroupTitle">
           <SlidersHorizontal size={16} aria-hidden />
-          统计与显示
+          {msg("统计与显示")}
         </h2>
         <div className="settingsCard">
           <div className="settingRow">
             <div className="settingInfo">
-              <b>自动分组间隔</b>
-              <small>两局间隔超过该时长时自动划分为新场次</small>
+              <b>{msg("自动分组间隔")}</b>
+              <small>{msg("两局间隔超过该时长时自动划分为新场次")}</small>
             </div>
             <div className="settingControl">
               <label className="settingSelectLabel">
                 <select
-                  aria-label="自动分组间隔"
+                  aria-label={msg("自动分组间隔")}
                   value={Number(p.prefs.gap || 30)}
                   onChange={(e) =>
                     update((d) => {
@@ -328,7 +388,7 @@ export function SplatoonProfileSettingsSection({
                 >
                   {[10, 20, 30, 45, 60, 90].map((n) => (
                     <option key={n} value={n}>
-                      {n} 分钟
+                      {msg("{0} 分钟", n)}
                     </option>
                   ))}
                 </select>
@@ -338,15 +398,15 @@ export function SplatoonProfileSettingsSection({
 
           <div className="settingRow stackRow">
             <div className="settingInfo">
-              <b>总览显示</b>
-              <small>选择在总览页展示的数据模块</small>
+              <b>{msg("总览显示")}</b>
+              <small>{msg("选择在总览页展示的数据模块")}</small>
             </div>
             <div className="settingChecks">
               {Object.entries({
-                weapons: "常用武器",
-                chart: "逐局表现",
-                coverage: "录像覆盖",
-                maps: "对战地图",
+                weapons: msg("常用武器"),
+                chart: msg("逐局表现"),
+                coverage: msg("录像覆盖"),
+                maps: msg("对战地图"),
               }).map(([k, v]) => {
                 const hidden = (p.prefs.hidden as string[]) || [];
                 return (
@@ -371,18 +431,18 @@ export function SplatoonProfileSettingsSection({
 
           <div className="settingRow stackRow">
             <div className="settingInfo">
-              <b>我的视图</b>
+              <b>{msg("我的视图")}</b>
               <small>
                 {views.length
-                  ? "可将常用动态筛选设为默认视图"
-                  : "在范围栏点保存图标，新建动态筛选视图。"}
+                  ? msg("可将常用动态筛选设为默认视图")
+                  : msg("在范围栏点保存图标，新建动态筛选视图。")}
               </small>
             </div>
             {views.length > 0 && (
               <div className="settingList">
                 {views.map((v, i) => (
                   <div key={i} className="settingListItem">
-                    <b>{v.name}</b>
+                    <b>{builtInView(p, v) ? uiLabel(v.name) : v.name}</b>
                     <div className="settingActions">
                       <button
                         className="btn settingBtn"
@@ -398,18 +458,23 @@ export function SplatoonProfileSettingsSection({
                           })
                         }
                       >
-                        设为默认
+                        {msg("设为默认")}
                       </button>
                       {builtInView(p, v) ? (
-                        <span className="viewLock" title="内置视图不能删除">
-                          <LockKeyhole size={14} /> 内置
+                        <span
+                          className="viewLock"
+                          title={msg("内置视图不能删除")}
+                        >
+                          <LockKeyhole size={14} /> {msg("内置")}
                         </span>
                       ) : (
                         <button
                           className="btn settingBtn"
-                          onClick={() => removeSavedView(p, views, v, update, notify)}
+                          onClick={() =>
+                            removeSavedView(p, views, v, update, notify)
+                          }
                         >
-                          删除
+                          {msg("删除")}
                         </button>
                       )}
                     </div>

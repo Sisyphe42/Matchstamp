@@ -1074,7 +1074,7 @@
 .ink-mode
   dialog.sheet:has(.battleDetailBody)
   .sheetTitle
-  button[aria-label="关闭"] {
+  button.splatClose {
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -1091,7 +1091,7 @@
 .ink-mode
   dialog.sheet:has(.battleDetailBody)
   .sheetTitle
-  button[aria-label="关闭"]:not(:disabled):hover {
+  button.splatClose:not(:disabled):hover {
   background: #c3f527;
   border-color: #0b0b0a;
   color: #141412;

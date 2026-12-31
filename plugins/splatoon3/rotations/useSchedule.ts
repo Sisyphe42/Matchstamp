@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import { useEffect, useState } from "react";
 import { cacheKey, type Snapshot } from "./cache";
 import { canReadSchedule, scheduleCache } from "./client";
@@ -66,7 +67,9 @@ export function useSchedule(practice?: Snapshot) {
       check((n) => n + 1);
     } catch {
       setFileError(
-        "无法读取这份排班。请使用 Matchstamp 导出的有效文件，且不能早于已有缓存。",
+        msg(
+          "无法读取这份排班。请使用 Matchstamp 导出的有效文件，且不能早于已有缓存。",
+        ),
       );
     }
   }

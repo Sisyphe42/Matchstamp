@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Check, GripVertical } from "lucide-react";
 import "./orderOptions.css";
@@ -69,8 +70,8 @@ export function OrderOptions<T extends string>({
             data-target={target === index || undefined}
             title={
               locked
-                ? "至少保留一项，可长按拖动"
-                : "单击切换，长按拖动或按 Alt + 左右键排序"
+                ? msg("至少保留一项，可长按拖动")
+                : msg("单击切换，长按拖动或按 Alt + 左右键排序")
             }
             onKeyDown={(e) => {
               if (e.key === "Escape") clear();

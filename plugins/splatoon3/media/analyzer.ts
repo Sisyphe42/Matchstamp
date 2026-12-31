@@ -1,3 +1,5 @@
+import { msg } from "../i18n";
+import { term } from "../i18n/game";
 import type { GameMediaAdapter, MediaRecordLinkItem } from "../../../sdk/v3";
 import {
   type CoopShift,
@@ -21,8 +23,8 @@ import { coopRuleName, coopStageCanonicalName } from "../import/coopImport";
 
 function shiftLabel(shift: CoopShift) {
   return [
-    coopStageCanonicalName(shift.stage),
-    coopRuleName(shift),
+    term(coopStageCanonicalName(shift.stage)),
+    term(coopRuleName(shift)),
     shift.time ? `${day(shift.time)} ${localTime(shift.time)}` : "",
   ]
     .filter(Boolean)
@@ -45,7 +47,9 @@ function linksByMedia(
 export const splatoonMediaCoreAdapter: GameMediaAdapter = {
   scanAnalyzer: {
     id: "splatoon3-hud",
-    label: "斯普拉遁 3 对战画面解析",
+    get label() {
+      return msg("斯普拉遁 3 对战画面解析");
+    },
     sampleHud: true,
     overlay: {
       width: hudWidth,
@@ -66,15 +70,17 @@ export const splatoonMediaCoreAdapter: GameMediaAdapter = {
     proxyLoader: demoSamples,
   },
   linker: {
-    timelineTitle: "打工复盘",
+    get timelineTitle() {
+      return msg("打工复盘");
+    },
     linksByMedia,
     detachWarning(profile: Profile, mediaId: string) {
       const shifts = shiftsByVideo(profile.coops).get(mediaId) ?? [];
       return shifts.some((c) => c.recording?.kingHp)
-        ? "同时清除随录像记录的头目鲑鱼血量。"
+        ? msg("同时清除随录像记录的头目鲑鱼血量。")
         : undefined;
     },
     detachMedia: detachRecording,
   },
-  formatModeLabel: modeName,
+  formatModeLabel: (mode) => term(modeName(mode)),
 };

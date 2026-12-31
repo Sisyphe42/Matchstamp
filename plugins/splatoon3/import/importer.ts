@@ -1,3 +1,4 @@
+import { msg, uiLabel } from "../i18n";
 import {
   checkAccounts,
   linked,
@@ -29,7 +30,7 @@ const number = (x: unknown) =>
 function amount(x: unknown, label: string) {
   if (x == null) return;
   if (number(x) === undefined || !Number.isSafeInteger(x))
-    throw Error(label + "应为非负整数");
+    throw Error(msg("{0}应为非负整数", uiLabel(label)));
   return x as number;
 }
 export function statInkName(x: unknown) {
@@ -551,10 +552,11 @@ function parseList(input: unknown, parse: (v: unknown) => Battle): Parsed {
       rows.push(parse(raw));
     } catch (e) {
       errors.push(
-        "第 " +
-          (i + 1) +
-          " 条 · " +
-          (e instanceof Error ? e.message : "格式未知"),
+        msg(
+          "第 {0} 条 · {1}",
+          i + 1,
+          uiLabel(e instanceof Error ? e.message : "格式未知"),
+        ),
       );
     }
   }
@@ -1115,7 +1117,9 @@ function planBatchUndo(p: Profile, batch: string) {
     else revisions.set(r.after.id, [r]);
   }
   const linkedIds = new Set([
-    ...p.media.flatMap(m => (m.highlights ?? []).flatMap(h => h.noteBattleId ?? [])),
+    ...p.media.flatMap((m) =>
+      (m.highlights ?? []).flatMap((h) => h.noteBattleId ?? []),
+    ),
     ...p.media.flatMap((m) => m.links.map((l) => l.battleId)),
     ...(p.aiReviews ?? [])
       .filter((r) => r.target === "battle")

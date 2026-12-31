@@ -1,3 +1,5 @@
+import { term } from "../i18n/game";
+import { getLanguage, msg } from "../i18n";
 import { LobbyIcon } from "../ui/GameIcons";
 import { RuleIcon } from "../ui/RuleIcon";
 import { clock, day } from "../../../sdk/compat";
@@ -24,9 +26,9 @@ export function EventSchedule({
   } = period;
   const next = !stale && sessions.find((s) => s.start > now);
   const between = !stale && slot !== sessions[0] && slot.start > now;
-  const title = slot.event ?? groups.event.title;
+  const title = term(slot.event ?? groups.event.title);
   return (
-    <section className="eventSchedule" aria-label={groups.event.label}>
+    <section className="eventSchedule" aria-label={term(groups.event.label)}>
       <header className="rotationWhen">
         <h2 tabIndex={-1}>
           <LobbyIcon lobby="event" size={30} />
@@ -34,18 +36,18 @@ export function EventSchedule({
         </h2>
         <span className="rotationRule">
           <RuleIcon mode={slot.rule} decorative />
-          {rules[slot.rule]}
+          {term(rules[slot.rule])}
         </span>
-        {stale && <strong>缓存已过期</strong>}
+        {stale && <strong>{msg("缓存已过期")}</strong>}
       </header>
       <div className="eventBody">
         <Stages slot={slot} open={open} />
-        <ol className="eventTimes" aria-label={title + "的比赛时段"}>
+        <ol className="eventTimes" aria-label={msg("{0}的比赛时段", title)}>
           {sessions.map((session, i) => {
             const { start, end } = session;
             const state = stale ? "stale" : phase(session, now);
             const [from, to] = timeParts(session, now);
-            const weekday = new Date(start).toLocaleDateString("zh-CN", {
+            const weekday = new Date(start).toLocaleDateString(getLanguage(), {
               weekday: "short",
             });
             const first = !i || day(start) !== day(sessions[i - 1].start);
@@ -57,8 +59,8 @@ export function EventSchedule({
               >
                 {between && slot === session && (
                   <div className="eventBreak">
-                    <span>现在 {clock(now)}</span>
-                    <span>{remaining(start, now, "距下一场")}</span>
+                    <span>{msg("现在 {0}", clock(now))}</span>
+                    <span>{remaining(start, now, msg("距下一场"))}</span>
                   </div>
                 )}
                 <div className="eventSession">
@@ -70,7 +72,9 @@ export function EventSchedule({
                     <span className={first ? "eventDate" : "sr-only"}>
                       <span>{from.date}</span> {weekday}
                     </span>
-                    {state === "now" && <span> 现在 {clock(now)}</span>}
+                    {state === "now" && (
+                      <span> {msg("现在 {0}", clock(now))}</span>
+                    )}
                   </span>
                   <span className="eventRange">
                     <time dateTime={new Date(start).toISOString()}>
@@ -88,15 +92,15 @@ export function EventSchedule({
                   </span>
                   {state === "now" ? (
                     <>
-                      <b>进行中</b>
+                      <b>{msg("进行中")}</b>
                       <span className="eventProgress">
                         <PeriodProgress period={session} now={now} />
                       </span>
                     </>
                   ) : next === session ? (
-                    <b>下一场</b>
+                    <b>{msg("下一场")}</b>
                   ) : state === "past" ? (
-                    <small>已结束</small>
+                    <small>{msg("已结束")}</small>
                   ) : null}
                 </div>
               </li>

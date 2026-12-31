@@ -1,3 +1,4 @@
+import { msg, uiLabel } from "../i18n";
 import { parseStatInk, type Parsed } from "./importer";
 
 // s3si.ts FileExporter, v0.6.2. Its VS envelope wraps a VsInfo, not
@@ -91,7 +92,12 @@ function formatColor(raw: unknown): string | undefined {
 export function tricolorRole(raw: unknown): string | undefined {
   if (typeof raw !== "string" || !raw.trim()) return;
   const upper = raw.trim().toUpperCase();
-  if (upper === "ATTACK" || upper === "ATTACK1" || upper === "ATTACK2" || upper === "ATTACKER")
+  if (
+    upper === "ATTACK" ||
+    upper === "ATTACK1" ||
+    upper === "ATTACK2" ||
+    upper === "ATTACKER"
+  )
     return "attacker";
   if (upper === "DEFENSE" || upper === "DEFENDER") return "defender";
   return raw.trim().toLowerCase();
@@ -427,10 +433,11 @@ export async function parseSplatNet(input: unknown): Promise<Parsed> {
       parsed.rows.push(await convert(item));
     } catch (e) {
       parsed.errors.push(
-        "第 " +
-          (i + 1) +
-          " 条 · " +
-          (e instanceof Error ? e.message : "文件格式错误"),
+        msg(
+          "第 {0} 条 · {1}",
+          i + 1,
+          uiLabel(e instanceof Error ? e.message : "文件格式错误"),
+        ),
       );
     }
   }

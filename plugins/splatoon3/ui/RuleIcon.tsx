@@ -1,3 +1,4 @@
+import { term } from "../i18n/game";
 import { modeName } from "../model/labels";
 import zones from "../assets/splatAssets/battleUI/area.png";
 import tower from "../assets/splatAssets/battleUI/yagura.png";
@@ -30,7 +31,7 @@ export function RuleIcon({
       className="ruleIcon"
       src={src}
       alt=""
-      title={decorative ? undefined : name}
+      title={decorative ? undefined : term(name)}
     />
   ) : null;
 }
