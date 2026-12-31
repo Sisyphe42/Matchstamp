@@ -3,7 +3,7 @@
   <img src="brand/lockup-en.svg" alt="Matchstamp" width="310">
 </picture>
 
-[正式站 · Cloudflare](https://matchstamp.forsisyphe.xyz/) · [开发站 · Vercel](https://matchstamp.vercel.app/) · [下载 Windows 和 macOS 客户端](https://github.com/Sisyphe42/Matchstamp/releases/latest) · [开发游戏插件](docs/game-plugins.md)
+[English quick start](README.en.md) · [正式站 · Cloudflare](https://matchstamp.forsisyphe.xyz/) · [开发站 · Vercel](https://matchstamp.vercel.app/) · [下载 Windows 和 macOS 客户端](https://github.com/Sisyphe42/Matchstamp/releases/latest) · [开发游戏插件](docs/game-plugins.md)
 
 Matchstamp 把对局记录、统计、截图和录像放在同一份游戏档案里。比如，你可以找出上周在同一张地图上输掉的比赛，打开其中一局，从书签跳到录像里的失误，再记下下次想试的打法。
 
