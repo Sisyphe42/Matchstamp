@@ -181,9 +181,13 @@ async function verify(page: Page, plugin: GamePlugin) {
     await click("查看全部步骤");
     const contents = page.locator(".tourContents button");
     await contents.nth(appCourse.findIndex((s) => s.id === "title")).click();
+    await expect(layer).toHaveAttribute("data-step", "title");
+    await expect(layer).toHaveAttribute("data-lost", "false");
     const title = page.locator('[data-guide="match-title"]');
     await title.fill("练习记录");
+    await expect(layer.locator(".tourNext")).toBeEnabled();
     await title.press("Enter");
+    await expect(layer).toHaveAttribute("data-step", "search");
     await expect(profile).not.toHaveText(initial);
     await click("查看全部步骤");
     await contents.last().click();
@@ -238,6 +242,7 @@ async function verify(page: Page, plugin: GamePlugin) {
       } else if (step.action === "write") {
         await prefilled(practice);
         await target.fill("临时练习");
+        await expect(layer.locator(".tourNext")).toBeEnabled();
         await target.press("Enter");
       } else if (step.action === "finish") {
         await expect(page.locator(".tourActions button")).toHaveText([
