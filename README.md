@@ -147,6 +147,10 @@ Windows 本机版加密保存模型密钥。[单独导出模型配置](docs/buil
 | 验证对局筛选和视图管理 | 构建离线版后运行 `node e2e/battleFilters.mjs` 和 `node e2e/savedViews.mjs` |
 | 验证日程与离线排班文件 | 构建网页版和普通离线版后运行 `node e2e/rotations.mjs` |
 | 验证数据与接口 | `npm test` |
+| 从源码做本机全量验证 | `npm run test:local`，依赖和拆分命令见[本地测试与 CI](docs/release.md#本地测试与-ci) |
+| 验证 SDK 与独立插件包 | `npm run test:sdk` |
+| 验证当前系统桌面版 | `npm run test:client` |
+| 构建并验证两份网页 | `npm run test:web` |
 | 验证高光与集锦 | 构建后运行 `node e2e/highlights.mjs` 或 `node e2e/highlights.mjs dist-web/index.html` |
 | 验证内置 AI 和 MCP | `npm run ai:test`、`npm run mcp:test` |
 | 验证游戏插件 | `npm run plugin:verify` |

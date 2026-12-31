@@ -43,6 +43,23 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 
 交叉构建按架构输出到 `dist-app/macos-arm64/` 或 `dist-app/macos-x64/`。构建时检查 Node.js 版本、Mach-O 架构和临时签名标志。原生 macOS 另执行 `codesign --verify --strict` 和启动测试，交叉构建无法代替这两步。构建优先读取 Node.js 随包许可，找不到时从 Node.js 源码仓库读取同版本许可。
 
+## 本地测试与 CI
+
+使用 Node.js 26、npm、可执行 `ffmpeg` 的环境和 Edge 或 Chrome。FFmpeg 需要支持 `libx264` 以生成测试录像。脚本默认启动 Edge。使用 Chrome 时先在 PowerShell 中设置 `$env:BROWSER_CHANNEL='chrome'`，macOS 或 Linux 终端中设置 `export BROWSER_CHANNEL=chrome`。测试使用隔离窗口、合成素材、临时配置、本地插件镜像和模拟模型，无需提供个人凭证。
+
+在干净的工作目录运行 `npm ci`，然后运行 `npm run test:local`。完整流程按顺序使用同一份独立插件包。按需复测时可以单独运行下列命令。
+
+| 命令 | 检查范围 |
+| --- | --- |
+| `npm test` | 数据、SDK 格式、架构边界、下载校验、存储和发行格式 |
+| `npm run test:sdk` | 生成插件包，校验清单、Schema、示例页面，移除预装插件、上传、覆盖、刷新和再次移除 |
+| `npm run test:offline` | 离线构建、设置、跨游戏隔离、引导、导航、受限存储 |
+| `npm run test:web` | 两种网页单文件的构建、资源检查、浏览器验收和归档 |
+| `npm run test:runtime` | 开发页、本机预览的 MCP 和内置 AI |
+| `npm run test:client` | 当前平台桌面打包、首次选择、取消、存储不足、重启、卸载重装、自建游戏，以及实际启动器的 MCP 和内置 AI |
+
+[CI 工作流](../.github/workflows/ci.yml)在分支推送、拉取请求或手动运行时启动。Ubuntu 执行 `npm run ci:core`，生成网页和一份独立插件。Windows x64、macOS arm64 和 macOS x64 分别下载同一份已测试的插件，执行 `npm run ci:desktop`。桌面任务只执行 `build:app:prepared` 及后续验收，不重建插件。最后在独立任务中汇总和复核文件。通过后可在该次运行的 Artifacts 中下载 `matchstamp-release`，保留七天。CI 只有仓库读取权限。
+
 ## 合并与核验
 
 将三个桌面 ZIP、两份网页 ZIP 和清单中全部 `.mspkg` 放在同一 `dist-release/`。文件名保持脚本生成的原名。每次版本升级请使用干净的产物目录。
@@ -56,3 +73,6 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 - [Node.js · Single executable applications](https://nodejs.org/api/single-executable-applications.html) 说明单文件应用的资源、目标程序和跨平台限制。采用同版本运行时，关闭快照和代码缓存以便跨架构构建。
 - [Apple Code Signing · rcodesign](https://gregoryszorc.com/docs/apple-codesign/stable/) 说明跨平台 Mach-O 签名和签名信息检查。交叉打包只使用临时签名，原生验证保留在 Mac 上。
 - [Apple · Notarizing macOS software before distribution](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution/) 说明开发者签名与公证的分发条件，因此将本项目的临时签名和正式公证状态分开说明。
+- [GitHub · GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) 列出标准工作机的系统与 CPU 架构。因此单独指定两种 macOS 架构，在各自原生环境测试。
+- [actions/checkout](https://github.com/actions/checkout) 和 [actions/setup-node](https://github.com/actions/setup-node) 提供源码检出与 Node.js 环境配置。构建不持久化 Git 凭证，固定 Node.js 主版本。
+- [actions/upload-artifact](https://github.com/actions/upload-artifact) 与 [actions/download-artifact](https://github.com/actions/download-artifact) 说明任务间传递文件、合并下载和权限处理。先把桌面文件压成保留执行权限的 ZIP，再在不同任务间传递。

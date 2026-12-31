@@ -1,7 +1,7 @@
-import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium, expect } from "@playwright/test";
+import { preview } from "vite";
 
 const manifest = JSON.parse(
   readFileSync(resolve("plugins/splatoon3/plugin.json"), "utf8"),
@@ -14,44 +14,18 @@ if (!existsSync(pkgPath)) {
   );
 }
 
-const port = 4189;
-const origin = ["http:", "", `127.0.0.1:${port}`].join("/");
-
-const server = spawn(
-  process.execPath,
-  [
-    "node_modules/vite/bin/vite.js",
-    "preview",
-    "--mode",
-    "runtime",
-    "--host",
-    "127.0.0.1",
-    "--port",
-    String(port),
-    "--strictPort",
-  ],
-  { stdio: "ignore" },
-);
-
-async function waitForServer() {
-  for (let i = 0; i < 40; i++) {
-    try {
-      const res = await fetch(origin + "/");
-      if (res.ok) return;
-    } catch {
-      // Wait until preview server starts listening.
-    }
-    await new Promise((r) => setTimeout(r, 250));
-  }
-  throw new Error("本机预览服务启动超时");
-}
-
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL ?? "msedge",
 });
 
+let server;
 try {
-  await waitForServer();
+  server = await preview({
+    mode: "runtime",
+    preview: { host: "127.0.0.1", port: 0, strictPort: true, open: false },
+    logLevel: "error",
+  });
+  const origin = server.resolvedUrls.local[0];
   const context = await browser.newContext({
     viewport: { width: 1440, height: 960 },
     reducedMotion: "reduce",
@@ -95,7 +69,7 @@ try {
     await expect(reviewDialog).toHaveCount(0, { timeout: 15_000 });
   };
 
-  await page.goto(origin + "/");
+  await page.goto(origin);
   await expect(page.locator(".shell.ink-mode")).toBeVisible();
   await expect(btn("日程", page.locator(".rail"))).toBeVisible();
   await expect(page.locator(".profile")).toContainText("演示档案");
@@ -212,5 +186,5 @@ try {
   );
 } finally {
   await browser.close();
-  server.kill();
+  await server?.close();
 }
