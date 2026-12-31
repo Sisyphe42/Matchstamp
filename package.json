@@ -16,6 +16,7 @@
     "ai:test": "tsx mcp/check-ai.ts",
     "build": "tsc --noEmit && vite build",
     "build:web": "tsc --noEmit && vite build --mode web && node scripts/check-web.mjs",
+    "build:web:base": "tsc --noEmit && vite build --mode web-base && node scripts/check-web.mjs --base",
     "build:app": "npm run build:plugins && npm run build:app:prepared",
     "build:app:prepared": "tsc --noEmit && tsx mcp/package.ts",
     "test": "tsx --test tests/*.test.ts",

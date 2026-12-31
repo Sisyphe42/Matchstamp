@@ -37,6 +37,7 @@ mcp/*
 !server/*.ts
 !plugins
 plugins/*
+!plugins/localServices.ts
 !plugins/splatoon3
 plugins/splatoon3/**
 !plugins/splatoon3/plugin.json

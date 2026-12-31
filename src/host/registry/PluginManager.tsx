@@ -27,13 +27,7 @@ import {
   type InstallPreview,
   type PreparedInstall,
 } from "./installers";
-import {
-  deleteInstalledPackage,
-  getInstalledPackage,
-  saveInstalledPackage,
-  type InstalledPluginRecord,
-  type PluginInstallSource,
-} from "./store";
+import type { PluginInstallSource } from "./store";
 import "./pluginManager.css";
 
 export type ManagedPluginEntry = {
@@ -61,10 +55,7 @@ type Props = {
   localServer: boolean;
   webMode: boolean;
   mutateVault: (change: (draft: Vault) => void) => void;
-  onInstalled: (
-    prepared: PreparedInstall,
-    previous?: InstalledPluginRecord,
-  ) => Promise<void> | void;
+  onInstalled: (prepared: PreparedInstall) => Promise<void> | void;
   onRollback?: () => Promise<void> | void;
   onRemove: (entry: ManagedPluginEntry) => Promise<void> | void;
   notify: (message: string) => void;
@@ -139,30 +130,16 @@ export function PluginManager({
     if (stopWatching) setWatching(false);
   };
 
-  const installWithRollback = async (
+  const installWithRollback = (
     candidate: InstallPreview,
     preservePermissions: boolean,
-  ) => {
-    const previous = await getInstalledPackage(candidate.manifest.id);
-    const prepared = await commitInstall(candidate, mutateVault, {
+  ) =>
+    commitInstall(candidate, mutateVault, {
       localServer,
       preservePermissions,
-      deferClearBuiltinRemoved: true,
+      onInstalled,
+      onRollback,
     });
-    const { record } = prepared;
-    try {
-      await onInstalled(prepared, previous);
-    } catch (error) {
-      if (previous) {
-        await saveInstalledPackage(previous);
-      } else {
-        await deleteInstalledPackage(record.id);
-      }
-      await onRollback?.();
-      throw error;
-    }
-    return record;
-  };
 
   useEffect(() => {
     if (!watching) {

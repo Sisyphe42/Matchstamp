@@ -7,6 +7,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import packageInfo from "../package.json" with { type: "json" };
+import { normalizePath, type Plugin } from "vite";
 import {
   checkPluginId,
   parseGamePlugin,
@@ -103,6 +105,54 @@ export function listV3PluginManifests(
 
 export function validateV3PluginManifests(root = resolve("plugins")): void {
   listV3PluginManifests(root);
+}
+
+export function distributionPlugins(
+  ids: readonly string[] = packageInfo.distribution.plugins,
+  root = resolve("plugins"),
+) {
+  if (new Set(ids).size !== ids.length) throw new Error("发行清单中有重复插件");
+  return ids.map((id) => {
+    if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id)) {
+      throw new Error("发行插件标识无效");
+    }
+    const dir = join(root, id);
+    if (!lstatSync(dir).isDirectory()) throw new Error("发行插件路径无效 " + id);
+    const manifest = parseManifestV3(JSON.parse(localFile(join(dir, "plugin.json"))));
+    if (manifest.id !== id || !manifest.builtin || manifest.runtime !== "module") {
+      throw new Error("发行清单与模块不一致 " + id);
+    }
+    return { dir, manifest };
+  });
+}
+
+export function preinstalledModules(entries: ReturnType<typeof distributionPlugins>): Plugin {
+  const key = "virtual:matchstamp-preinstalled";
+  const root = normalizePath(resolve("plugins")) + "/";
+  const allowed = entries.map(({ dir }) => normalizePath(dir) + "/");
+  return {
+    name: "matchstamp-preinstalled",
+    resolveId(id) {
+      return id === key ? "\0" + key : null;
+    },
+    load(id) {
+      if (id !== "\0" + key) return null;
+      const names = entries.map((_, index) => "game" + index);
+      return [
+        ...entries.map(({ manifest }, i) =>
+          `import ${names[i]} from "/plugins/${manifest.id}/index";`),
+        `export default [${names.join(",")}];`,
+      ].join("\n");
+    },
+    generateBundle() {
+      for (const id of this.getModuleIds()) {
+        const source = normalizePath(id);
+        if (source.startsWith(root) && !allowed.some((dir) => source.startsWith(dir))) {
+          this.error("构建包含未选中的游戏模块 " + source.slice(root.length));
+        }
+      }
+    },
+  };
 }
 
 export function loadPlugins(root = resolve("plugins")): BundledPlugin[] {

@@ -6,7 +6,7 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import packageInfo from "../package.json" with { type: "json" };
+import { distributionPlugins } from "./plugin-catalog";
 import { join, relative, resolve, sep } from "node:path";
 import { isSafeRelPath, parseAnyPluginManifest } from "../sdk/v3/manifest";
 import {
@@ -194,8 +194,8 @@ async function pack({ target, outDir }: ReturnType<typeof parseArgs>, release = 
 async function main() {
   const args = process.argv.slice(2);
   if (args.length === 1 && args[0] === "--catalog") {
-    for (const target of packageInfo.distribution.plugins) {
-      await pack({ target, outDir: resolve("dist-plugins") }, true);
+    for (const { manifest } of distributionPlugins()) {
+      await pack({ target: manifest.id, outDir: resolve("dist-plugins") }, true);
     }
   } else {
     await pack(parseArgs(args));

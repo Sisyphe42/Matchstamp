@@ -10,7 +10,12 @@ export type CatalogEntry = {
 export const catalog: readonly CatalogEntry[] =
   typeof import.meta.env === "undefined" ? [] : import.meta.env.PLUGIN_CATALOG;
 
-export const catalogPath = "/__matchstamp/plugins/catalog";
+declare const __MATCHSTAMP_CLIENT__: boolean;
+
+export const catalogPath =
+  typeof __MATCHSTAMP_CLIENT__ === "undefined" || __MATCHSTAMP_CLIENT__
+    ? "/__matchstamp/plugins/catalog"
+    : "";
 
 export function verifyCatalogEntry(
   expected: CatalogEntry,

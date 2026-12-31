@@ -15,7 +15,7 @@ import {
   syncDynamicModulePlugins,
 } from "../src/host/registry/builtins";
 import { genericPlugin } from "../src/host/generic/plugin";
-import { loadPlugins } from "../scripts/plugin-catalog";
+import { distributionPlugins, loadPlugins } from "../scripts/plugin-catalog";
 import { blank, backup, restore } from "../src/core";
 import { upgradeVault } from "../src/AppSettings";
 import { Access } from "../src/runtime/access";
@@ -66,7 +66,9 @@ test("resolveGamePlugin returns full splatoon3 core adapters when available and 
   const pluginIndex = readFileSync("plugins/splatoon3/index.ts", "utf8");
   assert.match(pluginIndex, /splatoonCueIcons/);
   const bootstrapSource = readFileSync("src/bootstrap.ts", "utf8");
-  assert.match(bootstrapSource, /registerBuiltinPlugin\(\s*splatoon3Plugin\s*\)/);
+  assert.match(bootstrapSource, /virtual:matchstamp-preinstalled/);
+  assert.match(bootstrapSource, /for \(const plugin of preinstalled\) registerBuiltinPlugin\(plugin\)/);
+  assert.ok(distributionPlugins().some(({ manifest }) => manifest.id === "splatoon3"));
   const mainSource = readFileSync("src/main.tsx", "utf8");
   assert.match(mainSource, /import\s+["']\.\/bootstrap["']/);
 

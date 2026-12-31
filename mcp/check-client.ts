@@ -92,6 +92,31 @@ try {
   await page.reload();
   await expect(download).toBeVisible();
   assert.equal(downloads, 2);
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      if (this.transaction.db.name === "matchstamp-plugins") {
+        IDBObjectStore.prototype.put = put;
+        throw new DOMException("Full", "QuotaExceededError");
+      }
+      return put.apply(this, args);
+    };
+  });
+  await download.click();
+  await review.getByRole("checkbox").check();
+  const cleanup = page.waitForResponse(
+    (res) =>
+      res.request().method() === "DELETE" &&
+      new URL(res.url()).pathname.endsWith("/bundle/" + item.id),
+  );
+  await button("确认安装").click();
+  await expect(review).toContainText("浏览器存储空间不足", { timeout: 30_000 });
+  assert.ok((await cleanup).ok());
+  await expect(style).toHaveCount(0);
+  await button("取消").click();
+  await page.reload();
+  await expect(download).toBeVisible();
+  assert.equal(downloads, 3);
   await page.setViewportSize({ width: 1280, height: 820 });
   await installClientPlugin(page, origin);
   await expect(profile).toContainText("演示档案");
@@ -109,7 +134,7 @@ try {
   await page.goto(origin);
   await expect(profile).toContainText("我的档案");
   await expect(button("日程")).toBeVisible();
-  assert.equal(downloads, 3);
+  assert.equal(downloads, 4);
   await openManager();
   await expect(row).toContainText("发行版");
   await expect(download).toHaveCount(0);
@@ -126,8 +151,13 @@ try {
   await expect(page.getByLabel("缺少游戏插件")).toBeVisible();
   await expect(style).toHaveCount(0);
   await expect(button("日程")).toHaveCount(0);
-  assert.equal(downloads, 3);
+  assert.equal(downloads, 4);
   await button("前往插件管理安装").click();
+  await expect(page.locator("#runtime-mcp")).toContainText(
+    "当前档案缺少游戏插件",
+  );
+  await expect(page.getByText("需要 Matchstamp 本机版")).toHaveCount(0);
+  await expect(button("开启 MCP")).toHaveCount(0);
   await copyFile(original, local);
   await download.click();
   await review.getByRole("checkbox").check();
@@ -156,10 +186,10 @@ try {
   ).toHaveCount(0);
   await custom.getByRole("button", { name: "切换游戏", exact: true }).click();
   await expect(custom.locator(".gameCard")).toHaveCount(1);
-  assert.equal(downloads, 4);
+  assert.equal(downloads, 5);
   assert.deepEqual(errors, []);
   console.log(
-    "通过客户端首次使用、校验失败、取消、安装、重启、移除、重装和独立自建游戏。",
+    "通过客户端首次使用、校验失败、取消、存储不足回滚、安装、重启、移除、重装和独立自建游戏。",
   );
 } finally {
   await browser.close();

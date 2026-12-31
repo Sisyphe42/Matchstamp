@@ -1635,13 +1635,12 @@ function App({ initial, firstRun }: { initial: Vault; firstRun: boolean }) {
       webMode={webMode}
       onCreateGame={setup ? () => setGameOpen(true) : undefined}
       mutateVault={setup ? () => {} : mutate}
-      onInstalled={async (prepared, previous) => {
+      onInstalled={async (prepared) => {
         const { record } = prepared;
         const { activeModuleIds, errors } = await reloadDynamicPlugins(prepared);
         const requiresModule =
           record.manifest.apiVersion === 3 && record.manifest.runtime === "module";
         if ((requiresModule && !activeModuleIds.has(record.id)) || errors[record.id]) {
-          if (localServer && !previous) await unstageBundleOnLocalServer(record.id);
           throw new Error(
             errors[record.id]
               ? `插件挂载失败：${errors[record.id]}`
@@ -2056,6 +2055,7 @@ function App({ initial, firstRun }: { initial: Vault; firstRun: boolean }) {
                       online={online || !!Runtime}
                       themeSwitch={<ThemeSwitch rich={rich} toggle={toggle} />}
                       artCredits={combinedArtCredits}
+                      missingRuntimePlugin={localServer && isMissingPlugin}
                       runtime={
                         !practice &&
                         !error &&

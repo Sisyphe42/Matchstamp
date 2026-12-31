@@ -74,6 +74,7 @@ export type AppSettingsProps = {
   themeSwitch: ReactNode;
   artCredits: ReactNode;
   runtime?: ReactNode;
+  missingRuntimePlugin?: boolean;
   pluginManager?: ReactNode;
 };
 
@@ -206,6 +207,7 @@ export function AppSettings({
   themeSwitch,
   artCredits,
   runtime,
+  missingRuntimePlugin,
   pluginManager,
 }: AppSettingsProps) {
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
@@ -285,14 +287,16 @@ export function AppSettings({
             )}
             <div className="settingRow">
               <div className="settingInfo">
-                <b>需要 Matchstamp 本机版</b>
+                <b>{missingRuntimePlugin ? "当前档案缺少游戏插件" : "需要 Matchstamp 本机版"}</b>
                 <small>
-                  {web
-                    ? "使用内置 AI 生成复盘、开启 MCP 或加载本机游戏插件，请先启动本机版。网页版可以查看已保存的 AI 建议。"
-                    : "双击「Matchstamp.exe」，在软件设置中连接内置 AI 或开启 MCP。离线版和本机版分开保存数据，迁移前请先备份档案。"}
+                  {missingRuntimePlugin
+                    ? "在下方安装对应插件，或切换到可用的游戏，再连接内置 AI 或开启 MCP。"
+                    : web
+                    ? "生成 AI 复盘或开启 MCP 需要本机版。网页版可查看已保存的建议。手动安装的插件只保存在当前浏览器，不会读取本机游戏插件目录。"
+                    : "启动 Windows 或 macOS 本机版，在软件设置中连接内置 AI 或开启 MCP。离线版和本机版分开保存数据，迁移前请先备份档案。"}
                 </small>
               </div>
-              <a
+              {!missingRuntimePlugin && <a
                 className="btn settingBtn"
                 href={originFor(defaultPort) + "/#mcp"}
                 target="_blank"
@@ -300,7 +304,7 @@ export function AppSettings({
               >
                 打开已启动的本机版
                 <ExternalLink size={14} aria-hidden="true" />
-              </a>
+              </a>}
             </div>
           </div>
         </section>

@@ -62,7 +62,7 @@
 - **文件访问**　只粘贴磁盘路径无法授权。用「打开素材」选取文件后，支持保存访问权限的浏览器会在下次打开素材时尝试自动连接。拖入文件、移动原片或授权失效后，可能需要点 **重新授权** 或 **重连原文件**。
 - **解析与保存**　离开媒体页或刷新后，完整时间轴需重新解析。高光线索、片段、集锦顺序、书签、笔记和对局关联随档案保存。原片、截图和访问权限不在备份中。
 - **战绩与查询**　可查看日程、导入本地文件、同步 stat.ink 和 Splashcat 公开战绩、按密钥核对 stat.ink 近期上传、查询 Sendou 选手与比赛。详见[个人战绩导入与同步](#个人战绩导入与同步)。自动检查新局、打工月奖、历届祭典、Splatoon3.ink 资料查询和 X 排名查询需要本机版。
-- **AI 与插件**　网页版可以查看已保存的 AI 建议。生成 AI 复盘、开启 MCP 或加载本机游戏插件需要本机版。
+- **AI 与插件**　公开网页版已预装《斯普拉遁 3》，打开即可使用，无需下载或保存单独的插件包。手动安装的其他插件只保存在当前浏览器的这个站点，清理站点数据后需重新安装。可以查看已保存的 AI 建议。生成 AI 复盘、开启 MCP 需要本机版。
 
 ### 网页版社区凭证
 
@@ -137,6 +137,7 @@ Windows 本机版加密保存模型密钥。[单独导出模型配置](docs/buil
 | 生成离线 HTML | `npm run build` |
 | 打包 Windows 本机版 | `npm run build:app` → `dist-app/Matchstamp.exe` |
 | 验证公开网页 | `npm run build:web` 后运行 `node e2e/web.mjs` |
+| 生成无预装插件的基础网页 | `npm run build:web:base` → `dist-web-base/index.html` |
 | 验证对局筛选和视图管理 | 构建离线版后运行 `node e2e/battleFilters.mjs` 和 `node e2e/savedViews.mjs` |
 | 验证日程与离线排班文件 | 构建网页版和普通离线版后运行 `node e2e/rotations.mjs` |
 | 验证数据与接口 | `npm test` |
@@ -157,7 +158,7 @@ node e2e/importIdentity.mjs
 node e2e/coopA11y.mjs
 ```
 
-**扩展游戏**　[游戏插件 SDK](docs/game-plugins.md) 支持自定义侧栏页面、手记默认值、设置和入门路线。可以从[联赛手记示例](examples/game-plugin/plugin.json)开始。插件读取对局摘要需要当前档案授权。《斯普拉遁 3》由宿主直接实现。
+**扩展游戏**　[游戏插件 SDK](docs/game-plugins.md) 支持自定义侧栏页面、手记默认值、设置和入门路线。可以从[联赛手记示例](examples/game-plugin/plugin.json)开始。沙箱插件读取对局摘要需要当前档案授权。《斯普拉遁 3》使用 SDK v3 模块插件。模块可访问本地档案，只安装来源可信的包。
 
 **发布与素材**　Matchstamp 为非官方、非商业个人复盘工具。网页版和本机版共用内置游戏图片、高清图标和中文标题字体，署名与授权情况见[素材清单](ASSETS.md#公开网页版)。[Vercel 部署](docs/vercel.md)已关联仓库 `main` 分支自动构建发布单页应用、公开日程缓存和 stat.ink 上传编号核对函数，另提供并行的 [Cloudflare Workers 部署](docs/cloudflare-workers.md)（`https://matchstamp.forsisyphe.xyz/`）；两个入口均不含个人录像和本机扩展素材包，浏览器数据按域名隔离。
 

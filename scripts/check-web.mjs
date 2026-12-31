@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const dir = "dist-web";
+const base = process.argv.includes("--base");
+const dir = base ? "dist-web-base" : "dist-web";
 assert.deepEqual(readdirSync(dir), ["index.html"], "网页版只能发布单个 HTML");
 assert(
   statSync(join(dir, "index.html")).size <= 25 * 1024 * 1024,
@@ -12,6 +13,7 @@ const html = readFileSync(join(dir, "index.html"), "utf8");
 for (const value of [
   "/__matchstamp/read",
   "/__matchstamp/stat-config",
+  "/__matchstamp/plugins/catalog",
   "X-Matchstamp-Local-Key",
 ]) {
   assert(!html.includes(value), "网页版包含本机同步入口 " + value);
@@ -38,11 +40,31 @@ assert.equal(
   "Vercel 与页面的联网范围应一致",
 );
 const wrangler = JSON.parse(readFileSync("wrangler.json", "utf8"));
-assert.equal(wrangler.assets?.directory, "./dist-web", "Workers 静态目录应为 dist-web");
-assert.equal(wrangler.assets?.binding, "ASSETS", "Workers 静态绑定名应为 ASSETS");
-assert.equal(wrangler.assets?.run_worker_first, true, "Workers 应先执行入口脚本");
-assert.equal(wrangler.assets?.html_handling, "none", "Workers 应关闭自动 HTML 重定向");
-assert.equal(wrangler.assets?.not_found_handling, "none", "Workers 应关闭自动回退");
+assert.equal(
+  wrangler.assets?.directory,
+  "./dist-web",
+  "Workers 静态目录应为 dist-web",
+);
+assert.equal(
+  wrangler.assets?.binding,
+  "ASSETS",
+  "Workers 静态绑定名应为 ASSETS",
+);
+assert.equal(
+  wrangler.assets?.run_worker_first,
+  true,
+  "Workers 应先执行入口脚本",
+);
+assert.equal(
+  wrangler.assets?.html_handling,
+  "none",
+  "Workers 应关闭自动 HTML 重定向",
+);
+assert.equal(
+  wrangler.assets?.not_found_handling,
+  "none",
+  "Workers 应关闭自动回退",
+);
 assert.equal(wrangler.observability?.enabled, false, "Workers 应关闭观测日志");
 assert(
   readFileSync("worker/index.ts", "utf8").includes(
@@ -50,9 +72,17 @@ assert(
   ),
   "Cloudflare Worker 与页面的联网范围应一致",
 );
-assert(html.includes("/api/schedules"), "缺少日程共享缓存入口");
+assert.equal(
+  html.includes("/api/schedules"),
+  !base,
+  "日程入口应仅随预装插件提供",
+);
 assert(!html.includes("spla3.yuu26.com"), "备用排班应由服务读取");
-assert(html.includes("/api/stat-uploads"), "缺少上传编号核对入口");
+assert.equal(
+  html.includes("/api/stat-uploads"),
+  !base,
+  "上传编号入口应仅随预装插件提供",
+);
 assert(
   !/<(?:script|link)\b[^>]+(?:src|href)="(?!data:)/i.test(html),
   "存在外部脚本或链接",
@@ -62,15 +92,15 @@ const licenseIds = ["third-party-licenses"];
 const game = [];
 const faces = [...html.matchAll(/@font-face\s*\{[^}]*\}/g)].map(([css]) => css);
 
-const pluginsRoot = "plugins";
-if (existsSync(pluginsRoot)) {
-  for (const entry of readdirSync(pluginsRoot, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
-    const pluginDir = join(pluginsRoot, entry.name);
+const { distribution } = JSON.parse(readFileSync("package.json", "utf8"));
+if (!base) {
+  for (const id of distribution.plugins) {
+    const pluginDir = join("plugins", id);
     const manifestPath = join(pluginDir, "plugin.json");
-    if (!existsSync(manifestPath)) continue;
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-    if (manifest?.apiVersion !== 3 || manifest?.builtin !== true) continue;
+    assert.equal(manifest.id, id);
+    assert.equal(manifest.apiVersion, 3);
+    assert.equal(manifest.builtin, true);
     for (const license of manifest.assets?.licenses ?? []) {
       licenseIds.push(license.templateId ?? manifest.id + "-licenses");
     }
@@ -105,7 +135,7 @@ if (existsSync(pluginsRoot)) {
 for (const id of licenseIds) {
   assert(html.includes('<template id="' + id + '">'), "缺少许可 " + id);
 }
-assert(game.length > 0, "未找到任何预装插件内嵌素材");
+assert.equal(game.length > 0, !base, "游戏素材与网页版本不符");
 
 const required = new Map(
   game.map((file) => [readFileSync(file, "base64"), file]),
@@ -133,4 +163,9 @@ assert.equal(
   "缺少内嵌素材 " + [...required.values()].join(", "),
 );
 assert(count > 0, "未找到内嵌资源");
-console.log("网页版检查通过，已核对 " + count + " 项内嵌二进制资源。");
+console.log(
+  (base ? "基础" : "预装") +
+    "网页版检查通过，已核对 " +
+    count +
+    " 项内嵌二进制资源。",
+);

@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build } from "vite";
-import packageInfo from "../package.json" with { type: "json" };
-import { parseManifestV3, unpackPluginPackage } from "../sdk/v3";
+import { distributionPlugins } from "../scripts/plugin-catalog";
+import { unpackPluginPackage } from "../sdk/v3";
 import type { CatalogEntry } from "../src/host/registry/catalog";
 
 export const desktopProduct = "Matchstamp";
@@ -18,20 +18,12 @@ export async function buildRuntime() {
 
 export async function buildClient() {
   const catalog: CatalogEntry[] = [];
-  for (const id of packageInfo.distribution.plugins) {
-    const manifest = parseManifestV3(
-      JSON.parse(await readFile(resolve("plugins", id, "plugin.json"), "utf8")),
-    );
-    const { name, version } = manifest;
+  for (const { manifest } of distributionPlugins()) {
+    const { id, name, version } = manifest;
     const file = id + "-" + version + ".mspkg";
     const bytes = await readFile(resolve("dist-plugins", file));
     const pkg = await unpackPluginPackage(bytes);
-    if (
-      manifest.id !== id ||
-      !manifest.builtin ||
-      manifest.runtime !== "module" ||
-      JSON.stringify(pkg.manifest) !== JSON.stringify(manifest)
-    ) {
+    if (JSON.stringify(pkg.manifest) !== JSON.stringify(manifest)) {
       throw new Error("插件包与发布清单不一致 " + id);
     }
     catalog.push({
@@ -49,7 +41,10 @@ export async function buildClient() {
     define: { "import.meta.env.PLUGIN_CATALOG": JSON.stringify(catalog) },
   });
   const html = await readFile("test-results/client/index.html");
-  if (html.includes("data:font/woff2;base64,") && html.length > 6 * 1024 * 1024)
-    throw new Error("本机页面过大，请检查是否误打包游戏素材");
+  if (
+    html.length > 6 * 1024 * 1024 ||
+    catalog.some((item) => !html.includes(item.sha256))
+  )
+    throw new Error("本机页面过大或缺少发行清单");
   return { html, catalog };
 }

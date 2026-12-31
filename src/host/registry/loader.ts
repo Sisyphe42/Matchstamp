@@ -167,7 +167,7 @@ function validateLoadedModule(
   return candidate;
 }
 
-async function stageBundleOnLocalServer(pkg: UnpackedPluginPackage): Promise<void> {
+export async function stageBundleOnLocalServer(pkg: UnpackedPluginPackage): Promise<void> {
   const manifest = pkg.manifest;
   if (manifest.apiVersion !== 3) return;
   const files: Record<string, string> = {};

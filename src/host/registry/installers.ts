@@ -13,13 +13,13 @@ import type { GamePlugin } from "../../plugins/api";
 import { isBuiltinModuleId } from "./builtins";
 import { catalog, catalogPath, verifyCatalogEntry, type CatalogEntry } from "./catalog";
 import {
-  clearBuiltinRemoved,
+  deleteInstalledPackage,
   getInstalledPackage,
   saveInstalledPackage,
   type InstalledPluginRecord,
   type PluginInstallSource,
 } from "./store";
-import { loadUnpackedPlugin, unstageBundleOnLocalServer } from "./loader";
+import { loadUnpackedPlugin, stageBundleOnLocalServer, unstageBundleOnLocalServer } from "./loader";
 import type { Vault } from "../../storage";
 
 export function sanitizeSourceUrl(raw?: string): string | undefined {
@@ -413,12 +413,12 @@ export async function commitInstall(
   preview: InstallPreview,
   mutateVault: (change: (draft: Vault) => void) => void,
   options: {
-    localServer?: boolean;
-    preservePermissions?: boolean;
-    deferClearBuiltinRemoved?: boolean;
-    clearRemovedBuiltin?: boolean;
-  } = {},
-): Promise<PreparedInstall> {
+    localServer: boolean;
+    preservePermissions: boolean;
+    onInstalled: (prepared: PreparedInstall) => Promise<void> | void;
+    onRollback?: () => Promise<void> | void;
+  },
+): Promise<InstalledPluginRecord> {
   if (
     preview.runtime !== "module" &&
     (isBuiltinModuleId(preview.manifest.id) ||
@@ -426,16 +426,7 @@ export async function commitInstall(
   ) {
     throw new Error("预装模块插件的同名替换包必须使用 module 运行模式");
   }
-  const localServer = options.localServer ?? false;
-  // Verify the package actually loads before persisting or modifying vault state.
-  let loaded: PreparedInstall["loaded"];
-  try {
-    loaded = await loadUnpackedPlugin(preview, { localServer });
-  } catch (error) {
-    if (localServer) await unstageBundleOnLocalServer(preview.manifest.id);
-    throw error;
-  }
-
+  const { localServer, preservePermissions, onInstalled, onRollback } = options;
   const existing = await getInstalledPackage(preview.manifest.id);
   const now = Date.now();
   const safeSourceUrl =
@@ -452,14 +443,37 @@ export async function commitInstall(
     installedAt: existing?.installedAt ?? now,
     updatedAt: now,
   };
-  await saveInstalledPackage(record);
-  mutateVault((draft) => {
-    if (!options.preservePermissions) {
-      revokePluginReadAccess(draft, record.id);
+  let saved = false;
+  try {
+    const loaded = await loadUnpackedPlugin(preview, { localServer });
+    await saveInstalledPackage(record);
+    saved = true;
+    await onInstalled({ record, loaded });
+  } catch (error) {
+    if (localServer && preview.runtime === "module") {
+      await unstageBundleOnLocalServer(record.id);
+      if (existing?.manifest.apiVersion === 3 && existing.manifest.runtime === "module") {
+        try {
+          const previous = await unpackPluginPackage(existing.packageBytes);
+          if (previous.sha256 === existing.sha256 && previous.manifest.id === record.id)
+            await stageBundleOnLocalServer(previous);
+        } catch {
+          // Keep the saved package intact even if the local service went away.
+        }
+      }
     }
-    if (options.clearRemovedBuiltin === true && !options.deferClearBuiltinRemoved) {
-      clearBuiltinRemoved(draft, record.id);
+    if (saved) {
+      if (existing) await saveInstalledPackage(existing);
+      else await deleteInstalledPackage(record.id);
+      await onRollback?.();
     }
-  });
-  return { record, loaded };
+    if (error instanceof DOMException && error.name === "QuotaExceededError") {
+      throw new Error("浏览器存储空间不足，插件未安装。请释放空间后重试。");
+    }
+    throw error;
+  }
+  if (!preservePermissions) {
+    mutateVault((draft) => revokePluginReadAccess(draft, record.id));
+  }
+  return record;
 }

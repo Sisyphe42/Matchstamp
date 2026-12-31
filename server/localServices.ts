@@ -1,17 +1,26 @@
 import type { Connect } from "vite";
-import {
-  communityServer,
-  localStatSettings,
-} from "../plugins/splatoon3/server/proxy";
-import manifest from "../plugins/splatoon3/plugin.json" with { type: "json" };
+import packageInfo from "../package.json" with { type: "json" };
+import { approvedServices } from "../plugins/localServices";
 
-// Only reviewed server adapters may run in Node. Downloaded modules run in the browser.
 export function localServices(
   active?: ReadonlySet<string>,
 ): Connect.NextHandleFunction {
-  const community = communityServer(fetch, localStatSettings);
+  const selected = new Set(packageInfo.distribution.plugins);
+  const handlers = approvedServices.filter(({ id }) => selected.has(id));
+  const initialized = new Map<string, Connect.NextHandleFunction>();
   return (req, res, next) => {
-    if (active && !active.has(manifest.id)) return next();
-    return community(req, res, next);
+    let index = 0;
+    const dispatch: Connect.NextFunction = (error) => {
+      if (error) return next(error);
+      while (index < handlers.length) {
+        const { id, create } = handlers[index++];
+        if (active && !active.has(id)) continue;
+        const handle = initialized.get(id) ?? create();
+        initialized.set(id, handle);
+        return handle(req, res, dispatch);
+      }
+      return next();
+    };
+    return dispatch();
   };
 }

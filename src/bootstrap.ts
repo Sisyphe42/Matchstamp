@@ -1,5 +1,5 @@
 import "./host/registry/sharedModules";
-import { splatoon3Plugin } from "../plugins/splatoon3";
+import preinstalled from "virtual:matchstamp-preinstalled";
 import { registerBuiltinPlugin } from "./host/registry/builtins";
 
-registerBuiltinPlugin(splatoon3Plugin);
+for (const plugin of preinstalled) registerBuiltinPlugin(plugin);

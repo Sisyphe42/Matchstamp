@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import test from "node:test";
 import { parseManifestV3 } from "../sdk/v3/manifest";
+import { distributionPlugins } from "../scripts/plugin-catalog";
 
 function walkCodeFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -32,7 +33,6 @@ function countFiles(dir: string): number {
 
 // Explicit minimal allowlist for legacy compatibility, remote proxy config, and shared CSS tokens.
 const domainLiteralAllowlist = new Set([
-  "src/bootstrap.ts",
   "src/bootstrapCore.ts",
   "src/communityHost.ts",
   "src/webCredentials.ts",
@@ -66,10 +66,10 @@ const coopsLegacyAllowlist = new Set([
 
 const allHostFiles = [...walkCodeFiles("src"), ...walkCodeFiles("sdk")];
 
-test("src and sdk contain zero plugins/splatoon3 imports outside bootstrap entrypoints", () => {
-  const allowed = new Set(["src/bootstrap.ts", "src/bootstrapCore.ts"]);
+test("only the Node test bootstrap imports the game directly in the host", () => {
+  const allowed = new Set(["src/bootstrapCore.ts"]);
   const importRe = /plugins\/splatoon3/;
-  for (const file of allHostFiles) {
+  for (const file of [...allHostFiles, ...walkCodeFiles("server"), ...walkCodeFiles("mcp"), "vite.config.ts"]) {
     if (allowed.has(file)) continue;
     const text = readFileSync(file, "utf8");
     assert.equal(
@@ -119,6 +119,15 @@ test("src and sdk outside explicit data compatibility allowlist do not access .c
 test("builtins registry has no static splatoon3 reference", () => {
   const text = readFileSync("src/host/registry/builtins.ts", "utf8");
   assert.equal(/splatoon3/i.test(text), false);
+});
+
+test("distribution plugins must be explicitly selected by a unique, safe id", () => {
+  assert.deepEqual(distributionPlugins([]), []);
+  assert.throws(() => distributionPlugins([".."]), /标识/);
+  assert.throws(() => distributionPlugins(["example", "example"]), /重复/);
+  const [{ manifest }] = distributionPlugins(["splatoon3"]);
+  assert.equal(manifest.runtime, "module");
+  assert.equal(manifest.builtin, true);
 });
 
 test("plugins/splatoon3/plugin.json assets match files on disk", () => {

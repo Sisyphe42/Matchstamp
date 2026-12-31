@@ -6,9 +6,9 @@ import { join } from "node:path";
 import packageInfo from "./package.json" with { type: "json" };
 import { localServices } from "./server/localServices";
 import {
-  listV3PluginManifests,
+  distributionPlugins,
   loadPlugins,
-  validateV3PluginManifests,
+  preinstalledModules,
 } from "./scripts/plugin-catalog";
 import http from "node:http";
 
@@ -21,7 +21,9 @@ async function localRuntime({
   middlewares.use(attachRuntime(httpServer, true).middleware);
 }
 
-async function localPluginServer({ middlewares }: ViteDevServer | PreviewServer) {
+async function localPluginServer({
+  middlewares,
+}: ViteDevServer | PreviewServer) {
   const { pluginServer } = await import("./server/pluginServer");
   middlewares.use(pluginServer(fetch, true));
 }
@@ -50,12 +52,12 @@ function notices(id: string, license: string) {
 export default defineConfig(({ mode, command, isPreview }) => {
   // Only the explicit local demo build may include the two known recordings.
   // Never expose the working directory or copy other footage and analysis files.
-  // Always validate v3 plugin manifests across all build modes (including web).
-  validateV3PluginManifests();
   const demo = mode === "demo";
   const client = mode === "client";
   const runtime = mode === "runtime" || client;
-  const web = mode === "web";
+  const baseWeb = mode === "web-base";
+  const web = mode === "web" || baseWeb;
+  const preinstalled = client || baseWeb ? [] : distributionPlugins();
   const dev = command === "serve" && !isPreview && !web;
   const mcp = runtime || demo || mode === "plugin-preview" || dev;
   if (
@@ -64,13 +66,17 @@ export default defineConfig(({ mode, command, isPreview }) => {
     (process.env.HTTPS_PROXY || process.env.https_proxy)
   )
     http.setGlobalProxyFromEnv?.();
-  const outDir = client ? "test-results/client" : web
-    ? "dist-web"
-    : runtime
-      ? "test-results/runtime"
-      : demo
-        ? "video-lab/web"
-        : "dist";
+  const outDir = client
+    ? "test-results/client"
+    : baseWeb
+      ? "dist-web-base"
+      : web
+        ? "dist-web"
+        : runtime
+          ? "test-results/runtime"
+          : demo
+            ? "video-lab/web"
+            : "dist";
   const films =
     demo || dev
       ? [
@@ -88,11 +94,6 @@ export default defineConfig(({ mode, command, isPreview }) => {
       ? sampleName
       : "";
   return {
-    resolve: {
-      alias: client
-        ? [{ find: /^\.\/bootstrap$/, replacement: join(import.meta.dirname, "src/host/registry/sharedModules.ts") }]
-        : [],
-    },
     envDir: web || client ? false : undefined,
     publicDir: web || client ? false : undefined,
     server: {
@@ -101,8 +102,12 @@ export default defineConfig(({ mode, command, isPreview }) => {
       },
     },
     define: {
+      __MATCHSTAMP_CLIENT__: JSON.stringify(client),
+      ...(baseWeb ? { "import.meta.env.MODE": JSON.stringify("web") } : {}),
       "import.meta.env.APP_VERSION": JSON.stringify(packageInfo.version),
-      "import.meta.env.GAME_PLUGINS": JSON.stringify(web || client ? [] : loadPlugins()),
+      "import.meta.env.GAME_PLUGINS": JSON.stringify(
+        web || client ? [] : loadPlugins(),
+      ),
       "import.meta.env.PLUGIN_CATALOG": "[]",
       "import.meta.env.RUNTIME_MCP": JSON.stringify(mcp),
       "import.meta.env.LOCAL_SYNC": JSON.stringify(
@@ -112,6 +117,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
       "import.meta.env.DEMO_SAMPLES": JSON.stringify(samples),
     },
     plugins: [
+      preinstalledModules(preinstalled),
       {
         name: "local-runtime",
         configureServer: web ? undefined : localRuntime,
@@ -125,12 +131,10 @@ export default defineConfig(({ mode, command, isPreview }) => {
       {
         name: "local-community-reader",
         configureServer(server) {
-          if (!web)
-            server.middlewares.use(localServices());
+          if (!web) server.middlewares.use(localServices());
         },
         configurePreviewServer(server) {
-          if (demo || runtime)
-            server.middlewares.use(localServices());
+          if (demo || runtime) server.middlewares.use(localServices());
         },
       },
       react(),
@@ -178,8 +182,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
                       "@fontsource/archivo-black",
                     ]),
                   ) +
-                  (client ? [] : listV3PluginManifests())
-                    .filter(({ manifest }) => manifest.builtin)
+                  preinstalled
                     .flatMap(({ dir, manifest }) =>
                       (manifest.assets?.licenses ?? []).map((license) =>
                         notices(

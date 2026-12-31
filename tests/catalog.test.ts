@@ -12,6 +12,7 @@ import {
   releaseAsset,
 } from "../server/catalogDownload";
 import { pluginServer } from "../server/pluginServer";
+import { localServices } from "../server/localServices";
 import { catalogPath, type CatalogEntry } from "../src/host/registry/catalog";
 import { previewFromCatalog } from "../src/host/registry/installers";
 import { originFor } from "../src/runtime/address";
@@ -38,6 +39,33 @@ const entry: CatalogEntry = {
   sha256,
 };
 const raw = () => new Response(Buffer.from(bytes));
+
+test("local service routes follow the active module and stay closed for other ids", async (t) => {
+  const active = new Set<string>();
+  const services = localServices(active);
+  const server = createServer((req, res) =>
+    services(req, res, () => res.writeHead(404).end()),
+  );
+  t.after(() => {
+    server.close();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const addr = server.address();
+  assert.ok(addr && typeof addr !== "string");
+  const check = async () => {
+    const response = await fetch(originFor(addr.port) + "/__matchstamp/read");
+    await response.body?.cancel();
+    return response.status;
+  };
+  assert.equal(await check(), 404);
+  active.add("another-game");
+  assert.equal(await check(), 404);
+  active.add("splatoon3");
+  assert.equal(await check(), 403);
+  active.delete("splatoon3");
+  assert.equal(await check(), 404);
+});
 
 test("catalog downloads request the host release tag and follow only the asset redirect", async () => {
   const asset = [
