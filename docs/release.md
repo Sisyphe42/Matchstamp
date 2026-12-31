@@ -16,6 +16,19 @@ Windows 产物没有 Authenticode 签名。macOS 构建使用临时签名，未�
 
 网页压缩包只含静态页面。预装版每次从页面加载模块，手动安装的插件由浏览器按站点保存，无需部署插件数据库。日程缓存和上传编号核对函数按 [Vercel](vercel.md) 或 [Cloudflare Workers](cloudflare-workers.md) 的配置部署。普通断网版仍用 `npm run build` 单独生成。
 
+## 包管理器的取舍
+
+目前优先维护 GitHub Release 的桌面 ZIP、软件内更新和独立插件。仓库尚未提供下列包管理器的安装清单。
+
+| 渠道 | 何时值得接入 | 需要补齐的工作 |
+| --- | --- | --- |
+| Scoop | 已有稳定发行，Windows 用户需要命令行安装时优先考虑 | 自建 bucket，沿用 x64 ZIP 和 SHA-256，验证命令入口、升级、卸载和数据保留。 |
+| Homebrew | 两种 Mac 均实测稳定，签名和公证准备好后 | 自建 tap，根据架构选择对应文件和摘要，测试终端启动、升级和卸载。 |
+| npm | 外部作者需要在独立工程中开发插件时 | 单独发布 SDK 和脚手架。根工程为私有包，当前 SDK 仍引用宿主的类型和校验代码，需先确保打包后可脱离仓库使用。 |
+| WinGet | 希望在 Windows 系统包源中被搜索和安装时 | 维护每个版本的清单，另行处理社区仓库提交、审查和安装验证。 |
+
+接入桌面包管理器时，应由安装渠道负责升级程序。受管安装应显式标明来源，在界面提示相应升级命令，同时禁用本机服务的程序替换入口，避免包管理器记录的版本与磁盘文件不一致。插件仍由 Matchstamp 在当前浏览器内管理，保留逐次审查。通用 ZIP 的就地升级继续保留。
+
 ## 本机打包
 
 ```sh
@@ -104,6 +117,11 @@ npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目
 模块与宿主共享运行时，因而独立更新按**准确的宿主版本**隔离。客户端只查询已知插件和本机版本对应的标签，按插件版本从高到低核对最多五个较新的候选，跳过未发布标签、草稿和预发布。仍有候选但无法确认时提示重试。检查通过的附件信息只在本机服务内存中保留 15 分钟，超时需重新检查。下载复用软件的固定仓库、摘要及清单校验，前端再核对包体与插件清单。指定本机插件目录时只使用内置清单和该目录，不访问远端。
 
 ## 参考
+
+- [Scoop · App Manifests](https://github.com/ScoopInstaller/Scoop/wiki/App-Manifests) 与 [Buckets](https://github.com/ScoopInstaller/Scoop/wiki/Buckets) 说明架构、命令入口、摘要和自建仓库。现有 Windows 压缩包可复用，适合先尝试此渠道。
+- [Homebrew · Taps](https://docs.brew.sh/Taps) 说明自有仓库可以提供安装配方，便于分别验证两种 Mac 架构。
+- [npm · package.json](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#private) 说明 `private` 会阻止发布，因此将面向插件作者的发布包与根工程隔离。
+- [Microsoft · Submit packages to Windows Package Manager](https://learn.microsoft.com/en-us/windows/package-manager/package/) 说明提交清单和社区审核流程，用于评估额外维护成本。
 
 - [Node.js · Single executable applications](https://nodejs.org/api/single-executable-applications.html) 说明单文件应用的资源、目标程序和跨平台限制。采用同版本运行时，关闭快照和代码缓存以便跨架构构建。
 - [Apple Code Signing · rcodesign](https://gregoryszorc.com/docs/apple-codesign/stable/) 说明跨平台 Mach-O 签名和签名信息检查。交叉打包只使用临时签名，原生验证保留在 Mac 上。
