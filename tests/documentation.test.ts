@@ -3,7 +3,9 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import test from "node:test";
+import ts from "typescript";
 import { distributionPlugins } from "../scripts/plugin-catalog";
+import { readWebServices } from "../scripts/plugin-web";
 
 const files = new Set(
   execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
@@ -24,6 +26,32 @@ const docs = new Map(
     .map((file) => [file, readFileSync(file, "utf8").replaceAll("\r\n", "\n")]),
 );
 
+function pluginServiceNames() {
+  const names = new Set<string>();
+  for (const file of ["plugins/localServices.ts", "plugins/webServices.ts"]) {
+    const source = ts.createSourceFile(
+      file,
+      readFileSync(file, "utf8"),
+      ts.ScriptTarget.Latest,
+    );
+    for (const node of source.statements) {
+      if (
+        !ts.isImportDeclaration(node) ||
+        !ts.isStringLiteral(node.moduleSpecifier) ||
+        !node.moduleSpecifier.text.includes("/server/")
+      )
+        continue;
+      const bindings = node.importClause?.namedBindings;
+      if (!bindings || !ts.isNamedImports(bindings)) continue;
+      for (const item of bindings.elements) {
+        names.add(item.name.text);
+        if (item.propertyName) names.add(item.propertyName.text);
+      }
+    }
+  }
+  return names;
+}
+
 test("documentation uses the product name and leaves plugin details to their owners", () => {
   const index = docs.get("README.md")!;
   const section = index.split("\n## 插件\n")[1]?.split("\n## ")[0].trim();
@@ -33,8 +61,13 @@ test("documentation uses the product name and leaves plugin details to their own
       line,
       /^- \[[^\]]+\]\((?:plugins|examples)\/[^/]+\/README\.md\)$/,
     );
-  const identities = new Set<string>();
-  for (const { manifest } of distributionPlugins()) {
+  const plugins = distributionPlugins();
+  const { routes, privateHosts } = readWebServices(
+    plugins.map(({ manifest }) => manifest.id),
+  );
+  const identities = new Set([...routes, ...privateHosts]);
+  const services = pluginServiceNames();
+  for (const { manifest } of plugins) {
     const dir = "plugins/" + manifest.id;
     assert.ok(section.includes("](" + dir + "/README.md)"), dir);
     assert.ok(docs.get(dir + "/README.md")?.includes("](plugin.json)"), dir);
@@ -50,6 +83,8 @@ test("documentation uses the product name and leaves plugin details to their own
     if (/^(plugins|examples)\/[^/]+\//.test(file)) continue;
     const shared = file === "README.md" ? text.replace(section, "") : text;
     assert.doesNotMatch(shared, /(?:^|[\/(])plugins\/[a-z0-9-]+\//im, file);
+    for (const word of shared.match(/[\w$]+/g) ?? [])
+      assert.ok(!services.has(word), file + " 引用了 " + word);
     for (const name of identities)
       assert.ok(
         !shared.toLowerCase().includes(name.toLowerCase()),

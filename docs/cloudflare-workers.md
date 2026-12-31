@@ -19,7 +19,7 @@
 
 ## 与 Vercel 运行时差异
 
-- **省略 `RequestInit.credentials` 与 `referrerPolicy`**　`workerd` 运行时未实现 `RequestInit.credentials` 与 `referrerPolicy`，传入该字段会直接抛出 `TypeError`。因此 `worker/index.ts` 以 `{ omitCredentials: true }` 调用 `handleStatUploads` 与 `createSchedulesHandler`（Workers 出站 `fetch` 本身不携带浏览器 Cookie）；Vercel 默认入口仍保留 `credentials: "omit"` 与 `referrerPolicy: "no-referrer"`。
+- **出站请求**　[Worker 入口](../worker/index.ts)只按路径分发请求。[站点清单](../plugins/webServices.ts)为处理器选择适用的运行时选项。插件按需构造出站请求头，禁止透传浏览器 Cookie 或来源页。具体路径、凭证范围和平台差异随插件维护。
 - **CDN 缓存头**　允许缓存的匿名响应使用标准 `CDN-Cache-Control`，涉及凭证的响应禁止共享缓存。
 - **强制禁止重定向**　`wrangler.json` 使用 `compatibility_date: "2026-12-22"`，原生启用 `fetch_redirect_error`，使出站请求中的 `redirect: "error"` 生效，避免授权头随上游重定向泄漏。
 - **入口导出约束**　`worker/index.ts` 仅默认导出 `ExportedHandler`（不具名导出非 handler 常量），以免 `workerd` 启动时报 `Incorrect type for map entry`。

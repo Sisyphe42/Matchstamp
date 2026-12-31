@@ -27,6 +27,7 @@
 
 - [Vercel 入口](../../../api/schedules.ts)和 [Workers 服务清单](../../webServices.ts)分别调用插件的 [`createSchedulesHandler`](../server/schedules.ts)，各自创建一份匿名日程缓存。开发站使用 Node.js 的标准 Fetch 入口，正式站使用 Workers 的请求对象。两站都通过 [`publicScheduleCache`](../rotations/upstream.ts) 读取 Splatoon3.ink，失败时可回退到 Spla3 API。
 - `/api/stat-uploads` 复用插件的 [`handleStatUploads`](../server/stat-uploads.ts) 做只读转发，仅允许同源 HTTPS `POST` 并转发给 stat.ink 的两个固定 `uuid-list` GET 接口，不保存或记录密钥。
+- [Workers 服务清单](../../webServices.ts)为两个处理器传入 `omitCredentials: true`，以免向 Workers 传入不兼容的出站选项。Vercel 上的[日程请求](../server/scheduleSources.ts)设置 `credentials: "omit"` 和 `referrerPolicy: "no-referrer"`，上传编号请求设置 `credentials: "omit"`。两站都重新构造请求头，只有用户主动核对上传编号时才转发已校验的授权头。
 - **CDN 缓存头**　`/api/schedules` 在 Vercel 上输出 `Vercel-CDN-Cache-Control`，在 Cloudflare Workers 上通过 `cacheHeader: "cdn"` 输出标准 `CDN-Cache-Control`。
 - [部署核验](../../../docs/release.md#github-deployments)读取[服务清单](../server/web.json)中的 `anonymousGet`。日程应返回 200，上传编号接口应拒绝 GET 并返回 405。检查不会发送密钥。浏览器验收另核对有效时间、对战与打工时段以及跨站拦截。
 
