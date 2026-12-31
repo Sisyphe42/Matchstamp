@@ -18,13 +18,19 @@ export async function buildRuntime() {
 
 export async function readCatalog(directory = "dist-plugins") {
   const catalog: CatalogEntry[] = [];
-  for (const { manifest } of distributionPlugins()) {
+  for (const { dir, manifest } of distributionPlugins()) {
     const { id, name, version } = manifest;
     const file = id + "-" + version + ".mspkg";
     const bytes = await readFile(resolve(directory, file));
     const pkg = await unpackPluginPackage(bytes);
     if (JSON.stringify(pkg.manifest) !== JSON.stringify(manifest)) {
       throw new Error("插件包与发布清单不一致 " + id);
+    }
+    for (const notice of manifest.assets?.licenses ?? []) {
+      const source = (await readFile(resolve(dir, notice.file), "utf8")).replaceAll("\r\n", "\n");
+      const content = pkg.files[notice.file];
+      if (!content || new TextDecoder().decode(content) !== source)
+        throw new Error("插件许可缺失或不符 " + id + "/" + notice.file);
     }
     catalog.push({
       id,

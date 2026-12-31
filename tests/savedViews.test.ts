@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import "../src/bootstrapCore";
+import "./bootstrapCore";
 import { blank } from "../src/core";
 import { example } from "../plugins/splatoon3/model/workspaceCore";
 import { demoViews } from "../plugins/splatoon3/model/demoData";

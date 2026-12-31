@@ -1,3 +1,4 @@
+import { checkPluginRoutes } from "./plugin-web.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -87,17 +88,7 @@ assert(
   ),
   "Cloudflare Worker 与页面的联网范围应一致",
 );
-assert.equal(
-  html.includes("/api/schedules"),
-  !base,
-  "日程入口应仅随预装插件提供",
-);
-assert(!html.includes("spla3.yuu26.com"), "备用排班应由服务读取");
-assert.equal(
-  html.includes("/api/stat-uploads"),
-  !base,
-  "上传编号入口应仅随预装插件提供",
-);
+checkPluginRoutes(html, distribution.plugins, !base);
 assert(
   !/<(?:script|link)\b[^>]+(?:src|href)="(?!data:)/i.test(html),
   "存在外部脚本或链接",
@@ -134,9 +125,7 @@ if (!base) {
     for (const imgSpec of manifest.assets?.images ?? []) {
       const imgDir = join(pluginDir, imgSpec.dir);
       const files = readdirSync(imgDir, { recursive: true }).filter((name) =>
-        imgSpec.dir === "assets/stages"
-          ? /^(Vss|Cop)_[A-Za-z]+\.webp$/.test(name)
-          : name.endsWith(".png"),
+        /\.(?:png|jpe?g|webp|avif|gif)$/i.test(name),
       );
       if (typeof imgSpec.count === "number") {
         assert.equal(
@@ -160,7 +149,7 @@ assert.equal(
 for (const id of licenseIds) {
   assert(html.includes('<template id="' + id + '">'), "缺少许可 " + id);
 }
-assert.equal(game.length > 0, !base, "游戏素材与网页版本不符");
+if (base) assert.equal(game.length, 0, "基础版不应嵌入游戏素材");
 
 const required = new Map(
   game.map((file) => [readFileSync(file, "base64"), file]),

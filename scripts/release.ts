@@ -6,6 +6,7 @@ import { readCatalog } from "../mcp/build";
 import { checkDesktopRelease, desktopTargets } from "../mcp/platform";
 import packageInfo from "../package.json" with { type: "json" };
 import { formatSha256Sums } from "../sdk/v3";
+import { checkPluginRoutes } from "./plugin-web";
 import { formatScoopManifest, scoopFile, writeScoopManifest } from "./scoop";
 
 const directory = "dist-release";
@@ -57,6 +58,7 @@ async function inspectRelease(write: boolean) {
       const body = readArchive(edition, bytes);
       if (!body.includes(license)) throw new Error("缺少软件许可 " + name);
       if (edition === "web" || edition === "web-base") {
+        checkPluginRoutes(body, packageInfo.distribution.plugins, edition === "web");
         const plugins = body
           .subarray(0, 4096)
           .toString()
@@ -74,7 +76,6 @@ async function inspectRelease(write: boolean) {
             ) ||
           body.includes("/__matchstamp/updates/") ||
           body.includes("/__matchstamp/plugins/catalog") ||
-          body.includes("/api/schedules") !== (edition === "web") ||
           body.length > 25 * 1024 * 1024
         )
           throw new Error("网页发行内容不符 " + name);

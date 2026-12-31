@@ -522,6 +522,8 @@ test("scripts/plugin-pack.ts packs example v2 and synthetic v3 plugins with matc
 
   const v2PkgName = "league-kit-0.0.0-v2.mspkg";
   const v2Bytes = new Uint8Array(readFileSync(join(outDir, v2PkgName)));
+  const example = await unpackPluginPackage(v2Bytes);
+  assert.deepEqual(Object.keys(example.files).sort(), Object.keys(readExamplePlugin().files).sort());
   const v2Sums = readFileSync(
     join(outDir, "league-kit-0.0.0-v2.SHA256SUMS.txt"),
     "utf8",

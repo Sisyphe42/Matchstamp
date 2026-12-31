@@ -1,0 +1,9 @@
+{
+  "routes": {
+    "schedules": "/api/schedules",
+    "uploads": "/api/stat-uploads"
+  },
+  "serverOnly": [
+    "spla3.yuu26.com"
+  ]
+}

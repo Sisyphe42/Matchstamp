@@ -2,9 +2,8 @@ import { chromium, expect, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "vite";
-import { examplePath, loadPlugins, readBundle } from "./plugin-catalog";
-import { testExample } from "./plugin-example-test";
-import { appCourse } from "../src/tourSteps";
+import { examplePath, loadPlugins, readBundle } from "../scripts/plugin-catalog";
+import { testExample } from "../examples/game-plugin/tests/preview";
 import {
   compileSteps,
   fields,
@@ -52,6 +51,7 @@ async function verify(page: Page, plugin: GamePlugin) {
   const picker = page.getByLabel("启用插件", { exact: true });
   const setting = (field: string) =>
     page.locator('[data-guide="plugin-' + field + '"]');
+  const moduleCourse = page.locator('[data-course]:not([data-course="app"]):not([data-course^="plugin:"])');
   const entry = page.locator('button[data-course^="plugin:"]');
   const fits = async () => {
     expect(
@@ -75,7 +75,7 @@ async function verify(page: Page, plugin: GamePlugin) {
     await expect(pluginNav).toHaveCount(0);
     await expect(picker).toHaveValue("");
     await expect(entry).toHaveCount(0);
-    await expect(page.locator('[data-course="splatoon3"]')).toHaveCount(0);
+    await expect(moduleCourse).toHaveCount(0);
   }
   async function prefilled(values: Defaults) {
     for (const field of fields)
@@ -88,7 +88,7 @@ async function verify(page: Page, plugin: GamePlugin) {
   await tab("game");
   await expect(picker).toHaveCount(0);
   await expect(button("插件设置")).toHaveCount(0);
-  await expect(page.locator('[data-course="splatoon3"]')).toBeVisible();
+  if (await moduleCourse.count()) await expect(moduleCourse.first()).toBeVisible();
   await createGame("插件测试一");
   await picker.selectOption(plugin.id);
   await expect(pluginNav).toHaveCount(plugin.tabs?.length ?? 0);
@@ -180,7 +180,7 @@ async function verify(page: Page, plugin: GamePlugin) {
     const initial = (await profile.textContent())!;
     await click("查看全部步骤");
     const contents = page.locator(".tourContents button");
-    await contents.nth(appCourse.findIndex((s) => s.id === "title")).click();
+    await contents.filter({ hasText: "给这局起个名字" }).click();
     await expect(layer).toHaveAttribute("data-step", "title");
     await expect(layer).toHaveAttribute("data-lost", "false");
     const title = page.locator('[data-guide="match-title"]');

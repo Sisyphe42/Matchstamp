@@ -6,8 +6,8 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { checkAuthoredPlugin, distributionPlugins } from "./plugin-catalog";
-import { join, relative, resolve, sep } from "node:path";
+import { checkAuthoredPlugin, distributionPlugins, examplePath } from "./plugin-catalog";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { isSafeRelPath, parseAnyPluginManifest } from "../sdk/v3/manifest";
 import {
   DEFAULT_MAX_FILES,
@@ -71,6 +71,8 @@ function collectFiles(root: string): Record<string, Uint8Array> {
     );
     for (const entry of entries) {
       if (entry.name.startsWith(".")) continue;
+      if (dir === root && root === dirname(examplePath) &&
+          ["AGENTS.md", "README.md", "tests"].includes(entry.name)) continue;
       const fullPath = join(dir, entry.name);
       const stat = lstatSync(fullPath);
       if (stat.isSymbolicLink()) {

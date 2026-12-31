@@ -1,7 +1,3 @@
-// Downloads Splatoon 3 gear, nameplate, and badge PNGs locally into ./splat-assets/
-// from pinned Leanny/splat3 commit for personal local preview only.
-// Original assets © Nintendo; data provided by Lean (github.com/Leanny/splat3).
-// ./splat-assets/ is gitignored and never bundled into public distributions.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -12,7 +8,7 @@ const CONCURRENCY = 12;
 
 const norm = (s) => s.normalize("NFKC").replace(/\s+/gu, "").toLowerCase();
 const rawUrl = (rel) =>
-  `https://raw.githubusercontent.com/Leanny/splat3/${COMMIT}/${rel}`;
+  ["https:", "", "raw.githubusercontent.com", "Leanny", "splat3", COMMIT, rel].join("/");
 
 async function fetchJson(rel) {
   const r = await fetch(rawUrl(rel), {

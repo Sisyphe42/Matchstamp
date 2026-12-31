@@ -1,4 +1,4 @@
-import "../src/bootstrapCore";
+import "./bootstrapCore";
 import assert from "node:assert/strict";
 import "../src/host/registry/builtins";
 import test from "node:test";

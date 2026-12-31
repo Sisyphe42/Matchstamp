@@ -1,4 +1,4 @@
-import "../src/bootstrapCore";
+import "./bootstrapCore";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { backup, restore } from "../src/core";

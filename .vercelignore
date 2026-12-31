@@ -23,6 +23,7 @@ docs/licenses/*
 !scripts
 scripts/*
 !scripts/plugin-catalog.ts
+!scripts/plugin-web.ts
 !scripts/plugin-schema.ts
 !scripts/app-version.ts
 !scripts/check-web.mjs
@@ -48,6 +49,7 @@ mcp/check*.ts
 !plugins
 plugins/*
 !plugins/localServices.ts
+!plugins/webServices.ts
 !plugins/splatoon3
 plugins/splatoon3/**
 !plugins/splatoon3/plugin.json
@@ -65,6 +67,7 @@ plugins/splatoon3/**
 !plugins/splatoon3/ai/*.ts
 !plugins/splatoon3/server
 !plugins/splatoon3/server/*.ts
+!plugins/splatoon3/server/web.json
 !plugins/splatoon3/data
 !plugins/splatoon3/data/*.json
 !plugins/splatoon3/licenses
@@ -77,7 +80,6 @@ plugins/splatoon3/**
 !plugins/splatoon3/rotations/*.ts
 !plugins/splatoon3/rotations/*.tsx
 !plugins/splatoon3/rotations/*.css
-!plugins/splatoon3/rotations/events.json
 !plugins/splatoon3/ui
 !plugins/splatoon3/ui/*.ts
 !plugins/splatoon3/ui/*.tsx

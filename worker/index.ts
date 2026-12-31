@@ -1,5 +1,4 @@
-import { createSchedulesHandler } from "../api/schedules";
-import { handleStatUploads } from "../api/stat-uploads";
+import { webServices } from "../plugins/webServices";
 
 export interface WorkerEnv {
   ASSETS: {
@@ -15,11 +14,6 @@ const WEB_SECURITY_HEADERS: Record<string, string> = {
   "Referrer-Policy": "no-referrer",
   "X-Content-Type-Options": "nosniff",
 };
-
-const handleSchedules = createSchedulesHandler(
-  (...args) => fetch(...args),
-  { omitCredentials: true, cacheHeader: "cdn" },
-);
 
 function plain(status: number, body: string, extra?: Record<string, string>) {
   return new Response(body, {
@@ -37,9 +31,8 @@ function plain(status: number, body: string, extra?: Record<string, string>) {
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/api/schedules") return handleSchedules(request);
-    if (url.pathname === "/api/stat-uploads")
-      return handleStatUploads(request, { omitCredentials: true });
+    const service = webServices.get(url.pathname);
+    if (service) return service(request);
     if (url.pathname === "/" || url.pathname === "/index.html") {
       if (request.method !== "GET" && request.method !== "HEAD")
         return plain(405, "Method Not Allowed", { Allow: "GET, HEAD" });

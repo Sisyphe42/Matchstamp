@@ -1,4 +1,4 @@
-import "../src/bootstrapCore";
+import "./bootstrapCore";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import test from "node:test";

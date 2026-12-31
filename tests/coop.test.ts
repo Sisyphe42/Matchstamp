@@ -1,4 +1,4 @@
-import "../src/bootstrapCore";
+import "./bootstrapCore";
 import { coopMode } from "../plugins/splatoon3/model/coopRotation";
 import rotations from "../plugins/splatoon3/data/coopRotations.json";
 import assert from "node:assert/strict";

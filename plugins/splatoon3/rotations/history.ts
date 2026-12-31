@@ -5,7 +5,7 @@ import {
   isEventBattle,
   matchesBattleRule,
 } from "../model/battleRules";
-import events from "./events.json";
+import events from "../data/events.json";
 import { coopModes } from "../model/coopRotation";
 import { coopStageCanonicalName } from "../model/splatTerms";
 import { battleStageName } from "../model/stageNames";

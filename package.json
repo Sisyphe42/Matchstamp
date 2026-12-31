@@ -53,13 +53,13 @@
     "plugin:check": "tsx scripts/plugin.ts check",
     "plugin:advice": "tsx scripts/plugin.ts advice",
     "plugin:schema": "tsx scripts/plugin.ts schema",
-    "plugin:test": "tsx scripts/test-plugin.ts",
-    "plugin:verify": "npm run plugin:check && tsx scripts/test-plugin.ts --all",
+    "plugin:test": "tsx e2e/test-plugin.ts",
+    "plugin:verify": "npm run plugin:check && tsx e2e/test-plugin.ts --all",
     "plugin:pack": "tsx scripts/plugin-pack.ts",
     "plugin:preview": "vite preview --mode plugin-preview --outDir test-results/plugin-preview --host 127.0.0.1 --port 4174 --strictPort",
     "preview": "vite build --mode runtime && vite preview --mode runtime",
     "build:demo": "tsc --noEmit && vite build --mode demo",
-    "sync:assets": "node scripts/sync-splat-assets.mjs",
+    "sync:assets": "node plugins/splatoon3/tools/sync-assets.mjs",
     "demo": "npm run build:demo && vite preview --mode demo --host 127.0.0.1 --port 4173 --strictPort --open /#demo-media"
   },
   "dependencies": {

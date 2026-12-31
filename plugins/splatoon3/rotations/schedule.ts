@@ -6,7 +6,7 @@ import {
   weaponName,
 } from "../model/splatTerms";
 import { stageName } from "../model/stageNames";
-import events from "./events.json";
+import events from "../data/events.json";
 
 function group(title: string, queue?: "挑战" | "开放") {
   return { title, queue, label: queue ? `${title}（${queue}）` : title };
