@@ -51,11 +51,11 @@ node e2e/demoUx.mjs dist-web/index.html
 
 发布后，给 `node e2e/web.mjs` 和 `node e2e/video.mjs` 传入正式站点地址复测。视频测试用 FFmpeg 临时生成素材，加载页面后断网，检查解析、取消、刷新及重连原文件。
 
-[Vercel 配置](../vercel.json)使用 `npm ci --include=dev` 和 `npm run build:web`，静态文件只有 `dist-web/index.html`，另部署日程和上传编号两个独立函数。页面用片段导航，不需要通配重写。本机接口、仓库源文件和缺失路径应返回 404。页面与响应头的连接策略只允许同源、stat.ink、Sendou 的 API 路径、Splashcat 的 GraphQL 入口和 Splatoon3.ink 的排班文件。直接打开下载的 HTML 仍可离线导入文件。
+[Vercel 配置](../vercel.json)使用 `npm ci --include=dev` 和 `npm run build:web`，静态文件只有 `dist-web/index.html`，另部署日程和上传编号两个独立函数。页面用片段导航，不需要通配重写。本机接口、仓库源文件和缺失路径应返回 404。页面与响应头的 `connect-src 'self' https:` 允许同源与 HTTPS 连接，以支持用户主动安装外部插件。社区请求目标另由各适配器限定。模块插件拥有宿主访问权限，只安装可信的包。直接打开下载的 HTML 仍可离线导入文件。
 
 - [构建入口](../vite.config.ts)的 `web` 模式跳过环境文件、`public/`、演示录像和本地插件目录，保留仓库[内置图片](../plugins/splatoon3/assets/previewImages.ts)和[主题纹理](../plugins/splatoon3/assets/previewTextures.css)。新增素材时同步核对署名、目录清单和产物校验。
 - [产物检查](../scripts/check-web.mjs)要求输出目录里只有 HTML，检查连接范围、本机接口隔离与许可，并逐个核对内嵌的 Base64 资源。新增二进制资源应先核实授权并扩展准许范围。检查失败会终止构建。
-- [CLI 上传清单](../.vercelignore)只放行构建输入。新增源码目录时同步清单。不要上传 `.env*`、`.vercel/` 中的凭证、档案备份、模型配置、录像、插件目录或 `splat-assets/` 扩展包。无需在 Vercel 配置模型或社区密钥。与 Cloudflare Workers 共存期间，清单额外放行 `wrangler.json` 和 `worker/*.ts` 供类型检查和产物校验使用，但不会作为 Vercel 路由暴露。
+- [CLI 上传清单](../.vercelignore)只放行构建输入。新增源码目录时同步清单。只上传预装游戏所需的插件源码和资源。不要上传 `.env*`、`.vercel/` 中的凭证、档案备份、模型配置、录像、第三方插件目录、`dist-plugins/` 或 `splat-assets/` 扩展包。无需在 Vercel 配置模型或社区密钥。与 Cloudflare Workers 共存期间，清单额外放行 `wrangler.json` 和 `worker/*.ts` 供类型检查和产物校验使用，但不会作为 Vercel 路由暴露。
 - 普通 `npm run build`、`npm run preview`、`npm run build:app` 和演示版用于本地。它们的产物不可作为公开网页上传。
 
 ## 发布与回退
@@ -79,12 +79,13 @@ Vercel 项目 `sisyphe42s-projects/matchstamp` 已关联 GitHub 仓库 `Sisyphe4
 
 - [Sendou API](https://docs.sendou.ink/api/) 和 [Endpoints](https://docs.sendou.ink/api/endpoints/) 说明令牌资格、用途与选手及比赛的读取范围。查询单独展示，不能代替个人历史导入。
 - [stat.ink v3 路由](https://github.com/fetus-hina/stat.ink/blob/master/config/web/urlRules/api3.php)和[鉴权配置](https://github.com/fetus-hina/stat.ink/blob/master/controllers/ApiV3Controller.php)说明上传编号的预检和 Bearer 鉴权范围。[MDN 跨源资源共享](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)解释了携带鉴权头的跨站请求为何需要预检，因此仅转发这两个无法直连的请求。
-- [Vercel Edge Runtime](https://vercel.com/docs/functions/runtimes/edge) 说明边缘函数入口与标准请求、响应对象。公开排班只需匿名读取 JSON，可与现有上传编号核对函数分开部署。
+- [MDN · AbortController.abort()](https://developer.mozilla.org/en-US/docs/Web/API/AbortController/abort) 说明控制器可以中止请求和响应体读取。日程函数用同一计时器覆盖这两步，在一轮读取结束后取消计时。
+- [Vercel Edge Runtime](https://vercel.com/docs/functions/runtimes/edge) 说明边缘函数入口、请求对象、控制器和计时器。公开排班单独部署，错误分支按名称识别超时，避免依赖运行时的全局构造器。
 - [Using the Node.js Runtime with Vercel Functions](https://vercel.com/docs/functions/runtimes/node-js)说明 `api/` 入口及标准 Fetch 处理方式，适合将两个固定的只读请求集中在一个函数。
 - [MDN deriveKey](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/deriveKey)、[MDN AesGcmParams](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams) 和 [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)用于核对浏览器密钥派生、IV、附加认证数据和迭代次数。使用浏览器原生接口，无需把口令发送到服务器。
 - [MDN persist](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist) 和 [Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)说明持久存储的批准条件和自动清理范围，因此界面展示申请结果并持续提醒备份。
 
 - [Static Configuration with vercel.json](https://vercel.com/docs/project-configuration/vercel-json) 定义安装、构建、输出目录和响应头。把设置纳入版本控制可避免控制台与本地构建入口不一致。
 - [Exclude Files from Deployments with .vercelignore](https://vercel.com/docs/deployments/vercel-ignore) 说明 CLI 上传清单的排除与放行规则。默认排除仓库根目录中的内容可减少误传本机数据的风险。
-- [Supported Node.js Versions on Vercel](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) 列出可选运行时，项目使用与本地验证一致的 Node.js 26。
+- [Supported Node.js Versions on Vercel](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) 列出可选运行时，本地与 GitHub CI 用 Node.js 26，托管函数以实际部署环境为准。
 - [vercel deploy](https://vercel.com/docs/cli/deploy)、[vercel curl](https://vercel.com/docs/cli/curl) 和 [vercel promote](https://vercel.com/docs/cli/promote) 说明首次部署、暂缓分配域名、受保护页面检查与正式切换。先验收同一份生产产物再分配域名，可避免二次构建引入差异。

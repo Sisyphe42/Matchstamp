@@ -327,7 +327,10 @@ export function createScheduleCache(
         error instanceof ReadFailure
           ? error
           : new ReadFailure(
-              error instanceof DOMException && error.name === "TimeoutError"
+              error !== null &&
+                typeof error === "object" &&
+                "name" in error &&
+                error.name === "TimeoutError"
                 ? "timeout"
                 : "network",
             );

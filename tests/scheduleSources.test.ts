@@ -147,6 +147,88 @@ test("公开日程只接受固定匿名读取，合并并发并按剩余时间�
   assert.equal(requests.length, 6);
 });
 
+test("边缘函数无法使用静态超时方法时仍可读取主源和备用日程", async (t) => {
+  const { createSchedulesHandler } = await import("../api/schedules");
+  const data = fixtures(Date.now());
+  const request = new Request(origin + sharedPath);
+  const timeout = Object.getOwnPropertyDescriptor(AbortSignal, "timeout")!;
+  t.after(() => Object.defineProperty(AbortSignal, "timeout", timeout));
+  Object.defineProperty(AbortSignal, "timeout", { value: undefined });
+  for (const useBackup of [false, true]) {
+    const handler = createSchedulesHandler(async (url, init) => {
+      assert.ok(init?.signal);
+      const { host, pathname } = new URL(String(url));
+      if (host === "splatoon3.ink") {
+        if (useBackup) throw new TypeError("offline");
+        return Response.json(data.primary);
+      }
+      if (pathname === "/api/schedule")
+        return Response.json({ result: data.result });
+      return Response.json({
+        results: pathname === "/api/coop-grouping/schedule" ? [data.shift] : [],
+      });
+    });
+    const response = await handler(request);
+    assert.equal(response.status, 200);
+    assert.equal(
+      (await response.json()).provider,
+      useBackup ? "spla3" : undefined,
+    );
+  }
+});
+
+test("日程主源超时会中止请求，备用源单独计时并在成功后清理", async (t) => {
+  const data = fixtures(Date.now());
+  const signals: AbortSignal[] = [];
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const cache = publicScheduleCache(async (url, init) => {
+    const signal = init?.signal;
+    assert.ok(signal);
+    signals.push(signal);
+    const { host, pathname } = new URL(String(url));
+    if (host === "splatoon3.ink")
+      return new Promise<Response>((_, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason));
+      });
+    if (pathname === "/api/schedule")
+      return Response.json({ result: data.result });
+    return Response.json({
+      results: pathname === "/api/coop-grouping/schedule" ? [data.shift] : [],
+    });
+  });
+  const pending = cache.refresh();
+  t.mock.timers.tick(5500);
+  assert.equal(signals[0].aborted, true);
+  assert.equal((await pending).snapshot?.provider, "spla3");
+  assert.equal(signals.length, 4);
+  t.mock.timers.tick(5500);
+  assert.ok(signals.slice(1).every((s) => s === signals[1] && !s.aborted));
+});
+
+test("边缘函数没有 DOMException 时区分超时和网络错误并返回重试时间", async (t) => {
+  const { createSchedulesHandler } = await import("../api/schedules");
+  const request = new Request(origin + sharedPath);
+  const descriptor = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "DOMException",
+  )!;
+  t.after(() => Object.defineProperty(globalThis, "DOMException", descriptor));
+  Object.defineProperty(globalThis, "DOMException", { value: undefined });
+  for (const [error, status] of [
+    [{ name: "TimeoutError" }, 504],
+    [new TypeError("offline"), 502],
+    [null, 502],
+  ] as const) {
+    const handler = createSchedulesHandler(async () => {
+      throw error;
+    });
+    const response = await handler(request);
+    assert.equal(response.status, status);
+    assert.match(response.headers.get("cache-control")!, /no-store/);
+    assert.ok(Number(response.headers.get("retry-after")) > 0);
+  }
+});
+
 test("主源限流时切换到 Spla3，保留重试期限与来源，丢弃所有图片地址", async (t) => {
   let now = Date.now(),
     primary = 0,

@@ -35,8 +35,25 @@ function publicGet(
   return fetcher(["https:", "", site].join("/") + path, init);
 }
 
-async function backup(fetcher: typeof fetch, omitCredentials = false) {
-  const signal = AbortSignal.timeout(5500);
+async function readSource<T>(read: (signal: AbortSignal) => Promise<T>) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5500);
+  try {
+    return await read(controller.signal);
+  } catch (error) {
+    if (controller.signal.aborted && !(error instanceof ReadFailure))
+      throw new ReadFailure("timeout");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function backup(
+  fetcher: typeof fetch,
+  signal: AbortSignal,
+  omitCredentials = false,
+) {
   const get = (path: string) =>
     publicGet(fetcher, "spla3.yuu26.com", path, signal, omitCredentials).then(
       readJson,
@@ -79,13 +96,15 @@ export function publicScheduleCache(
   async function upstream(previous?: Snapshot): Promise<Snapshot> {
     try {
       if (blocked && blocked.after > Date.now()) throw blocked;
-      const primary = await readResponse(
-        await publicGet(
-          fetcher,
-          scheduleSite,
-          schedulePath,
-          AbortSignal.timeout(5500),
-          omitCredentials,
+      const primary = await readSource(async (signal) =>
+        readResponse(
+          await publicGet(
+            fetcher,
+            scheduleSite,
+            schedulePath,
+            signal,
+            omitCredentials,
+          ),
         ),
       );
       ensureCoverage(primary, previous, Date.now());
@@ -94,7 +113,9 @@ export function publicScheduleCache(
       if (error instanceof ReadFailure && error.after > Date.now())
         blocked = error;
       try {
-        const next = await backup(fetcher, omitCredentials);
+        const next = await readSource((signal) =>
+          backup(fetcher, signal, omitCredentials),
+        );
         ensureCoverage(next, previous, Date.now());
         return next;
       } catch (failure) {
