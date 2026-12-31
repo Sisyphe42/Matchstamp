@@ -119,6 +119,7 @@ try {
   console.log(
     "基础网页版通过，已验证单文件托管、主动安装、刷新保留、移除与本机隔离。",
   );
+  await checkCustomUpgrade(browser);
 } finally {
   await browser.close();
 }
@@ -191,4 +192,97 @@ async function checkSourceUpdate(page) {
   page.once("dialog", (dialog) => dialog.accept());
   await button("移除插件 示例插件").click();
   await expect(row).toHaveCount(0);
+}
+
+async function checkCustomUpgrade(browser) {
+  const { packPluginPackage } = await tsImport(
+    "../sdk/v3/package.ts",
+    import.meta.url,
+  );
+  const { examplePath, readBundle, scaffoldV3 } = await tsImport(
+    "../scripts/plugin-catalog.ts",
+    import.meta.url,
+  );
+  const { documents, ...v2 } = readBundle(examplePath);
+  const v3 = scaffoldV3(v2);
+  const files = Object.fromEntries(
+    Object.entries(documents).map(([entry, data]) => [
+      entry,
+      Buffer.from(data, "base64"),
+    ]),
+  );
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  const problems = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  await page.route("**/*", (route) => {
+    if (
+      route.request().url() === url &&
+      route.request().resourceType() === "document"
+    )
+      return route.fulfill({
+        path: "dist-web-base/index.html",
+        contentType: "text/html; charset=utf-8",
+      });
+    if (route.request().url().startsWith("blob:")) return route.continue();
+    problems.push(route.request().resourceType());
+    return route.abort();
+  });
+  const button = (name) =>
+    page.getByRole("button", { name, exact: true }).first();
+  const review = page.getByRole("dialog", { name: "审查并安装插件" });
+  const upload = async (manifest) => {
+    const pkg = await packPluginPackage(manifest, files);
+    await page.getByLabel("选择 .mspkg 插件包").setInputFiles({
+      name: manifest.id + ".mspkg",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from(pkg.bytes),
+    });
+  };
+  const install = async (manifest) => {
+    await upload(manifest);
+    await expect(review).toContainText("档案 v2 · 本机设置 v1");
+    await button("确认安装").click();
+    await expect(review).toBeHidden();
+  };
+  await page.goto(url);
+  await button("添加游戏").click();
+  await page.getByLabel("游戏名称", { exact: true }).fill("联赛验收");
+  await button("创建并切换").click();
+  await button("资料与设置").click();
+  await button("软件设置").click();
+  await install(v2);
+  await button("插件设置").click();
+  await page.locator("#plugin-picker").selectOption(v2.id);
+  await button("训练清单").click();
+  const frame = page.frameLocator(".pluginPage iframe");
+  const input = frame.getByRole("textbox", { name: "训练任务" });
+  await input.fill("保留的旧版训练任务");
+  await input.press("Enter");
+  const task = frame.getByRole("checkbox", { name: "保留的旧版训练任务" });
+  await task.check();
+  await expect(frame.locator("#count")).toContainText("1 / 1");
+  await expect(page.locator(".local")).toHaveText("已保存到本地");
+  await page.reload();
+  await expect(task).toBeChecked();
+  await button("资料与设置").click();
+  await button("软件设置").click();
+  await upload({
+    ...v3,
+    compatibility: { ...v3.compatibility, stateVersion: 2 },
+  });
+  await expect(page.getByText(/已有设置为 v1/)).toBeVisible();
+  await expect(review).toHaveCount(0);
+  await install(v3);
+  await expect(
+    page.locator('[data-plugin-entry="' + v3.id + '"]'),
+  ).toContainText("v" + v3.version);
+  await page.reload();
+  await button("训练清单").click();
+  await expect(task).toBeChecked();
+  expect(problems).toEqual([]);
+  await page.close();
+  console.log("自定义插件通过 v2 到 v3 的设置保留和不兼容替换拦截。");
 }
