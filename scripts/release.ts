@@ -55,6 +55,12 @@ async function inspectRelease(write: boolean) {
       if (edition === "web" || edition === "web-base") {
         if (
           !body.includes("Content-Security-Policy") ||
+          !body
+            .subarray(0, 4096)
+            .includes(
+              `<meta name="matchstamp-release" content="${edition}@${packageInfo.version}">`,
+            ) ||
+          body.includes("/__matchstamp/updates/") ||
           body.includes("/__matchstamp/plugins/catalog") ||
           body.includes("/api/schedules") !== (edition === "web") ||
           body.length > 25 * 1024 * 1024
@@ -62,6 +68,12 @@ async function inspectRelease(write: boolean) {
           throw new Error("网页发行内容不符 " + name);
       } else {
         checkDesktopRelease(body, edition, packageInfo.version);
+        if (
+          !body.includes("/__matchstamp/updates/") ||
+          body.includes("pause-download") ||
+          body.includes("refuse-port")
+        )
+          throw new Error("客户端更新入口或发行源不符 " + name);
         if (!body.includes(JSON.stringify(catalog)))
           throw new Error("客户端与插件清单不符 " + name);
       }

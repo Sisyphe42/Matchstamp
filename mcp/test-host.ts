@@ -7,7 +7,7 @@ import { createServer, preview } from "vite";
 import { buildClient, buildRuntime, desktopExecutable } from "./build";
 import { createRuntimeServer, host, originFor } from "./server";
 
-async function availablePort() {
+export async function availablePort() {
   const probe = reservePort().listen(0, host);
   await once(probe, "listening");
   const addr = probe.address();
