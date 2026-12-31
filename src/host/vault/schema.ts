@@ -10,6 +10,8 @@ import type {
 
 export type { BaseRecord, PluginRecord, VaultPluginState };
 
+export const vaultSchemaVersion = 2 as const;
+
 export const GENERIC_BATTLE_KEYS = [
   "id",
   "title",

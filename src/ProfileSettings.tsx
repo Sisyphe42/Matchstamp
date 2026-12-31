@@ -1,8 +1,13 @@
 import type { Ref } from "react";
 import { HardDrive, Pencil, Users } from "lucide-react";
 import type { GameWorkspaceBridge } from "../sdk/v3";
-import { backup, download, pages, restore, type Scope } from "./core";
-import { gameId, gamesIn, recordCount } from "./games";
+import {
+  BackupImport,
+  MigrationCopy,
+  type RestoreProfiles,
+} from "./BackupImport";
+import { backup, download, pages, type Scope } from "./core";
+import { gameId, recordCount } from "./games";
 import { getRegisteredPlugin } from "./host/registry/builtins";
 import { day } from "./labels";
 import { forgetMedia } from "./mediaCore";
@@ -19,7 +24,9 @@ type Props = {
   notify: (message: string) => void;
   backupButton: Ref<HTMLButtonElement>;
   manage: () => void;
-  restoreProfile: (profile: Profile) => void;
+  restoreProfiles: RestoreProfiles;
+  hasCopy: boolean;
+  removeCopy: () => void;
   resetDemo?: () => void;
   workspaceApi?: GameWorkspaceBridge | null;
   practice?: boolean;
@@ -33,7 +40,9 @@ export function ProfileSettings({
   notify,
   backupButton,
   manage,
-  restoreProfile,
+  restoreProfiles,
+  hasCopy,
+  removeCopy,
   resetDemo,
   workspaceApi,
   practice = false,
@@ -139,55 +148,23 @@ export function ProfileSettings({
                 >
                   备份当前档案
                 </button>
-                <label
-                  className="btn settingBtn"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      e.currentTarget.querySelector("input")?.click();
-                    }
-                  }}
-                >
-                  从备份恢复
-                  <input
-                    hidden
-                    type="file"
-                    accept=".json"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!file) return;
-                      try {
-                        const next = restore(await file.text());
-                        const nextId = gameId(next);
-                        const target =
-                          gamesIn(db).find((g) => g.id === next.game?.id)
-                            ?.name ??
-                          next.game?.name ??
-                          getRegisteredPlugin(nextId)?.manifest.name ??
-                          nextId;
-                        if (
-                          confirm(
-                            "确认恢复至「" +
-                              target +
-                              "」的新档案？共 " +
-                              recordCount(next) +
-                              " 条记录、" +
-                              next.media.length +
-                              " 项素材",
-                          )
-                        )
-                          restoreProfile(next);
-                      } catch {
-                        notify("备份文件无效，未写入数据");
-                      }
-                    }}
-                  />
-                </label>
+                <BackupImport
+                  db={db}
+                  restoreProfiles={restoreProfiles}
+                  notify={notify}
+                />
               </div>
             </div>
           </div>
+          {!practice && (
+            <MigrationCopy
+              key={p.id}
+              id={p.id}
+              available={hasCopy}
+              removed={removeCopy}
+              notify={notify}
+            />
+          )}
           <div className="settingRow">
             <div className="settingInfo">
               <b>本机媒体引用</b>

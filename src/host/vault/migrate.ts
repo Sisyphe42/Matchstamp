@@ -611,6 +611,23 @@ function validMediaAndLinks(
   return true;
 }
 
+export function validateStoredProfile(value: unknown): value is Profile {
+  const records = list((item) => record(item) && id(item.id));
+  return (
+    record(value) &&
+    id(value.id) &&
+    string(value.name) &&
+    !!value.name.trim() &&
+    record(value.prefs) &&
+    maybe(isCustomGame)(value.game) &&
+    [value.battles, value.media, value.history, value.batches].every(records) &&
+    maybe(records)(value.coops) &&
+    maybe(mapping(records))(value.collections) &&
+    maybe(records)(value.aiReviews) &&
+    maybe(strings)(value.highlightReel)
+  );
+}
+
 export function validateProfileV1(value: unknown): value is Profile {
   const battles = new Set<string>();
   const batches = new Set<string>();
@@ -649,7 +666,7 @@ export function validateProfileV1(value: unknown): value is Profile {
   return validMediaAndLinks(p.media, battles, p.highlightReel);
 }
 
-function validProfileV2(value: unknown): value is ProfileV2 {
+export function validateProfileV2(value: unknown): value is ProfileV2 {
   const battles = new Set<string>();
   const batches = new Set<string>();
   if (
@@ -930,7 +947,7 @@ export function validateBackupV2(json: string): {
     const allowedTop = new Set(["type", "version", "profile", "game"]);
     if (
       !Object.keys(data).every((k) => allowedTop.has(k)) ||
-      !validProfileV2(data.profile)
+      !validateProfileV2(data.profile)
     ) {
       throw Error(BACKUP_ERROR);
     }

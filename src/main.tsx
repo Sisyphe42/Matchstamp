@@ -11,7 +11,7 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import { produce } from "immer";
-import { get } from "idb-keyval";
+import { BackupImport } from "./BackupImport";
 import {
   ArrowRight,
   Bookmark,
@@ -126,7 +126,9 @@ import {
 import { ProfileSettings } from "./ProfileSettings";
 import { ReviewList } from "./ReviewList";
 import type { RuntimeHost } from "./runtime/session";
-import { storeKey, Writer, type Vault } from "./storage";
+import { readVault, storageError, Writer, type Vault } from "./storage";
+import { normalizeVaultView } from "./host/vault/open";
+import { vaultSchemaVersion } from "./host/vault/schema";
 import type { Guide, Lesson } from "./tourSteps";
 import { bumpAnalysisGeneration } from "./videoAnalysis";
 import { forgetProfileCredentials } from "./webCredentials";
@@ -233,18 +235,32 @@ function newVault(): Vault {
     // View preferences can be chosen before the first IndexedDB save.
     demo.id = "demo-" + defaultGameId;
     return {
-      schemaVersion: 2,
+      schemaVersion: vaultSchemaVersion,
       profiles: [blank("我的档案"), demo],
       current: demo.id,
       rev: 0,
     };
   }
   const initial = blank("我的档案");
-  return { schemaVersion: 2, profiles: [initial], current: initial.id, rev: 0 };
+  return {
+    schemaVersion: vaultSchemaVersion,
+    profiles: [initial],
+    current: initial.id,
+    rev: 0,
+  };
 }
 
-function App({ initial, firstRun }: { initial: Vault; firstRun: boolean }) {
+function App({
+  initial,
+  firstRun,
+  copies,
+}: {
+  initial: Vault;
+  firstRun: boolean;
+  copies: Set<string>;
+}) {
   const [vault, setDb] = useState(initial);
+  const [migrationCopies, setMigrationCopies] = useState(copies);
   const setup = firstRun && vault === initial;
   const current = useRef(initial);
   const [practice, setPractice] = useState<Vault>();
@@ -1183,6 +1199,20 @@ function App({ initial, firstRun }: { initial: Vault; firstRun: boolean }) {
     resetProfileViewState();
     go(startPage(next));
   }
+  function restoreProfiles(profiles: Profile[]) {
+    if (!profiles.length || writer.stopped) return;
+    clearToast();
+    pendingRouteRef.current = undefined;
+    pendingRestoreViewRef.current = undefined;
+    const fresh = setup && current.current === initial;
+    mutate((draft) => {
+      if (fresh) draft.profiles = [];
+      for (const profile of profiles) activate(draft, profile, true);
+      if (profiles.length > 1) activate(draft, profiles[0]);
+    });
+    resetProfileViewState();
+    go(startPage(profiles[0]));
+  }
   function personal() {
     const next = profilesFor(db, gameId(p)).find((x) => !x.demo);
     switchTo(next || { ...blank("我的档案"), game: p.game }, !next);
@@ -1685,15 +1715,28 @@ function App({ initial, firstRun }: { initial: Vault; firstRun: boolean }) {
             {color.light ? <Moon size={18} /> : <Sun size={18} />}
           </button>
         </header>
-        <h1>选择游戏</h1>
+        <div className="setupTitle">
+          <h1>选择游戏</h1>
+          <BackupImport
+            db={db}
+            restoreProfiles={restoreProfiles}
+            notify={notify}
+            setup
+          />
+        </div>
         <p>
           {webMode
             ? "上传游戏插件，或直接创建自己的游戏。"
             : "下载游戏插件以使用专属功能，或直接创建自己的游戏。"}
         </p>
         {pluginManager}
+        {toast && (
+          <button className="toast" role="status" onClick={clearToast}>
+            {toast}
+          </button>
+        )}
         <small>
-          插件和档案保存在当前浏览器。浏览器可能自动清理站点数据，请定期备份档案。
+          插件和档案保存在当前浏览器。同一地址的旧档案会自动迁移。浏览器可能自动清理站点数据，请定期备份档案。
         </small>
         {gameOpen && (
           <GamePicker
@@ -2129,7 +2172,15 @@ function App({ initial, firstRun }: { initial: Vault; firstRun: boolean }) {
                       notify={notify}
                       backupButton={backupButton}
                       manage={() => swOpen(true)}
-                      restoreProfile={(profile) => switchTo(profile, true)}
+                      restoreProfiles={restoreProfiles}
+                      hasCopy={migrationCopies.has(p.id)}
+                      removeCopy={() =>
+                        setMigrationCopies((previous) => {
+                          const next = new Set(previous);
+                          next.delete(p.id);
+                          return next;
+                        })
+                      }
                       workspaceApi={workspaceBridgeRef.current}
                       practice={!!practice}
                       resetDemo={() => {
@@ -2519,27 +2570,31 @@ function App({ initial, firstRun }: { initial: Vault; firstRun: boolean }) {
   );
 }
 
-function normalizeVaultView(vault: Vault): Vault {
-  const games: Vault["games"] = { ...(vault.games ?? {}) };
-  for (const profile of vault.profiles) {
-    if (profile.game && !Object.hasOwn(games, profile.game.id)) {
-      games[profile.game.id] = profile.game;
-    }
-  }
-  return { ...vault, schemaVersion: 2, games };
-}
-
-get<Vault>(storeKey)
-  .then((v) => {
+readVault()
+  .then(({ vault: v, copies }) => {
     setRemovedBuiltins(v?.pluginState?.removedBuiltins ?? []);
-    const loaded = v ? upgradeVault(v) : newVault();
+    const loaded = v ? upgradeVault(v) : normalizeVaultView(newVault());
     const firstRun = !v && !getRegisteredPlugin(defaultGameId);
-    root.render(<App initial={normalizeVaultView(loaded)} firstRun={firstRun} />);
+    root.render(<App initial={loaded} firstRun={firstRun} copies={copies} />);
   })
-  .catch(() =>
+  .catch((error) =>
     root.render(
-      <p>
-        无法读取本地存储。请在允许本地存储的 Edge 或 Chrome 普通窗口中打开。
-      </p>,
+      <main className="pluginSetup">
+        <header>
+          <div role="img" aria-label="Matchstamp" className="setupBrand" />
+          {supportsUpdates() && <SoftwareUpdate blocked={() => ""} />}
+        </header>
+        <h1>无法打开本地档案</h1>
+        <p role="alert">
+          {storageError(error)} 已暂停写入，请保留此浏览器的站点数据。
+        </p>
+        <button
+          type="button"
+          className="btn primary"
+          onClick={() => location.reload()}
+        >
+          重新载入
+        </button>
+      </main>,
     ),
   );

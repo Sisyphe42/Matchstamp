@@ -23,6 +23,13 @@
   margin: 20px 2px;
   line-height: 1.7;
 }
+.pluginSetup .setupTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .pluginSetup .settingsCard .settingRow {
   padding-block: 20px;
 }

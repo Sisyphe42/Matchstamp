@@ -9,6 +9,7 @@ import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { chromium, expect } from "@playwright/test";
 import packageInfo from "../package.json" with { type: "json" };
+import type { Vault } from "../src/storage";
 import {
   formatScoopManifest,
   scoopFile,
@@ -191,6 +192,61 @@ try {
     await app!.stop();
     app = undefined;
   };
+  const historical: Vault = JSON.parse(
+    await readFile("tests/fixtures/vault-0.1.0.json", "utf8"),
+  );
+  const oldPage = await browser.newPage({ reducedMotion: "reduce" });
+  const legacyAddress = origin + "/previous";
+  await oldPage.route(legacyAddress, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html>" }),
+  );
+  await oldPage.goto(legacyAddress);
+  await oldPage.evaluate(async (snapshot) => {
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open("keyval-store", 1);
+      request.onupgradeneeded = () =>
+        request.result.createObjectStore("keyval");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction("keyval", "readwrite");
+        tx.objectStore("keyval").put(snapshot, "inkarchive.v1");
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onabort = () => reject(tx.error);
+      };
+    });
+  }, historical);
+  await oldPage.goto("about:blank");
+  const checkHistorical = async () => {
+    await oldPage.goto(origin);
+    await expect(oldPage.locator(".shell .profile")).toContainText(
+      historical.profiles[0].name,
+    );
+    const stored = await oldPage.evaluate(
+      () =>
+        new Promise<Vault>((resolve, reject) => {
+          const request = indexedDB.open("keyval-store");
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            const db = request.result;
+            const read = db
+              .transaction("keyval")
+              .objectStore("keyval")
+              .get("inkarchive.v1");
+            read.onsuccess = () => resolve(read.result);
+            read.onerror = () => reject(read.error);
+            db.close();
+          };
+        }),
+    );
+    assert.equal(stored.schemaVersion, 2);
+    assert.equal(stored.current, historical.current);
+    assert.deepEqual(stored.profiles, historical.profiles);
+    return stored;
+  };
   await scoop("install", url);
   assert.ok(existsSync(shim));
   await assert.rejects(
@@ -198,6 +254,19 @@ try {
     (error: { stderr?: string }) => !!error.stderr?.includes("65535"),
   );
   await start();
+  const migrated = await checkHistorical();
+  assert.equal(migrated.rev, historical.rev + 1);
+  await expect(oldPage.getByLabel("缺少游戏插件")).toBeVisible();
+  await oldPage.getByRole("button", { name: "前往插件管理安装" }).click();
+  await oldPage.locator("[data-catalog-entry] button").first().click();
+  const install = oldPage.getByRole("dialog", { name: "审查并安装插件" });
+  await install.getByRole("checkbox").check();
+  await install.getByRole("button", { name: "确认安装" }).click();
+  await expect(
+    oldPage.getByRole("button", { name: "日程", exact: true }),
+  ).toBeVisible();
+  await oldPage.goto("about:blank");
+  console.log("Scoop 首次启动识别同一浏览器中的旧档案，插件缺失时数据完好。");
   const check = "**" + updatePath + "check";
   await page.route(check, (route) =>
     route.fulfill({ json: { version: "1000000.0.0", manager: "scoop" } }),
@@ -232,12 +301,18 @@ try {
   corrupt = false;
   await scoop("update", "matchstamp");
   await start();
+  const upgraded = await checkHistorical();
+  await expect(
+    oldPage.getByRole("button", { name: "日程", exact: true }),
+  ).toBeVisible();
+  await oldPage.goto("about:blank");
   await expect(profile).toContainText("我的档案", { timeout: 30_000 });
   await expect(button("日程")).toBeVisible();
   await stop();
   await scoop("uninstall", "matchstamp");
   assert.ok(!existsSync(shim) && !existsSync(installed));
   app = await desktop(port);
+  assert.deepEqual(await checkHistorical(), upgraded);
   await page.goto(origin);
   await expect(page.locator("html")).not.toHaveAttribute(
     "data-update-manager",

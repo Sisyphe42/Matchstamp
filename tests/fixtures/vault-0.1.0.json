@@ -1,0 +1,137 @@
+{
+  "current": "personal",
+  "profiles": [
+    {
+      "id": "personal",
+      "name": "旧版个人",
+      "battles": [
+        {
+          "id": "sample-18",
+          "source": "演示",
+          "time": 1789041960000,
+          "duration": 144,
+          "mode": "hoko",
+          "lobby": "bankara_open",
+          "stage": "竹蛏疏洪道",
+          "weapon": "斯普拉射击枪",
+          "version": "5.0.0",
+          "result": "win",
+          "ko": true,
+          "kills": 7,
+          "assists": 3,
+          "deaths": 5,
+          "specials": 3,
+          "ink": 674,
+          "ours": 100,
+          "theirs": 42,
+          "scoreUnit": "分",
+          "favorite": true,
+          "notes": "最后一波推进时和队友一起进场，想再看一次。",
+          "tags": [
+            "推进"
+          ],
+          "players": [
+            [
+              {
+                "name": "我",
+                "me": true,
+                "weapon": "斯普拉射击枪",
+                "kills": 7,
+                "assists": 3,
+                "deaths": 5,
+                "specials": 3,
+                "ink": 674,
+                "disconnected": false
+              },
+              {
+                "name": "选手 2",
+                "me": false,
+                "weapon": "斯普拉滚筒",
+                "kills": 1,
+                "assists": 1,
+                "deaths": 6,
+                "specials": 2,
+                "ink": 647,
+                "disconnected": false
+              },
+              {
+                "name": "选手 3",
+                "me": false,
+                "weapon": "电动马达滚筒",
+                "kills": 2,
+                "assists": 2,
+                "deaths": 6,
+                "specials": 3,
+                "ink": 664,
+                "disconnected": false
+              },
+              {
+                "name": "选手 4",
+                "me": false,
+                "weapon": "新叶射击枪",
+                "kills": 3,
+                "assists": 3,
+                "deaths": 6,
+                "specials": 4,
+                "ink": 681,
+                "disconnected": false
+              }
+            ],
+            [
+              {
+                "name": "选手 5",
+                "me": false,
+                "weapon": "斯普拉滚筒",
+                "kills": 1,
+                "assists": 0,
+                "deaths": 6,
+                "specials": 1,
+                "ink": 642,
+                "disconnected": false
+              },
+              {
+                "name": "选手 6",
+                "me": false,
+                "weapon": "电动马达滚筒",
+                "kills": 2,
+                "assists": 1,
+                "deaths": 7,
+                "specials": 2,
+                "ink": 659,
+                "disconnected": false
+              },
+              {
+                "name": "选手 7",
+                "me": false,
+                "weapon": "新叶射击枪",
+                "kills": 3,
+                "assists": 2,
+                "deaths": 8,
+                "specials": 3,
+                "ink": 676,
+                "disconnected": false
+              },
+              {
+                "name": "选手 8",
+                "me": false,
+                "weapon": "窄域标记枪",
+                "kills": 4,
+                "assists": 3,
+                "deaths": 2,
+                "specials": 4,
+                "ink": 693,
+                "disconnected": false
+              }
+            ]
+          ]
+        }
+      ],
+      "media": [],
+      "batches": [],
+      "history": [],
+      "prefs": {}
+    }
+  ],
+  "rev": 9,
+  "commit": "early"
+}
