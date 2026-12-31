@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Download,
   FolderSync,
   Globe,
+  Gamepad2,
+  Plus,
   Puzzle,
   RefreshCw,
   ShieldAlert,
@@ -9,17 +12,20 @@ import {
   Upload,
 } from "lucide-react";
 import { Modal } from "../../Modal";
+import { catalog } from "./catalog";
 import type { Vault } from "../../storage";
 import {
   approvalSignature,
   commitInstall,
   directorySnapshotStamp,
+  previewFromCatalog,
   previewFromDirectoryHandle,
   previewFromFile,
   previewFromUrl,
   syncFromLocalDir,
   type DirectoryHandleLike,
   type InstallPreview,
+  type PreparedInstall,
 } from "./installers";
 import {
   deleteInstalledPackage,
@@ -43,18 +49,20 @@ export type ManagedPluginEntry = {
 
 const SOURCE_LABELS: Record<PluginInstallSource, string> = {
   builtin: "预装",
+  catalog: "发行版",
   upload: "本地上传",
   "dev-sync": "目录同步",
   url: "URL 下载",
 };
 
 type Props = {
+  onCreateGame?: () => void;
   entries: ManagedPluginEntry[];
   localServer: boolean;
   webMode: boolean;
   mutateVault: (change: (draft: Vault) => void) => void;
   onInstalled: (
-    record: InstalledPluginRecord,
+    prepared: PreparedInstall,
     previous?: InstalledPluginRecord,
   ) => Promise<void> | void;
   onRollback?: () => Promise<void> | void;
@@ -69,6 +77,7 @@ function formatBytes(bytes: number): string {
 }
 
 export function PluginManager({
+  onCreateGame,
   entries,
   localServer,
   webMode,
@@ -80,6 +89,8 @@ export function PluginManager({
 }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [downloading, setDownloading] = useState<string>();
+  const [expanded, setExpanded] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean }>();
   const [preview, setPreview] = useState<InstallPreview>();
   const [riskAccepted, setRiskAccepted] = useState(false);
@@ -101,6 +112,17 @@ export function PluginManager({
     typeof (window as { showDirectoryPicker?: unknown }).showDirectoryPicker ===
       "function";
   const onlineDownload = localServer || webMode;
+  const available = localServer
+    ? catalog.filter(
+        (item) =>
+          !entries.some(
+            (entry) =>
+              entry.id === item.id &&
+              !entry.loadError &&
+              entry.sha256 === item.sha256,
+          ),
+      )
+    : [];
 
   const normalizeDirPath = (raw: string) =>
     "path:" + raw.trim().replaceAll("\\", "/").replace(/\/+$/, "");
@@ -122,13 +144,14 @@ export function PluginManager({
     preservePermissions: boolean,
   ) => {
     const previous = await getInstalledPackage(candidate.manifest.id);
-    const record = await commitInstall(candidate, mutateVault, {
+    const prepared = await commitInstall(candidate, mutateVault, {
       localServer,
       preservePermissions,
       deferClearBuiltinRemoved: true,
     });
+    const { record } = prepared;
     try {
-      await onInstalled(record, previous);
+      await onInstalled(prepared, previous);
     } catch (error) {
       if (previous) {
         await saveInstalledPackage(previous);
@@ -213,8 +236,12 @@ export function PluginManager({
     };
   }, [watching, dirHandle, localServer, localDir, busy, preview]);
 
-  async function runPreview(task: () => Promise<InstallPreview>) {
+  async function runPreview(
+    task: () => Promise<InstallPreview>,
+    catalogId?: string,
+  ) {
     setBusy(true);
+    setDownloading(catalogId);
     setMessage(undefined);
     try {
       const result = await task();
@@ -226,6 +253,7 @@ export function PluginManager({
         error: true,
       });
     } finally {
+      setDownloading(undefined);
       setBusy(false);
     }
   }
@@ -314,25 +342,79 @@ export function PluginManager({
       id="runtime-plugins"
       aria-label="插件管理"
     >
-      <h2 className="settingsGroupTitle">
-        <Puzzle size={15} aria-hidden="true" />
-        插件管理
-      </h2>
+      {!onCreateGame && (
+        <h2 className="settingsGroupTitle">
+          <Puzzle size={15} aria-hidden="true" />
+          插件管理
+        </h2>
+      )}
       <div className="settingsCard">
-        {entries.length === 0 ? (
+        {available.map((item) => (
+          <div
+            className="settingRow catalogItem"
+            key={item.id}
+            data-catalog-entry={item.id}
+          >
+            <Gamepad2 size={24} aria-hidden="true" />
+            <div className="settingInfo">
+              <b>{item.name}</b>
+              <small>
+                v{item.version} · {formatBytes(item.bytes)}
+              </small>
+            </div>
+            <button
+              type="button"
+              className="btn primary catalogInstall"
+              disabled={busy}
+              aria-busy={downloading === item.id}
+              aria-label={`下载并安装 ${item.name}`}
+              onClick={() =>
+                void runPreview(() => previewFromCatalog(item), item.id)
+              }
+            >
+              <Download size={16} aria-hidden="true" />
+              {downloading === item.id ? "下载校验中" : "下载并安装"}
+            </button>
+          </div>
+        ))}
+        {onCreateGame && (
+          <div className="settingRow catalogItem">
+            <Plus size={24} aria-hidden="true" />
+            <div className="settingInfo">
+              <b>自建游戏</b>
+              <small>直接手记对局、关联录像和复盘。</small>
+            </div>
+            <button
+              className={available.length ? "btn" : "btn primary"}
+              disabled={busy}
+              onClick={onCreateGame}
+            >
+              添加游戏
+            </button>
+          </div>
+        )}
+        {!onCreateGame && !available.length && entries.length === 0 ? (
           <div className="settingRow">
             <div className="settingInfo">
               <b>当前没有已安装插件</b>
-              <small>可通过下方上传 .mspkg 包、目录同步或 HTTPS 链接安装。</small>
+              <small>
+                可通过下方上传 .mspkg 包、目录同步或 HTTPS 链接安装。
+              </small>
             </div>
           </div>
         ) : (
           entries.map((entry) => (
-            <div className="settingRow" key={entry.id} data-plugin-entry={entry.id}>
+            <div
+              className="settingRow"
+              key={entry.id}
+              data-plugin-entry={entry.id}
+            >
               <div className="settingInfo">
                 <b className="pluginMetaLine">
                   <span>{entry.name}</span>
-                  <span className="pluginBadge">{SOURCE_LABELS[entry.source]}</span>
+                  <span className="pluginBadge">
+                    {SOURCE_LABELS[entry.source]}
+                  </span>
                   <span className="pluginBadge muted">
                     {entry.runtime === "module" ? "模块级 v3" : "沙箱"}
                   </span>
@@ -344,7 +426,9 @@ export function PluginManager({
                 </b>
                 <small>
                   {entry.id} · v{entry.version}
-                  {entry.sha256 ? ` · SHA-256 ${entry.sha256.slice(0, 12)}` : ""}
+                  {entry.sha256
+                    ? ` · SHA-256 ${entry.sha256.slice(0, 12)}`
+                    : ""}
                   {entry.loadError ? ` · ${entry.loadError}` : ""}
                 </small>
               </div>
@@ -362,10 +446,14 @@ export function PluginManager({
           ))
         )}
 
-        <div className="settingRow">
+        <div className="settingRow pluginUpload">
           <div className="settingInfo">
-            <b>本地上传 .mspkg</b>
-            <small>从本机选择经过校验的插件包安装，兼容 v2 沙箱与 v3 模块插件。</small>
+            <b>{onCreateGame ? "已有 .mspkg 文件" : "本地上传 .mspkg"}</b>
+            {!onCreateGame && (
+              <small>
+                从本机选择经过校验的插件包安装，兼容 v2 沙箱与 v3 模块插件。
+              </small>
+            )}
           </div>
           <div className="settingControl">
             <input
@@ -392,138 +480,148 @@ export function PluginManager({
           </div>
         </div>
 
-        <div className="settingRow stackRow">
-          <div className="settingInfo">
-            <b>开发目录同步</b>
-            <small>
-              {localServer
-                ? "可填写本机插件目录路径或选择浏览器目录，修改后可自动热更新。"
-                : canPickDirectory
-                  ? "选择包含 plugin.json 的本机目录并校验打包，支持变更监测。"
-                  : "当前浏览器不支持直接选择目录，请使用本机版或上传 .mspkg。"}
-            </small>
-          </div>
-          <div className="pluginInstallGrid">
-            {localServer && (
+        {onCreateGame && (
+          <button
+            className="moreInstallOptions"
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? "收起其他安装方式" : "其他安装方式"}
+          </button>
+        )}
+        {(!onCreateGame || expanded) && (
+          <>
+            <div className="settingRow stackRow">
+              <div className="settingInfo">
+                <b>开发目录同步</b>
+                <small>
+                  {localServer
+                    ? "可填写本机插件目录路径或选择浏览器目录，修改后可自动热更新。"
+                    : canPickDirectory
+                      ? "选择包含 plugin.json 的本机目录并校验打包，支持变更监测。"
+                      : "当前浏览器不支持直接选择目录，请使用本机版或上传 .mspkg。"}
+                </small>
+              </div>
+              <div className="pluginInstallGrid">
+                {localServer && (
+                  <div className="pluginInlineForm">
+                    <input
+                      type="text"
+                      aria-label="本机插件目录路径"
+                      placeholder="例如 D:\plugins\my-game"
+                      value={localDir}
+                      onChange={(e) => {
+                        invalidateDevWatch(true);
+                        setLocalDir(e.target.value);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btn settingBtn"
+                      disabled={busy || !localDir.trim()}
+                      onClick={() =>
+                        void runPreview(() => syncFromLocalDir(localDir))
+                      }
+                    >
+                      <FolderSync size={14} aria-hidden="true" />
+                      同步目录
+                    </button>
+                  </div>
+                )}
+                <div className="pluginInlineForm">
+                  {canPickDirectory && (
+                    <button
+                      type="button"
+                      className="btn settingBtn"
+                      disabled={busy}
+                      onClick={() => void handlePickDirectory()}
+                    >
+                      <FolderSync size={14} aria-hidden="true" />
+                      {dirHandle ? `重选目录 (${dirHandle.name})` : "选择目录"}
+                    </button>
+                  )}
+                  {(dirHandle || (localServer && localDir.trim())) && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn settingBtn"
+                        disabled={busy}
+                        onClick={() =>
+                          void runPreview(() =>
+                            dirHandle
+                              ? previewFromDirectoryHandle(dirHandle)
+                              : syncFromLocalDir(localDir),
+                          )
+                        }
+                      >
+                        <RefreshCw size={14} aria-hidden="true" />
+                        重新校验
+                      </button>
+                      <label className="settingToggleLabel">
+                        <input
+                          type="checkbox"
+                          className="settingToggleInput"
+                          checked={watching}
+                          onChange={(e) => {
+                            if (!e.target.checked) watchGenRef.current++;
+                            setWatching(e.target.checked);
+                          }}
+                        />
+                        <span>自动监测变更</span>
+                      </label>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="settingRow stackRow">
+              <div className="settingInfo">
+                <b>URL 网络下载</b>
+                <small>
+                  {onlineDownload
+                    ? "仅支持 HTTPS 插件包直链；下载后需核对权限与 SHA-256 再安装，不发送 Cookie。"
+                    : "离线单文件版已禁用网络下载，请使用本地上传 .mspkg。"}
+                </small>
+              </div>
               <div className="pluginInlineForm">
                 <input
-                  type="text"
-                  aria-label="本机插件目录路径"
-                  placeholder="例如 D:\plugins\my-game"
-                  value={localDir}
-                  onChange={(e) => {
-                    invalidateDevWatch(true);
-                    setLocalDir(e.target.value);
-                  }}
+                  type="url"
+                  aria-label="插件包 HTTPS 链接"
+                  placeholder="输入 .mspkg 下载地址"
+                  disabled={!onlineDownload || busy}
+                  value={pluginUrl}
+                  onChange={(e) => setPluginUrl(e.target.value)}
                 />
                 <button
                   type="button"
                   className="btn settingBtn"
-                  disabled={busy || !localDir.trim()}
+                  disabled={!onlineDownload || busy || !pluginUrl.trim()}
                   onClick={() =>
-                    void runPreview(() => syncFromLocalDir(localDir))
+                    void runPreview(() =>
+                      previewFromUrl(pluginUrl, { localServer, webMode }),
+                    )
                   }
                 >
-                  <FolderSync size={14} aria-hidden="true" />
-                  同步目录
+                  <Globe size={14} aria-hidden="true" />
+                  拉取并校验
                 </button>
               </div>
-            )}
-            <div className="pluginInlineForm">
-              {canPickDirectory && (
-                <button
-                  type="button"
-                  className="btn settingBtn"
-                  disabled={busy}
-                  onClick={() => void handlePickDirectory()}
-                >
-                  <FolderSync size={14} aria-hidden="true" />
-                  {dirHandle ? `重选目录 (${dirHandle.name})` : "选择目录"}
-                </button>
-              )}
-              {(dirHandle || (localServer && localDir.trim())) && (
-                <>
-                  <button
-                    type="button"
-                    className="btn settingBtn"
-                    disabled={busy}
-                    onClick={() =>
-                      void runPreview(() =>
-                        dirHandle
-                          ? previewFromDirectoryHandle(dirHandle)
-                          : syncFromLocalDir(localDir),
-                      )
-                    }
-                  >
-                    <RefreshCw size={14} aria-hidden="true" />
-                    重新校验
-                  </button>
-                  <label className="settingToggleLabel">
-                    <input
-                      type="checkbox"
-                      className="settingToggleInput"
-                      checked={watching}
-                      onChange={(e) => {
-                      if (!e.target.checked) watchGenRef.current++;
-                      setWatching(e.target.checked);
-                    }}
-                    />
-                    <span>自动监测变更</span>
-                  </label>
-                </>
-              )}
             </div>
-          </div>
-        </div>
-
-        <div className="settingRow stackRow">
-          <div className="settingInfo">
-            <b>URL 网络下载</b>
-            <small>
-              {onlineDownload
-                ? "仅支持 HTTPS 插件包直链；下载后需核对权限与 SHA-256 再安装，不发送 Cookie。"
-                : "离线单文件版已禁用网络下载，请使用本地上传 .mspkg。"}
-            </small>
-          </div>
-          <div className="pluginInlineForm">
-            <input
-              type="url"
-              aria-label="插件包 HTTPS 链接"
-              placeholder="输入 .mspkg 下载地址"
-              disabled={!onlineDownload || busy}
-              value={pluginUrl}
-              onChange={(e) => setPluginUrl(e.target.value)}
-            />
-            <button
-              type="button"
-              className="btn settingBtn"
-              disabled={!onlineDownload || busy || !pluginUrl.trim()}
-              onClick={() =>
-                void runPreview(() =>
-                  previewFromUrl(pluginUrl, { localServer, webMode }),
-                )
-              }
-            >
-              <Globe size={14} aria-hidden="true" />
-              拉取并校验
-            </button>
-          </div>
-        </div>
-
-        {message && (
-          <div className="settingRow">
-            <p
-              className={
-                "pluginManagerNotice" + (message.error ? " error" : "")
-              }
-              role="status"
-            >
-              {message.text}
-            </p>
-          </div>
+          </>
         )}
       </div>
 
+      {message && !preview && (message.error || watching || onCreateGame) && (
+        <button
+          type="button"
+          className="toast pluginManagerNotice"
+          onClick={() => setMessage(undefined)}
+        >
+          <span role={message.error ? "alert" : "status"}>{message.text}</span>
+        </button>
+      )}
       {preview && (
         <Modal
           title="审查并安装插件"
@@ -532,6 +630,12 @@ export function PluginManager({
           }}
         >
           <div className="pluginReviewBox">
+            {preview.source === "catalog" && (
+              <p className="catalogVerified">
+                已核对本版插件清单和
+                SHA-256。安装后仅在当前浏览器的这个地址可用。
+              </p>
+            )}
             <dl className="pluginReviewMeta">
               <dt>名称</dt>
               <dd>{preview.manifest.name}</dd>
@@ -573,7 +677,8 @@ export function PluginManager({
             {entries.some((e) => e.id === preview.manifest.id) && (
               <div className="pluginReviewWarn" role="status">
                 <div>
-                  将替换已安装的同 ID 插件（{preview.manifest.id}），此前授予的数据读取权限将被重置。
+                  将替换已安装的同 ID 插件（{preview.manifest.id}
+                  ），此前授予的数据读取权限将被重置。
                 </div>
               </div>
             )}
@@ -610,8 +715,15 @@ export function PluginManager({
                 disabled={busy || (preview.highPrivilege && !riskAccepted)}
                 onClick={() => void handleConfirmInstall()}
               >
-                确认安装
+                {busy ? "安装中…" : "确认安装"}
               </button>
+            </div>
+            <div className="pluginInstallError" role="status">
+              {message?.error && (
+                <span className="settingError" role="alert">
+                  {message.text}
+                </span>
+              )}
             </div>
           </div>
         </Modal>

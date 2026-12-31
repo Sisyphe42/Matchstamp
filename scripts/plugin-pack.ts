@@ -6,6 +6,7 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
+import packageInfo from "../package.json" with { type: "json" };
 import { join, relative, resolve, sep } from "node:path";
 import { isSafeRelPath, parseAnyPluginManifest } from "../sdk/v3/manifest";
 import {
@@ -129,10 +130,13 @@ function readManifest(pluginDir: string) {
   return parseAnyPluginManifest(JSON.parse(text));
 }
 
-async function main() {
-  const { target, outDir } = parseArgs(process.argv.slice(2));
-  const pluginDir = resolvePluginDir(target);
+async function pack({ target, outDir }: ReturnType<typeof parseArgs>, release = false) {
+  const pluginDir = resolvePluginDir(release ? resolve("plugins", target) : target);
   const manifest = readManifest(pluginDir);
+  if (release && (
+    manifest.apiVersion !== 3 || manifest.runtime !== "module" ||
+    manifest.id !== target || !manifest.builtin || existsSync(join(pluginDir, manifest.entry))
+  )) throw new Error("发布目录必须使用审核过的模块插件源码 " + target);
   const useModuleBuild =
     manifest.apiVersion === 3 &&
     manifest.runtime === "module" &&
@@ -185,6 +189,17 @@ async function main() {
   );
   console.log(`校验文件 ${sumsPath}`);
   console.log(`SHA-256 ${verified.sha256}`);
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  if (args.length === 1 && args[0] === "--catalog") {
+    for (const target of packageInfo.distribution.plugins) {
+      await pack({ target, outDir: resolve("dist-plugins") }, true);
+    }
+  } else {
+    await pack(parseArgs(args));
+  }
 }
 
 main().catch((error) => {

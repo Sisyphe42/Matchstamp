@@ -43,7 +43,7 @@ import type {
   GameWorkspaceRouteState,
   SearchHit,
 } from "../sdk/v3";
-import { unpackPluginPackage } from "../sdk/v3";
+import { sha256Hex, unpackPluginPackage } from "../sdk/v3";
 import { AiLauncher, type LaunchReview } from "./ai/context";
 import { AppSettings, upgradeVault, type RailMode } from "./AppSettings";
 import { useColorMode } from "./colorMode";
@@ -94,7 +94,7 @@ import {
   markBuiltinRemoved,
   type InstalledPluginRecord,
 } from "./host/registry/store";
-import { revokePluginReadAccess } from "./host/registry/installers";
+import { revokePluginReadAccess, type PreparedInstall } from "./host/registry/installers";
 import {
   formatHash,
   parseHash,
@@ -242,8 +242,9 @@ function newVault(): Vault {
   return { schemaVersion: 2, profiles: [initial], current: initial.id, rev: 0 };
 }
 
-function App({ initial }: { initial: Vault }) {
+function App({ initial, firstRun }: { initial: Vault; firstRun: boolean }) {
   const [vault, setDb] = useState(initial);
+  const setup = firstRun && vault === initial;
   const current = useRef(initial);
   const [practice, setPractice] = useState<Vault>();
   const practiceRef = useRef<Vault | undefined>(undefined);
@@ -307,7 +308,7 @@ function App({ initial }: { initial: Vault }) {
     await disposeEntryList(entries);
   }, [disposeEntryList]);
 
-  const reloadDynamicPlugins = useCallback(async (): Promise<{
+  const reloadDynamicPlugins = useCallback(async (prepared?: PreparedInstall): Promise<{
     activeModuleIds: Set<string>;
     errors: Record<string, string>;
   }> => {
@@ -347,7 +348,12 @@ function App({ initial }: { initial: Vault }) {
       }
       try {
         const existingEntry = loadedModulesRef.current.get(rec.id);
-        const unpacked = await unpackPluginPackage(rec.packageBytes);
+        const fresh = prepared?.record.id === rec.id && prepared.record.sha256 === rec.sha256
+          ? prepared
+          : undefined;
+        const unpacked = fresh
+          ? { manifest: fresh.record.manifest, sha256: await sha256Hex(rec.packageBytes) }
+          : await unpackPluginPackage(rec.packageBytes);
         if (unpacked.sha256 !== rec.sha256) {
           throw new Error("插件包 SHA-256 与安装记录不一致");
         }
@@ -384,7 +390,9 @@ function App({ initial }: { initial: Vault }) {
           activeModuleIds.add(rec.id);
           continue;
         }
-        const loaded = await loadUnpackedPlugin(unpacked, { localServer });
+        const loaded = "files" in unpacked
+          ? await loadUnpackedPlugin(unpacked, { localServer })
+          : fresh!.loaded;
         if (gen !== reloadGenRef.current) {
           try {
             await loaded.module.dispose?.();
@@ -456,6 +464,17 @@ function App({ initial }: { initial: Vault }) {
     syncDynamicModulePlugins(
       [...nextModules.values()].map((item) => item.module),
     );
+    if (activeModuleIds.size) {
+      const previous = current.current;
+      const next =
+        firstRun && previous === initial && activeModuleIds.has(defaultGameId)
+          ? normalizeVaultView(newVault())
+          : upgradeVault(previous);
+      if (next !== previous) {
+        current.current = next;
+        setDb(next);
+      }
+    }
     bumpAnalysisGeneration();
     setDynamicRecords(records);
     setDynamicBundled(bundled);
@@ -464,7 +483,7 @@ function App({ initial }: { initial: Vault }) {
     setPluginsLoaded(true);
     await disposeEntryList(previousEntries);
     return { activeModuleIds, errors };
-  }, [localServer, disposeEntryList]);
+  }, [localServer, disposeEntryList, firstRun, initial]);
 
   useEffect(() => {
     void reloadDynamicPlugins();
@@ -487,8 +506,13 @@ function App({ initial }: { initial: Vault }) {
     for (const id of removedBuiltins) {
       if (!loadedDynamicModuleIds.has(id)) missing.add(id);
     }
+    for (const profile of vault.profiles) {
+      if (!profile.game && !getRegisteredPlugin(gameId(profile), { removedBuiltins })) {
+        missing.add(gameId(profile));
+      }
+    }
     return missing;
-  }, [removedBuiltins, loadedDynamicModuleIds]);
+  }, [removedBuiltins, loadedDynamicModuleIds, vault.profiles]);
 
   const availableGameIds = useMemo(() => {
     const ids = new Set(gamesIn(vault).map((g) => g.id));
@@ -899,7 +923,7 @@ function App({ initial }: { initial: Vault }) {
     (route: CanonicalRoute) => {
       const resolved = resolveRoute(route, current.current, {
         availableGameIds,
-        removedBuiltins,
+        removedBuiltins: missingPluginIds,
       });
       if (resolved.status === "missing-plugin") {
         const nextProfile =
@@ -986,14 +1010,14 @@ function App({ initial }: { initial: Vault }) {
         setRouteApplyTick((n) => n + 1);
       }
     },
-    [availableGameIds, removedBuiltins, currentGameId],
+    [availableGameIds, removedBuiltins, missingPluginIds, currentGameId],
   );
 
   const applyCanonicalRouteRef = useRef(applyCanonicalRoute);
   applyCanonicalRouteRef.current = applyCanonicalRoute;
 
   useEffect(() => {
-    if (!pluginsLoaded) return;
+    if (!pluginsLoaded || setup) return;
     const enter = () => {
       if (practice) return;
       const rawHash = location.hash;
@@ -1023,7 +1047,7 @@ function App({ initial }: { initial: Vault }) {
     routeReady.current = true;
     window.addEventListener("hashchange", enter);
     return () => window.removeEventListener("hashchange", enter);
-  }, [practice, pluginsLoaded]);
+  }, [practice, pluginsLoaded, setup]);
 
   useEffect(() => {
     if (
@@ -1397,7 +1421,7 @@ function App({ initial }: { initial: Vault }) {
   const openTab = (tab: PluginTab) => go(tabRoute(tab));
 
   const runtimeHost: RuntimeHost | undefined =
-    Runtime && !practice && !error
+    Runtime && !practice && !error && !isMissingPlugin
       ? {
           current() {
             const v = current.current;
@@ -1550,10 +1574,7 @@ function App({ initial }: { initial: Vault }) {
     </>
   );
 
-  const awaitingRemovedBuiltinLoad =
-    !pluginsLoaded && removedBuiltins.has(currentGameId) && !practice;
-
-  if (awaitingRemovedBuiltinLoad) {
+  if (!pluginsLoaded) {
     return (
       <main className="desk">
         <div className="panel" role="status">
@@ -1603,6 +1624,82 @@ function App({ initial }: { initial: Vault }) {
             重新载入已保存版本
           </button>
         </div>
+      </main>
+    );
+  }
+
+  const pluginManager = !practice && (
+    <PluginManager
+      entries={managedEntries}
+      localServer={localServer}
+      webMode={webMode}
+      onCreateGame={setup ? () => setGameOpen(true) : undefined}
+      mutateVault={setup ? () => {} : mutate}
+      onInstalled={async (prepared, previous) => {
+        const { record } = prepared;
+        const { activeModuleIds, errors } = await reloadDynamicPlugins(prepared);
+        const requiresModule =
+          record.manifest.apiVersion === 3 && record.manifest.runtime === "module";
+        if ((requiresModule && !activeModuleIds.has(record.id)) || errors[record.id]) {
+          if (localServer && !previous) await unstageBundleOnLocalServer(record.id);
+          throw new Error(
+            errors[record.id]
+              ? `插件挂载失败：${errors[record.id]}`
+              : "插件未能成功挂载",
+          );
+        }
+        if (!setup && record.source === "catalog" && isMissingPlugin && currentGameId === record.id) go("home");
+      }}
+      onRollback={async () => {
+        await reloadDynamicPlugins();
+      }}
+      onRemove={handleRemovePlugin}
+      notify={setup ? () => {} : notify}
+    />
+  );
+
+  if (setup) {
+    return (
+      <main className="pluginSetup" data-motion={motion}>
+        <header>
+          <div role="img" aria-label="Matchstamp" className="setupBrand" />
+          <button
+            className="btn colorToggle"
+            aria-label={switchLabel}
+            onClick={() => color.change(color.light ? "dark" : "light")}
+          >
+            {color.light ? <Moon size={18} /> : <Sun size={18} />}
+          </button>
+        </header>
+        <h1>选择游戏</h1>
+        <p>
+          {webMode
+            ? "上传游戏插件，或直接创建自己的游戏。"
+            : "下载游戏插件以使用专属功能，或直接创建自己的游戏。"}
+        </p>
+        {pluginManager}
+        <small>
+          插件和档案保存在当前浏览器。浏览器可能自动清理站点数据，请定期备份档案。
+        </small>
+        {gameOpen && (
+          <GamePicker
+            p={p}
+            db={db}
+            createOnly
+            close={dismissHostModals}
+            choose={(profile) => {
+              mutate((draft) => {
+                draft.profiles = [profile];
+                draft.current = profile.id;
+              });
+              dismissHostModals();
+            }}
+            rich={rich}
+            toggle={toggle}
+            change={() => {}}
+            remove={() => {}}
+          />
+        )}
       </main>
     );
   }
@@ -1966,42 +2063,7 @@ function App({ initial }: { initial: Vault }) {
                           <div className="runtimeSettings" ref={setRuntimeSlot} />
                         )
                       }
-                      pluginManager={
-                        !practice && (
-                          <PluginManager
-                            entries={managedEntries}
-                            localServer={localServer}
-                            webMode={webMode}
-                            mutateVault={mutate}
-                            onInstalled={async (record, previous) => {
-                              const { activeModuleIds, errors } =
-                                await reloadDynamicPlugins();
-                              const requiresModule =
-                                record.manifest.apiVersion === 3 &&
-                                record.manifest.runtime === "module";
-                              if (
-                                (requiresModule &&
-                                  !activeModuleIds.has(record.id)) ||
-                                errors[record.id]
-                              ) {
-                                if (localServer && !previous) {
-                                  await unstageBundleOnLocalServer(record.id);
-                                }
-                                throw new Error(
-                                  errors[record.id]
-                                    ? `插件挂载失败：${errors[record.id]}`
-                                    : "插件未能成功挂载",
-                                );
-                              }
-                            }}
-                            onRollback={async () => {
-                              await reloadDynamicPlugins();
-                            }}
-                            onRemove={handleRemovePlugin}
-                            notify={notify}
-                          />
-                        )
-                      }
+                      pluginManager={pluginManager}
                     />
                   ) : settingsTab === "plugin" && showPlugins ? (
                     <PluginSettings
@@ -2455,7 +2517,8 @@ get<Vault>(storeKey)
   .then((v) => {
     setRemovedBuiltins(v?.pluginState?.removedBuiltins ?? []);
     const loaded = v ? upgradeVault(v) : newVault();
-    root.render(<App initial={normalizeVaultView(loaded)} />);
+    const firstRun = !v && !getRegisteredPlugin(defaultGameId);
+    root.render(<App initial={normalizeVaultView(loaded)} firstRun={firstRun} />);
   })
   .catch(() =>
     root.render(

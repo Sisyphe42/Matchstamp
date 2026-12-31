@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { chromium, expect, type Browser, type Page } from "@playwright/test";
 import { aiPath, request, type RequestBody } from "../src/ai/protocol";
 import { host, originFor } from "./server";
-import { testHost } from "./test-host";
+import { installClientPlugin, testHost } from "./test-host";
 import { checkModelSettings } from "./check-model-settings";
 
 const work = await mkdtemp(join(tmpdir(), "matchstamp-ai-"));
@@ -139,6 +139,7 @@ try {
     await button("打开录像或截图").click();
     await (await picker).setFiles(path);
   }
+  if (["--app", "--client"].includes(process.argv[2])) await installClientPlugin(view, origin);
   await view.goto(origin + "/#ai");
   await expect(panel).toBeVisible();
   assert.equal(requests.length, 0);

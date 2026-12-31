@@ -7,6 +7,12 @@ import {
 import { join, relative, resolve } from "node:path";
 import type { Connect } from "vite";
 import { localRequest } from "../mcp/endpoint";
+import { catalogPath } from "../src/host/registry/catalog";
+import {
+  downloadCatalogPackage,
+  InvalidPackage,
+  type CatalogSource,
+} from "./catalogDownload";
 import {
   DEFAULT_MAX_COMPRESSED_BYTES,
   DEFAULT_MAX_FILES,
@@ -134,6 +140,8 @@ async function readBoundedFetch(response: Response): Promise<Uint8Array> {
 export function pluginServer(
   fetcher = fetch,
   vite = false,
+  source?: CatalogSource,
+  active = new Set<string>(),
 ): Connect.NextHandleFunction {
   const staged = new Map<
     string,
@@ -166,6 +174,32 @@ export function pluginServer(
       if (typeof dest === "string" && !ALLOWED_FETCH_DESTS.has(dest)) {
         return json(403, { ok: false, error: "不支持的请求目标类型" });
       }
+    }
+
+    if (reqUrl === catalogPath) {
+      if (!source || req.url !== catalogPath) return json(404, { ok: false });
+      if (req.method !== "POST") return json(405, { ok: false });
+      let id: unknown;
+      try {
+        const body = await readRequestJson(req, 1024);
+        if (!body || typeof body !== "object" ||
+            Object.keys(body).length !== 1 || !("id" in body) ||
+            typeof body.id !== "string") throw new Error();
+        id = body.id;
+      } catch {
+        return json(400, { ok: false });
+      }
+      const entry = source.entries.find((item) => item.id === id);
+      if (!entry) return json(404, { ok: false });
+      try {
+        const bytes = await downloadCatalogPackage(entry, fetcher, source.directory);
+        res.setHeader("Content-Type", "application/octet-stream");
+        res.setHeader("Content-Length", bytes.byteLength);
+        res.end(bytes);
+      } catch (error) {
+        return json(error instanceof InvalidPackage ? 422 : 502, { ok: false });
+      }
+      return;
     }
 
     if (reqUrl === "/__matchstamp/plugins/dev-sync") {
@@ -281,6 +315,7 @@ export function pluginServer(
 
       if (req.method === "DELETE" && slash === -1) {
         staged.delete(id);
+        active.delete(id);
         return json(200, { ok: true });
       }
 
@@ -322,6 +357,7 @@ export function pluginServer(
             return json(413, { ok: false, error: "暂存插件总体积超出上限" });
           }
           staged.set(id, { sha256: body.sha256, totalBytes: size, files });
+          active.add(id);
           return json(200, { ok: true });
         } catch (error) {
           return json(400, {

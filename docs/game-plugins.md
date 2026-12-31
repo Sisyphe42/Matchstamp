@@ -9,7 +9,7 @@ SDK v2 支持在自建游戏的侧栏添加多个页面。页面可自行编写 
 
 ## 游戏接入方式
 
-**《斯普拉遁 3》现已作为 SDK v3 模块插件实现。** 它位于 [plugins/splatoon3/](../plugins/splatoon3/plugin.json)，经 [src/bootstrap.ts](../src/bootstrap.ts) 默认预装，并支持在软件设置中按 2B 语义彻底移除和通过外部 `.mspkg` 重装。内置插件和第三方插件共用侧栏、Hash 路由、随页讲解和引导组件。v1/v2 沙箱插件继续通过适配器接入，可调用的能力以清单和 `window.matchreel` 为准。
+**《斯普拉遁 3》通过 SDK v3 模块插件接入。** [游戏插件](../plugins/splatoon3/plugin.json)在公开网页版、普通离线版和开发预览中预装。桌面客户端单独分发游戏包，首次使用时可以选择下载、上传已有的包或自建游戏。内置插件和第三方插件共用侧栏、Hash 路由、随页讲解和引导组件。v1/v2 沙箱插件继续通过适配器接入，可调用的能力以清单和 `window.matchreel` 为准。
 
 [内置 AI 复盘](builtin-ai.md)由宿主管理，适用于自建游戏。启用插件或授权读取摘要不会连接模型，也不会向插件开放模型凭证、复盘资料或生成接口。用户可以在宿主的对局、媒体详情或「复盘」页选择资料并确认保存。
 
@@ -188,7 +188,19 @@ SDK v3（[sdk/v3/](../sdk/v3/index.ts)）提供面向完整游戏功能的进程
 - **共享运行时**：动态加载的模块插件经 `globalThis.__matchstampHostRuntime`（[loader.ts](../src/host/registry/loader.ts)）复用宿主 React、SDK 与公共模块单例，避免重复打包与上下文分裂，并通过 `env` 读取当前宿主模式。
 - **独立打包**：执行 `npm run plugin:pack -- <pluginIdOrDir>`。对于提供 `index.ts`/`index.tsx` 的 v3 模块插件，[build-plugin-module.ts](../scripts/build-plugin-module.ts) 将源码与内联图片/字体 CSS 编译为自包含 ES 模块，在 `mount()` 注入样式与许可文本、在卸载时按挂载令牌清理，并生成 `.mspkg` 与 `.SHA256SUMS.txt`（限制：压缩 ≤ 32 MiB，解压 ≤ 64 MiB，文件数 ≤ 1024）。
 - **三种安装渠道**：在 **资料与设置 → 软件设置 → 插件管理** 中支持本地上传 `.mspkg`、开发目录同步（含变更监测与权限变更重审）以及 HTTPS URL 下载（离线版禁用下载）。安装前均需经过 SHA-256 校验与权限审查，高权限模块插件须显式勾选信任确认。
-- **2B 预装移除语义**：预装插件（如 `splatoon3`）可由用户手动移除。移除后该插件从侧栏、游戏选择器与注册表彻底消失，界面不提供内置恢复目录或一键恢复按钮；仅能通过上述外部渠道重装。现有档案与媒体安全保留，访问时展示 `MissingPluginView` 并支持导出备份。
+- **预装移除**　移除后隐藏专属页面并保留原档案、记录和素材关联。预装版不提供内置恢复按钮，可从上述外部渠道重装。桌面版的列表提供独立发行包，每次重装都需要用户确认。
+
+### 桌面版插件列表
+
+[发行配置](../package.json)中的 `distribution.plugins` 指定可下载的游戏。运行 `npm run build:plugins` 生成独立的 `.mspkg` 和摘要。桌面构建从同一份包提取 ID、名称、插件版本、文件名、大小与 SHA-256。浏览器首次打开时无需联网获取列表，点击下载后才向本机服务提交 ID。服务按应用版本选择对应 GitHub Release 下的文件，忽略其他发行版。列表与“已安装”分开，进入 **资料与设置 → 软件设置 → 插件管理** 可以随时查看。
+
+本机服务和浏览器都会核对包的大小与摘要。浏览器还会检查清单、解压上限和包内每个文件的摘要，展示权限、域名与来源。用户勾选信任并确认后才会运行模块。包保存在当前浏览器与地址的 IndexedDB 中，卸载时删除，不进入档案备份。换端口、换浏览器或清理站点数据后需重新安装。仅加载随应用审核过的本机网络适配器，下载的模块不会作为 Node.js 代码执行。
+
+源码命令 `npm run mcp` 从本次生成的 `dist-plugins` 读取发行包。测试打包程序时可传 `--plugin-dir <绝对路径>` 使用本机包目录，仍按客户端内置的清单逐项核对，缺包时不会回退联网。运行 `npm run build:app` 后用 `npm run client:test` 实测安装、持久化、移除、重新安装和无插件自建游戏。
+
+### 参考
+
+- [GitHub REST API · Release assets](https://docs.github.com/en/rest/releases/assets) 说明发行附件可直接返回内容或重定向。为支持官方附件且避免开放任意跳转，清单下载只允许一次指向指定 GitHub 资源域的 HTTPS 跳转，手动填写的 URL 仍禁止重定向。
 - **URL 路由与存储**：工作区状态编码至 Hash URL `#/g/<gameId>/p/<profileId>/<page>[/<subpath>...][?<query>]`；存储层采用 `VaultV2` / `ProfileV2`（`schemaVersion: 2`），提供无损幂等 `v1 → v2` 迁移并兼容 v1/v2 备份导入。
 
 ## 维护 SDK

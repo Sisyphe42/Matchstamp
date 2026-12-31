@@ -9,7 +9,7 @@ import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { testHost } from "./test-host";
+import { installClientPlugin, testHost } from "./test-host";
 import { actions, chunkSize, type Action } from "../src/runtime/protocol";
 
 const work = await mkdtemp(join(tmpdir(), "matchstamp-mcp-"));
@@ -94,6 +94,7 @@ try {
       },
     });
   });
+  if (["--app", "--client"].includes(process.argv[2])) await installClientPlugin(page, origin);
   await page.goto(origin + "/#mcp");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true }).first();

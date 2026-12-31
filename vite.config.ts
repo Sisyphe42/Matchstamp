@@ -4,7 +4,7 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import packageInfo from "./package.json" with { type: "json" };
-import { communityServer, localStatSettings } from "./plugins/splatoon3/server/proxy";
+import { localServices } from "./server/localServices";
 import {
   listV3PluginManifests,
   loadPlugins,
@@ -53,7 +53,8 @@ export default defineConfig(({ mode, command, isPreview }) => {
   // Always validate v3 plugin manifests across all build modes (including web).
   validateV3PluginManifests();
   const demo = mode === "demo";
-  const runtime = mode === "runtime";
+  const client = mode === "client";
+  const runtime = mode === "runtime" || client;
   const web = mode === "web";
   const dev = command === "serve" && !isPreview && !web;
   const mcp = runtime || demo || mode === "plugin-preview" || dev;
@@ -63,7 +64,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
     (process.env.HTTPS_PROXY || process.env.https_proxy)
   )
     http.setGlobalProxyFromEnv?.();
-  const outDir = web
+  const outDir = client ? "test-results/client" : web
     ? "dist-web"
     : runtime
       ? "test-results/runtime"
@@ -87,8 +88,13 @@ export default defineConfig(({ mode, command, isPreview }) => {
       ? sampleName
       : "";
   return {
-    envDir: web ? false : undefined,
-    publicDir: web ? false : undefined,
+    resolve: {
+      alias: client
+        ? [{ find: /^\.\/bootstrap$/, replacement: join(import.meta.dirname, "src/host/registry/sharedModules.ts") }]
+        : [],
+    },
+    envDir: web || client ? false : undefined,
+    publicDir: web || client ? false : undefined,
     server: {
       watch: {
         ignored: ["**/video-lab/web/**", "**/dist-app/**"],
@@ -96,7 +102,8 @@ export default defineConfig(({ mode, command, isPreview }) => {
     },
     define: {
       "import.meta.env.APP_VERSION": JSON.stringify(packageInfo.version),
-      "import.meta.env.GAME_PLUGINS": JSON.stringify(web ? [] : loadPlugins()),
+      "import.meta.env.GAME_PLUGINS": JSON.stringify(web || client ? [] : loadPlugins()),
+      "import.meta.env.PLUGIN_CATALOG": "[]",
       "import.meta.env.RUNTIME_MCP": JSON.stringify(mcp),
       "import.meta.env.LOCAL_SYNC": JSON.stringify(
         runtime || demo || (command === "serve" && !web),
@@ -119,11 +126,11 @@ export default defineConfig(({ mode, command, isPreview }) => {
         name: "local-community-reader",
         configureServer(server) {
           if (!web)
-            server.middlewares.use(communityServer(fetch, localStatSettings));
+            server.middlewares.use(localServices());
         },
         configurePreviewServer(server) {
           if (demo || runtime)
-            server.middlewares.use(communityServer(fetch, localStatSettings));
+            server.middlewares.use(localServices());
         },
       },
       react(),
@@ -171,7 +178,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
                       "@fontsource/archivo-black",
                     ]),
                   ) +
-                  listV3PluginManifests()
+                  (client ? [] : listV3PluginManifests())
                     .filter(({ manifest }) => manifest.builtin)
                     .flatMap(({ dir, manifest }) =>
                       (manifest.assets?.licenses ?? []).map((license) =>

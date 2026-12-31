@@ -13,7 +13,7 @@
 
 ## 游戏接入
 
-- 《斯普拉遁 3》已作为 SDK v3 `module` 插件迁移至 [plugins/splatoon3/](plugins/splatoon3/plugin.json)，经 [src/bootstrap.ts](src/bootstrap.ts)（Node 测试经 [src/bootstrapCore.ts](src/bootstrapCore.ts)）默认预装。宿主注册表 [src/host/registry/builtins.ts](src/host/registry/builtins.ts) 不静态引用具体游戏插件。预装插件支持 2B 严格移除（移除后彻底消失且不提供内置恢复目录，仅能通过外部 `.mspkg` 上传、开发目录同步或 HTTPS URL 重新安装）；已有档案和媒体安全保留并显示缺失提示。
+- 《斯普拉遁 3》作为 SDK v3 `module` 插件位于 [plugins/splatoon3/](plugins/splatoon3/plugin.json)。公开预装版、离线版和开发预览通过 [src/bootstrap.ts](src/bootstrap.ts) 加载，Node 测试通过 [src/bootstrapCore.ts](src/bootstrapCore.ts) 注册。桌面客户端仅携带[发行包清单](docs/game-plugins.md#桌面版插件列表)，用户确认后安装独立插件。宿主注册表 [src/host/registry/builtins.ts](src/host/registry/builtins.ts) 不静态引用具体游戏插件。预装版保持 2B 严格移除，仅能通过外部 `.mspkg` 上传、开发目录同步或 HTTPS URL 重新安装。各版均保留已有档案和媒体并显示缺失提示。
 - 宿主核心、设置、引导、媒体库和 AI/MCP 适配层保持与具体游戏解耦，通过 [sdk/v3/](sdk/v3/index.ts) 契约与 [HostRuntimeShared](src/host/registry/loader.ts) 共享运行时协作。静态边界由 [架构守卫测试](tests/architecture-boundary.test.ts) 自动校验。
 - 内置游戏、自建游戏、插件摘要和外部助手按需复用[分析函数](sdk/analysis.ts)。档案未设置 `Profile.game` 时，[`gameId()`](src/games.ts) 返回 `splatoon3`。保留该标识、`VaultV2` 迁移（兼容 v1/v2 备份）及 Hash 路由 `#/g/<gameId>/p/<profileId>/<page>`，不能用游戏名、皮肤或插件 ID 判断档案归属。
 - 给自建游戏增加专属页面、手记默认值或入门引导时，优先使用[游戏插件 SDK](docs/game-plugins.md)。插件可以自定页面内容和交互。侧栏、总览入口、随页讲解和引导目标通过清单接入。

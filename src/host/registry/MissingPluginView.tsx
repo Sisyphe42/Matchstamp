@@ -1,6 +1,7 @@
 import { Download, Gamepad2, PackageX, Puzzle } from "lucide-react";
 import type { Profile } from "../../model";
 import { recordCount } from "../../games";
+import { catalog } from "./catalog";
 import "./pluginManager.css";
 
 type Props = {
@@ -20,20 +21,24 @@ export function MissingPluginView({
 }: Props) {
   const totalRecords = profiles.reduce((sum, p) => sum + recordCount(p), 0);
   const totalMedia = profiles.reduce((sum, p) => sum + p.media.length, 0);
+  const entry = catalog.find((item) => item.id === gameId);
   return (
-    <section className="panel missingPlugin" role="status" aria-label="缺少游戏插件">
+    <section
+      className="panel missingPlugin"
+      role="status"
+      aria-label="缺少游戏插件"
+    >
       <div className="missingPluginHeader">
         <PackageX size={28} aria-hidden="true" />
         <div>
-          <h2>缺少游戏插件：{gameId}</h2>
-          <small className="muted">
-            相关插件已移除，原有档案、记录与素材关联已安全保留。
-          </small>
+          <h2>缺少游戏插件 · {entry?.name ?? gameId}</h2>
+          <small className="muted">原有档案、记录与素材关联已保留。</small>
         </div>
       </div>
       <p>
-        如需继续浏览或编辑该游戏的记录，请前往插件管理通过外部 <code>.mspkg</code>{" "}
-        插件包、开发目录同步或 HTTPS 链接重新安装对应插件。
+        {entry
+          ? "在插件管理中下载并安装对应插件，即可继续使用这些档案。"
+          : "在插件管理中上传 .mspkg 文件或同步开发目录，即可继续使用这些档案。"}
       </p>
       <div className="missingPluginStats">
         <span>保留档案 {profiles.length} 份</span>

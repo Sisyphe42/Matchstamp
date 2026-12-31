@@ -3,7 +3,7 @@ import type { GamePlugin } from "../../plugins/api";
 import type { GamePluginManifestV3 } from "../../../sdk/v3";
 import type { Vault } from "../../storage";
 
-export type PluginInstallSource = "builtin" | "upload" | "dev-sync" | "url";
+export type PluginInstallSource = "builtin" | "catalog" | "upload" | "dev-sync" | "url";
 
 export type InstalledPluginRecord = {
   id: string;

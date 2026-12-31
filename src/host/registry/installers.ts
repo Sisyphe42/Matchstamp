@@ -11,6 +11,7 @@ import {
 } from "../../../sdk/v3";
 import type { GamePlugin } from "../../plugins/api";
 import { isBuiltinModuleId } from "./builtins";
+import { catalog, catalogPath, verifyCatalogEntry, type CatalogEntry } from "./catalog";
 import {
   clearBuiltinRemoved,
   getInstalledPackage,
@@ -301,6 +302,44 @@ async function readBoundedStream(response: Response): Promise<Uint8Array> {
   return out;
 }
 
+export async function previewFromCatalog(
+  entry: CatalogEntry,
+): Promise<InstallPreview> {
+  const response = await fetch(catalogPath, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: entry.id }),
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(100_000),
+  }).catch(() => {
+    throw new Error("无法连接本机服务，请检查连接后重试。");
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(
+      response.status === 422
+        ? "插件校验失败。请核对发行版本，或上传已核实的插件包。"
+        : "下载失败。请检查网络和发行版本，或上传本地插件包。",
+    );
+  }
+  const bytes = await readBoundedStream(response);
+  const preview = await previewPackageBytes(bytes, "catalog");
+  verifyCatalogEntry(entry, bytes.byteLength, preview.sha256);
+  const { manifest } = preview;
+  if (
+    manifest.apiVersion !== 3 ||
+    manifest.runtime !== "module" ||
+    !manifest.builtin ||
+    manifest.id !== entry.id ||
+    manifest.name !== entry.name ||
+    manifest.version !== entry.version
+  ) {
+    throw new Error("插件信息与本版清单不符。");
+  }
+  return preview;
+}
+
 export async function previewFromUrl(
   rawUrl: string,
   options: { localServer: boolean; webMode: boolean },
@@ -365,6 +404,11 @@ export async function previewFromUrl(
   return previewPackageBytes(bytes, "url", url.href);
 }
 
+export type PreparedInstall = {
+  record: InstalledPluginRecord;
+  loaded: Awaited<ReturnType<typeof loadUnpackedPlugin>>;
+};
+
 export async function commitInstall(
   preview: InstallPreview,
   mutateVault: (change: (draft: Vault) => void) => void,
@@ -374,14 +418,19 @@ export async function commitInstall(
     deferClearBuiltinRemoved?: boolean;
     clearRemovedBuiltin?: boolean;
   } = {},
-): Promise<InstalledPluginRecord> {
-  if (isBuiltinModuleId(preview.manifest.id) && preview.runtime !== "module") {
+): Promise<PreparedInstall> {
+  if (
+    preview.runtime !== "module" &&
+    (isBuiltinModuleId(preview.manifest.id) ||
+      catalog.some((item) => item.id === preview.manifest.id))
+  ) {
     throw new Error("预装模块插件的同名替换包必须使用 module 运行模式");
   }
   const localServer = options.localServer ?? false;
   // Verify the package actually loads before persisting or modifying vault state.
+  let loaded: PreparedInstall["loaded"];
   try {
-    await loadUnpackedPlugin(preview, { localServer });
+    loaded = await loadUnpackedPlugin(preview, { localServer });
   } catch (error) {
     if (localServer) await unstageBundleOnLocalServer(preview.manifest.id);
     throw error;
@@ -412,5 +461,5 @@ export async function commitInstall(
       clearBuiltinRemoved(draft, record.id);
     }
   });
-  return record;
+  return { record, loaded };
 }

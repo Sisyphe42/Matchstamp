@@ -1,3 +1,91 @@
+.pluginSetup {
+  width: min(620px, 100% - 36px);
+  margin: 0 auto;
+  padding: clamp(30px, 12vh, 144px) 0 36px;
+}
+.pluginSetup header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: clamp(28px, 6vh, 64px);
+}
+.setupBrand {
+  width: 184px;
+  aspect-ratio: 715 / 148;
+  background: var(--brand-en) left center / contain no-repeat;
+}
+.pluginSetup > p {
+  color: var(--muted);
+  margin: 6px 0 22px;
+}
+.pluginSetup > small {
+  display: block;
+  margin: 20px 2px;
+  line-height: 1.7;
+}
+.pluginSetup .settingsCard .settingRow {
+  padding-block: 20px;
+}
+.pluginManagerCard .catalogItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+.catalogItem > svg {
+  color: var(--accent);
+}
+.pluginManagerCard .catalogItem b {
+  font-size: 16px;
+}
+.pluginSetup .catalogItem .btn,
+.catalogItem .catalogInstall {
+  width: 130px;
+  min-height: 40px;
+}
+.pluginSetup .pluginUpload {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 10px;
+  background: var(--well);
+}
+.pluginSetup .pluginUpload .settingControl {
+  width: auto;
+}
+.pluginSetup .moreInstallOptions {
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  padding: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pluginManagerNotice.toast {
+  width: max-content;
+  max-width: min(560px, calc(100% - 32px));
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.pluginManagerNotice [role="alert"] {
+  color: var(--danger);
+}
+.catalogVerified {
+  color: var(--success);
+  font-size: 13px;
+}
+@media (max-width: 520px) {
+  .pluginManagerCard .catalogItem {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .catalogItem > svg {
+    display: none;
+  }
+  .pluginSetup .catalogItem .btn,
+  .catalogItem .catalogInstall {
+    width: 116px;
+    padding-inline: 8px;
+  }
+}
 .missingPlugin {
   max-width: 680px;
   margin: 40px auto;
@@ -81,6 +169,14 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.pluginReviewBox .btn.primary {
+  min-width: 92px;
+}
+.pluginInstallError {
+  min-height: 1.5em;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 .pluginReviewMeta {
   display: grid;

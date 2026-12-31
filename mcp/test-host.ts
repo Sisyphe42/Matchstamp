@@ -1,8 +1,10 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer as reservePort } from "node:net";
+import { resolve } from "node:path";
+import { expect, type Page } from "@playwright/test";
 import { createServer, preview } from "vite";
-import { buildRuntime, desktopExecutable } from "./build";
+import { buildClient, buildRuntime, desktopExecutable } from "./build";
 import { createRuntimeServer, host, originFor } from "./server";
 
 async function availablePort() {
@@ -15,12 +17,16 @@ async function availablePort() {
   return addr.port;
 }
 
-async function desktop() {
-  const port = await availablePort();
-  const child = spawn(desktopExecutable, ["--no-open", "--port", String(port)], {
-    windowsHide: true,
-    stdio: ["ignore", "pipe", "inherit"],
-  });
+export async function desktop(port = 0, directory = resolve("dist-plugins")) {
+  if (!port) port = await availablePort();
+  const child = spawn(
+    desktopExecutable,
+    ["--no-open", "--port", String(port), "--plugin-dir", directory],
+    {
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "inherit"],
+    },
+  );
   const exit = once(child, "exit");
   const stop = async () => {
     child.kill();
@@ -39,6 +45,23 @@ async function desktop() {
     await stop();
     throw error;
   }
+}
+
+export async function installClientPlugin(page: Page, origin: string) {
+  await page.goto(origin);
+  await page
+    .locator("[data-catalog-entry] button")
+    .first()
+    .click({ timeout: 30_000 });
+  const review = page.getByRole("dialog", { name: "审查并安装插件" });
+  await expect(review).toBeVisible({ timeout: 30_000 });
+  const submit = review.getByRole("button", { name: "确认安装" });
+  await expect(submit).toBeDisabled();
+  await review.getByRole("checkbox").check();
+  await submit.click();
+  await expect(page.locator(".shell .profile")).toBeVisible({
+    timeout: 30_000,
+  });
 }
 
 export async function testHost(mode?: string) {
@@ -68,8 +91,15 @@ export async function testHost(mode?: string) {
     }
     return { origin: originFor(address.port), stop: () => vite.close() };
   }
-  if (mode) throw new Error("可选 --app、--dev 或 --preview");
-  const { server, stop } = createRuntimeServer(await buildRuntime());
+  if (mode && mode !== "--client")
+    throw new Error("可选 --app、--client、--dev 或 --preview");
+  const client = mode === "--client" ? await buildClient() : undefined;
+  const { server, stop } = client
+    ? createRuntimeServer(client.html, {
+        entries: client.catalog,
+        directory: resolve("dist-plugins"),
+      })
+    : createRuntimeServer(await buildRuntime());
   server.listen(0, host);
   await once(server, "listening");
   const address = server.address();

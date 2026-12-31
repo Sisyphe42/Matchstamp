@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { build } from "esbuild";
 import packageInfo from "../package.json" with { type: "json" };
-import { buildRuntime, desktopExecutable } from "./build";
+import { buildClient, desktopExecutable } from "./build";
 import { windowsLauncher } from "./windows";
 
 if (Number(process.versions.node.split(".")[0]) < 26)
@@ -14,7 +14,7 @@ const windows = process.platform === "win32";
 const output = windows
   ? resolve("test-results/desktop/launcher.exe")
   : desktopExecutable;
-const html = await buildRuntime();
+const { html, catalog } = await buildClient();
 await mkdir("dist-app", { recursive: true });
 const { metafile } = await build({
   metafile: true,
@@ -22,6 +22,7 @@ const { metafile } = await build({
   bundle: true,
   platform: "node",
   format: "cjs",
+  define: { "import.meta.env": "undefined" },
   target: "node26",
   outfile: main,
 });
@@ -56,6 +57,8 @@ const licenses = notices
   .replaceAll("&", "&amp;")
   .replaceAll("<", "&lt;");
 const index = resolve("test-results/desktop/index.html");
+const catalogFile = resolve("test-results/desktop/catalog.json");
+await writeFile(catalogFile, JSON.stringify(catalog));
 await writeFile(
   index,
   page.replace(tag, () => tag + licenses + "\n\n"),
@@ -65,7 +68,7 @@ await writeFile(
   JSON.stringify({
     main,
     output,
-    assets: { "index.html": index },
+    assets: { "index.html": index, "catalog.json": catalogFile },
     execArgvExtension: "none",
     disableExperimentalSEAWarning: true,
   }),

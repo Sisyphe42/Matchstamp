@@ -1,4 +1,6 @@
-import { buildRuntime } from "./build";
+import { resolve } from "node:path";
+import { buildClient } from "./build";
 import { launch } from "./launch";
 
-launch(await buildRuntime(), false);
+const { html, catalog } = await buildClient();
+launch(html, false, { entries: catalog, directory: resolve("dist-plugins") });

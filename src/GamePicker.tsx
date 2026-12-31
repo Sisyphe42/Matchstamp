@@ -182,6 +182,7 @@ type Props = {
   p: Profile;
   db: Vault;
   editCurrent?: boolean;
+  createOnly?: boolean;
   builtinInstalled?: boolean;
   missingPluginIds?: ReadonlySet<string>;
   close: () => void;
@@ -195,6 +196,7 @@ export function GamePicker({
   p,
   db,
   editCurrent,
+  createOnly,
   builtinInstalled = true,
   missingPluginIds,
   close,
@@ -205,7 +207,7 @@ export function GamePicker({
   toggle,
 }: Props) {
   const [editing, set] = useState<Game | undefined>(
-      editCurrent ? p.game : undefined,
+      createOnly ? { name: "", style: "arcade", id: "" } : editCurrent ? p.game : undefined,
     ),
     [error, fail] = useState("");
   const picker = useRef<HTMLInputElement>(null);
@@ -431,9 +433,9 @@ export function GamePicker({
               type="button"
               className="btn"
               disabled={reading}
-              onClick={editCurrent ? close : () => open()}
+              onClick={editCurrent || createOnly ? close : () => open()}
             >
-              {editCurrent ? "取消" : "返回"}
+              {editCurrent || createOnly ? "取消" : "返回"}
             </button>
             <button className="btn primary" disabled={reading}>
               {editing.id ? "保存修改" : "创建并切换"}

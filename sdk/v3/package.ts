@@ -86,6 +86,8 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
 
 export function base64Encode(bytes: Uint8Array): string {
   if (!bytes.byteLength) return "";
+  const native = bytes as Uint8Array & { toBase64?: () => string };
+  if (native.toBase64) return native.toBase64();
   const parts: string[] = [];
   for (let offset = 0; offset < bytes.byteLength; offset += encodeChunkSize) {
     const end = Math.min(offset + encodeChunkSize, bytes.byteLength);
@@ -120,6 +122,10 @@ export function base64Decode(b64: string): Uint8Array {
   for (let i = 0; i < dataEnd; i++) {
     check(isBase64DataChar(b64.charCodeAt(i)), "文件内容不是有效的 Base64 编码");
   }
+  const native = Uint8Array as typeof Uint8Array & {
+    fromBase64?: (input: string) => Uint8Array;
+  };
+  if (native.fromBase64) return native.fromBase64(b64);
   const out = new Uint8Array((len / 4) * 3 - pad);
   let outOffset = 0;
   for (let offset = 0; offset < len; offset += decodeChunkSize) {
