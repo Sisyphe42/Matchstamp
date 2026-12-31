@@ -291,8 +291,7 @@ try {
   ])
     await check(label).check();
   await fits();
-  const toast = page.locator("button.toast");
-  if (await toast.isVisible()) await toast.click();
+  await page.locator("button.toast").waitFor({ state: "hidden" });
   await panel.screenshot({ path: output + "/permissions.png" });
   await page.setViewportSize({ width: 360, height: 820 });
   await fits();
