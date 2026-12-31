@@ -2,6 +2,7 @@ import { chromium, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { webNavigation } from "./webNavigation.mjs";
 
 const edge = Date.parse("2026-12-31T16:00:00Z");
 const hour = 3600000;
@@ -261,7 +262,8 @@ export async function checkWebRotations(browser, hosted) {
   p.setDefaultTimeout(9000);
   p.on("pageerror", (e) => errors.push(e.message));
   await p.clock.install({ time: edge - 120000 });
-  await p.goto(site, { timeout: 60000 });
+  const navigation = webNavigation(hosted);
+  await p.goto(site, navigation);
   await p.clock.pauseAt(edge - 30000);
   const open = () => button(p, "日程").click();
   expect(calls).toBe(0);
@@ -639,7 +641,7 @@ export async function checkWebRotations(browser, hosted) {
   await button(p, "重置筛选").click();
   await expect(p.locator(".coopView")).toContainText("还没有打工记录");
   await expect(p.locator(".profile")).toContainText("0 条记录");
-  await p.reload({ timeout: 60000 });
+  await p.reload(navigation);
   await open();
   await expect(regular).toBeVisible();
   expect(calls).toBe(1);
@@ -672,11 +674,11 @@ export async function checkWebRotations(browser, hosted) {
     ),
   ).toBe("spla3");
   await p.evaluate(() => localStorage.removeItem("matchstamp:schedules:v1"));
-  await p.reload({ timeout: 60000 });
+  await p.reload(navigation);
   await open();
   await expect(p.locator(".rotationSource")).toContainText("请求过于频繁");
   await expect(p.locator(".rotationBlank")).toContainText("没有可用的排班缓存");
-  await p.reload({ timeout: 60000 });
+  await p.reload(navigation);
   await open();
   await p.clock.fastForward(hour + 1000);
   await expect(p.locator(".rotationSource")).toContainText("请求过于频繁");

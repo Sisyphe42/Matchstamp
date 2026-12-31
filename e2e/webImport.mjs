@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { webNavigation } from "./webNavigation.mjs";
 
 const username = "tester";
 const user = { id: 9, screen_name: username };
@@ -74,7 +75,7 @@ export async function webPage(browser, hosted, routeRead, errors) {
     }
     return routeRead(route, req, url);
   });
-  await page.goto(site, { timeout: 60000 });
+  await page.goto(site, webNavigation(hosted));
   await page
     .getByRole("button", { name: "退出演示", exact: true })
     .first()
@@ -184,7 +185,7 @@ export async function checkWebImport(browser, hosted) {
   await expect(modal).toContainText("新增 1");
   await button("确认导入").click();
   await expect(page.locator(".profile")).toContainText("3 条记录");
-  await page.reload();
+  await page.reload(webNavigation(hosted, 8000));
   await expect(page.locator(".profile")).toContainText("3 条记录");
   await open("本地文件");
   await modal.locator("input[type=file]").setInputFiles({

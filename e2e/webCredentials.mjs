@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { battle, webPage } from "./webImport.mjs";
+import { webNavigation } from "./webNavigation.mjs";
 
 const sendou = "example-sendou-read";
 const stat = "example-stat-key";
@@ -202,7 +203,7 @@ export async function checkWebCredentials(browser, hosted) {
   await button("关闭").click();
   await page.setViewportSize({ width: 1280, height: 850 });
   expect(await inspectStorage(page)).toEqual({ count: 2, plain: false });
-  await page.reload({ timeout: 60000 });
+  await page.reload(webNavigation(hosted));
   await enter("stat.ink 同步");
   await expect(modal.locator("input[type=password]")).toHaveCount(0);
   await button("使用密钥核对").click();
@@ -293,7 +294,7 @@ export async function checkWebCredentials(browser, hosted) {
       return open(name, ...args);
     };
   });
-  await page.reload({ timeout: 60000 });
+  await page.reload(webNavigation(hosted));
   await button("资料与设置", page).click();
   await button("软件设置", page).click();
   const limits = page.getByRole("region", { name: "网页版功能与限制" });

@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
+import { webNavigation } from "./webNavigation.mjs";
 
 const work = mkdtempSync(join(tmpdir(), "ink-scan-"));
 const clip = join(work, "transitions.mp4");
@@ -57,7 +58,8 @@ try {
   await page.addInitScript(() =>
     Object.defineProperty(window, "showOpenFilePicker", { value: undefined }),
   );
-  await page.goto(app, { timeout: 60000 });
+  const navigation = webNavigation(hosted);
+  await page.goto(app, navigation);
   await page.context().setOffline(true);
   const button = (name, root = page) =>
     root.getByRole("button", { name, exact: true });
@@ -108,7 +110,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page.locator(".local")).toContainText("已保存到本地");
   if (hosted) await page.context().setOffline(false);
-  await page.reload({ timeout: 60000 });
+  await page.reload(navigation);
   await page.context().setOffline(true);
   if (!(await page.locator(".ml").count()))
     await button("媒体").first().click();

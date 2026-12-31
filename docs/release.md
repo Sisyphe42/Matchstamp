@@ -80,6 +80,8 @@ Linux 任务用 `npm run test:media` 生成七个合成样本。Windows 和两�
 
 [迁移副本](../e2e/check-migration.ts)和[模型配置](../e2e/check-model-settings.ts)在当前窗口生成文件。测试先监听下载事件，再点击按钮，读回实际文件核对内容。导出后页面保持原位，等待页面跳转可能使 macOS 上已经完成的点击超时。
 
+桌面重启后，[客户端验收](../e2e/test-host.ts)等待插件恢复并显示档案入口，再检查当前档案和权限。在线验收每次都需要加载完整的单文件网页，[页面加载和刷新](../e2e/webNavigation.mjs)最多等待三分钟。该时限只用于托管页面，不改变本地构建、接口或按钮交互的时限。
+
 使用 Node.js 26、npm、可执行 `ffmpeg` 的环境和 Edge 或 Chrome。FFmpeg 需要支持 `libx264` 以生成测试录像。脚本默认启动 Edge。使用 Chrome 时先在 PowerShell 中设置 `$env:BROWSER_CHANNEL='chrome'`，macOS 或 Linux 终端中设置 `export BROWSER_CHANNEL=chrome`。测试使用隔离窗口、合成素材、临时配置、本地插件镜像和模拟模型，无需提供个人凭证。
 
 在干净的工作目录运行 `npm ci`，然后运行 `npm run test:local`。完整流程按顺序使用同一份独立插件包。按需复测时可以单独运行下列命令。

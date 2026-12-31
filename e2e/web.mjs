@@ -5,6 +5,7 @@ import { checkWebImport } from "./webImport.mjs";
 import { checkWebCredentials } from "./webCredentials.mjs";
 import { checkWebRotations } from "./rotations.mjs";
 import { checkSitePlugins } from "./webPluginUpdates.mjs";
+import { webNavigation } from "./webNavigation.mjs";
 
 const site = process.argv[2]
   ? new URL(process.argv[2])
@@ -37,7 +38,8 @@ try {
     return route.abort();
   });
   const button = (name) => page.getByRole("button", { name, exact: true });
-  const response = await page.goto(site.href);
+  const navigation = webNavigation(hosted, 30_000);
+  const response = await page.goto(site.href, navigation);
   if (hosted) {
     expect(response.status()).toBe(200);
     const headers = response.headers();
@@ -128,7 +130,7 @@ try {
   await checkImage(".poster .cast");
   await checkImage(".stageScenery", true);
   await button("切换到浅色模式").click();
-  await page.reload();
+  await page.reload(navigation);
   await expect(button("切换到深色模式")).toBeVisible();
   await button("对局").click();
   await button("卡片").click();
