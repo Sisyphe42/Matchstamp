@@ -102,6 +102,8 @@ Linux 任务用 `npm run test:media` 生成七个合成样本。Windows 和两�
 
 [CI 工作流](../.github/workflows/ci.yml)在分支推送、拉取请求或手动运行时启动。Ubuntu 执行 `npm run ci:core`，生成网页和一份独立插件。Windows x64、macOS arm64 和 macOS x64 分别下载同一份已测试的插件，执行 `npm run ci:desktop`。桌面任务只执行 `build:app:prepared` 及后续验收，不重建插件。最后在独立任务中汇总和复核文件。通过后可在该次运行的 Artifacts 中下载 `matchstamp-release`，保留七天。CI 只有仓库读取权限。
 
+Intel Mac 在系统 Chrome 上的导出验收曾等到任务超时。该任务使用锁定版本的 Playwright 配套的 Chrome Headless Shell。要在本地复现，先运行 `npx playwright install --only-shell chromium`，将 `BROWSER_CHANNEL` 设为 `chromium-headless-shell`，再执行 `npm run test:client`。各平台都用同一组测试，逐项验证下载开始、文件名、落盘和内容。下载启动与完成各有 30 秒时限，超时则取消下载并报错。
+
 每个桌面任务还会在打包前单独执行 `npm run test:compat`。提高软件或插件版本前先检查[兼容声明](compatibility.md)。若软件版本已达到某个发行插件的 `beforeHost`，必须先验证插件、更新声明并重新打包。独立插件的标签仍限定本次发布的目标软件，插件清单描述实际可运行的范围。兼容性检查和升级实测任一失败都会阻止发布。
 
 ## 合并与核验
@@ -169,6 +171,7 @@ git push origin refs/tags/v1.0.0
 ## 参考
 
 - [Playwright · Downloads](https://playwright.dev/docs/downloads) 说明点击前监听文件下载的方法。[Playwright · Locator.click](https://playwright.dev/docs/api/class-locator#locator-click) 说明点击会等待导航。桌面导出测试保留按钮交互检查，跳过后续导航等待，按下载完成和文件内容判定结果。
+- [Playwright · Download](https://playwright.dev/docs/api/class-download) 区分下载开始事件和文件可读时间，因此单独限制等候文件的时长。[Playwright · Browsers](https://playwright.dev/docs/browsers) 说明如何只安装配套的无头浏览器，便于在本机和 Intel Mac 任务中复现相同的浏览器版本。
 
 - [GitHub · Deploying to a specific environment](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/deploy-to-environment) 说明作业环境会创建部署记录并展示访问地址。两站使用独立环境，便于分别查看当前状态和历史。
 

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { settingsFile } from "../src/ai/transfer";
+import { readExport } from "./download";
 import { waitForWorkspace } from "./test-host";
 import { host, originFor } from "../mcp/server";
 
@@ -286,15 +286,10 @@ export async function checkModelSettings(
         await expect(box.getByRole("alert")).toContainText("不一致");
         await box.getByLabel("确认口令").fill(password);
       }
-      const [download] = await Promise.all([
-        page.waitForEvent("download", { timeout: 20000 }),
-        button("下载配置").click({ noWaitAfter: true }),
-      ]);
-      assert.equal(
-        download.suggestedFilename(),
-        includeKeys ? "Matchstamp-模型配置-加密.json" : "Matchstamp-模型配置.json",
-      );
-      const file = await readFile(await download.path());
+      const name = includeKeys
+        ? "Matchstamp-模型配置-加密.json"
+        : "Matchstamp-模型配置.json";
+      const file = await readExport(button("下载配置"), name);
       for (const key of [password, envKey, ...Object.values(keys)])
         assert.ok(!file.includes(key));
       const data = settingsFile.parse(JSON.parse(file.toString()));
@@ -306,7 +301,7 @@ export async function checkModelSettings(
       }
       await button("返回模型设置").click();
       return {
-        name: download.suggestedFilename(),
+        name,
         mimeType: "application/json",
         buffer: file,
       };
