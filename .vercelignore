@@ -19,6 +19,7 @@ api/*
 scripts/*
 !scripts/plugin-catalog.ts
 !scripts/plugin-web.ts
+!scripts/site.ts
 !scripts/plugin-schema.ts
 !scripts/app-version.ts
 !scripts/check-web.mjs

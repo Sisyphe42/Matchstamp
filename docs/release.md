@@ -124,6 +124,17 @@ Linux 任务用 `npm run test:media` 生成七个合成样本。Windows 和两�
 
 如果断电、目录权限变化或系统拦截导致恢复中断，请先退出所有正在运行的 Matchstamp。若安装目录缺失原程序或新版无法启动，先保留现有文件，再把更新目录的 `previous.exe` 或 `previous` 移回程序原路径并改回原名。确认能启动后再移走残留的更新目录。不要删除浏览器站点数据、档案或插件。
 
+## GitHub Deployments
+
+两个站点分别出现在 [Deployments](https://github.com/Sisyphe42/Matchstamp/deployments)。[Sites 工作流](../.github/workflows/sites.yml)通过 [站点检查](../scripts/check-site.mjs)核对固定域名的网页版本、提交和预装插件版本。只有三项都符合才报告成功。工作流不持有托管平台密钥。
+
+| 环境 | 发布方式 | 记录方式 |
+| --- | --- | --- |
+| [Vercel - Development](vercel.md) | Vercel 跟随 `main` 自动构建 | 推送 `main` 时自动检查，可在该分支手动复查 |
+| [Cloudflare - Production](cloudflare-workers.md) | 核准正式提交后手动部署现有 Worker | 在软件标签上运行 `gh workflow run sites.yml --ref v1.0.0`，版本替换为实际标签 |
+
+工作流最多等待十分钟，以容纳托管平台的构建时间。若失败，先核对提交、域名、站点构建日志和在线页面，再对同一目标运行检查。勿把独立插件标签当成站点版本。回退部署后，应按回退提交对应的标签重新核验正式站。
+
 ## GitHub Release
 
 [Release 工作流](../.github/workflows/release.yml)将构建验收和公开发布分开。**软件发行**的标签名为小写 `v` 加 [package.json](../package.json) 的完整版本号，例如 `v1.0.0`。工作流还会检查当前仓库与 `distribution.repository` 一致，避免桌面客户端下载到另一仓库的插件。应用版本和插件版本可以不同。
@@ -150,6 +161,8 @@ git push origin refs/tags/v1.0.0
 模块与宿主共享运行时，因而独立更新按**准确的宿主版本**隔离。客户端只查询已知插件和本机版本对应的标签，按插件版本从高到低核对最多五个较新的候选，跳过未发布标签、草稿和预发布。仍有候选但无法确认时提示重试。检查通过的附件信息只在本机服务内存中保留 15 分钟，超时需重新检查。下载复用软件的固定仓库、摘要及清单校验，前端再核对包体与插件清单。指定本机插件目录时只使用内置清单和该目录，不访问远端。
 
 ## 参考
+
+- [GitHub · Deploying to a specific environment](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/deploy-to-environment) 说明作业环境会创建部署记录并展示访问地址。两站使用独立环境，便于分别查看当前状态和历史。
 
 - [The MIT License](https://opensource.org/license/mit) 给出原文及保留版权与许可声明的要求。选择 MIT 便于复用 SDK，网页和桌面程序内嵌全文，独立插件随包携带自己的声明。
 - [SPDX · MIT License](https://spdx.org/licenses/MIT.html) 确认标准标识为 `MIT`，供根包、插件清单和 Scoop 使用。

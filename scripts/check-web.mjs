@@ -1,3 +1,4 @@
+import { buildRevision } from "./site.ts";
 import { checkPluginRoutes } from "./plugin-web.ts";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -11,6 +12,8 @@ assert(
   "网页版单文件超过 Cloudflare Workers 25 MiB 静态资源上限",
 );
 const html = readFileSync(join(dir, "index.html"), "utf8");
+const revision = buildRevision(process.env);
+if (revision) assert(html.slice(0, 4096).includes(revision), "缺少站点提交标识");
 const { distribution, version } = JSON.parse(
   readFileSync("package.json", "utf8"),
 );

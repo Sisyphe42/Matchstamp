@@ -45,14 +45,15 @@ wrangler dev --port 8787 --ip 127.0.0.1 --env-file <空文件路径> --show-inte
 ## 部署、验收与回退
 
 1. **安装与登录**：运行 `npm install -g wrangler`、`wrangler login`，再用 `wrangler whoami` 确认目标账号。首次在账号下使用 `workers.dev` 时，需先在 Cloudflare 控制台确认已注册子域名。
-2. **构建与发布**：运行 `npm run build:web && wrangler deploy`，记录输出的线上地址与 Version ID。当前 Worker 名称为 `matchstamp`，正式地址为 `https://matchstamp.forsisyphe.xyz/`（自定义域名 `matchstamp.forsisyphe.xyz` 已在 `workers/domains` 绑定到该 Worker）。
+2. 在目标提交的干净工作目录设置 `MATCHSTAMP_SITE_REVISION`。PowerShell 使用 `$env:MATCHSTAMP_SITE_REVISION = git rev-parse HEAD`，POSIX 终端使用 `export MATCHSTAMP_SITE_REVISION=$(git rev-parse HEAD)`。运行 `npm run build:web && wrangler deploy --dry-run`，核对产物后执行 `wrangler deploy`。清除临时环境变量，记录地址和 Version ID。当前 Worker 名称为 `matchstamp`，正式地址为 `https://matchstamp.forsisyphe.xyz/`（自定义域名 `matchstamp.forsisyphe.xyz` 已在 `workers/domains` 绑定到该 Worker）。
 3. **线上验收**：新建 `workers.dev` 子域名首次部署后，TLS 证书可能需要数十秒生效。生效后执行：
    - 无 Cookie / 无认证请求核对 `GET /` 返回 `200`、SHA-256 与 `dist-web/index.html` 一致、`HEAD /` 返回 `200`，四项安全响应头符合预期。
    - 确认 `GET /` 响应带 `Cache-Control: public, max-age=0, must-revalidate, no-transform`，且响应正文不含 `challenge-platform` 或 `cloudflareinsights` 等 Cloudflare 注入脚本。
    - `node e2e/web.mjs https://matchstamp.forsisyphe.xyz/` 验证响应头、受限路径、凭证保存、授权与站点隔离。
    - `node e2e/video.mjs https://matchstamp.forsisyphe.xyz/`（需本机安装 FFmpeg，验证在线加载后断网解析录像）。
    - 如需检查同一个 Worker 的 `workers.dev` 地址，用同样命令替换主机名；这两个地址共用同一份代码与静态资源。
-4. **回退**：运行 `wrangler deployments list` 查看历史版本，用 `wrangler rollback` 回退到上一份通过验收的版本，再复跑正式域名检查。回退不会回滚浏览器中已保存的档案。
+4. 确认软件标签指向该提交，运行 `gh workflow run sites.yml --ref v1.0.0`，换成实际标签。检查 [GitHub Deployments](release.md#github-deployments) 中的正式站链接与状态。
+5. 如需回退，运行 `wrangler deployments list` 查看历史版本，用 `wrangler rollback` 回退到上一份通过验收的版本，再复跑正式域名检查。回退不会回滚浏览器中已保存的档案。
 
 ## 参考
 

@@ -1,3 +1,4 @@
+import { buildRevision } from "./scripts/site";
 import { defineConfig, type PreviewServer, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
@@ -57,6 +58,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
   const runtime = mode === "runtime" || client;
   const baseWeb = mode === "web-base";
   const web = mode === "web" || baseWeb;
+  const revision = web ? buildRevision(process.env) : "";
   const preinstalled = client || baseWeb ? [] : distributionPlugins();
   const dev = command === "serve" && !isPreview && !web;
   const mcp = runtime || demo || mode === "plugin-preview" || dev;
@@ -174,7 +176,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
                 "<head>",
                 '<head><meta http-equiv="Content-Security-Policy" content="' +
                   csp +
-                  '">' + release + pluginVersions,
+                  '">' + release + revision + pluginVersions,
               )
               .replace(
                 "</body>",

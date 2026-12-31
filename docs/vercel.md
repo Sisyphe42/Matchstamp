@@ -47,6 +47,8 @@ node e2e/demoUx.mjs dist-web/index.html
 
 ## 发布与回退
 
+保留 Vercel Git 集成和系统变量。构建把 `VERCEL_GIT_COMMIT_SHA` 写入网页的 `matchstamp-revision` 标记。Vercel 项目原生 Deployments 回写保持关闭，由 [Sites 工作流](release.md#github-deployments)统一登记，防止开发站和正式站混用环境。手动构建时应从目标提交的干净工作区设置 `MATCHSTAMP_SITE_REVISION`。
+
 1. 在推送 `main` 前验证构建。推送后通过 `vercel ls matchstamp` 找到部署，用 `vercel inspect <部署地址>` 核对来源提交、状态和固定域名。
 2. 运行 `node e2e/web.mjs https://matchstamp.vercel.app/` 和 `node e2e/video.mjs https://matchstamp.vercel.app/`。复查未知路径、服务响应和浏览器隔离。
 3. 需要回退时，在 Vercel 选择上一份已验收部署并重新推广。复验开发域名并处理主分支问题。回退不会还原浏览器数据。
@@ -54,6 +56,9 @@ node e2e/demoUx.mjs dist-web/index.html
 **检查临时访问权限。** `vercel curl` 访问受保护的部署时可能自动创建长期有效的访问凭证。留意 CLI 提示。如果为本次验收新建了凭证，检查结束后在项目的 **Settings → Deployment Protection → Protection Bypass for Automation** 中按创建时间核对，只撤销本次新建的条目。即使部署失败也要清理。不要把凭证复制进仓库或测试日志。
 
 ## 参考
+
+- [Vercel · Deploying Git Repositories](https://vercel.com/docs/git) 说明仓库分支和部署的关系。开发站沿用 Git 关联，使主分支验收与站点更新使用同一份代码。
+- [Vercel · System environment variables](https://vercel.com/docs/environment-variables/system-environment-variables) 定义构建环境的提交号。同一软件版本可能对应多次主分支推送，核对完整提交号可识别仍在运行的上一次构建。
 
 - [MDN deriveKey](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/deriveKey)、[MDN AesGcmParams](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams) 和 [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)用于核对浏览器密钥派生、IV、附加认证数据和迭代次数。使用浏览器原生接口，无需把口令发送到服务器。
 - [MDN persist](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist) 和 [Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)说明持久存储的批准条件和自动清理范围，因此界面展示申请结果并持续提醒备份。
