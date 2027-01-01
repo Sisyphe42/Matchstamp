@@ -5,15 +5,15 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
-import { chromium, expect } from "@playwright/test";
+import { expect, type Browser } from "@playwright/test";
 import packageInfo from "../package.json" with { type: "json" };
 import { packPluginPackage, vaultSchemaVersion } from "../sdk/v3";
 import {
-  availablePort,
   desktop,
   installClientPlugin,
   waitForWorkspace,
 } from "./test-host";
+import { connectWebView, webViewTestEnv } from "./webview";
 
 const windows = process.platform === "win32";
 const {
@@ -25,8 +25,6 @@ if (online && !windows) throw new Error("联网窗口验收需要 Windows WebVie
 const work = await mkdtemp(join(tmpdir(), "matchstamp-window-"));
 process.env.MATCHSTAMP_AI_SETTINGS_DIR = work;
 process.env.MATCHSTAMP_DESKTOP_DIR = work;
-const port = await availablePort();
-const debug = ["http:", "", "127.0.0.1:" + port].join("/");
 const app = await desktop(0, online ? null : undefined);
 const dir = resolve("test-results/desktop");
 const shell = spawn(
@@ -35,10 +33,7 @@ const shell = spawn(
   {
     windowsHide: true,
     cwd: dir,
-    env: {
-      ...process.env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=" + port,
-    },
+    env: windows ? { ...process.env, ...webViewTestEnv } : process.env,
   },
 );
 const done = once(shell, "exit");
@@ -59,9 +54,10 @@ try {
   ).toBe("ready");
   await checkTray("0 zh-CN system normal");
   shell.stdin.write("open\n");
+  let initial: Browser | undefined;
   if (windows) {
-    const browser = await chromium.connectOverCDP(debug);
-    const page = browser.contexts()[0].pages()[0];
+    const { browser, page } = await connectWebView(work, app.origin);
+    initial = browser;
     const bounds = await page.evaluate(() => ({
       width: innerWidth,
       height: innerHeight,
@@ -147,21 +143,11 @@ try {
   await checkTray(
     windows ? "2 en dark lightweight" : "0 zh-CN system lightweight",
   );
-  if (windows)
-    await expect
-      .poll(
-        async () =>
-          fetch(debug + "/json/list").then(
-            () => false,
-            () => true,
-          ),
-        { timeout: 15000 },
-      )
-      .toBe(true);
+  if (initial)
+    await expect.poll(() => initial.isConnected(), { timeout: 15000 }).toBe(false);
   expect(await request("open")).toBe("ready");
   if (windows) {
-    const browser = await chromium.connectOverCDP(debug);
-    const page = browser.contexts()[0].pages()[0];
+    const { page } = await connectWebView(work, app.origin);
     await waitForWorkspace(page);
     expect(
       await page.evaluate(() => localStorage.getItem("verification")),

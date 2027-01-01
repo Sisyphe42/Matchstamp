@@ -20,6 +20,7 @@ import { archiveName } from "../distribution/archive";
 import { scoopManaged } from "../mcp/scoop";
 import { host, originFor } from "../mcp/server";
 import { availablePort, desktop, installClientPlugin, waitForWorkspace } from "./test-host";
+import { connectWebView, webViewTestEnv } from "./webview";
 import { updatePath } from "../mcp/update-server";
 
 if (process.platform !== "win32")
@@ -122,25 +123,18 @@ async function checkWindow(
   const upgraded = phase === "upgraded";
   if (managed)
     assert.equal(await realpath(join(dirname(exe), manifest.persist)), await realpath(data));
-  const debugPort = await availablePort();
-  const debug = originFor(debugPort);
-  const endpoint = debug + "/json/list";
+  const profile = managed ? webView : join(standalone, "WebView2");
   const child = spawn(managed ? exe : desktopExecutable, [
     "--port", String(port), "--plugin-dir", resolve("dist-plugins"),
   ], {
     windowsHide: true, cwd: work, stdio: "ignore",
-    env: {
-      ...options.env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=" + debugPort,
-    },
+    env: { ...options.env, ...webViewTestEnv },
   });
   const exit = once(child, "exit");
-  const online = () => fetch(endpoint).then(res => res.ok, () => false);
-  let connection;
+  let connection: Awaited<ReturnType<typeof connectWebView>> | undefined;
   try {
-    await expect.poll(online, { timeout: 30000 }).toBe(true);
-    connection = await chromium.connectOverCDP(debug);
-    const page = connection.contexts()[0].pages()[0];
+    connection = await connectWebView(profile, originFor(port));
+    const { page } = connection;
     page.setDefaultTimeout(15000);
     await expect(page.locator("html")).toHaveAttribute("data-desktop", "true");
     const directory = await page.locator("html").getAttribute("data-desktop-directory");
@@ -201,10 +195,11 @@ async function checkWindow(
     assert.ok(existsSync(webView));
     assert.equal(existsSync(standalone), false);
   } finally {
-    await connection?.close();
     child.kill();
     await exit;
-    await expect.poll(online, { timeout: 15000 }).toBe(false);
+    const browser = connection?.browser;
+    if (browser)
+      await expect.poll(() => browser.isConnected(), { timeout: 15000 }).toBe(false);
   }
 }
 

@@ -60,6 +60,8 @@ matchstamp
 
 Windows 需要 .NET SDK、系统 .NET Framework 和 WebView2 运行时。构建脚本从本机 NuGet 缓存或官方源读取固定摘要的 WebView2 SDK，编译图形窗口并随程序打包。macOS 14 及以上使用 WKWebView，构建需要 Xcode 命令行工具。启动器通过私有管道管理窗口，关闭窗口保留托盘服务。轻量模式会断开当前窗口的 MCP 会话，释放视图和磁盘缓存，保留 IndexedDB、偏好和插件。运行 `npm run window:test` 验证窗口、释放和重新打开。
 
+Windows 的[窗口和 Scoop 测试](../e2e/webview.ts)仅为隔离测试进程启用调试。由 WebView2 分配端口，测试从当次数据目录的 `EBWebView/DevToolsActivePort` 读取连接信息并核对页面来源。这样可以避免先释放探测端口再绑定的竞争。轻量模式下检查原连接已经断开，重新打开后读取新的端口。
+
 主窗口首次打开时按显示器可用区域居中，宽高各占至少 92%。托盘用一行显示软件版本和已安装插件数，下方保留打开主窗口、轻量模式和退出三项操作。[桌面页面](../src/desktopTray.ts)只在插件管理列表、语言或配色变化时发送数量和外观状态。[Windows](../scripts/desktop/Tray.cs) 和 [macOS](../scripts/desktop/Tray.swift) 的自绘面板保留最近状态，轻量模式下查看版本和插件数量无需启动 WebView。插件目录中尚未安装的条目不计入总数。
 
 ```sh
@@ -211,6 +213,9 @@ git push origin refs/tags/v1.0.0
 [SDK 工作流](../.github/workflows/sdk-release.yml)只接受与 [SDK 自身版本](../sdk/package.json)一致的 `sdk-v<版本>`。推送标签只打包验收，在临时工程中安装并验证运行入口和声明。用 `npm run package:sdk` 可在本地复现，产物位于 `dist-sdk/`。单独获得发布授权后，手动从标签运行或从 main 指定标签，勾选 `publish` 后只向 GitHub Packages 发布 [npm 包](../sdk/README.md)。不创建 Release，也不触发站点部署。
 
 ## 参考
+
+- [Microsoft · Let agents inspect your site and WebView2 app with Chrome DevTools MCP](https://learn.microsoft.com/en-us/microsoft-edge/web-platform/devtools-mcp-server) 说明通过端口 0 和数据目录中的 `DevToolsActivePort` 发现 WebView2 调试端点。测试据此查找每次启动的实际端口。
+- [Playwright · WebView2](https://playwright.dev/docs/webview2) 说明如何仅为受测进程设置启动参数并通过 CDP 连接 WebView2。窗口验收使用隔离的数据目录，不修改用户的全局环境。
 
 - [Microsoft · Distribute your app and the WebView2 Runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) 说明运行时和加载器的分发要求，Windows 使用已安装的 Evergreen 运行时。
 - [Microsoft · CoreWebView2.WebMessageReceived](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2.webmessagereceived) 和 [Apple · WKScriptMessageHandler](https://developer.apple.com/documentation/webkit/wkscriptmessagehandler) 说明网页向窗口发送消息的机制。托盘只接受桌面主页面的固定格式状态，避免轮询或向网页开放窗口控制命令。
