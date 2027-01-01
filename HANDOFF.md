@@ -1,6 +1,6 @@
 # Matchstamp 维护入口
 
-[用户指南](README.md) · [1.0.0 发行说明](docs/releases/1.0.0.md) · [构建与发布](docs/release.md) · [版本兼容](docs/compatibility.md)
+[用户指南](README.md) · [1.0.1 发行说明](docs/releases/1.0.1.md) · [构建与发布](docs/release.md) · [版本兼容](docs/compatibility.md)
 
 ## 从哪里开始
 

@@ -43,7 +43,7 @@ Download the matching ZIP from [Releases](https://github.com/Sisyphe42/Matchstam
 | Mac with Apple silicon | `macos-arm64` | Run `./Matchstamp` in Terminal |
 | Mac with an Intel processor | `macos-x64` | Run `./Matchstamp` in Terminal |
 
-For v1.0.0, the Windows executable is unsigned. The Mac executables have ad hoc signatures and have not been notarized by Apple. Check the [release notes](https://github.com/Sisyphe42/Matchstamp/releases/latest) for the build you download.
+The Windows executable is unsigned. The Mac executables have ad hoc signatures and have not been notarized by Apple. Check the [release notes](https://github.com/Sisyphe42/Matchstamp/releases/latest) for the build you download.
 
 The app starts a local service and opens [127.0.0.1:4175](http://127.0.0.1:4175/) in your browser by default. Leave the terminal open while using Matchstamp. Press Ctrl+C there to stop the service.
 
