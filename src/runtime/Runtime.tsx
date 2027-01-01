@@ -1,3 +1,4 @@
+import { getLanguage, listSeparator, msg, type Message } from "../i18n";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BuiltinAi } from "../ai/BuiltinAi";
@@ -20,7 +21,7 @@ import {
 import type { RuntimeHost } from "./session";
 import "./runtime.css";
 
-const permissions: Record<Grant, [string, string]> = {
+const permissions: Record<Grant, [Message, Message]> = {
   privateText: [
     "名称与笔记",
     "档案名、记录标题、标签、手写笔记、AI 建议和已共享的素材名称",
@@ -60,7 +61,7 @@ const mediaControls: Grant[] = [
   "frames",
   "originals",
 ];
-const actions: Record<Action, string> = {
+const actions: Record<Action, Message> = {
   get_context: "查看共享范围",
   list_records: "查询记录",
   get_record: "查看详情",
@@ -89,7 +90,7 @@ const actions: Record<Action, string> = {
   open: "打开页面",
 };
 const time = (ms: number) =>
-  new Date(ms).toLocaleTimeString("zh-CN", {
+  new Date(ms).toLocaleTimeString(getLanguage(), {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -165,7 +166,7 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
       );
     } catch {
       setConnecting(false);
-      tell("无法开启 MCP，请重新打开 Matchstamp 本机版。");
+      tell(msg("无法开启 MCP，请重新打开 Matchstamp 本机版。"));
     }
   }
   function toggle(key: Grant) {
@@ -194,13 +195,13 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
         }
       >
         <span className="settingInfo">
-          <b>{title}</b>
-          <small>{hint}</small>
+          <b>{msg(title)}</b>
+          <small>{msg(hint)}</small>
         </span>
         <input
           type="checkbox"
           className="settingToggleInput"
-          aria-label={title}
+          aria-label={msg(title)}
           checked={grants[key]}
           onChange={() => toggle(key)}
         />
@@ -221,12 +222,12 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
             clearTimeout(copyTimer.current);
             copyTimer.current = window.setTimeout(() => copiedKey(""), 2500);
           } catch {
-            tell("复制失败，请允许此页面使用剪贴板。");
+            tell(msg("复制失败，请允许此页面使用剪贴板。"));
           }
         }}
       >
         {done ? <Check size={14} /> : <Copy size={14} />}
-        {done ? "已复制" : key}
+        {done ? msg("已复制") : key}
       </button>
     );
   }
@@ -238,17 +239,16 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
         <div className="rtBanner">
           <span>
             <i className="rtDot" />
-            MCP 已开启
+            {msg("MCP 已开启")}
           </span>
           <span className="rtProfile">
-            {profile} · {grants.write ? "可写入" : "只读"} ·{" "}
-            {time(info.expiresAt)} 结束
+            {profile} · {grants.write ? msg("可写入") : msg("只读")} {msg("· {0} 结束", time(info.expiresAt))}
           </span>
           <button type="button" onClick={manage}>
-            管理
+            {msg("管理")}
           </button>
           <button type="button" onClick={() => disconnect.current?.()}>
-            关闭 MCP
+            {msg("关闭 MCP")}
           </button>
         </div>
       )}
@@ -257,29 +257,28 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
           <section
             className="settingsGroup"
             id="runtime-mcp"
-            aria-label="外部 AI"
+            aria-label={msg("外部 AI")}
           >
             <h2 className="settingsGroupTitle">
               <Cable size={15} />
-              外部 AI · MCP
+              {msg("外部 AI · MCP")}
             </h2>
             <div className="settingsCard rtCard">
               <div className="settingRow">
                 <div className="settingInfo">
                   <b>
-                    {info ? "正在共享" : "当前档案"} · {profile}
+                    {info ? msg("正在共享") : msg("当前档案")} · {profile}
                   </b>
                   <small>
                     {info
-                      ? (grants.write ? "可写入" : "只读") +
+                      ? (grants.write ? msg("可写入") : msg("只读")) +
                         " · " +
-                        time(info.expiresAt) +
-                        " 到期"
+                        msg("{0} 到期", time(info.expiresAt))
                       : selected.length
-                        ? "仅限本机 · " +
-                          (grants.write ? "可写入" : "只读") +
-                          " · 有效期 30 分钟"
-                        : "仅限本机，默认只读战绩和统计，有效期 30 分钟"}
+                        ? msg("仅限本机 · ") +
+                          (grants.write ? msg("可写入") : msg("只读")) +
+                          msg(" · 有效期 30 分钟")
+                        : msg("仅限本机，默认只读战绩和统计，有效期 30 分钟")}
                   </small>
                 </div>
                 {info ? (
@@ -289,7 +288,7 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
                     onClick={() => disconnect.current?.()}
                   >
                     <Unplug size={15} />
-                    关闭 MCP
+                    {msg("关闭 MCP")}
                   </button>
                 ) : (
                   <button
@@ -298,7 +297,7 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
                     disabled={connecting}
                     onClick={enable}
                   >
-                    {connecting ? "正在开启…" : "开启 MCP"}
+                    {connecting ? msg("正在开启…") : msg("开启 MCP")}
                   </button>
                 )}
               </div>
@@ -306,11 +305,11 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
                 <div className="rtConnected">
                   <div className="rtEndpoint">
                     <code>{url}</code>
-                    {copyButton("复制地址", url)}
+                    {copyButton(msg("复制地址"), url)}
                   </div>
                   <div className="rtActions">
                     {copyButton(
-                      "复制客户端配置",
+                      msg("复制客户端配置"),
                       JSON.stringify(
                         {
                           mcpServers: {
@@ -328,25 +327,24 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
                       ),
                       true,
                     )}
-                    {copyButton("复制令牌", info.token)}
+                    {copyButton(msg("复制令牌"), info.token)}
                   </div>
                   <p>
-                    使用 Streamable HTTP 和 Bearer
-                    令牌。保持这个窗口打开。配置包含临时令牌，请勿发到聊天或提交到仓库。
+                    {msg("使用 Streamable HTTP 和 Bearer 令牌。保持这个窗口打开。配置包含临时令牌，请勿发到聊天或提交到仓库。")}
                   </p>
                   <p>
-                    共享范围 · 战绩和统计
-                    {selected.map((k) => "、" + permissions[k][0])}
+                    {msg("共享范围 · 战绩和统计")}
+                    {selected.map((k) => listSeparator() + msg(permissions[k][0]))}
                   </p>
                   {activity.length > 0 && (
                     <div className="rtActivity">
-                      <b>最近调用</b>
+                      <b>{msg("最近调用")}</b>
                       <ol>
                         {activity.map((entry, i) => (
                           <li key={i}>
                             <time>{time(entry.time)}</time>
-                            {actions[entry.action]}
-                            {!entry.ok && <span>未完成</span>}
+                            {msg(actions[entry.action])}
+                            {!entry.ok && <span>{msg("未完成")}</span>}
                           </li>
                         ))}
                       </ol>
@@ -363,13 +361,13 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
                     aria-controls="rt-grants"
                     onClick={() => expand(!expanded)}
                   >
-                    <span>额外权限</span>
+                    <span>{msg("额外权限")}</span>
                     <small>
                       {selected.length
                         ? expanded
-                          ? "已选 " + selected.length + " 项"
-                          : selected.map((k) => permissions[k][0]).join("、")
-                        : "未开启"}
+                          ? msg("已选 {0} 项", selected.length)
+                          : selected.map((k) => msg(permissions[k][0])).join(listSeparator())
+                        : msg("未开启")}
                     </small>
                     <ChevronDown size={16} />
                   </button>
@@ -394,7 +392,7 @@ export default function Runtime({ host, slot, manage, saved, profile }: Props) {
               <div className="rtNotice">
                 <ShieldCheck size={16} />
                 <span>
-                  外部助手可能把获准的内容发送给模型服务商。切换档案、刷新或关闭页面会结束共享。
+                  {msg("外部助手可能把获准的内容发送给模型服务商。切换档案、刷新或关闭页面会结束共享。")}
                 </span>
               </div>
               {message && (

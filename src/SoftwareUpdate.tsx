@@ -1,3 +1,4 @@
+import { listSeparator, msg, serviceError } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpCircle,
@@ -60,7 +61,7 @@ async function desktopRequest(
   });
   const data = await response.json();
   if (!response.ok)
-    throw new UpdateError(data?.error || "本机服务暂时无法更新，请重试。");
+    throw new UpdateError(data?.error || msg("本机服务暂时无法更新，请重试。"));
   return data;
 }
 
@@ -78,7 +79,7 @@ async function checkSite(signal: AbortSignal): Promise<Offer | undefined> {
     signal,
   });
   if (!response.ok || !response.body)
-    throw new UpdateError("无法读取当前站点的版本，请稍后重试。");
+    throw new UpdateError(msg("无法读取当前站点的版本，请稍后重试。"));
   const reader = response.body.getReader();
   const prefix = new Uint8Array(4096);
   let length = 0;
@@ -98,7 +99,7 @@ async function checkSite(signal: AbortSignal): Promise<Offer | undefined> {
     /<meta name="matchstamp-release" content="(web(?:-base)?)@([^"]+)">/,
   );
   if (!tag || tag[1] !== __MATCHSTAMP_WEB_EDITION__)
-    throw new UpdateError("当前站点的版本标识不匹配，无法更新。");
+    throw new UpdateError(msg("当前站点的版本标识不匹配，无法更新。"));
   if (tag[2] === import.meta.env.APP_VERSION) {
     if (tag[1] === "web-base") return;
     const local = document.head.querySelector<HTMLMetaElement>(
@@ -108,7 +109,7 @@ async function checkSite(signal: AbortSignal): Promise<Offer | undefined> {
       /<meta name="matchstamp-plugins" content="([^"]+)">/,
     )?.[1];
     if (!local || !remote)
-      throw new UpdateError("无法读取预装插件版本，请稍后重试。");
+      throw new UpdateError(msg("无法读取预装插件版本，请稍后重试。"));
     try {
       const excluded = new Set(
         listBuiltinPlugins()
@@ -120,7 +121,7 @@ async function checkSite(signal: AbortSignal): Promise<Offer | undefined> {
       const plugins = newerSitePlugins(local, remote, excluded);
       return plugins.length ? { version: tag[2], plugins } : undefined;
     } catch {
-      throw new UpdateError("预装插件版本不匹配，请稍后重试。");
+      throw new UpdateError(msg("预装插件版本不匹配，请稍后重试。"));
     }
   }
   return hasNewerRelease(import.meta.env.APP_VERSION, tag[2])
@@ -144,7 +145,7 @@ async function checkUpdate(
         !Number.isSafeInteger(data.bytes) ||
         data.bytes < 1)
   )
-    throw new UpdateError("当前页面与本机程序版本不一致，请刷新页面。");
+    throw new UpdateError(msg("当前页面与本机程序版本不一致，请刷新页面。"));
   return data;
 }
 
@@ -162,7 +163,7 @@ function BackgroundExit({
     if (reason) return window.alert(reason);
     if (
       !window.confirm(
-        "退出后台运行的 Matchstamp？所有标签页与本机服务的连接都会断开。",
+        msg("退出后台运行的 Matchstamp？所有标签页与本机服务的连接都会断开。"),
       )
     )
       return;
@@ -176,7 +177,7 @@ function BackgroundExit({
       if (!data.stopped) throw new Error();
       setExited(true);
     } catch {
-      window.alert("无法确认本机程序是否已退出，请稍后再试。");
+      window.alert(msg("无法确认本机程序是否已退出，请稍后再试。"));
     } finally {
       setBusy(false);
     }
@@ -188,15 +189,15 @@ function BackgroundExit({
         type="button"
         disabled={busy}
         onClick={quit}
-        aria-label="退出本机程序"
-        title="退出本机程序"
+        aria-label={msg("退出本机程序")}
+        title={msg("退出本机程序")}
       >
         <Power size={15} aria-hidden="true" />
-        <span>退出本机程序</span>
+        <span>{msg("退出本机程序")}</span>
       </button>
       {exited && (
-        <Modal title="已退出本机程序" close={() => {}} locked>
-          可以关闭此页面了。下次使用时，请重新启动 Matchstamp。
+        <Modal title={msg("已退出本机程序")} close={() => {}} locked>
+          {msg("可以关闭此页面了。下次使用时，请重新启动 Matchstamp。")}
         </Modal>
       )}
     </>
@@ -288,7 +289,7 @@ export function SoftwareUpdate({
           message:
             error instanceof UpdateError
               ? error.message
-              : "无法检查更新，请检查网络后重试。",
+              : msg("无法检查更新，请检查网络后重试。"),
         });
     }
   }
@@ -311,7 +312,8 @@ export function SoftwareUpdate({
         if (result.version !== offer.version) throw new Error();
       }
       const pending = blocked();
-      if (pending) throw new UpdateError("请在保存完成后刷新页面。" + pending);
+      if (pending)
+        throw new UpdateError(msg("请在保存完成后刷新页面。{0}", pending));
       location.reload();
     } catch (error) {
       setStatus({
@@ -320,7 +322,9 @@ export function SoftwareUpdate({
         message:
           error instanceof UpdateError
             ? error.message
-            : "无法确认安装结果。请检查本机程序是否正在运行，然后刷新页面。",
+            : msg(
+                "无法确认安装结果。请检查本机程序是否正在运行，然后刷新页面。",
+              ),
       });
     }
   }
@@ -359,11 +363,11 @@ export function SoftwareUpdate({
         onClick={check}
       >
         <RefreshCw size={14} aria-hidden="true" />
-        检查更新
+        {msg("检查更新")}
       </button>
       {background && <BackgroundExit token={background} blocked={blocked} />}
       {status && (
-        <Modal title="软件更新" close={close} locked={busy}>
+        <Modal title={msg("软件更新")} close={close} locked={busy}>
           <div
             className="softwareUpdate"
             data-review-plugins={bounded.length > 0 || undefined}
@@ -376,26 +380,28 @@ export function SoftwareUpdate({
                   aria-hidden="true"
                 />
                 <strong>
-                  {checking && "正在检查更新…"}
-                  {status.state === "latest" && "已是最新版本"}
+                  {checking && msg("正在检查更新…")}
+                  {status.state === "latest" && msg("已是最新版本")}
                   {status.state === "failed" &&
-                    (status.installing ? "安装未完成" : "无法检查更新")}
+                    (status.installing
+                      ? msg("安装未完成")
+                      : msg("无法检查更新"))}
                   {ready &&
                     (status.offer.plugins
-                      ? "发现预装插件更新"
-                      : "发现新版本 v" + status.offer.version)}
+                      ? msg("发现预装插件更新")
+                      : msg("发现新版本 v{0}", status.offer.version))}
                   {busy &&
                     (__MATCHSTAMP_UPDATES__ && download !== undefined
-                      ? "正在下载更新 · " + download + "%"
+                      ? msg("正在下载更新 · {0}%", download)
                       : __MATCHSTAMP_UPDATES__
-                        ? "正在校验并安装…"
-                        : "正在刷新页面…")}
+                        ? msg("正在校验并安装…")
+                        : msg("正在刷新页面…"))}
                 </strong>
               </div>
               <p className="updateVersion">
                 {ready && status.offer.plugins
-                  ? status.offer.plugins.join("、")
-                  : "当前版本 v" + import.meta.env.APP_VERSION}
+                  ? status.offer.plugins.join(listSeparator())
+                  : msg("当前版本 v{0}", import.meta.env.APP_VERSION)}
                 {scoop && " · Scoop"}
                 {__MATCHSTAMP_UPDATES__ &&
                   !scoop &&
@@ -411,31 +417,42 @@ export function SoftwareUpdate({
               >
                 {checking &&
                   (__MATCHSTAMP_UPDATES__
-                    ? "正在向 GitHub 查询最新稳定版。"
-                    : "正在查询当前站点。")}
-                {status.state === "failed" && status.message}
+                    ? msg("正在向 GitHub 查询最新稳定版。")
+                    : msg("正在查询当前站点。"))}
+                {status.state === "failed" && serviceError(status.message)}
                 {ready &&
                   !scoop &&
                   (reason ||
                     (__MATCHSTAMP_UPDATES__
-                      ? "请保存工作并关闭其他 Matchstamp 标签页。安装后程序会在后台重启并刷新此页，档案和插件会保留。"
-                      : "刷新后使用本站新版，保留当前浏览器中的档案和插件。"))}
-                {busy && "请保持此页面打开。"}
+                      ? msg(
+                          "请保存工作并关闭其他 Matchstamp 标签页。安装后程序会在后台重启并刷新此页，档案和插件会保留。",
+                        )
+                      : msg(
+                          "刷新后使用本站新版，保留当前浏览器中的档案和插件。",
+                        )))}
+                {busy && msg("请保持此页面打开。")}
               </p>
               {affected.length > 0 && (
                 <p className="settingError">
-                  升级后以下插件将暂停加载，请先备份档案并确认有兼容版本。{" "}
-                  {affected.map((plugin) => plugin.name).join("、")}
+                  {msg(
+                    "升级后以下插件将暂停加载，请先备份档案并确认有兼容版本。",
+                  )}{" "}
+                  {affected.map((plugin) => plugin.name).join(listSeparator())}
                 </p>
               )}
               {__MATCHSTAMP_UPDATES__ && busy && download !== undefined && (
-                <progress aria-label="下载进度" max={100} value={download} />
+                <progress
+                  aria-label={msg("下载进度")}
+                  max={100}
+                  value={download}
+                />
               )}
             </div>
             {scoop && (
               <p>
-                保存后退出 Matchstamp，在终端运行{" "}
-                <code>scoop update matchstamp</code>。插件仍可在软件内更新。
+                {msg("保存后退出 Matchstamp，在终端运行")}{" "}
+                <code>scoop update matchstamp</code>
+                {msg("。插件仍可在软件内更新。")}
               </p>
             )}
             <div className="updateActions">
@@ -449,7 +466,8 @@ export function SoftwareUpdate({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  发行说明 <ExternalLink size={14} aria-hidden="true" />
+                  {msg("发行说明")}{" "}
+                  <ExternalLink size={14} aria-hidden="true" />
                 </a>
               )}
               {__MATCHSTAMP_UPDATES__ && busy && download !== undefined ? (
@@ -459,7 +477,7 @@ export function SoftwareUpdate({
                   disabled={cancelling}
                   onClick={() => cancelDownload(status.offer.token!)}
                 >
-                  {cancelling ? "正在取消…" : "取消下载"}
+                  {cancelling ? msg("正在取消…") : msg("取消下载")}
                 </button>
               ) : ready && !reason && !scoop ? (
                 <button
@@ -467,11 +485,13 @@ export function SoftwareUpdate({
                   type="button"
                   onClick={() => install(status.offer)}
                 >
-                  {__MATCHSTAMP_UPDATES__ ? "下载并安装" : "刷新并更新"}
+                  {__MATCHSTAMP_UPDATES__
+                    ? msg("下载并安装")
+                    : msg("刷新并更新")}
                 </button>
               ) : status.state === "failed" ? (
                 <button className="btn" type="button" onClick={check}>
-                  重新检查
+                  {msg("重新检查")}
                 </button>
               ) : (
                 <button
@@ -480,7 +500,7 @@ export function SoftwareUpdate({
                   disabled={busy}
                   onClick={close}
                 >
-                  {busy ? "更新中…" : checking ? "取消" : "完成"}
+                  {busy ? msg("更新中…") : checking ? msg("取消") : msg("完成")}
                 </button>
               )}
             </div>

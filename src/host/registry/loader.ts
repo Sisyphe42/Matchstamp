@@ -1,3 +1,4 @@
+import { msg } from "../../i18n";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 import * as jsxRuntime from "react/jsx-runtime";
@@ -99,14 +100,14 @@ export function toBundledSandboxPlugin(
   const { manifest, files } = pkg;
   if (manifest.apiVersion === 3) {
     if (manifest.runtime !== "sandbox") {
-      throw new Error("非沙箱插件不能转换为 iframe 页面包");
+      throw new Error(msg("非沙箱插件不能转换为 iframe 页面包"));
     }
     const documents: Record<string, string> = {};
     for (const tab of manifest.tabs ?? []) {
       const entry = tab.entry;
       if (!entry) continue;
       const bytes = files[entry];
-      if (!bytes) throw new Error("缺少页面文件 " + entry);
+      if (!bytes) throw new Error(msg("缺少页面文件 {0}", entry));
       documents[entry] = base64Encode(bytes);
     }
     const tabs = (manifest.tabs ?? []).map((tab) => ({
@@ -140,7 +141,7 @@ export function toBundledSandboxPlugin(
   const documents: Record<string, string> = {};
   for (const tab of manifest.tabs ?? []) {
     const bytes = files[tab.entry];
-    if (!bytes) throw new Error("缺少页面文件 " + tab.entry);
+    if (!bytes) throw new Error(msg("缺少页面文件 {0}", tab.entry));
     documents[tab.entry] = base64Encode(bytes);
   }
   return { ...manifest, documents };
@@ -151,26 +152,26 @@ function validateLoadedModule(
   expected: GamePluginManifestV3,
 ): GamePluginModule {
   if (!loaded || typeof loaded !== "object") {
-    throw new Error("模块插件未导出有效对象");
+    throw new Error(msg("模块插件未导出有效对象"));
   }
   const record = loaded as Record<string, unknown>;
   const candidate = (record.default ?? record.plugin ?? record) as GamePluginModule;
   if (!candidate || typeof candidate !== "object" || !candidate.manifest) {
-    throw new Error("模块插件缺少 manifest 导出");
+    throw new Error(msg("模块插件缺少 manifest 导出"));
   }
   if (candidate.manifest.id !== expected.id) {
     throw new Error(
-      `模块插件 ID 不一致：期望 ${expected.id}，实际 ${candidate.manifest.id}`,
+      msg("模块插件 ID 不一致：期望 {0}，实际 {1}", expected.id, candidate.manifest.id),
     );
   }
   if (candidate.manifest.version !== expected.version) {
     throw new Error(
-      `模块插件版本不一致：期望 ${expected.version}，实际 ${candidate.manifest.version}`,
+      msg("模块插件版本不一致：期望 {0}，实际 {1}", expected.version, candidate.manifest.version),
     );
   }
   if (candidate.manifest.runtime !== expected.runtime ||
       !sdkV3.samePluginCompatibility(candidate.manifest, expected))
-    throw new Error("模块导出的运行模式、接口或兼容范围与插件包不一致。");
+    throw new Error(msg("模块导出的运行模式、接口或兼容范围与插件包不一致。"));
   return candidate;
 }
 
@@ -191,7 +192,7 @@ export async function stageBundleOnLocalServer(pkg: UnpackedPluginPackage): Prom
     },
   );
   if (!res.ok) {
-    throw new Error("无法在本机服务暂存插件脚本");
+    throw new Error(msg("无法在本机服务暂存插件脚本"));
   }
 }
 
@@ -219,7 +220,7 @@ export async function loadUnpackedPlugin(
   const manifest = pkg.manifest;
   const entryBytes = pkg.files[manifest.entry];
   if (!entryBytes) {
-    throw new Error("缺少模块入口文件 " + manifest.entry);
+    throw new Error(msg("缺少模块入口文件 {0}", manifest.entry));
   }
 
   let loaded: unknown;

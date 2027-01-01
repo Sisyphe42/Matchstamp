@@ -1,3 +1,5 @@
+import { getLanguage, listSeparator, msg } from "../i18n";
+import { cueEvidence, cueTitle } from "../highlights";
 import { gameId } from "../games";
 import { resolveGamePlugin } from "../host/registry/builtins";
 import { clock, localFiles, mediaKey, segmentAt } from "../mediaCore";
@@ -61,13 +63,17 @@ function recordFacts(p: Profile, kind: RecordKind, id: string) {
   function add(name: string, value?: number | string) {
     if (value != null && value !== "") facts.push(name + " " + value);
   }
-  add("模式", row.modeLabel as string | undefined);
-  add("场地", row.stage as string | undefined);
+  add(msg("模式"), row.modeLabel as string | undefined);
+  add(msg("场地"), row.stage as string | undefined);
   add(
-    "结果",
-    { win: "胜", lose: "负", other: "未定", clear: "通关", fail: "未通关" }[
-      row.outcome as string
-    ],
+    msg("结果"),
+    {
+      win: msg("胜"),
+      lose: msg("负"),
+      other: msg("未定"),
+      clear: msg("通关"),
+      fail: msg("未通关"),
+    }[row.outcome as string],
   );
   if (ai?.recordFacts) {
     facts.push(...ai.recordFacts(row, kind));
@@ -81,18 +87,22 @@ function recentFacts(p: Profile, kind: RecordKind) {
   const summaryTotals = totals as Record<string, unknown>;
   if (ai?.recentFacts) return ai.recentFacts(summaryTotals, kind);
   return [
-    "本档案最近 " + summaryTotals.count + " 场对局",
-    "有效胜负 " + summaryTotals.wins + " 胜 " + summaryTotals.losses + " 负",
+    msg("本档案最近 {0} 场对局", String(summaryTotals.count)),
+    msg(
+      "有效胜负 {0} 胜 {1} 负",
+      String(summaryTotals.wins),
+      String(summaryTotals.losses),
+    ),
   ];
 }
 
 export function scanFacts(scan: VideoResult, time: number) {
   const facts = [
-    "本机解析线索，需核实。整段录像有 " +
-      scan.events.length +
-      " 个候选事件、" +
-      scan.cuts.length +
-      " 次画面变化。",
+    msg(
+      "本机解析线索，需核实。整段录像有 {0} 个候选事件、{1} 次画面变化。",
+      scan.events.length,
+      scan.cuts.length,
+    ),
   ];
   const events = scan.events
     .filter((e) => Math.abs(e.time - time) <= 15)
@@ -100,10 +110,14 @@ export function scanFacts(scan: VideoResult, time: number) {
     .slice(0, 10)
     .sort((a, b) => a.time - b.time);
   for (const e of events)
-    facts.push([clock(e.time), e.title, e.evidence].join(" ").slice(0, 300));
+    facts.push(
+      [clock(e.time), cueTitle(e), cueEvidence(e)].join(" ").slice(0, 300),
+    );
   const segment = scan.segments.find((s) => s.start <= time && s.end > time);
   if (segment)
-    facts.push("候选片段 " + clock(segment.start) + " – " + clock(segment.end));
+    facts.push(
+      msg("候选片段 {0} – {1}", clock(segment.start), clock(segment.end)),
+    );
   return facts;
 }
 
@@ -117,7 +131,7 @@ export function prepare(p: Profile, subject: Subject) {
   const handle = access.handle(kind, id);
   const item = access.lookup(p, handle);
   const m = item.kind === "media" ? item.row : undefined;
-  requireAccess(m?.kind !== "code", "请在关联的对局中复盘。");
+  requireAccess(m?.kind !== "code", msg("请在关联的对局中复盘。"));
   const video = m?.kind === "video";
   const file = m && localFiles.get(mediaKey(p.id, id));
   const time =
@@ -136,15 +150,16 @@ export function prepare(p: Profile, subject: Subject) {
     link && p.battles.some((b) => b.id === link.battleId)
       ? link.battleId
       : undefined;
-  const base =
-    kind !== "media"
-      ? recordFacts(p, kind, id)
-      : video
-        ? [
-            "录像" + (m?.duration ? "时长 " + clock(m.duration) : ""),
-            ...(time == null ? [] : ["播放位置 " + clock(time)]),
-          ]
-        : ["图片"];
+  function baseFacts() {
+    if (kind !== "media") return recordFacts(p, kind, id);
+    if (!video) return [msg("图片")];
+    return [
+      m?.duration ? msg("录像时长 {0}", clock(m.duration)) : msg("录像"),
+      ...(time == null ? [] : [msg("播放位置 {0}", clock(time))]),
+    ];
+  }
+  let language = getLanguage();
+  let base = baseFacts();
   const times =
     time != null
       ? [time - 3, time, time + 3].filter((v) => v >= 0 && v < m!.duration!)
@@ -152,7 +167,7 @@ export function prepare(p: Profile, subject: Subject) {
   const scope = (current?: Profile) => {
     requireAccess(
       current?.id === p.id && gameId(current) === game,
-      "档案已切换，请重新打开复盘。",
+      msg("档案已切换，请重新打开复盘。"),
     );
     const target = access.lookup(current, handle);
     requireAccess(
@@ -161,17 +176,21 @@ export function prepare(p: Profile, subject: Subject) {
           (target.row.kind === m?.kind &&
             target.row.fingerprint === m.fingerprint &&
             file === localFiles.get(mediaKey(p.id, id)))),
-      "素材已更换，请重新打开复盘。",
+      msg("素材已更换，请重新打开复盘。"),
     );
   };
   function preview(opt: Options) {
+    if (language !== getLanguage()) {
+      base = baseFacts();
+      language = getLanguage();
+    }
     const facts = [...base];
     if (opt.recent && kind !== "media") facts.push(...recentFacts(p, kind));
     if (opt.linked && linked)
-      facts.push("关联对局", ...recordFacts(p, "battle", linked));
+      facts.push(msg("关联对局"), ...recordFacts(p, "battle", linked));
     if (opt.scan && analysis) facts.push(...scanFacts(analysis, time!));
     if (opt.pictures && times)
-      facts.push("静帧位置 " + times.map(clock).join("、"));
+      facts.push(msg("静帧位置 {0}", times.map(clock).join(listSeparator())));
     return {
       game: (p.game?.name || ai?.gameLabel || game).slice(0, 100),
       kind: (m?.kind ?? kind) as Evidence["kind"],
@@ -182,7 +201,7 @@ export function prepare(p: Profile, subject: Subject) {
     };
   }
   async function capture(signal: AbortSignal) {
-    requireAccess(m && file, "请先在媒体库载入原文件。");
+    requireAccess(m && file, msg("请先在媒体库载入原文件。"));
     const reader = new Access({
       ...noGrants,
       media: true,
@@ -200,10 +219,10 @@ export function prepare(p: Profile, subject: Subject) {
   function collect(opt: Options, focus: string, images: string[]) {
     requireAccess(
       images.length === (opt.pictures ? (times?.length ?? 1) : 0),
-      "请核对要发送的画面。",
+      msg("请核对要发送的画面。"),
     );
     const parsed = evidence.safeParse({ ...preview(opt), focus, images });
-    requireAccess(parsed.success, "请检查复盘问题和画面大小。");
+    requireAccess(parsed.success, msg("请检查复盘问题和画面大小。"));
     return parsed.data;
   }
   function save(
@@ -222,7 +241,7 @@ export function prepare(p: Profile, subject: Subject) {
       text,
       time,
     });
-    requireAccess(args.success, "请填写标题和建议，正文不超过 4000 字。");
+    requireAccess(args.success, msg("请填写标题和建议，正文不超过 4000 字。"));
     writeReview(current, args.data, writer, { source: "builtin", model });
   }
   return {

@@ -1,3 +1,4 @@
+import { msg } from "../../i18n";
 import type { GamePluginModule } from "../../../sdk/v3";
 import { gameId } from "../../games";
 import type { Vault } from "../../storage";
@@ -26,10 +27,10 @@ export function upgradePluginProfiles(
       next.id !== original.id ||
       gameId(next) !== gameId(original)
     )
-      throw new Error("插件返回的档案格式或归属异常，原档案已保留。");
+      throw new Error(msg("插件返回的档案格式或归属异常，原档案已保留。"));
     if (JSON.stringify(original) === JSON.stringify(next)) return original;
     if (!preservesStoredRecords(original, next))
-      throw new Error("插件升级会丢失或重复已有记录，原档案已保留。");
+      throw new Error(msg("插件升级会丢失或重复已有记录，原档案已保留。"));
     changed = true;
     return structuredClone(next);
   });

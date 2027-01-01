@@ -1,3 +1,4 @@
+import { listSeparator, msg, serviceError, type Message } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   Download,
@@ -44,7 +45,7 @@ export type ManagedPluginEntry = {
   loadError?: string;
 };
 
-const SOURCE_LABELS: Record<PluginInstallSource, string> = {
+const SOURCE_LABELS: Record<PluginInstallSource, Message> = {
   builtin: "预装",
   catalog: "发行版",
   upload: "本地上传",
@@ -197,19 +198,19 @@ export function PluginManager({
           setRiskAccepted(!candidate.highPrivilege);
           setPreview(candidate);
           setMessage({
-            text: "插件目录、权限、兼容范围、运行模式或标识已变更，请重新审查并确认安装",
+            text: msg("插件目录、权限、兼容范围、运行模式或标识已变更，请重新审查并确认安装"),
           });
           return;
         }
         lastStamp.current = nextStamp;
         await installWithRollback(candidate, true);
         if (!cancelled && gen === watchGenRef.current) {
-          setMessage({ text: `已热更新 ${candidate.manifest.name}` });
+          setMessage({ text: msg("已热更新 {0}", candidate.manifest.name) });
         }
       } catch (error) {
         if (!cancelled && gen === watchGenRef.current) {
           setMessage({
-            text: error instanceof Error ? error.message : "目录监测失败",
+            text: error instanceof Error ? error.message : msg("目录监测失败"),
             error: true,
           });
         }
@@ -235,7 +236,7 @@ export function PluginManager({
       setPreview(result);
     } catch (error) {
       setMessage({
-        text: error instanceof Error ? error.message : "插件包读取失败",
+        text: error instanceof Error ? error.message : msg("插件包读取失败"),
         error: true,
       });
     } finally {
@@ -273,13 +274,13 @@ export function PluginManager({
       if (preview.mtimeHash) lastStamp.current = preview.mtimeHash;
       setPreview(undefined);
       const text = preview.update
-        ? `已更新 ${record.manifest.name} 至 v${preview.version}`
-        : `已安装插件 ${record.manifest.name}`;
+        ? msg("已更新 {0} 至 v{1}", record.manifest.name, preview.version)
+        : msg("已安装插件 {0}", record.manifest.name);
       setMessage({ text });
       notify(text);
     } catch (error) {
       setMessage({
-        text: error instanceof Error ? error.message : "安装失败",
+        text: error instanceof Error ? error.message : msg("安装失败"),
         error: true,
       });
     } finally {
@@ -301,7 +302,7 @@ export function PluginManager({
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setMessage({
-        text: error instanceof Error ? error.message : "无法读取目录",
+        text: error instanceof Error ? error.message : msg("无法读取目录"),
         error: true,
       });
     }
@@ -310,19 +311,22 @@ export function PluginManager({
   async function handleRemove(entry: ManagedPluginEntry) {
     const warning =
       entry.source === "builtin"
-        ? `确认移除预装插件「${entry.name}」？移除后该插件将从界面彻底隐藏，仅能通过外部 .mspkg 插件包、开发目录同步或 URL 重新安装。该游戏现有档案和记录会安全保留。`
-        : `确认移除插件「${entry.name}」？现有档案数据会保留。`;
+        ? msg(
+            "确认移除预装插件「{0}」？移除后该插件将从界面彻底隐藏，仅能通过外部 .mspkg 插件包、开发目录同步或 URL 重新安装。该游戏现有档案和记录会安全保留。",
+            entry.name,
+          )
+        : msg("确认移除插件「{0}」？现有档案数据会保留。", entry.name);
     if (!confirm(warning)) return;
     invalidateDevWatch(true);
     setBusy(true);
     setMessage(undefined);
     try {
       await onRemove(entry);
-      setMessage({ text: `已移除插件 ${entry.id}` });
-      notify(`已移除插件 ${entry.name}`);
+      setMessage({ text: msg("已移除插件 {0}", entry.id) });
+      notify(msg("已移除插件 {0}", entry.name));
     } catch (error) {
       setMessage({
-        text: error instanceof Error ? error.message : "移除失败",
+        text: error instanceof Error ? error.message : msg("移除失败"),
         error: true,
       });
     } finally {
@@ -334,12 +338,12 @@ export function PluginManager({
     <section
       className="settingsGroup pluginManagerCard"
       id="runtime-plugins"
-      aria-label="插件管理"
+      aria-label={msg("插件管理")}
     >
       {!onCreateGame && (
         <h2 className="settingsGroupTitle">
           <Puzzle size={15} aria-hidden="true" />
-          插件管理
+          {msg("插件管理")}
         </h2>
       )}
       <div className="settingsCard">
@@ -361,13 +365,13 @@ export function PluginManager({
               className="btn primary catalogInstall"
               disabled={busy}
               aria-busy={downloading === item.id}
-              aria-label={`下载并安装 ${item.name}`}
+              aria-label={msg("下载并安装 {0}", item.name)}
               onClick={() =>
                 void runPreview(() => previewFromCatalog(item), item.id)
               }
             >
               <Download size={16} aria-hidden="true" />
-              {downloading === item.id ? "下载校验中" : "下载并安装"}
+              {downloading === item.id ? msg("下载校验中") : msg("下载并安装")}
             </button>
           </div>
         ))}
@@ -375,24 +379,24 @@ export function PluginManager({
           <div className="settingRow catalogItem">
             <Plus size={24} aria-hidden="true" />
             <div className="settingInfo">
-              <b>自建游戏</b>
-              <small>直接手记对局、关联录像和复盘。</small>
+              <b>{msg("自建游戏")}</b>
+              <small>{msg("直接手记对局、关联录像和复盘。")}</small>
             </div>
             <button
               className={available.length ? "btn" : "btn primary"}
               disabled={busy}
               onClick={onCreateGame}
             >
-              添加游戏
+              {msg("添加游戏")}
             </button>
           </div>
         )}
         {!onCreateGame && !available.length && entries.length === 0 ? (
           <div className="settingRow">
             <div className="settingInfo">
-              <b>当前没有已安装插件</b>
+              <b>{msg("当前没有已安装插件")}</b>
               <small>
-                可通过下方上传 .mspkg 包、目录同步或 HTTPS 链接安装。
+                {msg("可通过下方上传 .mspkg 包、目录同步或 HTTPS 链接安装。")}
               </small>
             </div>
           </div>
@@ -408,15 +412,15 @@ export function PluginManager({
                   <span>{entry.name}</span>
                   <span className="pluginBadge">
                     {webMode && entry.source === "builtin"
-                      ? "预装 · 随网站更新"
-                      : SOURCE_LABELS[entry.source]}
+                      ? msg("预装 · 随网站更新")
+                      : msg(SOURCE_LABELS[entry.source])}
                   </span>
                   <span className="pluginBadge muted">
-                    {entry.runtime === "module" ? "模块级 v3" : "沙箱"}
+                    {entry.runtime === "module" ? msg("模块级 v3") : msg("沙箱")}
                   </span>
                   {entry.loadError && (
                     <span className="pluginBadge" role="alert">
-                      加载失败
+                      {msg("加载失败")}
                     </span>
                   )}
                 </b>
@@ -425,7 +429,7 @@ export function PluginManager({
                   {entry.sha256
                     ? ` · SHA-256 ${entry.sha256.slice(0, 12)}`
                     : ""}
-                  {entry.loadError ? ` · ${entry.loadError}` : ""}
+                  {entry.loadError ? ` · ${serviceError(entry.loadError)}` : ""}
                 </small>
               </div>
               <div className="settingActions">
@@ -453,11 +457,11 @@ export function PluginManager({
                   type="button"
                   className="btn settingBtn danger"
                   disabled={busy}
-                  aria-label={`移除插件 ${entry.name}`}
+                  aria-label={msg("移除插件 {0}", entry.name)}
                   onClick={() => void handleRemove(entry)}
                 >
                   <Trash2 size={14} aria-hidden="true" />
-                  移除
+                  {msg("移除")}
                 </button>
               </div>
             </div>
@@ -466,10 +470,10 @@ export function PluginManager({
 
         <div className="settingRow pluginUpload">
           <div className="settingInfo">
-            <b>{onCreateGame ? "已有 .mspkg 文件" : "本地上传 .mspkg"}</b>
+            <b>{onCreateGame ? msg("已有 .mspkg 文件") : msg("本地上传 .mspkg")}</b>
             {!onCreateGame && (
               <small>
-                从本机选择经过校验的插件包安装，兼容 v2 沙箱与 v3 模块插件。
+                {msg("从本机选择经过校验的插件包安装，兼容 v2 沙箱与 v3 模块插件。")}
               </small>
             )}
           </div>
@@ -479,7 +483,7 @@ export function PluginManager({
               hidden
               type="file"
               accept=".mspkg"
-              aria-label="选择 .mspkg 插件包"
+              aria-label={msg("选择 .mspkg 插件包")}
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = "";
@@ -493,7 +497,7 @@ export function PluginManager({
               onClick={() => fileInput.current?.click()}
             >
               <Upload size={14} aria-hidden="true" />
-              上传插件包
+              {msg("上传插件包")}
             </button>
           </div>
         </div>
@@ -505,20 +509,20 @@ export function PluginManager({
             aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}
           >
-            {expanded ? "收起其他安装方式" : "其他安装方式"}
+            {expanded ? msg("收起其他安装方式") : msg("其他安装方式")}
           </button>
         )}
         {(!onCreateGame || expanded) && (
           <>
             <div className="settingRow stackRow">
               <div className="settingInfo">
-                <b>开发目录同步</b>
+                <b>{msg("开发目录同步")}</b>
                 <small>
                   {localServer
-                    ? "可填写本机插件目录路径或选择浏览器目录，修改后可自动热更新。"
+                    ? msg("可填写本机插件目录路径或选择浏览器目录，修改后可自动热更新。")
                     : canPickDirectory
-                      ? "选择包含 plugin.json 的本机目录并校验打包，支持变更监测。"
-                      : "当前浏览器不支持直接选择目录，请使用本机版或上传 .mspkg。"}
+                      ? msg("选择包含 plugin.json 的本机目录并校验打包，支持变更监测。")
+                      : msg("当前浏览器不支持直接选择目录，请使用本机版或上传 .mspkg。")}
                 </small>
               </div>
               <div className="pluginInstallGrid">
@@ -526,8 +530,8 @@ export function PluginManager({
                   <div className="pluginInlineForm">
                     <input
                       type="text"
-                      aria-label="本机插件目录路径"
-                      placeholder="例如 D:\plugins\my-game"
+                      aria-label={msg("本机插件目录路径")}
+                      placeholder={msg("例如 D:\\plugins\\my-game")}
                       value={localDir}
                       onChange={(e) => {
                         invalidateDevWatch(true);
@@ -543,7 +547,7 @@ export function PluginManager({
                       }
                     >
                       <FolderSync size={14} aria-hidden="true" />
-                      同步目录
+                      {msg("同步目录")}
                     </button>
                   </div>
                 )}
@@ -556,7 +560,7 @@ export function PluginManager({
                       onClick={() => void handlePickDirectory()}
                     >
                       <FolderSync size={14} aria-hidden="true" />
-                      {dirHandle ? `重选目录 (${dirHandle.name})` : "选择目录"}
+                      {dirHandle ? msg("重选目录 ({0})", dirHandle.name) : msg("选择目录")}
                     </button>
                   )}
                   {(dirHandle || (localServer && localDir.trim())) && (
@@ -574,7 +578,7 @@ export function PluginManager({
                         }
                       >
                         <RefreshCw size={14} aria-hidden="true" />
-                        重新校验
+                        {msg("重新校验")}
                       </button>
                       <label className="settingToggleLabel">
                         <input
@@ -586,7 +590,7 @@ export function PluginManager({
                             setWatching(e.target.checked);
                           }}
                         />
-                        <span>自动监测变更</span>
+                        <span>{msg("自动监测变更")}</span>
                       </label>
                     </>
                   )}
@@ -596,18 +600,18 @@ export function PluginManager({
 
             <div className="settingRow stackRow">
               <div className="settingInfo">
-                <b>URL 网络下载</b>
+                <b>{msg("URL 网络下载")}</b>
                 <small>
                   {onlineDownload
-                    ? "仅支持 HTTPS 插件包直链；下载后需核对权限与 SHA-256 再安装，不发送 Cookie。"
-                    : "离线单文件版已禁用网络下载，请使用本地上传 .mspkg。"}
+                    ? msg("仅支持 HTTPS 插件包直链；下载后需核对权限与 SHA-256 再安装，不发送 Cookie。")
+                    : msg("离线单文件版已禁用网络下载，请使用本地上传 .mspkg。")}
                 </small>
               </div>
               <div className="pluginInlineForm">
                 <input
                   type="url"
-                  aria-label="插件包 HTTPS 链接"
-                  placeholder="输入 .mspkg 下载地址"
+                  aria-label={msg("插件包 HTTPS 链接")}
+                  placeholder={msg("输入 .mspkg 下载地址")}
                   disabled={!onlineDownload || busy}
                   value={pluginUrl}
                   onChange={(e) => setPluginUrl(e.target.value)}
@@ -623,7 +627,7 @@ export function PluginManager({
                   }
                 >
                   <Globe size={14} aria-hidden="true" />
-                  拉取并校验
+                  {msg("拉取并校验")}
                 </button>
               </div>
             </div>
@@ -637,12 +641,12 @@ export function PluginManager({
           className="toast pluginManagerNotice"
           onClick={() => setMessage(undefined)}
         >
-          <span role={message.error ? "alert" : "status"}>{message.text}</span>
+          <span role={message.error ? "alert" : "status"}>{message.error ? serviceError(message.text) : message.text}</span>
         </button>
       )}
       {preview && (
         <Modal
-          title={preview.update ? "审查插件更新" : "审查并安装插件"}
+          title={preview.update ? msg("审查插件更新") : msg("审查并安装插件")}
           locked={busy}
           close={() => {
             if (!busy) setPreview(undefined);
@@ -651,57 +655,67 @@ export function PluginManager({
           <div className="pluginReviewBox">
             {preview.source === "catalog" && (
               <p className="catalogVerified">
-                已核对发行清单和 SHA-256。安装后仅在当前浏览器的这个地址可用。
+                {msg("已核对发行清单和 SHA-256。安装后仅在当前浏览器的这个地址可用。")}
               </p>
             )}
             <dl className="pluginReviewMeta">
-              <dt>名称</dt>
+              <dt>{msg("名称")}</dt>
               <dd>{preview.manifest.name}</dd>
               <dt>ID</dt>
               <dd>{preview.manifest.id}</dd>
-              <dt>版本</dt>
+              <dt>{msg("版本")}</dt>
               <dd>
                 {preview.update && `v${preview.update.version} → v`}
                 {preview.version}
               </dd>
-              <dt>运行模式</dt>
+              <dt>{msg("运行模式")}</dt>
               <dd>
                 {preview.runtime === "module"
-                  ? "模块级 v3（与宿主同域运行）"
-                  : "沙箱 iframe"}
+                  ? msg("模块级 v3（与宿主同域运行）")
+                  : msg("沙箱 iframe")}
               </dd>
-              <dt>兼容范围</dt>
+              <dt>{msg("兼容范围")}</dt>
               <dd>
                 {preview.manifest.compatibility ? (
                   <>
                     Matchstamp ≥ v{preview.manifest.compatibility.minHost}
                     {preview.manifest.compatibility.beforeHost &&
-                      " 且 < v" + preview.manifest.compatibility.beforeHost}
-                    {" · 档案 v" + preview.manifest.compatibility.vaultVersions.join("、v")}
-                    {" · 本机设置 v" + (preview.manifest.compatibility.stateVersion ?? 1)}
+                      msg(" 且 < v{0}", preview.manifest.compatibility.beforeHost)}
+                    {msg(
+                      " · 档案 v{0}",
+                      preview.manifest.compatibility.vaultVersions.join(listSeparator() + "v"),
+                    )}
+                    {msg(
+                      " · 本机设置 v{0}",
+                      preview.manifest.compatibility.stateVersion ?? 1,
+                    )}
                   </>
-                ) : "旧版插件未声明 · 仅支持档案 v2 和本机设置 v1"}
+                ) : msg("旧版插件未声明 · 仅支持档案 v2 和本机设置 v1")}
               </dd>
-              <dt>来源</dt>
+              <dt>{msg("来源")}</dt>
               <dd>
-                {SOURCE_LABELS[preview.source]}
+                {msg(SOURCE_LABELS[preview.source])}
                 {preview.sourceUrl ? ` · ${preview.sourceUrl}` : ""}
               </dd>
-              <dt>权限</dt>
+              <dt>{msg("权限")}</dt>
               <dd>
                 {preview.permissions.length
                   ? preview.permissions.join(", ")
-                  : "无额外权限"}
+                  : msg("无额外权限")}
               </dd>
-              <dt>联网域名</dt>
+              <dt>{msg("联网域名")}</dt>
               <dd>
                 {preview.networkDomains.length
                   ? preview.networkDomains.join(", ")
-                  : "无"}
+                  : msg("无")}
               </dd>
-              <dt>文件 / 大小</dt>
+              <dt>{msg("文件 / 大小")}</dt>
               <dd>
-                {preview.fileCount} 个文件 · {formatBytes(preview.totalBytes)}
+                {msg(
+                  "{0} 个文件 · {1}",
+                  preview.fileCount,
+                  formatBytes(preview.totalBytes),
+                )}
               </dd>
               <dt>SHA-256</dt>
               <dd>{preview.sha256}</dd>
@@ -711,18 +725,18 @@ export function PluginManager({
               <div className="pluginReviewWarn" role="status">
                 {!!preview.update?.addedPermissions.length && (
                   <div>
-                    新增权限　{preview.update.addedPermissions.join("、")}
+                    {msg("新增权限　{0}", preview.update.addedPermissions.join(listSeparator()))}
                   </div>
                 )}
                 {!!preview.update?.addedDomains.length && (
                   <div>
-                    新增联网域名　{preview.update.addedDomains.join("、")}
+                    {msg("新增联网域名　{0}", preview.update.addedDomains.join(listSeparator()))}
                   </div>
                 )}
                 <div>
                   {preview.update
-                    ? "更新保留档案和插件数据，此前授予的数据读取权限将被重置。"
-                    : `将替换已安装的同 ID 插件（${preview.manifest.id}），此前授予的数据读取权限将被重置。`}
+                    ? msg("更新保留档案和插件数据，此前授予的数据读取权限将被重置。")
+                    : msg("将替换已安装的同 ID 插件（{0}），此前授予的数据读取权限将被重置。", preview.manifest.id)}
                 </div>
               </div>
             )}
@@ -731,7 +745,7 @@ export function PluginManager({
               <div className="pluginReviewWarn" role="alert">
                 <div>
                   <ShieldAlert size={15} aria-hidden="true" />{" "}
-                  模块级插件可完全访问宿主页面与本地档案，仅在你完全信任来源时安装。
+                  {msg("模块级插件可完全访问宿主页面与本地档案，仅在你完全信任来源时安装。")}
                 </div>
                 <label>
                   <input
@@ -739,7 +753,7 @@ export function PluginManager({
                     checked={riskAccepted}
                     onChange={(e) => setRiskAccepted(e.target.checked)}
                   />
-                  我已核对来源与 SHA-256，信任此模块级插件
+                  {msg("我已核对来源与 SHA-256，信任此模块级插件")}
                 </label>
               </div>
             )}
@@ -751,7 +765,7 @@ export function PluginManager({
                 disabled={busy}
                 onClick={() => setPreview(undefined)}
               >
-                取消
+                {msg("取消")}
               </button>
               <button
                 type="button"
@@ -761,17 +775,17 @@ export function PluginManager({
               >
                 {preview.update
                   ? busy
-                    ? "更新中…"
-                    : "确认更新"
+                    ? msg("更新中…")
+                    : msg("确认更新")
                   : busy
-                    ? "安装中…"
-                    : "确认安装"}
+                    ? msg("安装中…")
+                    : msg("确认安装")}
               </button>
             </div>
             <div className="pluginInstallError" role="status">
               {message?.error && (
                 <span className="settingError" role="alert">
-                  {message.text}
+                  {serviceError(message.text)}
                 </span>
               )}
             </div>

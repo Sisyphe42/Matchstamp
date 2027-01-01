@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -234,7 +235,7 @@ export function PluginPage({
     >
       {failed ? (
         <div className="panel pluginFailure" role="alert">
-          <h2>{tab.label} 加载失败</h2>
+          <h2>{msg("{0} 加载失败", tab.label)}</h2>
           <button
             type="button"
             className="btn"
@@ -244,7 +245,7 @@ export function PluginPage({
             }}
           >
             <RotateCcw size={16} />
-            重试
+            {msg("重试")}
           </button>
           <button
             type="button"
@@ -258,7 +259,7 @@ export function PluginPage({
               })
             }
           >
-            插件设置
+            {msg("插件设置")}
           </button>
         </div>
       ) : (

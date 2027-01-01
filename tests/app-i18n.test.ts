@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { getLanguage, hostLabel, msg, setLanguage, subscribeLanguage } from "../src/i18n";
+import {
+  getLanguage,
+  hostLabel,
+  msg,
+  serviceError,
+  setLanguage,
+  subscribeLanguage,
+} from "../src/i18n";
 import { pages, pageLabel } from "../src/pages";
 import { storageError } from "../src/storage";
 import { VaultOpenError } from "../src/host/vault/open";
@@ -11,18 +18,30 @@ import { blank, backup } from "../src/core";
 import { genericCsv } from "../src/genericCore";
 import type { Highlight } from "../src/model";
 
-test("app catalogs preserve placeholders and ship with the web build", () => {
+test("app catalogs are registered, preserve placeholders and reach the build", (t) => {
+  setLanguage("en");
+  t.after(() => setLanguage("zh-CN"));
   const ignore = readFileSync(".vercelignore", "utf8").split(/\r?\n/);
   const seen = new Set<string>();
   const tokens = (s: string) => (s.match(/\{\d+\}/g) ?? []).sort();
-  for (const file of readdirSync("src/i18n").filter((f) => f.endsWith(".json"))) {
+  for (const file of readdirSync("src/i18n").filter((f) =>
+    f.endsWith(".json"),
+  )) {
     const path = "src/i18n/" + file;
     assert.ok(ignore.includes("!" + path), path);
-    const messages: Record<string, string> = JSON.parse(readFileSync(path, "utf8"));
+    const messages: Record<string, string> = JSON.parse(
+      readFileSync(path, "utf8"),
+    );
     for (const [key, en] of Object.entries(messages)) {
       assert.ok(!seen.has(key), key);
       seen.add(key);
       assert.ok(key.trim() && en.trim(), key);
+      assert.equal(hostLabel(key), en, path + " · " + key);
+      if (file === "errors.json" || file === "aiErrors.json") {
+        const sample = (s: string) =>
+          s.replace(/\{(\d+)\}/g, (_, index) => "item-" + index + ".js");
+        assert.equal(serviceError(sample(key)), sample(en), key);
+      }
       assert.doesNotMatch(en, /\p{Script=Han}/u, key);
       assert.deepEqual(tokens(en), tokens(key), key);
       for (const [, i] of en.matchAll(/\{(\d+):e?s\}/g)) {
@@ -65,9 +84,37 @@ test("app language follows same-origin changes and survives unavailable storage"
   assert.deepEqual([...stored], [[key, "en"]]);
   assert.equal(msg("{0} 条记录", 0), "0 records");
   assert.equal(msg("{0} 条记录", 1), "1 record");
-  assert.equal(msg("{0} · {1} 条记录", "$& {1} 胜", 2), "$& {1} 胜 · 2 records");
+  assert.equal(
+    msg("{0} · {1} 条记录", "$& {1} 胜", 2),
+    "$& {1} 胜 · 2 records",
+  );
   assert.equal(msg("关闭|motion"), "Off");
   assert.equal(msg("关闭"), "Close");
+  assert.equal(
+    serviceError("插件包魔数不匹配"),
+    "Unrecognized plugin package signature",
+  );
+  assert.equal(
+    serviceError("插件包 包含非法路径 插件包"),
+    "Invalid path in Plugin package · 插件包",
+  );
+  assert.equal(
+    serviceError("插件包文件完整性校验失败 插件包"),
+    "Integrity check failed for 插件包",
+  );
+  assert.equal(
+    serviceError("插件包文件完整性校验失败 $&{0}.js"),
+    "Integrity check failed for $&{0}.js",
+  );
+  assert.equal(
+    serviceError("tabs[0] 页面 ID 冲突 record"),
+    "Page ID conflict in tabs[0] · record",
+  );
+  assert.match(
+    serviceError("此插件需要 Matchstamp v3.2.1 或更高版本，请先更新软件。"),
+    /requires Matchstamp v3\.2\.1/,
+  );
+  assert.equal(serviceError("插件自定义消息 {0}"), "插件自定义消息 {0}");
   assert.equal(hostLabel("constructor"), "constructor");
   assert.equal(pageLabel("home"), "Overview");
   assert.equal(pageLabel("custom", [{ id: "custom", label: "总览" }]), "总览");
@@ -105,15 +152,29 @@ test("app lessons and media cues change language without rewriting records", (t)
     time: 4,
   } as const;
   const h: Highlight = {
-    id: "draft:1", start: 1, end: 8, title: cue.title, triggers: [cue],
-    state: "pending", source: "local",
+    id: "draft:1",
+    start: 1,
+    end: 8,
+    title: cue.title,
+    triggers: [cue],
+    state: "pending",
+    source: "local",
   };
   profile.media.push({
-    id: "video", name: "录像", kind: "video", duration: 10,
-    marks: [], links: [], highlightSignals: [cue],
+    id: "video",
+    name: "录像",
+    kind: "video",
+    duration: 10,
+    marks: [],
+    links: [],
+    highlightSignals: [cue],
   });
   const before = backup(profile);
-  const steps = appCourse.map(({ id, target, scene }) => ({ id, target, scene }));
+  const steps = appCourse.map(({ id, target, scene }) => ({
+    id,
+    target,
+    scene,
+  }));
   const first = appCourse[0];
   assert.equal(first.title, "先打开游戏库");
   setLanguage("en");
@@ -121,7 +182,10 @@ test("app lessons and media cues change language without rewriting records", (t)
   for (const step of appCourse)
     for (const text of [step.title, step.text, step.chapter, step.next ?? ""])
       assert.doesNotMatch(text, /\p{Script=Han}/u);
-  assert.deepEqual(appCourse.map(({ id, target, scene }) => ({ id, target, scene })), steps);
+  assert.deepEqual(
+    appCourse.map(({ id, target, scene }) => ({ id, target, scene })),
+    steps,
+  );
   assert.match(genericCsv([]), /Start time \(UTC\)/);
   assert.equal(cueTitle(cue), "Scene change");
   assert.equal(clipTitle(h), "Scene change");

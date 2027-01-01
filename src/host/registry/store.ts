@@ -1,3 +1,4 @@
+import { msg } from "../../i18n";
 import { createStore, del, get, keys, set, update } from "idb-keyval";
 import type { GamePlugin } from "../../plugins/api";
 import type { GamePluginManifestV3 } from "../../../sdk/v3";
@@ -53,7 +54,7 @@ export function requireRevision(
   if (!current || current.id !== expected.id || current.sha256 !== expected.sha256 ||
       current.updatedAt !== expected.updatedAt || current.source !== expected.source ||
       current.sourceUrl !== expected.sourceUrl)
-    throw new Error("插件已在其他窗口变更，请刷新页面后重新检查。");
+    throw new Error(msg("插件已在其他窗口变更，请刷新页面后重新检查。"));
 }
 
 export async function replaceInstalledPackage(

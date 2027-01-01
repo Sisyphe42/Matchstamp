@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import type { ReactNode } from "react";
 import { Gamepad2, Puzzle, UserRound } from "lucide-react";
 import type { Profile } from "../model";
@@ -93,16 +94,16 @@ export function PluginSettings({
           <Icon size={16} aria-hidden />
           <span>
             {personal
-              ? "当前档案 · " + profile.name
-              : "游戏共用 · " + game?.name}
+              ? msg("当前档案 · {0}", profile.name)
+              : msg("游戏共用 · {0}", game?.name)}
           </span>
         </h2>
         <div className="settingsCard">
           {access && canRead && (
             <Row
               control="plugin-read"
-              label="允许读取对局摘要"
-              hint="仅向此插件提供本档案的时间、赛果、比分、模式、场地和角色。标题、笔记和媒体保持私密。"
+              label={msg("允许读取对局摘要")}
+              hint={msg("仅向此插件提供本档案的时间、赛果、比分、模式、场地和角色。标题、笔记和媒体保持私密。")}
             >
               <input
                 className="settingToggleInput"
@@ -132,7 +133,7 @@ export function PluginSettings({
                       );
                     }}
                   >
-                    <option value="">不预填</option>
+                    <option value="">{msg("不预填")}</option>
                     {options.map((value) => (
                       <option key={value} value={value}>
                         {value}
@@ -192,9 +193,9 @@ export function PluginSettings({
           {access && canClear && (
             <div className="settingRow">
               <div className="settingInfo">
-                <b>页面数据</b>
+                <b>{msg("页面数据")}</b>
                 <small id="plugin-clear-hint">
-                  清除当前档案中此插件保存的内容，保留对局和设置。
+                  {msg("清除当前档案中此插件保存的内容，保留对局和设置。")}
                 </small>
               </div>
               <button
@@ -204,15 +205,13 @@ export function PluginSettings({
                 onClick={() => {
                   if (
                     confirm(
-                      "清除「" +
-                        plugin.name +
-                        "」在当前档案保存的页面数据？此操作无法撤销。",
+                      msg("清除「{0}」在当前档案保存的页面数据？此操作无法撤销。", plugin.name),
                     )
                   )
                     mutate((d) => saveState(d, profile, plugin, "null"));
                 }}
               >
-                清除页面数据
+                {msg("清除页面数据")}
               </button>
             </div>
           )}
@@ -230,16 +229,16 @@ export function PluginSettings({
               {practice ? (
                 plugin?.name
               ) : (
-                <label htmlFor="plugin-picker">启用插件</label>
+                <label htmlFor="plugin-picker">{msg("启用插件")}</label>
               )}
             </h2>
             <small id="plugin-picker-hint">
               {game.name} ·{" "}
               {practice
-                ? "临时练习"
+                ? msg("临时练习")
                 : id && !plugin
-                  ? "插件未安装，已保留原有设置"
-                  : "本游戏的所有档案共用此选择"}
+                  ? msg("插件未安装，已保留原有设置")
+                  : msg("本游戏的所有档案共用此选择")}
             </small>
           </div>
         </div>
@@ -255,10 +254,10 @@ export function PluginSettings({
                 mutate((d) => selectPlugin(d, profile, next));
               }}
             >
-              <option value="">不启用</option>
+              <option value="">{msg("不启用")}</option>
               {id && !plugin && (
                 <option value={id} disabled>
-                  {id}（未安装）
+                  {msg("{0}（未安装）", id)}
                 </option>
               )}
               {catalog.map((item) => (

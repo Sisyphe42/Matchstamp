@@ -1,3 +1,4 @@
+import { msg } from "../../i18n";
 import { appVersion } from "#matchstamp-version";
 import {
   assertPluginCompatibility,
@@ -15,7 +16,7 @@ export function checkHostCompatibility(
     vault?.schemaVersion !== undefined &&
     vault.schemaVersion !== vaultSchemaVersion
   )
-    throw new Error("请先使用兼容的 Matchstamp 打开并升级档案。");
+    throw new Error(msg("请先使用兼容的 Matchstamp 打开并升级档案。"));
   assertPluginCompatibility(manifest, appVersion, vaultSchemaVersion);
   if (!vault?.plugins) return;
   const expected = pluginStateVersion(manifest);
@@ -23,11 +24,11 @@ export function checkHostCompatibility(
     const saved = game.saved[manifest.id];
     if (saved && (saved.stateVersion ?? 1) !== expected)
       throw new Error(
-        "此插件使用本机设置格式 v" +
-          expected +
-          "，已有设置为 v" +
-          (saved.stateVersion ?? 1) +
-          "。请安装支持原设置的版本，原数据已保留。",
+        msg(
+          "此插件使用本机设置格式 v{0}，已有设置为 v{1}。请安装支持原设置的版本，原数据已保留。",
+          expected,
+          saved.stateVersion ?? 1,
+        ),
       );
   }
 }

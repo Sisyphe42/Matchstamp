@@ -1,3 +1,4 @@
+import { listSeparator, msg } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Download, LockKeyhole, Upload } from "lucide-react";
 import { Modal } from "../Modal";
@@ -29,20 +30,20 @@ function Preview({ data }: { data: PreviewSettings }) {
           kind === "ollama"
             ? ""
             : data.included.includes(kind)
-              ? "导入密钥"
+              ? msg("导入密钥")
               : data.retained.includes(kind)
-                ? "保留本机密钥"
+                ? msg("保留本机密钥")
                 : data.removed.includes(kind)
-                  ? "将移除旧密钥"
-                  : "无密钥";
+                  ? msg("将移除旧密钥")
+                  : msg("无密钥");
         return (
           <div key={kind}>
             <b>
               {modeLabel[kind]}
-              {kind === data.settings.kind && " · 启用"}
+              {kind === data.settings.kind && msg(" · 启用")}
             </b>
             <span>
-              {row.model || "自动选择"}
+              {row.model || msg("自动选择")}
               {key && " · " + key}
             </span>
             <small>{row.base}</small>
@@ -85,12 +86,12 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
     setPreview(undefined);
     setError("");
     if (input.size > fileLimit)
-      return setError("配置文件过大，请选择 Matchstamp 导出的模型配置。");
+      return setError(msg("配置文件过大，请选择 Matchstamp 导出的模型配置。"));
     setBusy(true);
     try {
       setFile(settingsFile.parse(JSON.parse(await input.text())));
     } catch {
-      setError("无法识别文件，请选择 Matchstamp 导出的模型配置。");
+      setError(msg("无法识别文件，请选择 Matchstamp 导出的模型配置。"));
     } finally {
       setBusy(false);
     }
@@ -99,9 +100,9 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
   async function run() {
     if (busy) return;
     if (locked && !passphrase.safeParse(password).success)
-      return setError("请输入至少 12 个字符的口令。");
+      return setError(msg("请输入至少 12 个字符的口令。"));
     if (exporting && include && password !== repeat)
-      return setError("两次输入的口令不一致。");
+      return setError(msg("两次输入的口令不一致。"));
     const request = new AbortController();
     const { signal } = request;
     controller.current = request;
@@ -124,7 +125,7 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
         if (signal.aborted) return;
         if (result.encrypted !== include) throw new Error();
         download(
-          include ? "Matchstamp-模型配置-加密.json" : "Matchstamp-模型配置.json",
+          include ? msg("Matchstamp-模型配置-加密.json") : msg("Matchstamp-模型配置.json"),
           JSON.stringify(result, null, 2),
         );
         setPassword("");
@@ -152,7 +153,7 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
   }
   return (
     <Modal
-      title={exporting ? "导出模型配置" : "导入模型配置"}
+      title={exporting ? msg("导出模型配置") : msg("导入模型配置")}
       close={() => {
         if (!applying) back();
       }}
@@ -161,8 +162,8 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
         {done ? (
           <span className="aiSuccess" role="status">
             {include
-              ? "已导出加密文件，恢复时需要此口令。"
-              : "已导出配置，文件不含密钥。"}
+              ? msg("已导出加密文件，恢复时需要此口令。")
+              : msg("已导出配置，文件不含密钥。")}
           </span>
         ) : (
           <>
@@ -170,7 +171,7 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
               {exporting ? (
                 <>
                   <small>
-                    只导出已保存的接口和模型。未保存的修改、环境配置和临时密钥不会导出。
+                    {msg("只导出已保存的接口和模型。未保存的修改、环境配置和临时密钥不会导出。")}
                   </small>
                   <label className="aiCheck">
                     <input
@@ -184,24 +185,26 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
                         setError("");
                       }}
                     />
-                    包含密钥
+                    {msg("包含密钥")}
                   </label>
                   {modes.length ? (
                     include && (
                       <small>
-                        <LockKeyhole size={14} aria-hidden /> 将加密导出{" "}
-                        {modes.map((k) => modeLabel[k]).join("、")}{" "}
-                        的密钥。口令无法找回。
+                        <LockKeyhole size={14} aria-hidden />{" "}
+                        {msg(
+                          "将加密导出 {0} 的密钥。口令无法找回。",
+                          modes.map((k) => modeLabel[k]).join(listSeparator()),
+                        )}
                       </small>
                     )
                   ) : (
-                    <small>当前没有加密保存在本机的密钥。</small>
+                    <small>{msg("当前没有加密保存在本机的密钥。")}</small>
                   )}
                 </>
               ) : (
                 <>
                   <label className="aiField">
-                    配置文件
+                    {msg("配置文件")}
                     <input
                       type="file"
                       accept=".json,application/json"
@@ -212,7 +215,7 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
                     <>
                       <Preview data={preview} />
                       <small>
-                        请核对数据将发往的接口。导入会更新以上配置并结束旧连接，其他模式不变。
+                        {msg("请核对数据将发往的接口。导入会更新以上配置并结束旧连接，其他模式不变。")}
                       </small>
                     </>
                   )}
@@ -220,13 +223,13 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
               )}
               {locked && !preview && (
                 <label className="aiField">
-                  {exporting ? "设置导出口令" : "导入口令"}
+                  {exporting ? msg("设置导出口令") : msg("导入口令")}
                   <input
                     type="password"
                     autoComplete="new-password"
                     maxLength={256}
                     placeholder={
-                      exporting ? "至少 12 个字符" : "输入导出时设置的口令"
+                      exporting ? msg("至少 12 个字符") : msg("输入导出时设置的口令")
                     }
                     value={password}
                     onChange={(e) => {
@@ -238,7 +241,7 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
               )}
               {exporting && include && (
                 <label className="aiField">
-                  确认口令
+                  {msg("确认口令")}
                   <input
                     type="password"
                     autoComplete="new-password"
@@ -261,7 +264,7 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
         )}
         <div className="aiButtons">
           <button className="btn" onClick={back} disabled={applying}>
-            返回模型设置
+            {msg("返回模型设置")}
           </button>
           {!done && (
             <button
@@ -275,12 +278,12 @@ export function ModelTransfer({ exporting, initial, back, imported }: Props) {
                 <Upload size={15} aria-hidden />
               )}
               {busy
-                ? "处理中…"
+                ? msg("处理中…")
                 : exporting
-                  ? "下载配置"
+                  ? msg("下载配置")
                   : preview
-                    ? "确认导入"
-                    : "预览配置"}
+                    ? msg("确认导入")
+                    : msg("预览配置")}
             </button>
           )}
         </div>

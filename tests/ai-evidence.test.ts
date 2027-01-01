@@ -2,6 +2,7 @@ import "./bootstrapCore";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { backup, restore } from "../src/core";
+import { setLanguage } from "../src/i18n";
 import { example } from "../plugins/splatoon3/model/workspaceCore";
 import { localFiles, mediaKey } from "../src/mediaCore";
 import {
@@ -165,6 +166,33 @@ test("review scope, temporal bounds and backup compatibility cover both sources"
   }
   p.media.push({ ...film, id: "code", kind: "code" });
   assert.throws(() => prepare(p, { kind: "media", id: "code" }), /关联/);
+});
+
+test("review preview and submitted facts share the current language and keep user text", (t) => {
+  t.after(() => setLanguage("zh-CN"));
+  const profile = example();
+  const id = "video-language";
+  profile.media.push({
+    id,
+    kind: "video",
+    name: "录像",
+    duration: 20,
+    notes: "画面切换",
+    marks: [],
+    links: [],
+  });
+  const source = prepare(profile, { kind: "media", id, time: 10 });
+  const options = { ...minimal, notes: true };
+  const original = source.preview(options);
+  assert.match(original.facts[0], /^录像时长/);
+  setLanguage("en");
+  const preview = source.preview(options);
+  assert.match(preview.facts[0], /^Video duration/);
+  assert.match(preview.facts[1], /^Playback position/);
+  assert.equal(preview.notes, "画面切换");
+  assert.deepEqual(source.collect(options, "Focus", []).facts, preview.facts);
+  setLanguage("zh-CN");
+  assert.deepEqual(source.preview(options), original);
 });
 
 test("AI reports bounded nearby events without raw HUD, distant events or samples", () => {

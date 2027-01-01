@@ -1,3 +1,4 @@
+import { msg } from "../../i18n";
 import {
   DEFAULT_MAX_COMPRESSED_BYTES,
   DEFAULT_MAX_FILES,
@@ -142,26 +143,26 @@ export function reviewPluginUpdate(
       current.source !== target.source || current.sourceUrl !== target.sourceUrl ||
       current.manifest.apiVersion !== 3 || current.manifest.version !== target.version ||
       current.manifest.runtime !== target.runtime)
-    throw new Error("插件已变更，请刷新页面后重新检查。");
+    throw new Error(msg("插件已变更，请刷新页面后重新检查。"));
   if (candidate.manifest.id !== target.id)
-    throw new Error("插件 ID 不一致，已停止更新。");
+    throw new Error(msg("插件 ID 不一致，已停止更新。"));
   if (candidate.manifest.apiVersion !== 3 || candidate.runtime !== target.runtime)
-    throw new Error("插件接口或运行模式已变化，请在插件管理中单独安装。");
+    throw new Error(msg("插件接口或运行模式已变化，请在插件管理中单独安装。"));
   if (current.manifest.compatibility && !candidate.manifest.compatibility)
-    throw new Error("新版插件缺少兼容范围，已停止更新。");
+    throw new Error(msg("新版插件缺少兼容范围，已停止更新。"));
   if (candidate.source !== "upload" &&
       (candidate.source !== current.source || candidate.sourceUrl !== current.sourceUrl))
-    throw new Error("插件来源已变化，请重新安装。");
+    throw new Error(msg("插件来源已变化，请重新安装。"));
   if (candidate.sha256 === current.sha256) return;
   if (candidate.version === target.version)
-    throw new Error("插件版本相同但内容不同，已停止更新。请核对来源与版本。");
+    throw new Error(msg("插件版本相同但内容不同，已停止更新。请核对来源与版本。"));
   let newer: boolean;
   try {
     newer = hasNewerRelease(target.version, candidate.version);
   } catch {
-    throw new Error("检查更新仅支持正式版本，预发布插件请手动安装。");
+    throw new Error(msg("检查更新仅支持正式版本，预发布插件请手动安装。"));
   }
-  if (!newer) throw new Error("所选插件版本不高于当前版本，已停止更新。");
+  if (!newer) throw new Error(msg("所选插件版本不高于当前版本，已停止更新。"));
   const permissions = new Set<string>(current.manifest.permissions ?? []);
   const domains = new Set(collectNetworkDomains(current.manifest));
   const { id, sha256, source, sourceUrl, updatedAt } = current;
@@ -208,7 +209,7 @@ export async function previewPackageBytes(
 
 export async function previewFromFile(file: File): Promise<InstallPreview> {
   if (file.size > DEFAULT_MAX_COMPRESSED_BYTES) {
-    throw new Error("插件包体积超过 32 MiB 上限");
+    throw new Error(msg("插件包体积超过 32 MiB 上限"));
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   return previewPackageBytes(bytes, "upload");
@@ -237,7 +238,7 @@ async function walkDirectoryHandle(
     if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (!isSafeRelPath(rel)) {
-      throw new Error("目录包含非法文件名 " + rel);
+      throw new Error(msg("目录包含非法文件名 {0}", rel));
     }
     if (entry.kind === "directory" && entry.values) {
       await walkDirectoryHandle(
@@ -252,12 +253,12 @@ async function walkDirectoryHandle(
     if (entry.kind === "file" && entry.getFile) {
       state.files++;
       if (state.files > DEFAULT_MAX_FILES) {
-        throw new Error("目录文件数超过上限");
+        throw new Error(msg("目录文件数超过上限"));
       }
       const file = await entry.getFile();
       state.totalBytes += file.size;
       if (state.totalBytes > DEFAULT_MAX_COMPRESSED_BYTES) {
-        throw new Error("目录总大小超过 32 MiB 上限");
+        throw new Error(msg("目录总大小超过 32 MiB 上限"));
       }
       stamp.push(`${rel}:${file.size}:${file.lastModified}`);
       out[rel] = new Uint8Array(await file.arrayBuffer());
@@ -276,7 +277,7 @@ export async function previewFromDirectoryHandle(
   });
   const manifestBytes = files["plugin.json"];
   if (!manifestBytes) {
-    throw new Error("所选目录缺少 plugin.json");
+    throw new Error(msg("所选目录缺少 plugin.json"));
   }
   delete files["plugin.json"];
   let rawManifest: unknown;
@@ -285,7 +286,7 @@ export async function previewFromDirectoryHandle(
       new TextDecoder("utf-8", { fatal: true }).decode(manifestBytes),
     );
   } catch {
-    throw new Error("plugin.json 不是有效的 UTF-8 JSON");
+    throw new Error(msg("plugin.json 不是有效的 UTF-8 JSON"));
   }
   const manifest = parseAnyPluginManifest(rawManifest);
   const packed = await packPluginPackage(manifest, files);
@@ -318,7 +319,7 @@ export async function directorySnapshotStamp(
 
 export async function syncFromLocalDir(dirPath: string): Promise<InstallPreview> {
   const trimmed = dirPath.trim();
-  if (!trimmed) throw new Error("请填写本机插件目录路径");
+  if (!trimmed) throw new Error(msg("请填写本机插件目录路径"));
   const res = await fetch("/__matchstamp/plugins/dev-sync", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -328,7 +329,7 @@ export async function syncFromLocalDir(dirPath: string): Promise<InstallPreview>
     | { ok?: boolean; error?: string; packageBase64?: string; mtimeHash?: string }
     | null;
   if (!res.ok || !body?.ok || !body.packageBase64) {
-    throw new Error(body?.error || "目录同步失败，请检查路径与清单");
+    throw new Error(body?.error || msg("目录同步失败，请检查路径与清单"));
   }
   return previewPackageBytes(
     base64Decode(body.packageBase64),
@@ -342,10 +343,10 @@ async function readBoundedStream(response: Response): Promise<Uint8Array> {
   const lengthHeader = Number(response.headers.get("content-length") ?? "0");
   if (lengthHeader > DEFAULT_MAX_COMPRESSED_BYTES) {
     await response.body?.cancel();
-    throw new Error("远端插件包超过 32 MiB 上限");
+    throw new Error(msg("远端插件包超过 32 MiB 上限"));
   }
   if (!response.body) {
-    throw new Error("远端未返回有效内容");
+    throw new Error(msg("远端未返回有效内容"));
   }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -356,7 +357,7 @@ async function readBoundedStream(response: Response): Promise<Uint8Array> {
     total += value.byteLength;
     if (total > DEFAULT_MAX_COMPRESSED_BYTES) {
       await reader.cancel();
-      throw new Error("远端插件包超过 32 MiB 上限");
+      throw new Error(msg("远端插件包超过 32 MiB 上限"));
     }
     chunks.push(value);
   }
@@ -384,18 +385,18 @@ export async function previewFromCatalog(
     mode: "same-origin",
     signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
   }).catch(() => {
-    throw new Error("无法连接本机服务，请检查连接后重试。");
+    throw new Error(msg("无法连接本机服务，请检查连接后重试。"));
   });
   if (!response.ok) {
     if (update) {
       const body = await response.json().catch(() => null);
-      throw new Error(body?.error || "无法下载插件更新，请稍后重试。");
+      throw new Error(body?.error || msg("无法下载插件更新，请稍后重试。"));
     }
     await response.body?.cancel();
     throw new Error(
       response.status === 422
-        ? "插件校验失败。请核对发行版本，或上传已核实的插件包。"
-        : "下载失败。请检查网络和发行版本，或上传本地插件包。",
+        ? msg("插件校验失败。请核对发行版本，或上传已核实的插件包。")
+        : msg("下载失败。请检查网络和发行版本，或上传本地插件包。"),
     );
   }
   const bytes = await readBoundedStream(response);
@@ -410,7 +411,7 @@ export async function previewFromCatalog(
     manifest.name !== entry.name ||
     manifest.version !== entry.version
   ) {
-    throw new Error("插件信息与发行清单不符。");
+    throw new Error(msg("插件信息与发行清单不符。"));
   }
   return preview;
 }
@@ -420,24 +421,24 @@ export async function previewFromUrl(
   options: { localServer: boolean; webMode: boolean; signal?: AbortSignal },
 ): Promise<InstallPreview> {
   if (!options.localServer && !options.webMode) {
-    throw new Error("离线单文件版已禁用网络下载，请使用本地上传 .mspkg");
+    throw new Error(msg("离线单文件版已禁用网络下载，请使用本地上传 .mspkg"));
   }
   const trimmed = rawUrl.trim();
   let url: URL;
   try {
     url = new URL(trimmed);
   } catch {
-    throw new Error("请输入有效的插件包 URL");
+    throw new Error(msg("请输入有效的插件包 URL"));
   }
   if (url.username || url.password) {
-    throw new Error("插件包 URL 不得包含账号或密码");
+    throw new Error(msg("插件包 URL 不得包含账号或密码"));
   }
   const allowedHttp =
     options.localServer &&
     url.protocol === "http:" &&
     isLoopbackHost(url.hostname);
   if (url.protocol !== "https:" && !allowedHttp) {
-    throw new Error("仅允许通过 HTTPS 下载插件包");
+    throw new Error(msg("仅允许通过 HTTPS 下载插件包"));
   }
 
   const timeout = AbortSignal.timeout(35_000);
@@ -455,7 +456,7 @@ export async function previewFromUrl(
       | { ok?: boolean; error?: string; packageBase64?: string }
       | null;
     if (!res.ok || !body?.ok || !body.packageBase64) {
-      throw new Error(body?.error || "下载插件包失败");
+      throw new Error(body?.error || msg("下载插件包失败"));
     }
     return previewPackageBytes(
       base64Decode(body.packageBase64),
@@ -474,12 +475,12 @@ export async function previewFromUrl(
   });
   if (!response.ok) {
     await response.body?.cancel();
-    throw new Error(`远端返回状态 ${response.status}`);
+    throw new Error(msg("远端返回状态 {0}", response.status));
   }
   const contentType = response.headers.get("content-type") ?? "";
   if (contentType.includes("text/html")) {
     await response.body?.cancel();
-    throw new Error("远端返回了 HTML 页面，不是有效的 .mspkg 插件包");
+    throw new Error(msg("远端返回了 HTML 页面，不是有效的 .mspkg 插件包"));
   }
   const bytes = await readBoundedStream(response);
   return previewPackageBytes(bytes, "url", url.href);
@@ -506,7 +507,7 @@ export async function commitInstall(
     (isBuiltinModuleId(preview.manifest.id) ||
       catalog.some((item) => item.id === preview.manifest.id))
   ) {
-    throw new Error("预装模块插件的同名替换包必须使用 module 运行模式");
+    throw new Error(msg("预装模块插件的同名替换包必须使用 module 运行模式"));
   }
   const { localServer, preservePermissions, onInstalled, onRollback } = options;
   checkHostCompatibility(preview.manifest, options.getVault());
@@ -557,7 +558,7 @@ export async function commitInstall(
       await onRollback?.();
     }
     if (error instanceof DOMException && error.name === "QuotaExceededError") {
-      throw new Error("浏览器存储空间不足，插件未安装。请释放空间后重试。");
+      throw new Error(msg("浏览器存储空间不足，插件未安装。请释放空间后重试。"));
     }
     throw error;
   }

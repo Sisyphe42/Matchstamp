@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import type { MatchSummary, PluginContext } from "../../sdk/matchstamp";
 import { summary } from "../../sdk/analysis";
 import type { Page, Profile } from "../model";
@@ -24,7 +25,7 @@ export function snapshot(
     binding(db, p) !== plugin.id ||
     !plugin.tabs?.some((t) => t.id === tab)
   )
-    throw new Error("当前档案未启用此页面");
+    throw new Error(msg("当前档案未启用此页面"));
   const readable = recordAccess(db, p, plugin);
   return {
     ...ui,

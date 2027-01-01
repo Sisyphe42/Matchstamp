@@ -1,3 +1,4 @@
+import { getLanguage, msg } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   CircleCheck,
@@ -38,7 +39,7 @@ const keyHint = {
   protected: "已加密保存，留空沿用",
   temporary: "本次运行有效，留空沿用",
   missing: "密钥已失效，请重新填写或移除",
-};
+} as const;
 
 export function ModelSettings({ close, saved }: Props) {
   const [initial, setInitial] = useState<Preferences>();
@@ -61,18 +62,18 @@ export function ModelSettings({ close, saved }: Props) {
 
   if (!initial)
     return (
-      <Modal title="模型设置" close={close}>
+      <Modal title={msg("模型设置")} close={close}>
         {loadError ? (
           <div className="aiForm">
             <span className="aiMessage" role="alert">
               {loadError}
             </span>
             <button className="btn" onClick={() => retry(attempt + 1)}>
-              重新读取
+              {msg("重新读取")}
             </button>
           </div>
         ) : (
-          <span role="status">正在读取模型设置…</span>
+          <span role="status">{msg("正在读取模型设置…")}</span>
         )}
       </Modal>
     );
@@ -150,7 +151,7 @@ function SettingsForm({
     if (action === "reset_settings") {
       if (
         !confirm(
-          "清除所有接口的本机设置和已保存的密钥，恢复环境配置或默认 Ollama？",
+          msg("清除所有接口的本机设置和已保存的密钥，恢复环境配置或默认 Ollama？"),
         )
       )
         return;
@@ -158,26 +159,26 @@ function SettingsForm({
       if (!root)
         return setError(
           local
-            ? "请填写本机 Ollama 地址，只需协议、主机和端口。"
-            : "请填写完整的 API 根地址。外部接口需用 HTTPS，不能包含用户名、密码或查询参数。",
+            ? msg("请填写本机 Ollama 地址，只需协议、主机和端口。")
+            : msg("请填写完整的 API 根地址。外部接口需用 HTTPS，不能包含用户名、密码或查询参数。"),
         );
       if (
         !local &&
         /\/(?:chat\/completions|responses|messages|models)$/i.test(root)
       )
         return setError(
-          "请填写 API 根地址，Matchstamp 会自动添加 " + operationPath[mode] + "。",
+          msg("请填写 API 根地址，Matchstamp 会自动添加 {0}。", operationPath[mode]),
         );
       if (!local && value && !apiKey.safeParse(value).success)
-        return setError("请检查密钥，不要包含空格或 Bearer 前缀。");
+        return setError(msg("请检查密钥，不要包含空格或 Bearer 前缀。"));
       if (!local && hasKey && !remove && !value && api.key === "missing")
-        return setError(keyHint.missing);
+        return setError(msg(keyHint.missing));
       if (
         action !== "list_models" &&
         (!local || name) &&
         !modelName.safeParse(name).success
       )
-        return setError("请选择模型或填写不含空格的模型 ID。");
+        return setError(msg("请选择模型或填写不含空格的模型 ID。"));
     }
     const controller = new AbortController();
     const { signal } = controller;
@@ -204,8 +205,8 @@ function SettingsForm({
         if (!list.length)
           setError(
             local
-              ? "未找到已下载的本机模型。"
-              : "接口未列出模型，可手动填写模型 ID。",
+              ? msg("未找到已下载的本机模型。")
+              : msg("接口未列出模型，可手动填写模型 ID。"),
           );
         return;
       }
@@ -219,9 +220,8 @@ function SettingsForm({
       else {
         const test = modelTest.parse(data);
         setResult(
-          test.model +
-            " 已响应" +
-            (local ? (test.vision ? " · 支持画面" : " · 仅文字") : ""),
+          msg("{0} 已响应", test.model) +
+            (local ? (test.vision ? msg(" · 支持画面") : msg(" · 仅文字")) : ""),
         );
       }
     } catch (e) {
@@ -244,7 +244,7 @@ function SettingsForm({
     );
   return (
     <Modal
-      title="模型设置"
+      title={msg("模型设置")}
       close={() => {
         if (!saving) close();
       }}
@@ -253,26 +253,26 @@ function SettingsForm({
         <fieldset className="aiForm" disabled={!!busy || stale}>
           <div className="aiSettingsTools">
             <small>
-              {!initial.revision && initial.environment ? "环境配置 · " : ""}
-              所有档案共用
+              {!initial.revision && initial.environment ? msg("环境配置 · ") : ""}
+              {msg("所有档案共用")}
             </small>
             <button className="aiLink" onClick={() => setTransfer("import")}>
               <Upload size={14} aria-hidden />
-              导入配置
+              {msg("导入配置")}
             </button>
             <button
               className="aiLink"
               onClick={() => setTransfer("export")}
               disabled={!initial.revision}
               title={
-                initial.revision ? "导出上次保存的配置" : "请先保存模型配置"
+                initial.revision ? msg("导出上次保存的配置") : msg("请先保存模型配置")
               }
             >
               <Download size={14} aria-hidden />
-              导出配置
+              {msg("导出配置")}
             </button>
           </div>
-          <div className="aiProviders" role="group" aria-label="接口模式">
+          <div className="aiProviders" role="group" aria-label={msg("接口模式")}>
             {apiKind.options.map((kind) => (
               <button
                 key={kind}
@@ -286,7 +286,7 @@ function SettingsForm({
           <div className="aiField">
             <div className="row between">
               <label htmlFor="ai-base">
-                {local ? "Ollama 服务地址" : "接口地址"}
+                {local ? msg("Ollama 服务地址") : msg("接口地址")}
               </label>
               {mode === "compatible" && (
                 <button
@@ -294,7 +294,7 @@ function SettingsForm({
                   onClick={() => switchTo(local ? "compatible" : "ollama")}
                 >
                   <Monitor size={14} aria-hidden />
-                  {local ? "填写 API 地址" : "本机 Ollama"}
+                  {local ? msg("填写 API 地址") : msg("本机 Ollama")}
                 </button>
               )}
             </div>
@@ -321,15 +321,15 @@ function SettingsForm({
             />
             {!local && (
               <small>
-                保留版本路径，Matchstamp 会自动添加 <code>{operationPath[mode]}</code>
-                。
+                {msg("保留版本路径，Matchstamp 会自动添加")} <code>{operationPath[mode]}</code>
+                {getLanguage() === "en" ? "." : "。"}
               </small>
             )}
           </div>
           {!local && (
             <div className="aiField">
               <div className="row between">
-                <label htmlFor="ai-secret">API 密钥</label>
+                <label htmlFor="ai-secret">{msg("API 密钥")}</label>
                 {hasKey && !secret && (
                   <button
                     className="aiLink"
@@ -338,7 +338,7 @@ function SettingsForm({
                       clearStatus(true);
                     }}
                   >
-                    {remove ? "撤销移除" : "移除密钥"}
+                    {remove ? msg("撤销移除") : msg("移除密钥")}
                   </button>
                 )}
               </div>
@@ -348,7 +348,7 @@ function SettingsForm({
                 autoComplete="new-password"
                 maxLength={4096}
                 placeholder={
-                  remove ? "保存后移除" : keyHint[hasKey ? api.key : "none"]
+                  remove ? msg("保存后移除") : msg(keyHint[hasKey ? api.key : "none"])
                 }
                 value={secret}
                 onChange={(e) => {
@@ -364,18 +364,18 @@ function SettingsForm({
                       checked={keep}
                       onChange={() => updateKey({ keep: !keep })}
                     />
-                    记住密钥
+                    {msg("记住密钥")}
                     {keep
-                      ? "（当前 Windows 用户加密保存）"
-                      : "（仅本次运行有效）"}
+                      ? msg("（当前 Windows 用户加密保存）")
+                      : msg("（仅本次运行有效）")}
                   </label>
                 ) : (
-                  <small>密钥仅在本次运行时有效。</small>
+                  <small>{msg("密钥仅在本次运行时有效。")}</small>
                 )
               ) : (
                 !sameBase &&
                 api.key !== "none" && (
-                  <small>地址已变化，原密钥不会发送到新接口。</small>
+                  <small>{msg("地址已变化，原密钥不会发送到新接口。")}</small>
                 )
               )}
             </div>
@@ -383,11 +383,11 @@ function SettingsForm({
           <div className="aiField">
             <div className="row between">
               <label htmlFor="ai-model">
-                {showList ? "选择模型" : "模型 ID"}
+                {showList ? msg("选择模型") : msg("模型 ID")}
               </label>
               {models.length > 0 && (
                 <button className="aiLink" onClick={() => setManual(!manual)}>
-                  {showList ? "手动输入" : "从列表选择"}
+                  {showList ? msg("手动输入") : msg("从列表选择")}
                 </button>
               )}
             </div>
@@ -399,10 +399,10 @@ function SettingsForm({
                   onChange={(e) => update("model", e.target.value)}
                 >
                   <option value="">
-                    {local ? "自动选择本机模型" : "请选择模型"}
+                    {local ? msg("自动选择本机模型") : msg("请选择模型")}
                   </option>
                   {id && !models.includes(id) && (
-                    <option value={id}>{id}（手动指定）</option>
+                    <option value={id}>{msg("{0}（手动指定）", id)}</option>
                   )}
                   {models.map((name) => (
                     <option key={name}>{name}</option>
@@ -416,18 +416,18 @@ function SettingsForm({
                   spellCheck={false}
                   autoComplete="off"
                   placeholder={
-                    local ? "留空自动选择" : "手动填写或获取模型列表"
+                    local ? msg("留空自动选择") : msg("手动填写或获取模型列表")
                   }
                   onChange={(e) => update("model", e.target.value)}
                 />
               )}
               <button className="btn" onClick={() => run("list_models")}>
                 <RefreshCw size={14} aria-hidden />
-                {busy === "list_models" ? "获取中…" : "获取模型"}
+                {busy === "list_models" ? msg("获取中…") : msg("获取模型")}
               </button>
             </div>
             {local ? (
-              <small>仅列出本机已下载的模型，连接时检测画面支持。</small>
+              <small>{msg("仅列出本机已下载的模型，连接时检测画面支持。")}</small>
             ) : (
               <label className="aiCheck">
                 <input
@@ -444,7 +444,7 @@ function SettingsForm({
                     clearStatus();
                   }}
                 />
-                允许附带图片和录像静帧
+                {msg("允许附带图片和录像静帧")}
               </label>
             )}
           </div>
@@ -458,7 +458,7 @@ function SettingsForm({
                 setBusy(undefined);
               }}
             >
-              取消请求
+              {msg("取消请求")}
             </button>
           ) : (
             <button
@@ -466,7 +466,7 @@ function SettingsForm({
               disabled={saving || stale}
               onClick={() => run("test_model")}
             >
-              测试模型
+              {msg("测试模型")}
             </button>
           )}
           {error ? (
@@ -481,12 +481,12 @@ function SettingsForm({
           ) : (
             <small role="status">
               {busy === "test_model"
-                ? "正在等待模型回复…"
+                ? msg("正在等待模型回复…")
                 : busy === "list_models"
-                  ? "正在获取模型列表…"
+                  ? msg("正在获取模型列表…")
                   : local
-                    ? "测试只发送一条短消息，不含档案资料。"
-                    : "测试只发送一条短消息，服务商可能计费。"}
+                    ? msg("测试只发送一条短消息，不含档案资料。")
+                    : msg("测试只发送一条短消息，服务商可能计费。")}
             </small>
           )}
         </div>
@@ -498,18 +498,18 @@ function SettingsForm({
               onClick={() => run("reset_settings")}
             >
               <RotateCcw size={14} aria-hidden />
-              恢复默认
+              {msg("恢复默认")}
             </button>
           )}
           <button className="btn" disabled={saving} onClick={close}>
-            取消
+            {msg("取消")}
           </button>
           <button
             className="btn primary"
             disabled={!!busy || stale}
             onClick={() => run("save_settings")}
           >
-            {saving ? "正在保存…" : "保存配置"}
+            {saving ? msg("正在保存…") : msg("保存配置")}
           </button>
         </div>
       </div>

@@ -125,6 +125,11 @@ src/**
 !src/i18n/guide.json
 !src/i18n/media.json
 !src/i18n/clips.json
+!src/i18n/plugins.json
+!src/i18n/ai.json
+!src/i18n/errors.json
+!src/i18n/desktop.json
+!src/i18n/aiErrors.json
 !src/host
 !src/host/*.ts
 !src/host/vault

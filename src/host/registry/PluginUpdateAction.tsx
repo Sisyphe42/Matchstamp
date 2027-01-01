@@ -1,3 +1,4 @@
+import { msg } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Download, RefreshCw, Upload, X } from "lucide-react";
 import { Modal } from "../../Modal";
@@ -78,7 +79,7 @@ export function PluginUpdateAction({
           target.version === next.version ||
           !hasNewerRelease(target.version, next.version)
         ) {
-          onNotice(target.name + " 暂无适用于此客户端的新版。");
+          onNotice(msg("{0} 暂无适用于此客户端的新版。", target.name));
           return;
         }
         awaitingDownload = true;
@@ -94,7 +95,7 @@ export function PluginUpdateAction({
       const current = await getInstalledPackage(target.id);
       if (signal.aborted) return;
       const reviewed = reviewPluginUpdate(candidate, target, current);
-      if (!reviewed) onNotice(target.name + " 已是当前来源的最新版本。");
+      if (!reviewed) onNotice(msg("{0} 已是当前来源的最新版本。", target.name));
       else onReview(reviewed);
     } catch (error) {
       if (!signal.aborted) {
@@ -102,7 +103,7 @@ export function PluginUpdateAction({
           error instanceof Error &&
           !(error instanceof TypeError || error instanceof DOMException)
             ? error.message
-            : "插件更新检查失败，请检查网络或下载地址。";
+            : msg("插件更新检查失败，请检查网络或下载地址。");
         onNotice(message, true);
       }
     } finally {
@@ -113,7 +114,11 @@ export function PluginUpdateAction({
   }
 
   const cancel = working && !offer;
-  const label = cancel ? "取消检查" : manual ? "选择新版" : "检查更新";
+  const label = cancel
+    ? msg("取消检查")
+    : manual
+      ? msg("选择新版")
+      : msg("检查更新");
   const Icon = cancel ? X : manual ? Upload : RefreshCw;
   return (
     <>
@@ -123,7 +128,7 @@ export function PluginUpdateAction({
           type="file"
           accept=".mspkg"
           ref={file}
-          aria-label={"选择新版插件 " + target.name}
+          aria-label={msg("选择新版插件 {0}", target.name)}
           onChange={(event) => {
             const selected = event.target.files?.[0];
             event.target.value = "";
@@ -137,7 +142,7 @@ export function PluginUpdateAction({
         disabled={busy && !cancel}
         aria-label={label + " " + target.name}
         aria-busy={cancel}
-        title={url ? "从原地址下载并校验 " + url : undefined}
+        title={url ? msg("从原地址下载并校验 {0}", url) : undefined}
         onClick={() => {
           if (cancel) request.current?.abort();
           else if (manual) file.current?.click();
@@ -148,21 +153,21 @@ export function PluginUpdateAction({
         {label}
       </button>
       {offer && (
-        <Modal title="发现插件更新" close={close}>
+        <Modal title={msg("发现插件更新")} close={close}>
           <div className="pluginReviewBox">
             <dl className="pluginReviewMeta">
-              <dt>插件</dt>
+              <dt>{msg("插件")}</dt>
               <dd>{offer.name}</dd>
-              <dt>版本</dt>
+              <dt>{msg("版本")}</dt>
               <dd>
                 v{target.version} → v{offer.version}
               </dd>
-              <dt>下载大小</dt>
+              <dt>{msg("下载大小")}</dt>
               <dd>{(offer.bytes / 1024 / 1024).toFixed(2)} MiB</dd>
             </dl>
             <div className="row wrap">
               <button className="btn" type="button" onClick={close}>
-                取消
+                {msg("取消")}
               </button>
               <button
                 className="btn primary pluginDownload"
@@ -172,7 +177,7 @@ export function PluginUpdateAction({
                 onClick={() => void check()}
               >
                 <Download size={15} aria-hidden="true" />
-                {working ? "下载校验中" : "下载并审查"}
+                {working ? msg("下载校验中") : msg("下载并审查")}
               </button>
             </div>
           </div>

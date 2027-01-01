@@ -1,3 +1,4 @@
+import { msg } from "../../i18n";
 import type { GameAiAdapter, GamePluginModule } from "../../../sdk/v3";
 import { setProfileNormalizer } from "../../core";
 import {
@@ -25,7 +26,7 @@ export function registerBuiltinPlugin(plugin: GamePluginModule): void {
 
 export function suspendBuiltin(plugin: GamePluginModule, error: unknown) {
   if (builtinPlugins.get(plugin.manifest.id) !== plugin) throw error;
-  startupFailures.set(plugin, error instanceof Error ? error.message : "无法安全升级档案。");
+  startupFailures.set(plugin, error instanceof Error ? error.message : msg("无法安全升级档案。"));
 }
 
 export function builtinStartupError(plugin: GamePluginModule) {
