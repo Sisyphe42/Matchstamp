@@ -145,28 +145,37 @@ Intel Mac 在系统 Chrome 上的导出验收曾等到任务超时。该任务�
 
 ## GitHub Release
 
-[Release 工作流](../.github/workflows/release.yml)将构建验收和公开发布分开。**软件发行**的标签名为小写 `v` 加 [package.json](../package.json) 的完整版本号，例如 `v1.0.0`。工作流还会检查当前仓库与 `distribution.repository` 一致，避免桌面客户端下载到另一仓库的插件。应用版本和插件版本可以不同。
+[Release 工作流](../.github/workflows/release.yml)在推送标签并通过验收后自动创建 **Release 草稿**。草稿可在仓库的 [Releases](https://github.com/Sisyphe42/Matchstamp/releases) 中查看，只有具备相应写权限的用户能看到，公开的 Latest 保持不变。**软件发行**的标签名为小写 `v` 加 [package.json](../package.json) 的完整版本号，例如 `v1.0.0`。工作流还会检查当前仓库与 `distribution.repository` 一致，避免桌面客户端下载到另一仓库的插件。应用版本和插件版本可以不同。
 
 在 [1.0.1 发行说明](releases/1.0.1.md) 中可查看按平台列出的附件、升级提醒和核验方法。每次发版准备独立的 `docs/releases/<版本>.md`，检查文件名、链接和插件兼容范围。使用附注标签时，发布任务以标签正文生成发行说明。轻量标签沿用默认提示和自动生成的变更说明。
 
-以下命令以首次正式版为例。先确认目标提交在主分支上通过 CI、远端没有同名标签且已取得发布授权。创建标签前将示例中的版本和文件名一并改为目标版本。保留 `--cleanup=whitespace` 以免 Markdown 标题被当作注释删除。
+以下命令以首次正式版为例。先确认目标提交在主分支上通过 CI、远端没有同名标签且已取得推送标签的授权。创建标签前将示例中的版本和文件名一并改为目标版本。保留 `--cleanup=whitespace` 以免 Markdown 标题被当作注释删除。
 
 ```sh
 git tag -a v1.0.0 --cleanup=whitespace -F docs/releases/1.0.0.md main
 git push origin refs/tags/v1.0.0
 ```
 
-1. 推送已有版本对应的标签后自动执行验收，也可以在 Actions 中选择 **Release → Run workflow**，选中该标签，留空 `tag` 并保持 `publish` 关闭。流程复用全部 CI 任务，完成后从 Artifacts 下载 `matchstamp-release`。未指定标签或版本不匹配时，在构建前停止。
-2. 核对桌面包的签名状态、网页版本和独立插件。获得正式发布授权后，再次运行 **Release**，选择同一标签并勾选 `publish`，也可以运行 `gh workflow run release.yml --ref v1.0.0 -f publish=true`。工作流重新构建和验收，仅最后的发布任务拥有仓库写权限。发布任务重新校验本次附件和远端标签指向的提交，使用仓库自带的临时令牌创建 GitHub Release，不自动创建标签，不覆盖已发布的同名版本。若首次验收失败，先修复并准备新的目标版本，避免移动已推送的标签。带预发布标识的版本自动标为预发布。
-3. 从 Release 实际下载客户端，使用空白浏览器配置检查列表和网络安装。更新网页站点后另按部署文档携带正式地址运行 `node e2e/web.mjs`。创建 GitHub Release 不会主动部署 Vercel 或 Cloudflare。
+| 触发方式 | 全部验收通过后 |
+| --- | --- |
+| 推送软件或独立插件标签 | 创建草稿并上传附件，已有草稿则复核 |
+| 手动运行，两个选项都关闭 | 仅验收，产物保存在 Actions 的 `matchstamp-release` 中 |
+| 手动选择 `draft` | 补建草稿或复核已有草稿 |
+| 手动选择 `publish` | 核验草稿后公开发布。缺少草稿时先创建并核验 |
+
+在 **Actions → Release → Run workflow** 选择标签时，留空 `tag`。`draft` 和 `publish` 不能同时勾选。标签缺失或版本不匹配时在构建前停止。每次运行都复用全部 CI 任务，只有最后处理草稿和发布的任务具有仓库写权限。软件草稿包含三个桌面 ZIP、两份网页 ZIP、发行清单中的插件、`matchstamp.json` 和 `SHA256SUMS.txt`。带预发布标识的软件版本保留预发布标记。
+
+核对草稿说明、桌面签名状态、网页版本和插件，**另获正式发布授权后**再手动选择 `publish`。发布后从 Release 实际下载客户端，使用空白浏览器配置检查列表和网络安装。更新网站后另按部署文档携带正式地址运行 `node e2e/web.mjs`。创建草稿或公开发布均不会主动部署 Vercel 或 Cloudflare。
 
 ### 从主分支恢复发布
 
-标签上的发布流程失败时，先用 `gh release list` 核对是否已创建发行版或草稿。若尚未创建且只需修正工作流，可从 `main` 运行修复后的流程，在 `tag` 填入原标签，保留原标签和正式站。以已获发布授权的 1.0.0 为例，命令为 `gh workflow run release.yml --ref main -f tag=v1.0.0 -f publish=true`。只验收时省略 `-f publish=true`。选择标签直接运行时不得再填 `tag`。
+旧标签保留创建时的工作流。需要补建草稿、复核已有草稿或使用修正后的流程时，先用 `gh release list` 核对状态，再从 `main` 运行并在 `tag` 填入原标签。例如复核 `v1.0.1` 草稿可运行 `gh workflow run release.yml --ref main -f tag=v1.0.1 -f draft=true`。只验收时省略 `-f draft=true`。已取得正式发布授权时可将该参数换为 `-f publish=true`。
 
-工作流检出指定标签，把解析出的提交传给通用测试、三个桌面任务和发行包校验。发布任务不检出源码。它重新核对远端标签对象、目标提交与附件摘要，读取远端附注生成说明文件。任一检查失败即停止。若修改了软件、插件或数据集，应创建新版本。
+工作流检出指定标签，把解析出的提交传给通用测试、三个桌面任务和发行包校验。最后的任务不检出源码。它核对远端标签对象、提交和附件摘要，首次建稿使用远端附注。重跑时保留已有草稿的标题和说明，逐项比对附件名、上传状态和 SHA-256。标签移动、同名版本已公开、草稿重复、预发布标记或附件不符时停止，不覆盖任何已有附件。
 
-运行 `npm test` 时，[发布测试](../tests/release-workflow.test.ts)用临时目录和模拟的 GitHub 命令检查标签选择、附注、预发布、独立插件及拒绝发布的情形。Windows 使用 Git 自带的 Bash，不需要登录 GitHub。
+上传中断时，先按原运行的 `matchstamp-release` 核对文件。确认仅缺少附件后，通过 `gh release upload` 补齐缺失文件，再复核草稿。若软件、插件或数据集需要修改，应创建新版本，不移动已推送的标签。
+
+运行 `npm test` 时，[发布测试](../tests/release-workflow.test.ts)用临时目录和模拟的 GitHub 命令检查标签选择、附注、推送建稿、重复运行、手动发布、预发布、独立插件和异常拦截。Windows 使用 Git 自带的 Bash，不需要登录 GitHub。
 
 ### 独立发布插件
 
@@ -202,7 +211,9 @@ git push origin refs/tags/v1.0.0
 - [GitHub · Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) 说明手动触发、布尔输入与任务级权限。发布采用显式选项，仅授权最后一步写入。
 - [GitHub · Git references](https://docs.github.com/en/rest/git/refs) 与 [GitHub · Git tags](https://docs.github.com/en/rest/git/tags) 说明轻量标签和附注标签对象。分别解析其提交，在上传前拦截已移动的标签。
 - [Git · git tag](https://git-scm.com/docs/git-tag) 说明附注文件与清理模式。发布注释使用 `whitespace` 保留标题，使发行页与仓库内的 Markdown 一致。
-- [GitHub CLI · gh release create](https://cli.github.com/manual/gh_release_create) 说明 `--verify-tag`、`--notes-file`、预发布和 Latest 选项。发布任务只有下载的附件，因此将远端附注写入临时文件交给命令读取。独立插件不占用软件更新入口。
+- [GitHub CLI · gh release create](https://cli.github.com/manual/gh_release_create) 说明 `--draft`、`--verify-tag`、`--notes-file`、预发布和 Latest 选项。创建草稿和上传附件分多次请求完成，因此上传后还需复核文件，公开发布单独授权。
+- [GitHub · List releases](https://docs.github.com/en/rest/releases/releases#list-releases) 和 [List release assets](https://docs.github.com/en/rest/releases/assets#list-release-assets) 说明草稿的可见权限、附件状态和摘要。工作流使用有写权限的临时令牌分页匹配标签，按文件名与摘要核对草稿。
+- [GitHub CLI · gh release edit](https://cli.github.com/manual/gh_release_edit) 说明如何公开已有草稿。沿用同一份草稿，可保留人工校订的标题和说明。根据[标签检查的执行条件](https://github.com/cli/cli/blob/trunk/pkg/cmd/release/edit/edit.go#L108-L117)，发布时同时传入原标签名和 `--verify-tag`，让命令再检查一次远端标签是否存在。
 - [GitHub · List matching references](https://docs.github.com/en/rest/git/refs#list-matching-references) 说明按标签前缀筛选，便于只查询匹配宿主的插件版本。
 - [GitHub · Get a release by tag name](https://docs.github.com/en/rest/releases/releases#get-a-release-by-tag-name) 说明标签对应的发行信息。区分已公开的稳定插件与仅用于验收的标签。
 - [GitHub · Get the latest release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 说明公开稳定发行版的查询接口及返回字段。更新检查采用这个入口，并再次核对草稿和预发布标志。

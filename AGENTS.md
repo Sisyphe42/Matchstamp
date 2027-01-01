@@ -10,7 +10,7 @@
 ## 版本
 
 - 应用版本统一取自根目录 [package.json](package.json) 的 `version`。[前端构建](vite.config.ts)只注入版本字符串，[软件设置](src/AppSettings.tsx)显示时添加 `v` 前缀。[MCP 服务](mcp/tools.ts)握手和 [Windows 文件属性](scripts/desktop/windows.ts)使用原始版本号。修改后重新构建各版本，保持档案、模型配置和插件协议各自的版本标识。
-- [发行工作流](docs/release.md#从主分支恢复发布)始终构建已验证的标签提交。仅修正发布流程时可从 `main` 指定已有标签重新验收，不移动已推送的标签。发布任务只处理经过校验的附件和远端附注，独立插件发布保留 `--latest=false`。修改流程时同步运行[发布回归](tests/release-workflow.test.ts)和版本检查。
+- [发行工作流](docs/release.md#github-release)始终构建已验证的标签提交。推送标签通过验收后自动创建草稿，只有取得单独的正式发布授权才可手动选择 `publish`。从 `main` [补建或核对草稿](docs/release.md#从主分支恢复发布)时指定已有标签，不移动标签、不覆盖已有说明或附件。发布任务只处理经过校验的附件和远端附注，独立插件发布保留 `--latest=false`。修改流程时同步运行[发布回归](tests/release-workflow.test.ts)和版本检查。
 
 ## 单仓库的依赖边界
 

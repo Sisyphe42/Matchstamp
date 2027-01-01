@@ -19,6 +19,6 @@
 
 1. 版本号以根目录 `package.json` 为准，同步锁文件。插件按自己的版本发包。核对每个发行插件的 `compatibility`，保留旧档案样本，避免为发版改动存储键或协议标识。
 2. 在 Windows 或 macOS 上运行 `npm run test:local`。Windows 加跑 `npm run scoop:test`。同一次发行的各桌面包必须引用同一份经过测试的插件文件。
-3. 发布分支通过 [CI](.github/workflows/ci.yml) 后，按[发布流程](docs/release.md#github-release)核对标签。只有获得正式授权后才推送和公开发布。软件标签使用 `v<版本>`，独立插件标签固定目标软件版本。
+3. 发布分支通过 [CI](.github/workflows/ci.yml) 后，按[发布流程](docs/release.md#github-release)核对标签。经授权推送标签，验收通过后会自动创建草稿。核对说明与附件，另获正式发布授权后再手动选择 `publish`。软件标签使用 `v<版本>`，独立插件标签固定目标软件版本。
 4. 下载正式附件并核对摘要。用空白浏览器试装游戏，再用隔离旧档案验证升级。站点与 GitHub Release 分开发布，保持原域名、端口和浏览器存储位置。
 5. 不提交 `.env`、本机凭证、个人媒体、测试结果或构建目录。游戏素材、字体和第三方依赖的来源与限制见[素材说明](ASSETS.md)。
