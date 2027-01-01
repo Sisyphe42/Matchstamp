@@ -47,7 +47,7 @@
   "启动 Windows 或 macOS 本机版，在软件设置中连接内置 AI 或开启 MCP。离线版和本机版分开保存数据，迁移前请先备份档案。": "Start the Windows or macOS app, then connect built-in AI or enable MCP in App settings. The offline and desktop apps store data separately. Back up your profiles before switching.",
   "外观与导航": "Appearance and navigation",
   "颜色模式": "Color mode",
-  "也可以随系统自动切换深浅色": "Choose a theme or follow your system",
+  "默认跟随系统切换深浅色": "Follows your system by default",
   "主题外观": "Game themes",
   "开启后显示各款游戏的插画和配色": "Show artwork and colors for each game",
   "侧栏布局": "Sidebar",

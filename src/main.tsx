@@ -1198,7 +1198,7 @@ function App({
     changeRail("pinned");
     changeMotion("auto");
     notify(msg("已恢复默认界面设置"));
-    color.change("dark");
+    color.change("system");
   }
 
   const backupButton = useRef<HTMLButtonElement>(null);

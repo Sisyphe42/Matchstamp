@@ -7,7 +7,10 @@ const app = pathToFileURL(resolve(process.argv[2] ?? "dist/index.html")).href;
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL ?? "msedge",
 });
-const page = await browser.newPage({ viewport: { width: 1410, height: 960 } });
+const page = await browser.newPage({
+  colorScheme: "dark",
+  viewport: { width: 1410, height: 960 },
+});
 page.setDefaultTimeout(5000);
 const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));

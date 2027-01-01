@@ -197,6 +197,7 @@ const layout = async (p) =>
 export async function checkWebRotations(browser, hosted) {
   const site = hosted || ["https:", "", "matchstamp.test", ""].join("/");
   const context = await browser.newContext({
+    colorScheme: "dark",
     timezoneId: "Asia/Singapore",
     reducedMotion: "reduce",
     viewport: { width: 1330, height: 840 },

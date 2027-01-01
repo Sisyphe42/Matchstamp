@@ -7,6 +7,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({
+    colorScheme: "dark",
     viewport: { width: 1360, height: 840 },
   });
   const rail = page.locator(".rail"),

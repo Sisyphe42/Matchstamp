@@ -16,6 +16,7 @@ export async function testExample(page: Page, url: string) {
     frame.getByRole("button", { name, exact: true });
   const read = page.locator("#plugin-read");
   const count = frame.locator("#count");
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto(url);
   await click("切换游戏");
   await click("添加游戏");

@@ -16,6 +16,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({
+    colorScheme: "dark",
     offline: !hosted,
     reducedMotion: "reduce",
     viewport: { width: 1280, height: 820 },

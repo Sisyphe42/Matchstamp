@@ -47,6 +47,7 @@ try {
   app = await desktop(0, work);
   const { origin } = app;
   const context = await browser.newContext({
+    colorScheme: "dark",
     reducedMotion: "reduce",
     viewport: { width: 1280, height: 820 },
   });

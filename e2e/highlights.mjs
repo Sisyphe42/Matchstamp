@@ -48,6 +48,7 @@ try {
     channel: process.env.BROWSER_CHANNEL || "msedge",
   });
   page = await browser.newPage({
+    colorScheme: "dark",
     offline: true,
     viewport: { width: 1310, height: 980 },
     reducedMotion: "reduce",

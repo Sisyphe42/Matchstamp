@@ -7,14 +7,14 @@ const key = "matchreel-color";
 const lightQuery = "(prefers-color-scheme: light)";
 
 export function parseColorMode(value: string | null): ColorMode {
-  return value === "light" || value === "system" ? value : "dark";
+  return value === "light" || value === "dark" ? value : "system";
 }
 
 function readMode() {
   try {
     return parseColorMode(localStorage.getItem(key));
   } catch {
-    return "dark";
+    return "system";
   }
 }
 

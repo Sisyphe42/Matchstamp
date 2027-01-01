@@ -286,7 +286,7 @@ export function AppSettings({
           <div className="settingRow">
             <div className="settingInfo">
               <b>{msg("颜色模式")}</b>
-              <small>{msg("也可以随系统自动切换深浅色")}</small>
+              <small>{msg("默认跟随系统切换深浅色")}</small>
             </div>
             <div className="settingControl">
               <div

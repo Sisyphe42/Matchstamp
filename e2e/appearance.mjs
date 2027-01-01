@@ -58,7 +58,9 @@ try {
   };
   const group = page.getByRole("group", { name: "颜色模式" });
 
-  // The initial mode is dark even when the OS prefers light.
+  await mode(page, "light");
+  await expect(toggle).toHaveAccessibleName("切换到深色模式");
+  await page.emulateMedia({ colorScheme: "dark" });
   await mode(page, "dark");
   await expect(toggle).toHaveAccessibleName("切换到浅色模式");
   await toggle.focus();
@@ -76,9 +78,10 @@ try {
   await expect(button("浅色", group)).toHaveAttribute("aria-pressed", "true");
   await button("深色", group).click();
   await mode(twin, "dark");
+  await twin.reload();
+  await expect(twin.locator(".homeGrid")).toBeVisible();
+  await mode(twin, "dark");
   await button("跟随系统", group).click();
-  await mode(page, "light");
-  await page.emulateMedia({ colorScheme: "dark" });
   await mode(page, "dark");
   await mode(twin, "light");
   await expect(button("跟随系统", group)).toHaveAttribute(
@@ -100,7 +103,10 @@ try {
   await expect(shell).toHaveClass(/simple/);
   await toggle.click();
   await button("恢复默认界面设置").click();
+  await expect(button("跟随系统", group)).toHaveAttribute("aria-pressed", "true");
   await mode(page, "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await mode(page, "light");
   await expect(art).toBeChecked();
 
   await page.setViewportSize({ width: 320, height: 840 });
@@ -202,9 +208,9 @@ try {
     });
   });
   const temporary = await open(blocked);
-  await mode(temporary, "dark");
-  await temporary.locator(".colorToggle").click();
   await mode(temporary, "light");
+  await temporary.locator(".colorToggle").click();
+  await mode(temporary, "dark");
   await expect(temporary.getByText("颜色模式仅在当前窗口生效")).toBeVisible();
   await blocked.close();
   expect(errors).toEqual([]);

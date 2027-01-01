@@ -7,15 +7,20 @@
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#171815" />
     <script>
-      try {
-        const mode = localStorage.getItem("matchreel-color");
+      {
+        let mode;
+        try {
+          mode = localStorage.getItem("matchreel-color");
+        } catch {}
         if (
           mode === "light" ||
-          (mode === "system" &&
+          (mode !== "dark" &&
             matchMedia("(prefers-color-scheme: light)").matches)
-        )
+        ) {
           document.documentElement.dataset.color = "light";
-      } catch {}
+          document.querySelector('meta[name="theme-color"]').content = "#edeae1";
+        }
+      }
     </script>
     <style>
       :root {
