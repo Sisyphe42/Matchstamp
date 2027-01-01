@@ -3,11 +3,16 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { getRawAsset } from "node:sea";
 import packageInfo from "../package.json" with { type: "json" };
 import { desktopDirectory } from "./directories";
 
-export function openWindow(address: string, onClose: () => void) {
+export function openWindow(
+  address: string,
+  onClose: () => void,
+  onLightweight?: () => void,
+) {
   const root = desktopDirectory();
   let dir: string;
   try {
@@ -42,7 +47,9 @@ export function openWindow(address: string, onClose: () => void) {
       stdio: ["pipe", "pipe", "ignore"],
       windowsHide: true,
     });
-    child.stdout.resume();
+    createInterface({ input: child.stdout }).on("line", (message) => {
+      if (message === "light") onLightweight?.();
+    });
     child.stdin.on("error", () => {});
     child.once("error", () => {
       process.exitCode = 1;

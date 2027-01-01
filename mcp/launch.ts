@@ -128,10 +128,14 @@ export function launch(
   });
   function show() {
     if (graphical)
-      desktopWindow = openWindow(access!.windowURL(), () => {
-        desktopWindow = undefined;
-        running.stop();
-      });
+      desktopWindow = openWindow(
+        access!.windowURL(),
+        () => {
+          desktopWindow = undefined;
+          running.stop();
+        },
+        () => running.releaseBundles(),
+      );
     else if (!handoff) process.stdout.write("ready\n");
   }
   const listen = (ready?: () => void) =>

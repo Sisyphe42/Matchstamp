@@ -144,7 +144,8 @@ export function pluginServer(
   vite = false,
   source?: CatalogSource,
   active = new Set<string>(),
-): Connect.NextHandleFunction {
+) {
+  let generation = 0;
   const serveCatalog = catalogHandler(source, fetcher);
   const staged = new Map<
     string,
@@ -156,7 +157,7 @@ export function pluginServer(
     return sum;
   };
 
-  return async (req, res, next) => {
+  const handle: Connect.NextHandleFunction = async (req, res, next) => {
     const reqUrl = (req.url || "").split("?")[0];
     if (!reqUrl.startsWith("/__matchstamp/plugins/")) return next();
     res.setHeader("Cache-Control", "no-store");
@@ -303,11 +304,13 @@ export function pluginServer(
       }
 
       if (req.method === "PUT" && slash === -1) {
+        const requestGeneration = generation;
         try {
           const body = (await readRequestJson(req, MAX_JSON_BODY)) as {
             sha256?: unknown;
             files?: Record<string, unknown>;
           };
+          if (requestGeneration !== generation) return json(409, { ok: false });
           if (
             typeof body?.sha256 !== "string" ||
             !SHA256_PATTERN.test(body.sha256) ||
@@ -388,6 +391,13 @@ export function pluginServer(
 
     return next();
   };
+  return Object.assign(handle, {
+    releaseBundles() {
+      generation++;
+      staged.clear();
+      active.clear();
+    },
+  });
 }
 
 export function isCatalogRequest(path: string) {

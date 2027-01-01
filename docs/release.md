@@ -41,7 +41,7 @@ matchstamp
 | 普通 Windows 包 | `%LOCALAPPDATA%\Matchstamp` |
 | Scoop | Scoop 根目录下的 `persist\matchstamp\data`，通过清单的 `persist` 链接。升级不会换目录 |
 
-- `WebView2` 存放窗口的站点数据和缓存。档案使用 IndexedDB 的 `keyval-store`，安装包和清单按插件 ID 分别存放在 `matchstamp-plugins`。界面偏好使用站点存储。托盘轻量模式清理磁盘缓存并释放视图，保留这些数据。请勿直接改动数据库文件或删除整个 WebView2 目录。
+- `WebView2` 存放窗口的站点数据和缓存。档案使用 IndexedDB 的 `keyval-store`，安装包和清单按插件 ID 分别存放在 `matchstamp-plugins`。界面偏好使用站点存储。托盘轻量模式清理磁盘缓存，释放视图和本机服务暂存的插件脚本，保留档案、已安装插件和偏好。重新打开时从安装记录校验并加载插件。请勿直接改动数据库文件或删除整个 WebView2 目录。
 - `ai.json` 和 `browser-access.json` 分别保存[模型配置](builtin-ai.md)和[浏览器访问设置](runtime-mcp.md#浏览器访问与本机权限)，在保存对应设置时创建。临时窗口程序在同一目录下解包，正常退出后清理。
 - 录像、图片原件保留在所选位置。档案备份只包含档案及素材关联。切换安装渠道时，请先在原环境备份档案，在新环境恢复并重新安装插件。模型配置可另行导出导入。旧版本使用的浏览器仍通过原协议、主机和端口访问原档案。不同目录和浏览器之间不自动复制数据或凭证。
 

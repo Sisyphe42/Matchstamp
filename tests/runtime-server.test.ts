@@ -38,6 +38,31 @@ test("frontend MCP restricts upgrades to the current loopback host, port and ori
   assert.ok(!allowed("localhost:4173"));
 });
 
+test("lightweight mode releases staged modules until the window loads them again", async (t) => {
+  const { server, stop, releaseBundles } = createRuntimeServer(Buffer.from("app"));
+  t.after(stop);
+  server.listen(0, host);
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const origin = originFor(address.port);
+  const path = origin + "/__matchstamp/plugins/bundle/sample";
+  const sha256 = "1".repeat(64);
+  const script = path + "/" + sha256 + "/main.js";
+  const stage = () => fetch(path, {
+    method: "PUT",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ sha256, files: { "main.js": "YQ==" } }),
+  });
+  assert.equal((await stage()).status, 200);
+  assert.equal(await (await fetch(script)).text(), "a");
+  releaseBundles();
+  assert.equal((await fetch(script)).status, 404);
+  assert.equal((await fetch(origin)).status, 200);
+  assert.equal((await stage()).status, 200);
+  assert.equal(await (await fetch(script)).text(), "a");
+});
+
 test("one loopback port serves the UI and isolates MCP sessions by browser grant", async (t) => {
   const { server, stop } = createRuntimeServer(
     Buffer.from("<p>Matchstamp</p>"),

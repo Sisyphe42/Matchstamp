@@ -12,6 +12,7 @@ export { host, originFor } from "../src/runtime/address";
 type RuntimeServer = {
   server: Server;
   stop: () => void;
+  releaseBundles: () => void;
   suspend: () => void;
   resume: (port: number) => Promise<RuntimeServer>;
 };
@@ -91,5 +92,5 @@ function createListener(
     await access?.restore();
     return next;
   }
-  return { server, stop, suspend, resume };
+  return { server, stop, suspend, resume, releaseBundles: plugins.releaseBundles };
 }

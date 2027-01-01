@@ -290,9 +290,9 @@ function App({
     location.protocol === "http:" &&
     isLoopback(location.host);
 
-  const [dynamicRecords, setDynamicRecords] = useState<InstalledPluginRecord[]>(
-    [],
-  );
+  const [dynamicRecords, setDynamicRecords] = useState<
+    Omit<InstalledPluginRecord, "packageBytes">[]
+  >([]);
   const [dynamicBundled, setDynamicBundled] = useState<BundledPlugin[]>([]);
   const [loadedDynamicModuleIds, setLoadedDynamicModuleIds] = useState<
     ReadonlySet<string>
@@ -517,7 +517,7 @@ function App({
       setDb(next);
     }
     bumpAnalysisGeneration();
-    setDynamicRecords(records);
+    setDynamicRecords(records.map(({ packageBytes, ...metadata }) => metadata));
     setDynamicBundled(bundled);
     setLoadedDynamicModuleIds(activeModuleIds);
     setPluginErrors(errors);
