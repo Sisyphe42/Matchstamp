@@ -1,5 +1,5 @@
 import { msg } from "../../i18n";
-import { createStore, del, get, keys, set, update } from "idb-keyval";
+import { createStore, del, get, set, update, values } from "idb-keyval";
 import type { GamePlugin } from "../../plugins/api";
 import type { GamePluginManifestV3 } from "../../../sdk/v3";
 import type { Vault } from "../../storage";
@@ -20,15 +20,10 @@ export type InstalledPluginRecord = {
 const pluginStore = createStore("matchstamp-plugins", "packages");
 
 export async function listInstalledPackages(): Promise<InstalledPluginRecord[]> {
-  const allKeys = await keys<string>(pluginStore);
-  const items: InstalledPluginRecord[] = [];
-  for (const key of allKeys) {
-    const record = await get<InstalledPluginRecord>(key, pluginStore);
-    if (record && typeof record.id === "string" && record.packageBytes instanceof Uint8Array) {
-      items.push(record);
-    }
-  }
-  return items.sort((a, b) => a.id.localeCompare(b.id));
+  const items = await values<InstalledPluginRecord>(pluginStore);
+  return items
+    .filter((record) => typeof record?.id === "string" && record.packageBytes instanceof Uint8Array)
+    .sort((a, b) => a.id.localeCompare(b.id));
 }
 
 export async function getInstalledPackage(

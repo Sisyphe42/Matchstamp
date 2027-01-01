@@ -1,5 +1,5 @@
 import { hostLabel, msg } from "./i18n";
-import { createStore, del, get } from "idb-keyval";
+import { del, get, type UseStore } from "idb-keyval";
 import {
   assertVaultVersion,
   openStoredVault,
@@ -21,7 +21,46 @@ export type Vault = {
 };
 export const storeKey = "inkarchive.v1";
 
-const store = createStore("keyval-store", "keyval");
+const revisionIndex = "vaultRevision";
+const collection = "keyval";
+let connection: Promise<IDBDatabase> | undefined;
+
+function openDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("keyval-store", 2);
+    let blocked = false;
+    request.onblocked = () => {
+      blocked = true;
+      reject(new VaultOpenError("请关闭其他运行旧版 Matchstamp 的窗口，然后重试。"));
+    };
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      const records = db.objectStoreNames.contains(collection)
+        ? request.transaction!.objectStore(collection)
+        : db.createObjectStore(collection);
+      records.createIndex(revisionIndex, ["schemaVersion", "rev", "commit"]);
+    };
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      if (blocked) return db.close();
+      db.onversionchange = db.onclose = () => {
+        connection = undefined;
+        db.close();
+      };
+      resolve(db);
+    };
+  });
+}
+
+const store: UseStore = async (mode, callback) => {
+  const db = await (connection ??= openDatabase().catch((error) => {
+    connection = undefined;
+    throw error;
+  }));
+  return callback(db.transaction(collection, mode).objectStore(collection));
+};
+
 const copyPrefix = storeKey + ".before-migration.";
 
 export function readMigrationCopy(id: string) {
@@ -34,6 +73,7 @@ export function deleteMigrationCopy(id: string) {
 
 function transact<T>(
   apply: (old: unknown, db: IDBObjectStore) => T,
+  parent?: Vault,
 ): Promise<T> {
   return store(
     "readwrite",
@@ -45,15 +85,26 @@ function transact<T>(
         tx.oncomplete = () => resolve(result);
         tx.onabort = () =>
           reject(failure ?? tx.error ?? new Error(msg("本地写入中止")));
-        const read = db.get(storeKey);
-        read.onsuccess = () => {
+        const run = (old: unknown) => {
           try {
-            result = apply(read.result, db);
+            result = apply(old, db);
           } catch (error) {
             failure = error;
             tx.abort();
           }
         };
+        const readSnapshot = () => {
+          const read = db.get(storeKey);
+          read.onsuccess = () => run(read.result);
+        };
+        // An index maintained by IndexedDB also sees writes from older clients.
+        if (parent?.schemaVersion !== undefined && parent.commit !== undefined) {
+          const match = db.index(revisionIndex).getKey([
+            parent.schemaVersion, parent.rev, parent.commit,
+          ]);
+          match.onsuccess = () =>
+            match.result === storeKey ? run(parent) : readSnapshot();
+        } else readSnapshot();
       }),
   );
 }
@@ -99,44 +150,62 @@ export function replaceParent(
   }
   return next;
 }
+
+type Save = {
+  parent: Vault;
+  next: Vault;
+  done: () => void;
+  failed: (err: Error) => void;
+};
+
 export class Writer {
+  private buffered?: Save[];
   private queue: Promise<void> = Promise.resolve();
-  stopped = false;
+  private failure?: Error;
+  get stopped() {
+    return this.failure !== undefined;
+  }
   pending = 0;
   enqueue(
     parent: Vault,
     next: Vault,
     done: () => void,
     failed: (err: Error) => void,
+    combine = false,
   ) {
-    if (this.stopped) return;
+    if (this.failure) return failed(this.failure);
     this.pending++;
+    const save = { parent, next, done, failed };
+    if (combine && this.buffered?.at(-1)?.next === parent) {
+      this.buffered.push(save);
+      return;
+    }
+    const batch = [save];
+    this.buffered = combine ? batch : undefined;
     this.queue = this.queue
       .then(async () => {
-        if (this.stopped) return;
+        if (this.buffered === batch) this.buffered = undefined;
         try {
+          if (this.failure) throw this.failure;
           await transact((old, db) => {
-            const checked = replaceParent(
-              old as Vault | undefined,
-              parent,
-              next,
-            );
-            const retained = new Set(
-              checked.profiles.map((profile) => profile.id),
-            );
-            for (const profile of parent.profiles) {
-              if (!retained.has(profile.id)) db.delete(copyPrefix + profile.id);
+            let checked = old as Vault | undefined;
+            for (const item of batch) {
+              checked = replaceParent(checked, item.parent, item.next);
+              const retained = new Set(checked.profiles.map((p) => p.id));
+              for (const profile of item.parent.profiles) {
+                if (!retained.has(profile.id)) db.delete(copyPrefix + profile.id);
+              }
             }
             db.put(checked, storeKey);
-          });
-          done();
+          }, parent);
+          for (const item of batch) item.done();
         } catch (error) {
-          this.stopped = true;
-          failed(error instanceof Error ? error : new Error(String(error)));
+          this.failure = error instanceof Error ? error : new Error(String(error));
+          for (const item of batch) item.failed(this.failure);
         }
       })
       .finally(() => {
-        this.pending--;
+        this.pending -= batch.length;
       });
   }
 }

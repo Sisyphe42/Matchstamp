@@ -711,6 +711,7 @@ function App({
         fail(e.message);
         saving("写入失败");
       },
+      !afterSave && !onFailure,
     );
   }
   const update = useCallback<Actions["update"]>(

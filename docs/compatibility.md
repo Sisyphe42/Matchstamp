@@ -59,6 +59,10 @@
 
 浏览器沿用 `keyval-store` 的 `keyval` 表与 `inkarchive.v1` 键。键名保留历史身份，格式看顶层 `schemaVersion`。文件的 `version` 独立判定。无显式游戏的历史档案继续通过 `gameId()` 解析。未安装或已移除的插件不能阻止档案迁移，也不会被自动安装或重新授权。
 
+IndexedDB 的数据库版本升级到 2，只为原表添加按 `schemaVersion`、`rev`、`commit` 建立的联合索引。档案和备份格式保持不变。普通保存先在写入事务中用索引查询父提交的主键，命中时省去读取完整旧档案。首次保存、缺少提交标识或未命中时仍读取原值，区分首次写入、其他窗口更新和新版档案。首次升级如被旧窗口占用，请关闭旧窗口后重试。
+
+同一保存队列里尚未开始、前后相接的普通修改合并为一次快照写入。每次修改仍检查父提交和已删除档案的副本。需要独立保存确认的操作单独提交。只有事务完成后才通知保存成功。写入的快照大小仍随记录增长，安装包和媒体原件不会随每次档案保存重写。
+
 ## 事务与恢复
 
 1. 先在同一个 IndexedDB 读写事务内读取并判定格式。转换时为每个档案生成可恢复的旧格式 JSON，增加 `rev` 并更换 `commit`，同时保存副本和新值。转换前不调用游戏插件的档案升级钩子。
@@ -78,3 +82,6 @@
 
 - [MDN · Same-origin policy](https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy) 说明协议、主机和端口决定浏览器存储隔离。因此保留原本机地址，跨来源迁移由用户选择文件。
 - [MDN · IDBTransaction](https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction) 说明读写事务的提交和中止。将旧副本、新档案和修订号写在一个事务中，避免升级失败后只保存半份结果。
+- [MDN · IDBObjectStore.createIndex](https://developer.mozilla.org/en-US/docs/Web/API/IDBObjectStore/createIndex) 说明联合键的定义方式。用数据库维护的索引跟踪所有写入，含旧客户端写入，避免另存一份可能过时的修订信息。
+- [MDN · IDBIndex.getKey](https://developer.mozilla.org/en-US/docs/Web/API/IDBIndex/getKey) 说明按索引查主键的行为。用它核对父提交可避免把完整旧快照复制到页面。
+- [MDN · IDBOpenDBRequest blocked event](https://developer.mozilla.org/en-US/docs/Web/API/IDBOpenDBRequest/blocked_event) 说明其他连接阻止数据库升级时的事件。遇到阻塞时提示关闭旧窗口，避免加载页一直等待。

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { build } from "esbuild";
 import { chromium, expect, type Page } from "@playwright/test";
 import { backup, blank } from "../src/core";
 import { backupV2, migrateVaultV1ToV2 } from "../src/host/vault/migrate";
@@ -90,6 +91,43 @@ async function database(page: Page, seed?: unknown) {
 }
 
 try {
+  const legacyContext = await browser.newContext({ reducedMotion: "reduce" });
+  const legacy = await legacyContext.newPage();
+  const address = app.origin + "/previous";
+  await legacy.route(address, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html>" }),
+  );
+  await legacy.goto(address);
+  await legacy.evaluate(({ key, vault }) => new Promise<void>((done, fail) => {
+    const request = indexedDB.open("keyval-store", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("keyval");
+    request.onerror = () => fail(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      // Keep the v1 connection alive until the user closes this tab.
+      Object.assign(window, { legacyConnection: db });
+      const tx = db.transaction("keyval", "readwrite");
+      tx.objectStore("keyval").put(vault, key);
+      tx.oncomplete = () => done();
+      tx.onabort = () => fail(tx.error);
+    };
+  }), { key: storeKey, vault: old });
+  const waiting = await legacyContext.newPage();
+  await waiting.goto(app.origin);
+  await expect(waiting.getByRole("alert")).toContainText("请关闭其他运行旧版");
+  await waiting.locator("#app-language").selectOption("en");
+  await expect(waiting.getByRole("alert")).toContainText("Close other windows");
+  await waiting.locator("#app-language").selectOption("zh-CN");
+  await legacy.close();
+  await button(waiting, "重新载入").click();
+  await waitForWorkspace(waiting);
+  const retried = await database(waiting);
+  assert.equal(retried.vault?.rev, old.rev + 1);
+  assert.deepEqual(retried.vault.profiles, old.profiles);
+  assert.equal(retried.copies.length, old.profiles.length);
+  await legacyContext.close();
+  console.log("旧窗口占用数据库时提示关闭，重新载入后完整迁移一次。");
+
   const page = await home();
   await database(page, old);
   const other = await page.context().newPage();
@@ -151,6 +189,78 @@ try {
   assert.deepEqual(saved.vault?.profiles, [custom]);
   assert.equal(saved.copies[0], storeKey + ".before-migration." + custom.id);
   await cleanup.close();
+
+  const writes = await home();
+  const start: Vault = { ...old, schemaVersion: 2, profiles: [custom, second] };
+  await database(writes, start);
+  const bundle = await build({
+    entryPoints: ["src/storage.ts"],
+    bundle: true,
+    globalName: "vaultTest",
+    write: false,
+    logLevel: "silent",
+  });
+  await writes.addScriptTag({ content: bundle.outputFiles[0].text });
+  const report = await writes.evaluate(async (snapshot) => {
+    const { Writer, storeKey } = (window as typeof window & {
+      vaultTest: typeof import("../src/storage");
+    }).vaultTest;
+    const writer = new Writer();
+    let parent: Vault = snapshot;
+    const commits: number[] = [];
+    const done: number[] = [];
+    let reads = 0;
+    const get = IDBObjectStore.prototype.get;
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.get = function (...args) {
+      if (args[0] === storeKey) reads++;
+      return get.apply(this, args);
+    };
+    IDBObjectStore.prototype.put = function (...args) {
+      if (args[1] === storeKey) {
+        const rev = args[0].rev;
+        const complete = this.transaction.oncomplete;
+        this.transaction.oncomplete = function (event) {
+          commits.push(rev);
+          complete?.call(this, event);
+        };
+      }
+      return put.apply(this, args);
+    };
+    const { save } = {
+      save(combine: boolean) {
+        return new Promise<void>((resolve, reject) => {
+          const rev = parent.rev + 1;
+          const next = { ...parent, rev, commit: crypto.randomUUID() };
+          writer.enqueue(parent, next, () => {
+            done.push(commits.at(-1) ?? -1);
+            resolve();
+          }, reject, combine);
+          parent = next;
+        });
+      },
+    };
+    await Promise.all([save(true), save(true), save(false), save(true), save(true)]);
+    IDBObjectStore.prototype.get = get;
+    IDBObjectStore.prototype.put = put;
+    return { commits, done, reads };
+  }, start);
+  assert.deepEqual(report, {
+    commits: [10, 11, 13],
+    done: [10, 10, 11, 13, 13],
+    reads: 0,
+  });
+  assert.equal((await database(writes)).vault?.rev, 13);
+  await writes.reload();
+  await button(writes, "资料与设置").click();
+  const rival = { ...start, rev: 13, commit: "other-tab" };
+  await database(writes, rival);
+  writes.once("dialog", (dialog) => dialog.accept("已过期"));
+  await button(writes, "重命名").click();
+  await expect(writes.getByRole("alert")).toContainText("另一窗口已保存更新");
+  assert.deepEqual((await database(writes)).vault, rival);
+  await writes.close();
+  console.log("索引核对修订号，连续写入合并，单独确认与同修订冲突均受保护。");
 
   const stale = await home();
   await database(stale, { ...old, schemaVersion: 2 });
