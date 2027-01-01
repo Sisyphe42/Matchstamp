@@ -139,7 +139,11 @@ async function checkWindow(
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator("html")).toHaveAttribute("data-desktop", "true");
     const directory = await page.locator("html").getAttribute("data-desktop-directory");
-    assert.equal(decodeURIComponent(directory!), await realpath(managed ? data : standalone));
+    assert.ok(directory);
+    assert.equal(
+      await realpath(decodeURIComponent(directory)),
+      await realpath(managed ? data : standalone),
+    );
     if (!managed) {
       await expect(page.locator("html")).not.toHaveAttribute("data-update-manager", "scoop");
       await expect(page.locator("[data-catalog-entry] button").first()).toBeVisible({ timeout: 30000 });
