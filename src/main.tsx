@@ -1,4 +1,6 @@
 import "./bootstrap";
+import { msg, type Message } from "./i18n";
+import { LanguageSelect, useAppLanguage } from "./i18n/LanguageSelect";
 import {
   lazy,
   Suspense,
@@ -35,6 +37,7 @@ import {
   Settings2,
   ShieldCheck,
   Sun,
+  UsersRound,
   X,
 } from "lucide-react";
 import type {
@@ -195,7 +198,7 @@ function navigationItems(
     items.push({
       page,
       guide: "nav-" + page,
-      label: pages[page],
+      label: pageLabel(page),
       Icon: icons[page],
     });
     if (page === "analysis") {
@@ -219,9 +222,9 @@ function navigationItems(
   return items;
 }
 
-function preference(key: string) {
+function preference(key: string, session = false) {
   try {
-    return localStorage.getItem(key);
+    return (session ? sessionStorage : localStorage).getItem(key);
   } catch {
     return null;
   }
@@ -239,12 +242,12 @@ function newVault(): Vault {
     demo.id = "demo-" + defaultGameId;
     return {
       schemaVersion: vaultSchemaVersion,
-      profiles: [blank("我的档案"), demo],
+      profiles: [blank(msg("我的档案")), demo],
       current: demo.id,
       rev: 0,
     };
   }
-  const initial = blank("我的档案");
+  const initial = blank(msg("我的档案"));
   return {
     schemaVersion: vaultSchemaVersion,
     profiles: [initial],
@@ -262,6 +265,7 @@ function App({
   firstRun: boolean;
   copies: Set<string>;
 }) {
+  useAppLanguage();
   const [vault, setDb] = useState(initial);
   const [migrationCopies, setMigrationCopies] = useState(copies);
   const setup = firstRun && vault === initial;
@@ -375,10 +379,10 @@ function App({
           ? { manifest: fresh.record.manifest, sha256: await sha256Hex(rec.packageBytes) }
           : await unpackPluginPackage(rec.packageBytes);
         if (unpacked.sha256 !== rec.sha256) {
-          throw new Error("插件包 SHA-256 与安装记录不一致");
+          throw new Error(msg("插件包 SHA-256 与安装记录不一致"));
         }
         if (unpacked.manifest.id !== rec.id) {
-          throw new Error("插件 ID 与安装记录不一致");
+          throw new Error(msg("插件 ID 与安装记录不一致"));
         }
         const expectedRuntime =
           rec.manifest.apiVersion === 3 ? rec.manifest.runtime : "sandbox";
@@ -387,7 +391,7 @@ function App({
             ? unpacked.manifest.runtime
             : "sandbox";
         if (expectedRuntime !== actualRuntime) {
-          throw new Error("插件运行模式与安装记录不一致");
+          throw new Error(msg("插件运行模式与安装记录不一致"));
         }
         const expectedVersion =
           rec.manifest.apiVersion === 3 ? rec.manifest.version : undefined;
@@ -396,10 +400,10 @@ function App({
             ? unpacked.manifest.version
             : undefined;
         if (expectedVersion !== actualVersion) {
-          throw new Error("插件版本与安装记录不一致");
+          throw new Error(msg("插件版本与安装记录不一致"));
         }
         if (!samePluginCompatibility(rec.manifest, unpacked.manifest))
-          throw new Error("插件的接口或兼容范围与安装记录不一致。");
+          throw new Error(msg("插件的接口或兼容范围与安装记录不一致。"));
         checkHostCompatibility(unpacked.manifest, current.current);
         if (
           existingEntry &&
@@ -473,7 +477,7 @@ function App({
         }
         if (loaded.sandbox) bundled.push(loaded.sandbox);
       } catch (err) {
-        errors[rec.id] = err instanceof Error ? err.message : "加载失败";
+        errors[rec.id] = err instanceof Error ? err.message : msg("加载失败");
       }
     }
     if (gen !== reloadGenRef.current) {
@@ -488,7 +492,7 @@ function App({
       try {
         next = upgradePluginProfiles(next, entry.module);
       } catch (error) {
-        errors[id] = error instanceof Error ? error.message : "插件升级档案失败，原档案已保留。";
+        errors[id] = error instanceof Error ? error.message : msg("插件升级档案失败，原档案已保留。");
         activeModuleIds.delete(id);
         nextModules.delete(id);
         if (!reusedIds.delete(id)) rejected.push(entry);
@@ -591,11 +595,12 @@ function App({
   );
   const builtinAvailable = !missingPluginIds.has(defaultGameId);
 
-  const [saveState, saving] = useState("本地存储");
+  const [saveStatus, saving] = useState<Message>("本地存储");
+  const saveState = msg(saveStatus);
   const [error, fail] = useState("");
   const [toast, show] = useState(
-    sessionStorage.getItem("ink-import-pending")
-      ? "上次导入可能中断，请检查批次后再导入"
+    preference("ink-import-pending", true)
+      ? msg("上次导入可能中断，请检查批次后再导入")
       : "",
   );
   const [savedBatch, setSavedBatch] = useState<{
@@ -641,7 +646,7 @@ function App({
       setSavedBatch(undefined);
       setSavedNotice({ kind, count, gameId: currentGameId, profileId: p.id });
       const label = recordKinds?.find((item) => item.id === kind)?.label ?? "";
-      show("已导入 " + count + " 条" + label + "记录");
+      show(msg("已导入 {0} 条{1}记录", count, label));
       window.clearTimeout(timeout.current);
       timeout.current = window.setTimeout(() => {
         show("");
@@ -1155,7 +1160,7 @@ function App({
     try {
       localStorage.setItem("matchreel-rail", mode);
     } catch {
-      notify("无法记住侧栏偏好");
+      notify(msg("无法记住侧栏偏好"));
     }
   }
   const [motion, setMotion] = useState<MotionPref>(() => loadMotionPref());
@@ -1167,25 +1172,25 @@ function App({
     try {
       saveMotionPref(next);
     } catch {
-      notify("无法记住动效偏好");
+      notify(msg("无法记住动效偏好"));
     }
   }
   const color = useColorMode(notify);
-  const switchLabel = color.light ? "切换到深色模式" : "切换到浅色模式";
+  const switchLabel = color.light ? msg("切换到深色模式") : msg("切换到浅色模式");
   const [rich, setRich] = useState(() => preference("ink-theme") !== "simple");
   function toggle(value: boolean) {
     setRich(value);
     try {
       localStorage.setItem("ink-theme", value ? "game" : "simple");
     } catch {
-      notify("无法记住外观偏好");
+      notify(msg("无法记住外观偏好"));
     }
   }
   function resetUiPrefs() {
     toggle(true);
     changeRail("pinned");
     changeMotion("auto");
-    notify("已恢复默认界面设置");
+    notify(msg("已恢复默认界面设置"));
     color.change("dark");
   }
 
@@ -1240,11 +1245,11 @@ function App({
   }
   function personal() {
     const next = profilesFor(db, gameId(p)).find((x) => !x.demo);
-    switchTo(next || { ...blank("我的档案"), game: p.game }, !next);
+    switchTo(next || { ...blank(msg("我的档案")), game: p.game }, !next);
   }
   function ensurePersonalPreserveTool() {
     const next = profilesFor(db, gameId(p)).find((x) => !x.demo);
-    const chosen = next || { ...blank("我的档案"), game: p.game };
+    const chosen = next || { ...blank(msg("我的档案")), game: p.game };
     mutate((d) => {
       activate(d, chosen, !next);
     });
@@ -1577,7 +1582,7 @@ function App({
           .map((b) => ({
             id: b.id,
             kind: "battle",
-            title: b.title || b.stage || b.mode || "未命名对局",
+            title: b.title || b.stage || b.mode || msg("未命名对局"),
             subtitle: [b.stage, b.weapon].filter(Boolean).join(" · "),
             time: b.time,
             open: () => detail(b.id),
@@ -1633,7 +1638,7 @@ function App({
     return (
       <main className="desk">
         <div className="panel" role="status">
-          <p>正在加载已安装的插件…</p>
+          <p>{msg("正在加载已安装的插件…")}</p>
         </div>
       </main>
     );
@@ -1643,10 +1648,10 @@ function App({
     return (
       <main className="desk">
         <div role="alert" className="panel">
-          <h1>本次变更未保存</h1>
+          <h1>{msg("本次变更未保存")}</h1>
           <p>{error}</p>
           <p>
-            为防止覆盖其他窗口的修改，本窗口已暂停编辑。可先下载要保留的档案副本，再重新载入已保存的版本。
+            {msg("为防止覆盖其他窗口的修改，本窗口已暂停编辑。可先下载要保留的档案副本，再重新载入已保存的版本。")}
           </p>
           {db.profiles.map((profile) => {
             const name =
@@ -1658,10 +1663,10 @@ function App({
                 key={profile.id}
                 className="btn"
                 onClick={() =>
-                  download("未保存-" + profile.id + ".json", backup(profile))
+                  download(msg("未保存-{0}.json", profile.id), backup(profile))
                 }
               >
-                备份 {profile.name} · {name} · {recordCount(profile)} 条记录
+                {msg("备份 {0} · {1} · {2} 条记录", profile.name, name, recordCount(profile))}
               </button>
             );
           })}
@@ -1676,7 +1681,7 @@ function App({
               window.location.reload();
             }}
           >
-            重新载入已保存版本
+            {msg("重新载入已保存版本")}
           </button>
         </div>
       </main>
@@ -1699,8 +1704,8 @@ function App({
         if ((requiresModule && !activeModuleIds.has(record.id)) || errors[record.id]) {
           throw new Error(
             errors[record.id]
-              ? `插件挂载失败：${errors[record.id]}`
-              : "插件未能成功挂载",
+              ? msg("插件挂载失败：{0}", errors[record.id])
+              : msg("插件未能成功挂载"),
           );
         }
         if (!setup && record.source === "catalog" && isMissingPlugin && currentGameId === record.id) go("home");
@@ -1717,9 +1722,9 @@ function App({
     <SoftwareUpdate
       installed={dynamicRecords.map((record) => record.manifest)}
       blocked={() => {
-        if (practiceRef.current) return "请先退出临时练习，再更新软件。";
-        if (writer.stopped || error) return "档案尚未保存，请先备份并处理保存错误。";
-        if (writer.pending) return "正在保存档案，请稍后再试。";
+        if (practiceRef.current) return msg("请先退出临时练习，再更新软件。");
+        if (writer.stopped || error) return msg("档案尚未保存，请先备份并处理保存错误。");
+        if (writer.pending) return msg("正在保存档案，请稍后再试。");
         return "";
       }}
     />
@@ -1730,6 +1735,7 @@ function App({
       <main className="pluginSetup" data-motion={motion}>
         <header>
           <div role="img" aria-label="Matchstamp" className="setupBrand" />
+          <LanguageSelect notify={notify} />
           {softwareUpdate}
           <button
             className="btn colorToggle"
@@ -1740,7 +1746,7 @@ function App({
           </button>
         </header>
         <div className="setupTitle">
-          <h1>选择游戏</h1>
+          <h1>{msg("选择游戏")}</h1>
           <BackupImport
             db={db}
             restoreProfiles={restoreProfiles}
@@ -1750,8 +1756,8 @@ function App({
         </div>
         <p>
           {webMode
-            ? "上传游戏插件，或直接创建自己的游戏。"
-            : "下载游戏插件以使用专属功能，或直接创建自己的游戏。"}
+            ? msg("上传游戏插件，或直接创建自己的游戏。")
+            : msg("下载游戏插件以使用专属功能，或直接创建自己的游戏。")}
         </p>
         {pluginManager}
         {toast && (
@@ -1760,7 +1766,7 @@ function App({
           </button>
         )}
         <small>
-          插件和档案保存在当前浏览器。同一地址的旧档案会自动迁移。浏览器可能自动清理站点数据，请定期备份档案。
+          {msg("插件和档案保存在当前浏览器。同一地址的旧档案会自动迁移。浏览器可能自动清理站点数据，请定期备份档案。")}
         </small>
         {gameOpen && (
           <GamePicker
@@ -1791,7 +1797,7 @@ function App({
   const shellSkin = p.game?.style ?? activePlugin?.appearance?.skin ?? "arena";
   const headingText =
     isMissingPlugin && page !== "settings"
-      ? "缺少插件"
+      ? msg("缺少插件")
       : page === "plugin"
         ? activeTab?.label
         : pageLabel(page, moduleTabs);
@@ -1817,7 +1823,7 @@ function App({
           show={() => setGameOpen(true)}
           missing={isMissingPlugin}
         />
-        <nav ref={navigation} aria-label="工作区">
+        <nav ref={navigation} aria-label={msg("工作区")}>
           {navigationItems(moduleTabs, plugin?.tabs).map(
             ({ page: pg, guide, label, Icon, hint }) => (
               <button
@@ -1846,18 +1852,18 @@ function App({
         <div className="railBottom">
           <div className="local" aria-live="polite" title={saveState}>
             <ShieldCheck size={16} />
-            <span>{practice ? "临时练习" : saveState}</span>
+            <span>{practice ? msg("临时练习") : saveState}</span>
           </div>
           <button
             className="profile"
             title={p.name}
-            aria-label={"切换档案 " + p.name}
+            aria-label={msg("切换档案 {0}", p.name)}
             onClick={() => swOpen(true)}
           >
             <i>{p.name[0]}</i>
             <span>
               {p.name}
-              <small>{recordCount(p)} 条记录</small>
+              <small>{msg("{0} 条记录", recordCount(p))}</small>
             </span>
             <ChevronDown size={16} />
           </button>
@@ -1865,8 +1871,8 @@ function App({
             {rail !== "floating" && (
               <button
                 className="railPrimary"
-                aria-label={rail === "compact" ? "展开侧栏" : "收起侧栏"}
-                title={rail === "compact" ? "展开侧栏" : "收起侧栏"}
+                aria-label={rail === "compact" ? msg("展开侧栏") : msg("收起侧栏")}
+                title={rail === "compact" ? msg("展开侧栏") : msg("收起侧栏")}
                 aria-expanded={rail !== "compact"}
                 onClick={() =>
                   changeRail(rail === "compact" ? "pinned" : "compact")
@@ -1882,8 +1888,8 @@ function App({
             {rail !== "compact" && (
               <button
                 className={rail === "floating" ? "railPrimary" : "railAux"}
-                aria-label={rail === "floating" ? "固定侧栏" : "取消固定"}
-                title={rail === "floating" ? "固定侧栏" : "取消固定"}
+                aria-label={rail === "floating" ? msg("固定侧栏") : msg("取消固定")}
+                title={rail === "floating" ? msg("固定侧栏") : msg("取消固定")}
                 aria-pressed={rail === "pinned"}
                 onClick={() =>
                   changeRail(rail === "floating" ? "pinned" : "floating")
@@ -1909,11 +1915,11 @@ function App({
           {!isMissingPlugin && p.demo && (
             <button
               className="demo"
-              title="正在浏览独立的演示档案，点击切换至个人档案"
+              title={msg("正在浏览独立的演示档案，点击切换至个人档案")}
               onClick={personal}
             >
               <FlaskConical size={14} />
-              退出演示
+              {msg("退出演示")}
             </button>
           )}
           <div className="spacer" />
@@ -1929,14 +1935,14 @@ function App({
           {!isMissingPlugin && (
             <>
               <button
-                title="全局搜索"
-                aria-label="搜索对局和素材"
+                title={msg("全局搜索")}
+                aria-label={msg("搜索对局和素材")}
                 className="btn search"
                 aria-keyshortcuts="Control+k Meta+k"
                 onClick={() => searchOpen(true)}
               >
                 <Search size={16} />
-                <span>搜索对局、素材</span>
+                <span>{msg("搜索对局、素材")}</span>
                 <kbd aria-hidden="true">Ctrl K</kbd>
               </button>
               <button
@@ -1945,13 +1951,19 @@ function App({
                 onClick={() => edit()}
               >
                 <FilePlus2 size={16} />
-                手记一局
+                {msg("手记一局")}
               </button>
               <span ref={setToolbarSlot} style={{ display: "contents" }} />
             </>
           )}
-          <button className="compactSwitch" onClick={() => swOpen(true)}>
-            档案
+          <button
+            className="compactSwitch"
+            aria-label={msg("档案")}
+            title={msg("档案")}
+            onClick={() => swOpen(true)}
+          >
+            <UsersRound size={18} aria-hidden="true" />
+            <span>{msg("档案")}</span>
           </button>
         </header>
         {Runtime && runtimeHost && (
@@ -1962,7 +1974,7 @@ function App({
               slot={runtimeSlot}
               profile={p.name}
               manage={() => manageAi()}
-              saved={() => notify("AI 建议已保存到「复盘」")}
+              saved={() => notify(msg("AI 建议已保存到「复盘」"))}
             />
           </Suspense>
         )}
@@ -1976,7 +1988,7 @@ function App({
           page !== "settings" && (
             <div className="demoNote">
               <FlaskConical size={15} />
-              演示档案中的记录仅供体验。保存个人记录前，请先退出演示。
+              {msg("演示档案中的记录仅供体验。保存个人记录前，请先退出演示。")}
             </div>
           )}
         <div ref={setBannerSlot} style={{ display: "contents" }} />
@@ -2125,6 +2137,7 @@ function App({
                   />
                   {settingsTab === "app" ? (
                     <AppSettings
+                      notify={notify}
                       db={db}
                       guides={onboarding.appGuide}
                       colorMode={color.mode}
@@ -2212,7 +2225,7 @@ function App({
                         if (!resetFn) return;
                         if (
                           !confirm(
-                            "恢复最新的完整演示数据？当前演示档案中的手动修改将被清空。",
+                            msg("恢复最新的完整演示数据？当前演示档案中的手动修改将被清空。"),
                           )
                         )
                           return;
@@ -2221,7 +2234,7 @@ function App({
                           if (i >= 0) d.profiles[i] = resetFn(p) as Profile;
                         });
                         workspaceBridgeRef.current?.resetViewState();
-                        notify("演示数据已更新");
+                        notify(msg("演示数据已更新"));
                       }}
                     />
                   )}
@@ -2251,7 +2264,7 @@ function App({
           remove={(g, list) => {
             if (
               !confirm(
-                `删除游戏「${g.name}」及其 ${list.length} 个档案和全部记录？此操作不可撤销。`,
+                msg("删除游戏「{0}」及其 {1} 个档案和全部记录？此操作不可撤销。", g.name, list.length),
               )
             )
               return;
@@ -2289,7 +2302,7 @@ function App({
         />
       )}
       {find && (
-        <Modal title="搜索当前档案" close={() => searchOpen(false)}>
+        <Modal title={msg("搜索当前档案")} close={() => searchOpen(false)}>
           <div
             className="finder"
             onKeyDown={(e) => {
@@ -2320,14 +2333,14 @@ function App({
                 autoFocus
                 data-search-input
                 type="text"
-                aria-label="搜索当前档案"
+                aria-label={msg("搜索当前档案")}
                 value={search}
-                placeholder="日期、角色、场地、笔记、高光或回放码"
+                placeholder={msg("日期、角色、场地、笔记、高光或回放码")}
                 onChange={(e) => searching(e.target.value)}
               />
             </label>
             <div className="findHits">
-              {!!clipHits.length && <h3>高光片段 · {clipHits.length}</h3>}
+              {!!clipHits.length && <h3>{msg("高光片段 · {0}", clipHits.length)}</h3>}
               {clipHits.slice(0, 20).map(({ media, highlight }) => (
                 <button
                   key={highlight.id}
@@ -2339,7 +2352,7 @@ function App({
                   {duration(highlight.end)}　{media.name}
                 </button>
               ))}
-              <h3>素材与书签 · {mediaHits.length + markHits.length}</h3>
+              <h3>{msg("素材与书签 · {0}", mediaHits.length + markHits.length)}</h3>
               {mediaHits.slice(0, 20).map((m) => (
                 <button
                   key={m.id}
@@ -2368,18 +2381,18 @@ function App({
                   if (workspaceBridgeRef.current?.drill) {
                     workspaceBridgeRef.current.drill(
                       battleHits.map((h) => h.id),
-                      "搜索结果",
+                      msg("搜索结果"),
                     );
                   } else {
                     setGenericDrill({
                       ids: new Set(battleHits.map((h) => h.id)),
-                      label: "搜索结果",
+                      label: msg("搜索结果"),
                     });
                     navigateLocal("battles");
                   }
                 }}
               >
-                全部 {battleHits.length} 场对局 <ArrowRight size={15} />
+                {msg("全部 {0} 场对局", battleHits.length)} <ArrowRight size={15} />
               </button>
               {battleHits.slice(0, 40).map((hit) => (
                 <button
@@ -2435,20 +2448,19 @@ function App({
                   <p className="findEmpty">
                     <CircleHelp size={24} />
                     {term
-                      ? "当前档案中没有匹配项，换个关键词试试。"
-                      : "这个档案还没有记录。"}
+                      ? msg("当前档案中没有匹配项，换个关键词试试。")
+                      : msg("这个档案还没有记录。")}
                   </p>
                 )}
             </div>
             <small className="findHint">
-              <kbd>↑</kbd> <kbd>↓</kbd> 选择 <kbd>Enter</kbd> 打开 <kbd>Esc</kbd>{" "}
-              关闭
+              <kbd>↑</kbd> <kbd>↓</kbd> {msg("选择")} <kbd>Enter</kbd> {msg("打开")} <kbd>Esc</kbd> {msg("关闭")}
             </small>
           </div>
         </Modal>
       )}
       {sw && (
-        <Modal title="本地档案" close={() => swOpen(false)}>
+        <Modal title={msg("本地档案")} close={() => swOpen(false)}>
           <h3>
             {isMissingPlugin && !p.game
               ? currentGameId
@@ -2463,7 +2475,7 @@ function App({
                   practice && p.id === x.id ? swOpen(false) : switchTo(x)
                 }
               >
-                {x.name} · {recordCount(x)} 条记录 {x.id === p.id ? "✓" : ""}
+                {msg("{0} · {1} 条记录", x.name, recordCount(x))} {x.id === p.id ? "✓" : ""}
               </button>
               {x.id !== p.id && !x.demo && (
                 <button
@@ -2471,17 +2483,16 @@ function App({
                   onClick={() => {
                     if (
                       confirm(
-                        "永久删除档案 " +
-                          x.name +
-                          " 的 " +
-                          recordCount(x) +
-                          " 条记录、" +
-                          x.media.length +
-                          " 条素材关联及全部修订？" +
+                        msg(
+                          "永久删除档案 {0} 的 {1} 条记录、{2} 条素材关联及全部修订？",
+                          x.name,
+                          recordCount(x),
+                          x.media.length,
+                        ) +
                           (webSyncAvailable()
-                            ? "此档案的加密社区凭证也将删除。"
+                            ? msg("此档案的加密社区凭证也将删除。")
                             : "") +
-                          "原片不会删除。",
+                          msg("原片不会删除。"),
                       )
                     ) {
                       mutate(
@@ -2493,13 +2504,13 @@ function App({
                           if (webSyncAvailable())
                             void forgetProfileCredentials(x.id).catch(() =>
                               notify(
-                                "未能删除此档案的加密社区凭证，请检查浏览器存储权限",
+                                msg("未能删除此档案的加密社区凭证，请检查浏览器存储权限"),
                               ),
                             );
                           x.media.forEach(
                             (m) =>
                               void forgetMedia(x.id, m.id).catch(() =>
-                                notify("文件授权缓存未清理"),
+                                notify(msg("文件授权缓存未清理")),
                               ),
                           );
                         },
@@ -2507,7 +2518,7 @@ function App({
                     }
                   }}
                 >
-                  删除
+                  {msg("删除")}
                 </button>
               )}
             </div>
@@ -2516,7 +2527,7 @@ function App({
             <button
               className="btn primary"
               onClick={() => {
-                const n = prompt("新档案名称")?.trim();
+                const n = prompt(msg("新档案名称"))?.trim();
                 if (n)
                   switchTo(
                     p.game ? { ...blank(n), game: p.game } : blank(n),
@@ -2524,7 +2535,7 @@ function App({
                   );
               }}
             >
-              创建档案
+              {msg("创建档案")}
             </button>
           )}
         </Modal>
@@ -2546,10 +2557,10 @@ function App({
                   workspaceBridgeRef.current?.openBatch(batchId);
                 }}
               >
-                查看本批对局 <ArrowRight size={15} />
+                {msg("查看本批对局")} <ArrowRight size={15} />
               </button>
               <button
-                aria-label="关闭导入提示"
+                aria-label={msg("关闭导入提示")}
                 onClick={clearToast}
               >
                 <X size={16} />
@@ -2569,10 +2580,14 @@ function App({
                   openRecordKind(notice.kind);
                 }}
               >
-                查看{recordKinds?.find((kind) => kind.id === savedNotice.kind)?.label}记录 <ArrowRight size={15} />
+                {msg(
+                  "查看{0}记录",
+                  recordKinds?.find((kind) => kind.id === savedNotice.kind)?.label,
+                )}{" "}
+                <ArrowRight size={15} />
               </button>
               <button
-                aria-label="关闭导入提示"
+                aria-label={msg("关闭导入提示")}
                 onClick={clearToast}
               >
                 <X size={16} />
@@ -2594,6 +2609,32 @@ function App({
   );
 }
 
+function StartupError({ error }: { error: unknown }) {
+  useAppLanguage();
+  const [notice, setNotice] = useState("");
+  return (
+    <main className="pluginSetup">
+      <header>
+        <div role="img" aria-label="Matchstamp" className="setupBrand" />
+        <LanguageSelect notify={setNotice} />
+        {supportsUpdates() && <SoftwareUpdate blocked={() => ""} />}
+      </header>
+      <h1>{msg("无法打开本地档案")}</h1>
+      <p role="alert">
+        {msg("{0} 已暂停写入，请保留此浏览器的站点数据。", storageError(error))}
+      </p>
+      <button
+        type="button"
+        className="btn primary"
+        onClick={() => location.reload()}
+      >
+        {msg("重新载入")}
+      </button>
+      {notice && <button className="toast" role="status" onClick={() => setNotice("")}>{notice}</button>}
+    </main>
+  );
+}
+
 readVault()
   .then(({ vault: v, copies }) => {
     setRemovedBuiltins(v?.pluginState?.removedBuiltins ?? []);
@@ -2601,24 +2642,4 @@ readVault()
     const firstRun = !v && !getRegisteredPlugin(defaultGameId);
     root.render(<App initial={loaded} firstRun={firstRun} copies={copies} />);
   })
-  .catch((error) =>
-    root.render(
-      <main className="pluginSetup">
-        <header>
-          <div role="img" aria-label="Matchstamp" className="setupBrand" />
-          {supportsUpdates() && <SoftwareUpdate blocked={() => ""} />}
-        </header>
-        <h1>无法打开本地档案</h1>
-        <p role="alert">
-          {storageError(error)} 已暂停写入，请保留此浏览器的站点数据。
-        </p>
-        <button
-          type="button"
-          className="btn primary"
-          onClick={() => location.reload()}
-        >
-          重新载入
-        </button>
-      </main>,
-    ),
-  );
+  .catch((error) => root.render(<StartupError error={error} />));

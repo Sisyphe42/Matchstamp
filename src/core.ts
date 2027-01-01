@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { backupV2 } from "./host/vault/migrate";
 import { validateBackup } from "./validation";
 import type { Profile } from "./model";
@@ -24,5 +25,5 @@ export function restore(
 ): Profile {
   const p = validateBackup(json);
   (options?.normalize ?? profileNormalizer)?.(p);
-  return { ...p, id: uid(), name: p.name + " · 恢复" };
+  return { ...p, id: uid(), name: msg("{0} · 恢复", p.name) };
 }

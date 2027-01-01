@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
@@ -39,7 +40,7 @@ export function Modal({
       <div className="sheetContent">
         <div className="row between sheetTitle">
           <h2>{title}</h2>
-          <button aria-label="关闭" onClick={close} disabled={locked}>
+          <button aria-label={msg("关闭")} onClick={close} disabled={locked}>
             <X />
           </button>
         </div>

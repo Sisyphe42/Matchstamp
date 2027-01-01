@@ -1,3 +1,4 @@
+import { hostLabel, msg } from "./i18n";
 import { createStore, del, get } from "idb-keyval";
 import {
   assertVaultVersion,
@@ -43,7 +44,7 @@ function transact<T>(
         let failure: unknown;
         tx.oncomplete = () => resolve(result);
         tx.onabort = () =>
-          reject(failure ?? tx.error ?? new Error("本地写入中止"));
+          reject(failure ?? tx.error ?? new Error(msg("本地写入中止")));
         const read = db.get(storeKey);
         read.onsuccess = () => {
           try {
@@ -57,7 +58,7 @@ function transact<T>(
   );
 }
 
-export function readVault() {
+export async function readVault() {
   return transact((old, db) => {
     const opened = old === undefined ? undefined : openStoredVault(old);
     if (opened?.copies.size) {
@@ -77,10 +78,10 @@ export function readVault() {
 }
 
 export function storageError(error: unknown) {
-  if (error instanceof VaultOpenError) return error.message;
+  if (error instanceof VaultOpenError) return hostLabel(error.message);
   if (error instanceof DOMException && error.name === "QuotaExceededError")
-    return "浏览器存储空间不足，无法保存升级前的副本。请释放空间后重试。";
-  return "无法读取或迁移本地档案，请检查浏览器存储权限后重试。";
+    return msg("浏览器存储空间不足，无法保存升级前的副本。请释放空间后重试。");
+  return msg("无法读取或迁移本地档案，请检查浏览器存储权限后重试。");
 }
 
 // A revision number alone can coincide in two tabs. Compare the parent
@@ -94,7 +95,7 @@ export function replaceParent(
   assertVaultVersion(parent.schemaVersion);
   assertVaultVersion(next.schemaVersion);
   if ((old?.rev ?? 0) !== parent.rev || old?.commit !== parent.commit) {
-    throw Error("另一窗口已保存更新，本窗口已停止写入。");
+    throw Error(msg("另一窗口已保存更新，本窗口已停止写入。"));
   }
   return next;
 }

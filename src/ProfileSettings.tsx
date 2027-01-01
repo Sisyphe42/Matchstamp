@@ -1,3 +1,5 @@
+import { msg } from "./i18n";
+import { pageLabel } from "./pages";
 import type { Ref } from "react";
 import { HardDrive, Pencil, Users } from "lucide-react";
 import type { GameWorkspaceBridge } from "../sdk/v3";
@@ -55,10 +57,10 @@ export function ProfileSettings({
   const ProfileSection = plugin?.settings?.profileSection;
   const backupHint =
     plugin?.data?.backupHint ??
-    "备份包含私密笔记、素材关联和已设置的游戏封面。";
+    msg("备份包含私密笔记、素材关联和已设置的游戏封面。");
 
   function rename() {
-    const name = prompt("修改档案名称", p.name)?.trim();
+    const name = prompt(msg("修改档案名称"), p.name)?.trim();
     if (name)
       update((d) => {
         d.name = name;
@@ -74,29 +76,34 @@ export function ProfileSettings({
           <div className="settingInfo">
             <h2>{p.name}</h2>
             <small>
-              {gameName} · {recordCount(p)} 条记录 · {p.media.length} 项素材
+              {msg(
+                "{0} · {1} 条记录 · {2} 项素材",
+                gameName,
+                recordCount(p),
+                p.media.length,
+              )}
             </small>
           </div>
           <div className="settingActions">
             <button type="button" className="btn settingBtn" onClick={rename}>
               <Pencil size={14} />
-              重命名
+              {msg("重命名")}
             </button>
             <button type="button" className="btn settingBtn" onClick={manage}>
               <Users size={15} />
-              管理档案
+              {msg("管理档案")}
             </button>
           </div>
         </div>
         <div className="settingRow">
           <div className="settingInfo">
-            <b>启动页</b>
-            <small>打开本档案时默认进入的工作区</small>
+            <b>{msg("启动页")}</b>
+            <small>{msg("打开本档案时默认进入的工作区")}</small>
           </div>
           <div className="settingControl">
             <label className="settingSelectLabel">
               <select
-                aria-label="启动页"
+                aria-label={msg("启动页")}
                 value={String(p.prefs.start || "home")}
                 onChange={(e) =>
                   update((d) => {
@@ -109,9 +116,9 @@ export function ProfileSettings({
                   })
                 }
               >
-                {Object.entries(pages).map(([k, v]) => (
+                {Object.keys(pages).map((k) => (
                   <option key={k} value={k}>
-                    {v}
+                    {pageLabel(k)}
                   </option>
                 ))}
               </select>
@@ -122,15 +129,17 @@ export function ProfileSettings({
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
           <HardDrive size={16} aria-hidden />
-          备份与本机媒体
+          {msg("备份与本机媒体")}
         </h2>
         <div className="settingsCard">
           <div className="settingRow">
             <div className="settingInfo">
-              <b>备份与恢复</b>
+              <b>{msg("备份与恢复")}</b>
               <small>
-                {backupHint}
-                恢复会新建档案，原始媒体需另存并重新连接。
+                {msg(
+                  "{0}恢复会新建档案，原始媒体需另存并重新连接。",
+                  backupHint,
+                )}
               </small>
             </div>
             <div className="settingControl">
@@ -146,7 +155,7 @@ export function ProfileSettings({
                     )
                   }
                 >
-                  备份当前档案
+                  {msg("备份当前档案")}
                 </button>
                 <BackupImport
                   db={db}
@@ -167,9 +176,11 @@ export function ProfileSettings({
           )}
           <div className="settingRow">
             <div className="settingInfo">
-              <b>本机媒体引用</b>
+              <b>{msg("本机媒体引用")}</b>
               <small>
-                清除后需要重新选择文件。原片、图片、关联和书签都会保留。
+                {msg(
+                  "清除后需要重新选择文件。原片、图片、关联和书签都会保留。",
+                )}
               </small>
             </div>
             <div className="settingControl">
@@ -180,9 +191,10 @@ export function ProfileSettings({
                   const assets = p.media.filter((m) => m.kind !== "code");
                   if (
                     !confirm(
-                      "清除 " +
-                        assets.length +
-                        " 个本机媒体引用缓存？将需要手动重连。",
+                      msg(
+                        "清除 {0} 个本机媒体引用缓存？将需要手动重连。",
+                        assets.length,
+                      ),
                     )
                   )
                     return;
@@ -191,12 +203,12 @@ export function ProfileSettings({
                   );
                   notify(
                     results.some((x) => x.status === "rejected")
-                      ? "部分引用未清除，请重试"
-                      : "已清除媒体引用缓存",
+                      ? msg("部分引用未清除，请重试")
+                      : msg("已清除媒体引用缓存"),
                   );
                 }}
               >
-                清除媒体引用缓存
+                {msg("清除媒体引用缓存")}
               </button>
             </div>
           </div>

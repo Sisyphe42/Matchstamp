@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   Check,
@@ -40,7 +41,7 @@ export function SettingsNav({
     game.current?.focus();
   }, [tab, showPlugins, change]);
   return (
-    <div className="settingsNav" role="group" aria-label="设置分类">
+    <div className="settingsNav" role="group" aria-label={msg("设置分类")}>
       {sections
         .filter((s) => s.id !== "plugin" || showPlugins)
         .map(({ id, name, icon: Icon }) => (
@@ -53,7 +54,7 @@ export function SettingsNav({
             onClick={() => change(id)}
           >
             <Icon size={16} aria-hidden="true" />
-            {name}
+            {msg(name)}
           </button>
         ))}
     </div>
@@ -112,16 +113,15 @@ export function GameSettings({
             <h2>{displayName}</h2>
             <small>
               {game
-                ? gameStyles[game.style] +
-                  "主题 · 名称、封面和主题由本游戏的所有档案共用"
-                : "内置游戏 · " + profiles.length + " 个档案"}
+                ? msg("{0}主题 · 名称、封面和主题由本游戏的所有档案共用", gameStyles[game.style])
+                : msg("内置游戏 · {0} 个档案", profiles.length)}
             </small>
           </div>
         </div>
         {game && (
           <button type="button" className="btn settingBtn" onClick={edit}>
             <Pencil size={14} />
-            编辑游戏
+            {msg("编辑游戏")}
           </button>
         )}
         {guide}
@@ -129,14 +129,14 @@ export function GameSettings({
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
           <Users size={16} aria-hidden="true" />
-          本游戏的档案
+          {msg("本游戏的档案")}
         </h2>
         <div className="settingsCard">
           {profiles.map((p) => {
             const stats =
               !game && plugin?.data?.formatProfileStats
                 ? plugin.data.formatProfileStats(p)
-                : recordCount(p) + " 条记录 · " + p.media.length + " 项素材";
+                : msg("{0} 条记录 · {1} 项素材", recordCount(p), p.media.length);
             return (
               <div className="settingRow" key={p.id}>
                 <div className="settingInfo">
@@ -146,16 +146,16 @@ export function GameSettings({
                 {p.id === profile.id ? (
                   <span className="settingsCurrent">
                     <Check size={15} />
-                    当前档案
+                    {msg("当前档案")}
                   </span>
                 ) : (
                   <button
                     type="button"
                     className="btn settingBtn"
-                    aria-label={"切换到档案 " + p.name}
+                    aria-label={msg("切换到档案 {0}", p.name)}
                     onClick={() => choose(p)}
                   >
-                    切换
+                    {msg("切换")}
                   </button>
                 )}
               </div>

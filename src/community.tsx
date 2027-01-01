@@ -1,6 +1,7 @@
 // Original SVG paths © their respective authors via Game-icons.net, CC BY 3.0.
 // https://creativecommons.org/licenses/by/3.0/
 // Only presentation changes: scale, rotation, recoloring, outline and shadow.
+import { msg } from "./i18n";
 import type { Game } from "./model";
 
 export const genericCredits = [
@@ -84,17 +85,16 @@ export function GameEmblem({ style }: { style: string }) {
 export function GenericArtCredits() {
   return (
     <details className="panel credits">
-      <summary>界面素材与署名</summary>
+      <summary>{msg("界面素材与署名")}</summary>
       <p>
-        软件图标来自 Lucide，计分字体为 Archivo Black。自建游戏的主题图标来自{" "}
+        {msg("软件图标来自 Lucide，计分字体为 Archivo Black。自建游戏的主题图标来自")}{" "}
         <a href={["https:", "", "game-icons.net/"].join("/")} target="_blank" rel="noreferrer">
           Game-icons.net
         </a>
-        ，按{" "}
+        {msg("，按")}{" "}
         <a href={["https:", "", "creativecommons.org/licenses/by/3.0/"].join("/")} target="_blank" rel="noreferrer">
           CC BY 3.0
-        </a>{" "}
-        调整颜色、大小、方向、描边和阴影。
+        </a> {msg("调整颜色、大小、方向、描边和阴影。")}
         {genericCredits.map((c) => (
           <a key={c.title} href={c.url} target="_blank" rel="noreferrer">
             {c.title} · {c.author}

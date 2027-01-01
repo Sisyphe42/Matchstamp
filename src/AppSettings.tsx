@@ -1,3 +1,5 @@
+import { msg, type Message } from "./i18n";
+import { LanguageSelect } from "./i18n/LanguageSelect";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Cable,
@@ -31,6 +33,7 @@ export const REPO_URL = ["https:", "", "github.com", REPO_OWNER, REPO_NAME].join
 
 export type AppSettingsProps = {
   db: Vault;
+  notify: (text: string) => void;
   guides: ReactNode;
   colorMode: ColorMode;
   onChangeColorMode: (mode: ColorMode) => void;
@@ -54,15 +57,15 @@ const COLOR_OPTIONS = [
   { mode: "system", label: "跟随系统", icon: Monitor },
 ] as const;
 
-const RAIL_OPTIONS: readonly { mode: RailMode; label: string }[] = [
+const RAIL_OPTIONS: readonly { mode: RailMode; label: Message }[] = [
   { mode: "pinned", label: "固定展开" },
   { mode: "compact", label: "固定收起" },
   { mode: "floating", label: "悬浮展开" },
 ];
 
-const MOTION_OPTIONS: readonly { pref: MotionPref; label: string }[] = [
+const MOTION_OPTIONS: readonly { pref: MotionPref; label: Message }[] = [
   { pref: "on", label: "开启" },
-  { pref: "off", label: "关闭" },
+  { pref: "off", label: "关闭|motion" },
   { pref: "auto", label: "跟随设备" },
 ];
 
@@ -110,20 +113,20 @@ function BrowserStorage() {
     }
   }
   const note = {
-    checking: "正在检查存储状态…",
-    available: "申请持久存储可降低被自动清理的风险。",
-    requesting: "正在申请持久存储…",
-    granted: "已启用持久存储，手动清理网站数据仍会删除记录。",
-    denied: "浏览器未批准持久存储，请定期备份。",
-    failed: "申请失败，请检查浏览器是否允许保存网站数据后重试。",
-    unsupported: "当前环境无法申请持久存储，请定期备份。",
+    checking: msg("正在检查存储状态…"),
+    available: msg("申请持久存储可降低被自动清理的风险。"),
+    requesting: msg("正在申请持久存储…"),
+    granted: msg("已启用持久存储，手动清理网站数据仍会删除记录。"),
+    denied: msg("浏览器未批准持久存储，请定期备份。"),
+    failed: msg("申请失败，请检查浏览器是否允许保存网站数据后重试。"),
+    unsupported: msg("当前环境无法申请持久存储，请定期备份。"),
   }[status];
   return (
     <div className="settingRow">
       <div className="settingInfo">
-        <b>档案只保存在当前浏览器和站点</b>
+        <b>{msg("档案只保存在当前浏览器和站点")}</b>
         <small>
-          浏览器可能自动清理缓存和网站数据，档案和加密凭证也可能丢失。请定期在「档案资料」备份，凭证、原片和截图需另存。
+          {msg("浏览器可能自动清理缓存和网站数据，档案和加密凭证也可能丢失。请定期在「档案资料」备份，凭证、原片和截图需另存。")}
         </small>
         <small role="status">{note}</small>
       </div>
@@ -138,23 +141,23 @@ function BrowserStorage() {
           onClick={request}
         >
           <Database size={14} aria-hidden="true" />
-          申请持久存储
+          {msg("申请持久存储")}
         </button>
       )}
       <dialog
         className="sheet storageResult"
         ref={dialog}
-        aria-label="持久存储"
+        aria-label={msg("持久存储")}
       >
         <div className="sheetContent">
           <div className="sheetBody">
-            <h2>持久存储</h2>
+            <h2>{msg("持久存储")}</h2>
             <p role="status">{note}</p>
             <p className="muted">
-              浏览器可能自动决定是否批准，无需弹出权限提示。请定期在「档案资料」备份，另存凭证和原片。
+              {msg("浏览器可能自动决定是否批准，无需弹出权限提示。请定期在「档案资料」备份，另存凭证和原片。")}
             </p>
             <form method="dialog">
-              <button className="btn">知道了</button>
+              <button className="btn">{msg("知道了")}</button>
             </form>
           </div>
         </div>
@@ -165,6 +168,7 @@ function BrowserStorage() {
 
 export function AppSettings({
   db,
+  notify,
   guides,
   colorMode,
   onChangeColorMode,
@@ -207,12 +211,12 @@ export function AppSettings({
 
   const motionHint =
     motion === "on"
-      ? "强制启用过渡与侧栏动画"
+      ? msg("强制启用过渡与侧栏动画")
       : motion === "off"
-        ? "关闭界面过渡与侧栏展开动画"
+        ? msg("关闭界面过渡与侧栏展开动画")
         : reducedMotion
-          ? "当前设备已开启减弱动态效果"
-          : "跟随系统减弱动态效果偏好";
+          ? msg("当前设备已开启减弱动态效果")
+          : msg("跟随系统减弱动态效果偏好");
   const web = import.meta.env.MODE === "web";
   const FeatureIcon = web ? Monitor : Cable;
 
@@ -223,10 +227,11 @@ export function AppSettings({
           <div className="settingInfo">
             <h2 className="brandEn" aria-label="Matchstamp" />
             <small>
-              {web ? "应用于本站的所有游戏和档案" : "应用于本机的所有游戏和档案"}
+              {web ? msg("应用于本站的所有游戏和档案") : msg("应用于本机的所有游戏和档案")}
             </small>
           </div>
         </div>
+        <LanguageSelect notify={notify} />
         <div data-guide="courses">{guides}</div>
       </section>
 
@@ -234,22 +239,20 @@ export function AppSettings({
         <section
           className="settingsGroup"
           id="runtime-mcp"
-          aria-label={web ? "网页版功能与限制" : "外部 AI"}
+          aria-label={web ? msg("网页版功能与限制") : msg("外部 AI")}
         >
           <h2 className="settingsGroupTitle">
             <FeatureIcon size={15} aria-hidden="true" />
-            {web ? "网页版功能与限制" : "内置 AI 与外部 AI · MCP"}
+            {web ? msg("网页版功能与限制") : msg("内置 AI 与外部 AI · MCP")}
           </h2>
           <div className="settingsCard">
             {web && (
               <>
                 <div className="settingRow">
                   <div className="settingInfo">
-                    <b>本地视频解析</b>
+                    <b>{msg("本地视频解析")}</b>
                     <small>
-                      在「媒体」选择录像即可播放和解析，无需
-                      AI，原片不会上传。浏览器无法解码的录像请先转为 H.264
-                      编码的 MP4。
+                      {msg("在「媒体」选择录像即可播放和解析，无需 AI，原片不会上传。浏览器无法解码的录像请先转为 H.264 编码的 MP4。")}
                     </small>
                   </div>
                 </div>
@@ -258,13 +261,13 @@ export function AppSettings({
             )}
             <div className="settingRow">
               <div className="settingInfo">
-                <b>{missingRuntimePlugin ? "当前档案缺少游戏插件" : "需要 Matchstamp 本机版"}</b>
+                <b>{missingRuntimePlugin ? msg("当前档案缺少游戏插件") : msg("需要 Matchstamp 本机版")}</b>
                 <small>
                   {missingRuntimePlugin
-                    ? "在下方安装对应插件，或切换到可用的游戏，再连接内置 AI 或开启 MCP。"
+                    ? msg("在下方安装对应插件，或切换到可用的游戏，再连接内置 AI 或开启 MCP。")
                     : web
-                    ? "生成 AI 复盘或开启 MCP 需要本机版。网页版可查看已保存的建议。手动安装的插件只保存在当前浏览器，不会读取本机游戏插件目录。"
-                    : "启动 Windows 或 macOS 本机版，在软件设置中连接内置 AI 或开启 MCP。离线版和本机版分开保存数据，迁移前请先备份档案。"}
+                    ? msg("生成 AI 复盘或开启 MCP 需要本机版。网页版可查看已保存的建议。手动安装的插件只保存在当前浏览器，不会读取本机游戏插件目录。")
+                    : msg("启动 Windows 或 macOS 本机版，在软件设置中连接内置 AI 或开启 MCP。离线版和本机版分开保存数据，迁移前请先备份档案。")}
                 </small>
               </div>
               {!missingRuntimePlugin && <a
@@ -273,7 +276,7 @@ export function AppSettings({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                打开已启动的本机版
+                {msg("打开已启动的本机版")}
                 <ExternalLink size={14} aria-hidden="true" />
               </a>}
             </div>
@@ -284,19 +287,19 @@ export function AppSettings({
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
           <Palette size={15} aria-hidden="true" />
-          外观与导航
+          {msg("外观与导航")}
         </h2>
         <div className="settingsCard">
           <div className="settingRow">
             <div className="settingInfo">
-              <b>颜色模式</b>
-              <small>也可以随系统自动切换深浅色</small>
+              <b>{msg("颜色模式")}</b>
+              <small>{msg("也可以随系统自动切换深浅色")}</small>
             </div>
             <div className="settingControl">
               <div
                 className="segControl colorModes"
                 role="group"
-                aria-label="颜色模式"
+                aria-label={msg("颜色模式")}
               >
                 {COLOR_OPTIONS.map(({ mode, label, icon: Icon }) => (
                   <button
@@ -306,7 +309,7 @@ export function AppSettings({
                     onClick={() => onChangeColorMode(mode)}
                   >
                     <Icon size={15} aria-hidden="true" />
-                    {label}
+                    {msg(label)}
                   </button>
                 ))}
               </div>
@@ -314,8 +317,8 @@ export function AppSettings({
           </div>
           <div className="settingRow">
             <div className="settingInfo">
-              <b>主题外观</b>
-              <small>开启后显示各款游戏的插画和配色</small>
+              <b>{msg("主题外观")}</b>
+              <small>{msg("开启后显示各款游戏的插画和配色")}</small>
             </div>
             <div className="settingControl">
               <div className="settingThemeSlot">{themeSwitch}</div>
@@ -324,11 +327,11 @@ export function AppSettings({
 
           <div className="settingRow">
             <div className="settingInfo">
-              <b>侧栏布局</b>
-              <small>控制宽屏下左侧导航栏的停靠方式</small>
+              <b>{msg("侧栏布局")}</b>
+              <small>{msg("控制宽屏下左侧导航栏的停靠方式")}</small>
             </div>
             <div className="settingControl">
-              <div className="segControl" role="group" aria-label="侧栏布局">
+              <div className="segControl" role="group" aria-label={msg("侧栏布局")}>
                 {RAIL_OPTIONS.map((opt) => (
                   <button
                     key={opt.mode}
@@ -336,7 +339,7 @@ export function AppSettings({
                     aria-pressed={rail === opt.mode}
                     onClick={() => onChangeRail(opt.mode)}
                   >
-                    {opt.label}
+                    {msg(opt.label)}
                   </button>
                 ))}
               </div>
@@ -345,11 +348,11 @@ export function AppSettings({
 
           <div className="settingRow">
             <div className="settingInfo">
-              <b>动态效果</b>
+              <b>{msg("动态效果")}</b>
               <small>{motionHint}</small>
             </div>
             <div className="settingControl">
-              <div className="segControl" role="group" aria-label="动态效果">
+              <div className="segControl" role="group" aria-label={msg("动态效果")}>
                 {MOTION_OPTIONS.map((opt) => (
                   <button
                     key={opt.pref}
@@ -357,7 +360,7 @@ export function AppSettings({
                     aria-pressed={motion === opt.pref}
                     onClick={() => onChangeMotion(opt.pref)}
                   >
-                    {opt.label}
+                    {msg(opt.label)}
                   </button>
                 ))}
               </div>
@@ -369,32 +372,32 @@ export function AppSettings({
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
           <Database size={15} aria-hidden="true" />
-          全局存储与维护
+          {msg("全局存储与维护")}
         </h2>
         <div className="settingsCard">
-          <div className="settingsMetricStrip" aria-label="本地数据统计">
+          <div className="settingsMetricStrip" aria-label={msg("本地数据统计")}>
             <div className="settingsMetricCell">
-              <span>游戏数</span>
+              <span>{msg("游戏数")}</span>
               <strong>{stats.games}</strong>
             </div>
             <div className="settingsMetricCell">
-              <span>档案数</span>
+              <span>{msg("档案数")}</span>
               <strong>{stats.profiles}</strong>
             </div>
             <div className="settingsMetricCell">
-              <span>记录总数</span>
+              <span>{msg("记录总数")}</span>
               <strong>{stats.records}</strong>
             </div>
             <div className="settingsMetricCell">
-              <span>媒体素材数</span>
+              <span>{msg("媒体素材数")}</span>
               <strong>{stats.media}</strong>
             </div>
           </div>
 
           <div className="settingRow">
             <div className="settingInfo">
-              <b>界面偏好</b>
-              <small>恢复默认颜色模式、游戏主题、侧栏布局与动态效果</small>
+              <b>{msg("界面偏好")}</b>
+              <small>{msg("恢复默认颜色模式、游戏主题、侧栏布局与动态效果")}</small>
             </div>
             <div className="settingControl">
               <button
@@ -403,7 +406,7 @@ export function AppSettings({
                 onClick={onResetUiPrefs}
               >
                 <RotateCcw size={14} />
-                恢复默认界面设置
+                {msg("恢复默认界面设置")}
               </button>
             </div>
           </div>
@@ -413,21 +416,21 @@ export function AppSettings({
       <section className="settingsGroup">
         <h2 className="settingsGroupTitle">
           <Info size={15} aria-hidden="true" />
-          关于 Matchstamp
+          {msg("关于 Matchstamp")}
         </h2>
         <div className="settingsCard settingsAboutCard">
           <div className="settingRow">
             <div className="settingInfo">
               <b className="settingsPrivacyLine">
                 <ShieldCheck size={15} aria-hidden="true" />
-                本地存储
+                {msg("本地存储")}
               </b>
-              <small>记录、笔记与素材关联保存在当前浏览器。</small>
+              <small>{msg("记录、笔记与素材关联保存在当前浏览器。")}</small>
             </div>
             <div className="settingControl">
               <span className={"statusPill " + (online ? "ok" : "off")}>
                 <i className="statusDot" aria-hidden="true" />
-                {online ? "本机服务模式" : web ? "网页版" : "离线单文件模式"}
+                {online ? msg("本机服务模式") : web ? msg("网页版") : msg("离线单文件模式")}
               </span>
               {!softwareUpdate && (
                 <span className="settingsVersionBadge">
@@ -440,7 +443,7 @@ export function AppSettings({
           {softwareUpdate && (
             <div className="settingRow">
               <div className="settingInfo">
-                <b>软件版本</b>
+                <b>{msg("软件版本")}</b>
               </div>
               <div className="settingControl">
                 <span className="settingsVersionBadge">
@@ -451,12 +454,12 @@ export function AppSettings({
             </div>
           )}
           <div className="settingRow settingsRepo">
-            <span>开源仓库</span>
+            <span>{msg("开源仓库")}</span>
             <a
               href={REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
-              title="在新标签页中打开 GitHub 仓库"
+              title={msg("在新标签页中打开 GitHub 仓库")}
             >
               <Github size={16} aria-hidden="true" />
               {REPO_OWNER.toLowerCase()}/{REPO_NAME}
@@ -465,8 +468,8 @@ export function AppSettings({
 
           <LicenseNotice
             id="third-party-licenses"
-            title="软件与第三方许可"
-            fallback="软件许可清单随构建产物嵌入单文件页面。"
+            title={msg("软件与第三方许可")}
+            fallback={msg("软件许可清单随构建产物嵌入单文件页面。")}
           />
           {artCredits}
         </div>

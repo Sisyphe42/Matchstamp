@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 export type ColorMode = "dark" | "light" | "system";
@@ -55,7 +56,7 @@ export function useColorMode(notify: (message: string) => void) {
     try {
       localStorage.setItem(key, next);
     } catch {
-      notify("颜色模式仅在当前窗口生效");
+      notify(msg("颜色模式仅在当前窗口生效"));
     }
   }
 

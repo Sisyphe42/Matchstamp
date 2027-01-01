@@ -147,10 +147,29 @@
   letter-spacing: 0.01em;
 }
 
-.pluginSetup header:has(.checkUpdates) {
-  gap: 10px;
+.appLanguage {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
 }
-.pluginSetup header:has(.checkUpdates) .setupBrand {
+.appLanguage select {
+  min-height: 36px;
+  width: 112px;
+  padding: 6px 10px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.pluginSetup header {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pluginSetup .appLanguage span {
+  display: none;
+}
+.pluginSetup header .setupBrand {
   margin-right: auto;
   min-width: 0;
 }

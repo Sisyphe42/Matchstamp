@@ -119,11 +119,19 @@
   padding: 0;
   color: var(--ink);
 }
+.compactSwitch svg {
+  display: none;
+}
 .colorModes button {
   gap: 5px;
   min-height: 34px;
 }
 @media (max-width: 1060px) {
+  .toolbar .compactSwitch {
+    width: 66px;
+    padding-inline: 0;
+    justify-content: center;
+  }
   .toolbar .colorToggle {
     position: absolute;
     top: 18px;
@@ -142,10 +150,18 @@
     right: 60px;
   }
   .toolbar .compactSwitch {
-    top: 17px;
-    right: 10px;
-    padding: 6px 8px;
-    font-size: 13px;
+    top: 16px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    align-items: center;
+  }
+  .compactSwitch svg {
+    display: block;
+  }
+  .compactSwitch span {
+    display: none;
   }
 }
 @media (max-width: 370px) {
