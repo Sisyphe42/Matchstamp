@@ -62,6 +62,8 @@ Windows 需要 .NET SDK、系统 .NET Framework 和 WebView2 运行时。构建�
 
 Windows 的[窗口和 Scoop 测试](../e2e/webview.ts)仅为隔离测试进程启用调试。由 WebView2 分配端口，测试从当次数据目录的 `EBWebView/DevToolsActivePort` 读取连接信息并核对页面来源。这样可以避免先释放探测端口再绑定的竞争。轻量模式下检查原连接已经断开，重新打开后读取新的端口。
 
+本机验收用普通权限的终端运行。GitHub 托管的 Windows 测试机使用管理员权限，WebView2 会忽略环境变量中的调试参数。因此仅在这类临时测试机上，[CI](../.github/workflows/ci.yml) 为 `Matchstamp.Window.exe` 单独设置机器级调试参数。已有同名设置时停止，窗口或 Scoop 验收失败时也清除本次设置。发行程序不设置调试参数。
+
 主窗口首次打开时按显示器可用区域居中，宽高各占至少 92%。托盘用一行显示软件版本和已安装插件数，下方保留打开主窗口、轻量模式和退出三项操作。[桌面页面](../src/desktopTray.ts)只在插件管理列表、语言或配色变化时发送数量和外观状态。[Windows](../scripts/desktop/Tray.cs) 和 [macOS](../scripts/desktop/Tray.swift) 的自绘面板保留最近状态，轻量模式下查看版本和插件数量无需启动 WebView。插件目录中尚未安装的条目不计入总数。
 
 ```sh
@@ -214,6 +216,8 @@ git push origin refs/tags/v1.0.0
 
 ## 参考
 
+- [GitHub · GitHub-hosted runners reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) 说明托管 Windows 测试机的管理员权限。[Contexts reference](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) 用于限定机器级设置仅在 GitHub 托管环境执行。
+- [Microsoft · Develop secure WebView2 apps](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/security) 说明管理员进程忽略用户级参数但接受机器策略。[WebView2 Win32 Globals](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/webview2-idl) 说明策略按进程名称匹配，因此仅指定受测窗口，避免影响其他应用。
 - [Microsoft · Let agents inspect your site and WebView2 app with Chrome DevTools MCP](https://learn.microsoft.com/en-us/microsoft-edge/web-platform/devtools-mcp-server) 说明通过端口 0 和数据目录中的 `DevToolsActivePort` 发现 WebView2 调试端点。测试据此查找每次启动的实际端口。
 - [Playwright · WebView2](https://playwright.dev/docs/webview2) 说明如何仅为受测进程设置启动参数并通过 CDP 连接 WebView2。窗口验收使用隔离的数据目录，不修改用户的全局环境。
 

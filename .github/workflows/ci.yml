@@ -81,6 +81,8 @@ jobs:
             browser: chromium-headless-shell
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    env:
+      WEBVIEW_TEST_KEY: Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,6 +106,17 @@ jobs:
         with:
           name: matchstamp-test-plugins
           path: dist-plugins
+      - name: Enable WebView2 inspection for the test window
+        id: webview
+        if: runner.os == 'Windows' && runner.environment == 'github-hosted'
+        shell: pwsh
+        run: |
+          $key = [Microsoft.Win32.Registry]::LocalMachine.CreateSubKey($env:WEBVIEW_TEST_KEY)
+          try {
+            $app = 'Matchstamp.Window.exe'
+            if ($app -in $key.GetValueNames()) { throw 'WebView2 policy already exists' }
+            $key.SetValue($app, '--remote-debugging-port=0')
+          } finally { $key.Dispose() }
       - name: Test native client, migration, plugin and app upgrades
         run: npm run ci:desktop
         env:
@@ -122,6 +135,11 @@ jobs:
         run: npm run scoop:test
         env:
           MATCHSTAMP_SCOOP_SOURCE: test-results/scoop-source
+      - name: Remove the test window policy
+        if: always() && steps.webview.outcome == 'success'
+        shell: pwsh
+        run: |
+          Remove-ItemProperty -LiteralPath "HKLM:\$env:WEBVIEW_TEST_KEY" -Name 'Matchstamp.Window.exe'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: matchstamp-part-${{ matrix.target }}

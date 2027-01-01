@@ -87,6 +87,21 @@ function run(body: string, env: Record<string, string>) {
   }
 }
 
+test("only hosted Windows runners inspect the native window during desktop tests", () => {
+  const ci = flow("ci");
+  const start = ci.indexOf("id: webview");
+  const desktop = ci.indexOf("run: npm run ci:desktop");
+  const scoop = ci.indexOf("run: npm run scoop:test");
+  const cleanup = ci.indexOf("if: always() && steps.webview.outcome == 'success'");
+  assert.ok(start >= 0 && start < desktop && desktop < scoop && scoop < cleanup);
+  const setup = ci.slice(start, desktop);
+  assert.match(setup, /if: runner.os == 'Windows' && runner.environment == 'github-hosted'/);
+  assert.match(setup, /\$app = 'Matchstamp\.Window\.exe'/);
+  assert.match(setup, /SetValue\(\$app, '--remote-debugging-port=0'\)/);
+  assert.match(ci.slice(cleanup), /Remove-ItemProperty .* -Name 'Matchstamp\.Window\.exe'/);
+  assert.doesNotMatch(readFileSync("scripts/desktop/Window.cs", "utf8"), /remote-debugging-port/);
+});
+
 test("release selects one existing tag directly or by manual dispatch on main", () => {
   const target = (tag: string) =>
     script("id: target", tag.startsWith("plugin-") ? pluginWorkflow : workflow);
