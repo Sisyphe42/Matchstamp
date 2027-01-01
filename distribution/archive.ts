@@ -5,14 +5,14 @@ import { zipSync } from "fflate";
 import packageInfo from "../package.json" with { type: "json" };
 import type { DesktopTarget } from "./platform";
 
-export type Edition = DesktopTarget | "web" | "web-base";
+export type Edition = DesktopTarget | "web";
 
 export function archiveName(edition: Edition, version = packageInfo.version) {
   return "Matchstamp-" + version + "-" + edition + ".zip";
 }
 
 function entry(edition: Edition) {
-  if (edition === "web" || edition === "web-base") return "index.html";
+  if (edition === "web") return "index.html";
   return edition === "windows-x64" ? "Matchstamp.exe" : "Matchstamp";
 }
 

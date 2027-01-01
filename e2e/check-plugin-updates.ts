@@ -85,7 +85,7 @@ async function official(
     prerelease: false,
     assets: [asset(name, pkg.bytes), asset("SHA256SUMS.txt", sums)],
   };
-  return { release, pkg, name, sums, version };
+  return { release, pkg, name, sums, version, definition };
 }
 
 async function sandbox(version: string, id = "source-check") {
@@ -152,6 +152,8 @@ const mock: typeof fetch = async (input, options) => {
     return new Response(Buffer.from(urlPackage.bytes));
   }
   if (url.hostname === "api.github.com") {
+    if (release && url.pathname.includes("/contents/") && url.searchParams.get("ref") === release.release.tag_name)
+      return Response.json({ encoding:"base64", content:Buffer.from(release.definition).toString("base64") });
     if (url.pathname.endsWith("/git/matching-refs/tags/" + prefix))
       return Response.json(
         release ? [{ ref: "refs/tags/" + release.release.tag_name }] : [],
@@ -326,7 +328,7 @@ try {
     await offer.getByRole("button", { name: "下载并审查" }).click();
   };
   await showOffer();
-  assert.equal(requested.length, 3);
+  assert.equal(requested.length, 4);
   await offer.getByRole("button", { name: "取消" }).click();
   assert.deepEqual(await inspect(page), before);
   pause = true;
@@ -350,7 +352,8 @@ try {
     [futureState, "原数据已保留"],
   ] as const) {
     release = candidate;
-    await download();
+    if (candidate === futureState) await download();
+    else await check.click();
     await expect(notice).toContainText(message, { timeout: 30_000 });
     await expect(review).toHaveCount(0);
     assert.deepEqual(await inspect(page), before);

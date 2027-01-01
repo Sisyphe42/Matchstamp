@@ -1,0 +1,102 @@
+name: SDK package
+
+on:
+  push:
+    tags: ['sdk-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing SDK tag when running from main
+        type: string
+      publish:
+        description: Publish the verified SDK to GitHub Packages
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.target.outputs.tag }}
+      object: ${{ steps.verify.outputs.object }}
+    steps:
+      - id: target
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "${GITHUB_REPOSITORY,,}" == "sisyphe42/matchstamp" ]]
+          if [[ "$GITHUB_REF_TYPE" == tag && -z "$REQUESTED_TAG" ]]; then
+            tag=$GITHUB_REF_NAME
+          elif [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag=$REQUESTED_TAG
+          else
+            exit 1
+          fi
+          [[ "$tag" =~ ^sdk-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.target.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: npm
+      - id: verify
+        env:
+          SDK_TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          set -euo pipefail
+          ref="refs/tags/$SDK_TAG"
+          [[ "$(git rev-parse "$ref^{commit}")" == "$(git rev-parse HEAD)" ]]
+          [[ "$GITHUB_REF_TYPE" != tag || "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          echo "object=$(git rev-parse --verify "$ref")" >> "$GITHUB_OUTPUT"
+          npm ci --no-audit --no-fund
+          npm run package:sdk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: matchstamp-sdk
+          path: dist-sdk/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: matchstamp-sdk
+      - env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.validate.outputs.tag }}
+          OBJECT: ${{ needs.validate.outputs.object }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha')" == "$OBJECT" ]]
+          archive="sisyphe42-matchstamp-sdk-${TAG#sdk-v}.tgz"
+          tar -xOzf "$archive" package/package.json | jq -e --arg version "${TAG#sdk-v}" '.name == "@sisyphe42/matchstamp-sdk" and .version == $version and (has("publishConfig") | not)'
+          registry=npm.pkg.github.com
+          printf '//%s/:_authToken=${NODE_AUTH_TOKEN}\n' "$registry" > .npmrc
+          protocol=https
+          npm publish "$archive" --ignore-scripts --registry="$protocol://$registry"

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { copyFile, readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { archive, archiveName, readArchive } from "../distribution/archive";
 import { readCatalog } from "./desktop/build";
@@ -11,19 +11,10 @@ import { formatScoopManifest, scoopFile, writeScoopManifest } from "./scoop";
 
 const directory = "dist-release";
 const checksum = "SHA256SUMS.txt";
-const pages = ["web", "web-base"] as const;
+const pages = ["web"] as const;
 
 async function packageWeb() {
-  for (const edition of pages) {
-    await archive(edition, await readFile("dist-" + edition + "/index.html"));
-  }
-  for (const entry of await readCatalog()) {
-    await copyFile(
-      join("dist-plugins", entry.file),
-      join(directory, entry.file),
-    );
-    console.log(entry.file + " · " + entry.bytes + " 字节");
-  }
+  await archive("web", await readFile("dist-web-base/index.html"));
 }
 
 async function inspectRelease(write: boolean) {
@@ -31,10 +22,9 @@ async function inspectRelease(write: boolean) {
   for (const file of files) {
     if (!file.isFile()) throw new Error("发行目录含非常规文件 " + file.name);
   }
-  const catalog = await readCatalog(directory);
+  const catalog = await readCatalog();
   const editions = [...pages, ...desktopTargets];
   const expected = [
-    ...catalog.map(({ file }) => file),
     ...editions.map((edition) => archiveName(edition)),
   ].sort();
   const actual = files
@@ -57,22 +47,19 @@ async function inspectRelease(write: boolean) {
     if (edition) {
       const body = readArchive(edition, bytes);
       if (!body.includes(license)) throw new Error("缺少软件许可 " + name);
-      if (edition === "web" || edition === "web-base") {
-        checkPluginRoutes(body, packageInfo.distribution.plugins, edition === "web");
+      if (edition === "web") {
+        checkPluginRoutes(body, packageInfo.distribution.plugins, false);
         const plugins = body
           .subarray(0, 4096)
           .toString()
           .match(/<meta name="matchstamp-plugins" content="([^"]+)">/)?.[1];
         if (
-          plugins !==
-            (edition === "web"
-              ? catalog.map((item) => item.id + "@" + item.version).join(",")
-              : undefined) ||
+          plugins !== undefined ||
           !body.includes("Content-Security-Policy") ||
           !body
             .subarray(0, 4096)
             .includes(
-              `<meta name="matchstamp-release" content="${edition}@${packageInfo.version}">`,
+              `<meta name="matchstamp-release" content="web-base@${packageInfo.version}">`,
             ) ||
           body.includes("/__matchstamp/updates/") ||
           body.includes("/__matchstamp/plugins/catalog") ||

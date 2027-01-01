@@ -10,7 +10,8 @@
 ## 版本
 
 - 应用版本统一取自根目录 [package.json](package.json) 的 `version`。[前端构建](vite.config.ts)只注入版本字符串，[软件设置](src/AppSettings.tsx)显示时添加 `v` 前缀。[MCP 服务](mcp/tools.ts)握手和 [Windows 文件属性](scripts/desktop/windows.ts)使用原始版本号。修改后重新构建各版本，保持档案、模型配置和插件协议各自的版本标识。
-- [发行工作流](docs/release.md#github-release)始终构建已验证的标签提交。推送标签通过验收后自动创建草稿，只有取得单独的正式发布授权才可手动选择 `publish`。从 `main` [补建或核对草稿](docs/release.md#从主分支恢复发布)时指定已有标签，不移动标签、不覆盖已有说明或附件。发布任务只处理经过校验的附件和远端附注，独立插件发布保留 `--latest=false`。修改流程时同步运行[发布回归](tests/release-workflow.test.ts)和版本检查。
+- [软件](.github/workflows/release.yml)、[内置插件](.github/workflows/plugin-release.yml)与 [SDK](.github/workflows/sdk-release.yml) 独立发布。软件只含桌面包、无预装插件的 web.zip、Scoop 清单和摘要。插件按自身版本独立建稿，清单声明宿主范围。SDK 版本来自 [SDK 包](sdk/package.json)，只发 GitHub Packages。
+- [发行工作流](docs/release.md#github-release)始终构建已验证的标签提交。软件或插件标签通过验收后自动创建草稿，只有取得单独的正式发布授权才可手动选择 `publish`。从 `main` [补建或核对草稿](docs/release.md#从主分支恢复发布)时指定已有标签，不移动标签、不覆盖已有说明或附件。发布任务只处理经过校验的附件和远端附注，独立插件发布保留 `--latest=false`。修改流程时同步运行[发布回归](tests/release-workflow.test.ts)和版本检查。
 
 ## 单仓库的依赖边界
 
@@ -51,7 +52,7 @@
 
 ## 公开网页版
 
-- [Vercel 开发站](docs/vercel.md)跟随 `main`。[Cloudflare 正式站](docs/cloudflare-workers.md)在软件稳定版公开发布且成为 GitHub Latest 后[自动部署](.github/workflows/cloudflare.yml)，只构建该标签指向的提交。草稿、预发布、独立插件和普通分支推送不切换正式站。保留现有域名和存储位置。正式环境凭据只在上传已打包的 Worker 时使用。
+- [Vercel 开发站](docs/vercel.md)跟随 `main`。[Cloudflare 正式站](docs/cloudflare-workers.md)在软件成为 Latest 或内置插件稳定版发布后[自动部署](.github/workflows/cloudflare.yml)。使用 Latest 软件与各插件最高兼容正式标签的对应目录，部署前重验来源。草稿、预发布、SDK 和普通分支推送不切换正式站。保留现有域名和存储位置。正式环境凭据只在上传已打包的 Worker 时使用。
 - GitHub Deployments 分别记录开发和正式环境。核对目标提交、软件和插件版本、插件声明的同站匿名请求后才标为成功。修改发布入口时覆盖 GitHub 网页发布和仓库工作流发布两条路径，运行[发布回归](tests/release-workflow.test.ts)。补部署前再次核对 Latest 和标签，不移动已有标签。
 - 网页版支持长期记录。不得读取本机插件、环境密钥、演示录像或运行时配置。用户选择的本地录像可在浏览器内播放和解析，原件不上传。界面与 README 明示缓存和网站数据可能被自动清理，说明持久存储及备份范围。
 - 两站共用 `npm run build:web` 和 `dist-web/index.html`。同站服务经 [Vercel 入口](api/)、[Worker 入口](worker/index.ts)和[已审核清单](plugins/webServices.ts)接入。未知路径返回 404。服务只允许声明的路径、请求和来源。禁止记录、持久化、回显密钥或隐式转发凭证。关闭 Worker 观测日志。变更服务或素材时复核 [CSP 与 25 MiB 上限](scripts/check-web.mjs)、[构建清单](.vercelignore)和[许可范围](ASSETS.md)。

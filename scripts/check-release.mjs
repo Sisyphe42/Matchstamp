@@ -21,14 +21,13 @@ if (ref === "refs/tags/" + tag) {
   const id = distribution.plugins.find(
     (key) =>
       /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(key) &&
-      ref?.startsWith("refs/tags/plugin-" + key + "-for-" + tag + "-v"),
+      ref?.match(/^refs\/tags\/plugin-(.+)-v[0-9.]+$/)?.[1] === key,
   );
-  if (!id || !stable.test(version))
-    throw new Error("请使用与应用或发行插件版本匹配的标签");
+  if (!id) throw new Error("请使用与应用或发行插件版本匹配的标签");
   const plugin = JSON.parse(
     readFileSync("plugins/" + id + "/plugin.json", "utf8"),
   );
-  const expected = "plugin-" + id + "-for-" + tag + "-v" + plugin.version;
+  const expected = "plugin-" + id + "-v" + plugin.version;
   if (
     plugin.id !== id ||
     plugin.builtin !== true ||
@@ -42,6 +41,9 @@ if (ref === "refs/tags/" + tag) {
     throw new Error("发行插件与标签不符，请核对 " + expected);
   const file = id + "-" + plugin.version + ".mspkg";
   if (process.env.GITHUB_OUTPUT)
-    appendFileSync(process.env.GITHUB_OUTPUT, "plugin=" + file + "\n");
-  console.log("已确认独立插件 " + file + " 适配 Matchstamp " + tag);
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      "id=" + id + "\nplugin=" + file + "\n",
+    );
+  console.log("已确认独立插件 " + file + "。");
 }

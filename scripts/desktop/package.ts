@@ -17,7 +17,7 @@ import { windowsLauncher } from "./windows";
 
 if (Number(process.versions.node.split(".")[0]) < 26)
   throw new Error("打包本机版需要 Node.js 26 或以上。");
-const main = resolve("test-results/desktop/launch.cjs");
+const main = "test-results/desktop/launch.cjs";
 const config = resolve("test-results/desktop/sea.json");
 const { values } = parseArgs({
   options: {
@@ -159,6 +159,8 @@ if (windows) {
 console.log("本机版已生成", destination);
 if (target) {
   const bytes = await readFile(destination);
+  if (bytes.includes(resolve(main)))
+    throw new Error("本机版包含构建目录的绝对路径");
   checkDesktopRelease(bytes, target, packageInfo.version);
   await archive(target, bytes);
 }

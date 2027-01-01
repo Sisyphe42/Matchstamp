@@ -81,7 +81,7 @@ test("local service routes follow the active module and stay closed for other id
   assert.equal(await check(), 404);
 });
 
-test("catalog downloads request the host release tag and follow only the asset redirect", async () => {
+test("catalog downloads request the independent plugin tag and follow only the asset redirect", async () => {
   const asset = [
     "https:",
     "",
@@ -103,8 +103,8 @@ test("catalog downloads request the host release tag and follow only the asset r
     releaseAsset(entry).pathname,
     "/" +
       packageInfo.distribution.repository +
-      "/releases/download/v" +
-      packageInfo.version +
+      "/releases/download/" +
+      pluginTagPrefix(entry.id) + entry.version +
       "/" +
       entry.file,
   );
@@ -244,6 +244,10 @@ function uploaded(name: string, data: Uint8Array) {
     digest: "sha256:" + createHash("sha256").update(data).digest("hex"),
   };
 }
+const metadataFor = (version: string, minHost = "0.0.0") => Response.json({
+  encoding: "base64",
+  content: Buffer.from(JSON.stringify({...manifest,version,compatibility:{minHost,vaultVersions:[2]}})).toString("base64"),
+});
 const info = {
   tag_name: tag,
   draft: false,
@@ -293,6 +297,7 @@ test("catalog checks skip unrelated and unpublished tags and pin downloads to a 
             prerelease: true,
             tag_name: prefix + "2.0.0",
           });
+        if (url.pathname.includes("/contents/")) return metadataFor("1.10.0");
         assert.equal(url.pathname, byTag + tag);
         return Response.json(info);
       }
@@ -347,6 +352,7 @@ test("catalog checks skip unrelated and unpublished tags and pin downloads to a 
   assert.deepEqual(requests, [
     refs,
     ...["2.2.0", "2.1.0", "2.0.0", "1.10.0"].map((v) => byTag + prefix + v),
+    "/repos/" + repo + "/contents/plugins/" + entry.id + "/plugin.json",
   ]);
   const response = await post("update", request);
   assert.equal(response.status, 200);
@@ -355,6 +361,20 @@ test("catalog checks skip unrelated and unpublished tags and pin downloads to a 
     nextPackage.bytes,
   );
   assert.deepEqual(requests.slice(-2), [asset + sumsName, asset + nextFile]);
+});
+
+test("catalog skips incompatible newer tags without downloading package bytes", async () => {
+  const newer = prefix + "2.0.0";
+  const updates = catalogUpdates(async input => {
+    const url = new URL(String(input));
+    if (url.pathname.includes("/matching-refs/"))
+      return Response.json([newer, tag].map(name=>({ref:"refs/tags/"+name})));
+    if (url.pathname.includes("/releases/tags/"))
+      return Response.json({...info, tag_name: url.pathname.split("/").pop()});
+    assert.ok(url.pathname.includes("/contents/"));
+    return url.searchParams.get("ref") === newer ? metadataFor("2.0.0","9999.0.0") : metadataFor("1.10.0");
+  });
+  assert.equal((await updates.check(entry, signal)).version, "1.10.0");
 });
 
 test("catalog rejects unverifiable releases and preserves the pinned version without newer tags", async () => {
@@ -374,6 +394,7 @@ test("catalog rejects unverifiable releases and preserves the pinned version wit
       const path = new URL(String(input)).pathname;
       if (path.includes("/matching-refs/"))
         return Response.json([{ ref: "refs/tags/" + tag }]);
+      if (path.includes("/contents/")) return metadataFor("1.10.0");
       if (path.includes("/releases/tags/")) return Response.json(metadata);
       return new Response(path.endsWith(sumsName) ? sums : Buffer.from(data));
     });

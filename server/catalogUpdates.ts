@@ -1,5 +1,9 @@
 import packageInfo from "../package.json" with { type: "json" };
-import { DEFAULT_MAX_COMPRESSED_BYTES } from "../sdk/v3";
+import {
+  assertPluginCompatibility,
+  parseManifestV3,
+  DEFAULT_MAX_COMPRESSED_BYTES,
+} from "../sdk/v3";
 import type { CatalogEntry } from "../src/host/registry/catalog";
 import { hasNewerRelease } from "../src/updateVersion";
 import {
@@ -10,9 +14,8 @@ import {
   type Asset,
 } from "./releaseAssets";
 
-export function pluginTagPrefix(id: string) {
-  return "plugin-" + id + "-for-v" + packageInfo.version + "-v";
-}
+import { pluginTagPrefix } from "../distribution/catalog";
+export { pluginTagPrefix };
 
 type Offer = {
   tag: string;
@@ -47,6 +50,7 @@ async function findRelease(
     }
   }
   versions.sort((a, b) => (a === b ? 0 : hasNewerRelease(a, b) ? 1 : -1));
+  let unsupported: Error | undefined;
   for (const version of versions.slice(0, 5)) {
     const tag = prefix + version;
     const release = await releaseMetadata(
@@ -67,6 +71,42 @@ async function findRelease(
       throw new UpdateError("无法核对插件发行标签。");
     }
     if (release.draft !== false || release.prerelease !== false) continue;
+    const source = await releaseMetadata(
+      "contents/plugins/" +
+        encodeURIComponent(pinned.id) +
+        "/plugin.json?ref=" +
+        encodeURIComponent(tag),
+      signal,
+      fetcher,
+    );
+    if (
+      !source ||
+      typeof source !== "object" ||
+      !("content" in source) ||
+      typeof source.content !== "string" ||
+      !("encoding" in source) ||
+      source.encoding !== "base64"
+    )
+      throw new UpdateError("无法核对插件兼容性。");
+    const manifest = parseManifestV3(
+      JSON.parse(Buffer.from(source.content, "base64").toString("utf8")),
+    );
+    if (
+      manifest.id !== pinned.id ||
+      manifest.name !== pinned.name ||
+      manifest.version !== version ||
+      !manifest.builtin ||
+      manifest.runtime !== "module" ||
+      !manifest.compatibility
+    )
+      throw new UpdateError("插件清单与发行版本不符。");
+    try {
+      assertPluginCompatibility(manifest, packageInfo.version);
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      unsupported ??= error;
+      continue;
+    }
     const assets = "assets" in release ? release.assets : null;
     const file = pinned.id + "-" + version + ".mspkg";
     const archive = asset(assets, file, DEFAULT_MAX_COMPRESSED_BYTES);
@@ -86,6 +126,7 @@ async function findRelease(
   }
   if (versions.length > 5)
     throw new UpdateError("未能确认最新插件版本，请稍后重试。");
+  if (unsupported) throw new UpdateError(unsupported.message);
 }
 
 export function catalogUpdates(fetcher: typeof fetch) {

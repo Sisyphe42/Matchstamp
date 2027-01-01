@@ -8,15 +8,15 @@
 
 ## 自动部署和重试
 
-在 GitHub 页面公开软件稳定版时，`release.published` 触发 [Cloudflare 工作流](../.github/workflows/cloudflare.yml)。使用[发行工作流](../.github/workflows/release.yml)的 `publish` 选项时，由发布任务直接调用同一个工作流。推送标签只会验收并创建草稿。预发布、独立插件和非 Latest 版本不会更新正式站。
+在 GitHub 页面公开软件或内置插件稳定版时，`release.published` 触发 [Cloudflare 工作流](../.github/workflows/cloudflare.yml)。使用[软件](../.github/workflows/release.yml)或[插件发行工作流](../.github/workflows/plugin-release.yml)的 `publish` 选项时，由发布任务直接调用同一个工作流。推送标签只会验收并创建草稿。草稿、预发布、SDK 包和非 Latest 软件不会更新正式站。
 
 首次启用时，在 GitHub 的 **Settings → Environments → Cloudflare - Production** 添加两个环境密钥。用已有 Worker 的账号 ID 设置 `CLOUDFLARE_ACCOUNT_ID`。为 `matchstamp` 单独创建仅授予该 Worker 的 `Editor` 权限的 API 令牌，存为 `CLOUDFLARE_API_TOKEN`。沿用已绑定域名，无需授权修改 DNS 或域名路由。不要上传本机 Wrangler 的个人登录凭据。
 
-1. 工作流核对 Latest、软件版本和标签提交，以该提交设置 `MATCHSTAMP_SITE_REVISION`，执行 `npm run build:web`、浏览器测试和 Wrangler 预检。构建任务无权读取 Cloudflare 凭据。
-2. 发布任务只下载已打包的 Worker、网页和部署配置。它再次检查 Latest 与远端标签对象。通过仓库工作流发布时，核对刚验收过的提交。通过网页发布或从主分支重试时，要求标签提交有成功的 `packages / Verify distribution` 检查。随后按实际标签登记 GitHub Deployment，并核对登记的提交。只有 Wrangler 上传步骤使用环境密钥。
+1. 工作流核对 Latest、软件版本和标签提交，[版本选择器](../scripts/production.mjs)按每个插件的清单选取已公开的最高兼容版本，仅从对应标签取回该插件目录，保留 Latest 软件代码。旧版软件的原附件可作为迁移基线。缺包、来源变化或触发的插件并非当前选中版本时停止。以软件提交设置 `MATCHSTAMP_SITE_REVISION`，执行 `npm run build:web`、浏览器测试和 Wrangler 预检。构建任务无权读取 Cloudflare 凭据。
+2. 部署前重新组合并比对所有来源，上传只使用已打包的 Worker、网页和部署配置。通过仓库工作流发布时，核对刚验收过的提交。通过网页发布或从主分支重试时，要求标签提交有对应的 `packages / Verify distribution` 或 `Verify plugin distribution` 成功检查。随后按实际标签登记 GitHub Deployment，并核对登记的提交。只有 Wrangler 上传步骤使用环境密钥。
 3. 线上检查覆盖版本、提交、预装插件和同站匿名请求。正式站网页与离线录像测试都通过后才报告成功。若上传后的检查失败，先核对线上版本和日志。检查失败不会自动回滚 Worker。
 
-在 **Actions → Cloudflare → Run workflow** 选择 `main` 并填写当前 Latest 的软件标签。默认只构建和预检，勾选 `deploy` 才会上传。以下命令分别用于预检、重新部署、只检查线上版本，使用时替换为目标标签。
+在 **Actions → Cloudflare → Run workflow** 选择 `main` 并填写当前 Latest 的软件标签。默认只构建和预检，勾选 `deploy` 才会上传。以下命令分别用于预检、重新部署、只检查线上版本。使用时替换为当前软件或已选中的独立插件标签。线上复核从 Latest 的软件提交读取各插件的兼容正式版，和部署使用同一版本选择器。
 
 ```sh
 gh workflow run cloudflare.yml --ref main -f tag=v1.0.1

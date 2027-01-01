@@ -9,12 +9,11 @@
 | `windows-x64` | Windows x64 双击 `Matchstamp.exe` | 首次使用选择下载或自建 |
 | `macos-arm64` | Apple Silicon 在解压目录打开终端，运行 `./Matchstamp` | 首次使用选择下载或自建 |
 | `macos-x64` | Intel Mac 在解压目录打开终端，运行 `./Matchstamp` | 首次使用选择下载或自建 |
-| `web` | 将 `index.html` 部署到 HTTPS 站点 | 内嵌发行清单中的插件 |
-| `web-base` | 单独托管 `index.html`，建议使用不同的源 | 自建游戏或手动安装 |
+| `web` | 单独托管 `index.html`，建议使用不同的源 | 自建游戏或手动安装 |
 
 Windows 产物没有 Authenticode 签名。macOS 构建使用临时签名，未使用 Developer ID，也未提交 Apple 公证。系统可能拦截从网上下载的程序。请核对来源和校验值，不要关闭系统保护。需要通过机构分发时应先走该机构的签名和公证流程，再重新打包、测试并生成摘要。
 
-网页压缩包只含静态页面。预装版每次从页面加载模块，手动安装的插件由浏览器按站点保存，无需部署插件数据库。插件如需同站服务，按 [Vercel 开发站](vercel.md) 或 [Cloudflare 正式站](cloudflare-workers.md) 的配置部署。普通断网版仍用 `npm run build` 单独生成。
+网页压缩包只含静态页面。预装版仅用于站点部署，手动安装的插件由浏览器按站点保存，无需部署插件数据库。插件如需同站服务，按 [Vercel 开发站](vercel.md) 或 [Cloudflare 正式站](cloudflare-workers.md) 的配置部署。普通断网版仍用 `npm run build` 单独生成。
 
 ## Scoop 安装与升级
 
@@ -40,7 +39,6 @@ matchstamp
 | 渠道 | 何时值得接入 | 需要补齐的工作 |
 | --- | --- | --- |
 | Homebrew | 两种 Mac 均实测稳定，签名和公证准备好后 | 自建 tap，根据架构选择对应文件和摘要，测试终端启动、升级和卸载。 |
-| npm | 外部作者需要在独立工程中开发插件时 | 单独发布 SDK 和脚手架。根工程为私有包，当前 SDK 仍引用宿主的类型和校验代码，需先确保打包后可脱离仓库使用。 |
 | WinGet | 希望在 Windows 系统包源中被搜索和安装时 | 维护每个版本的清单，另行处理社区仓库提交、审查和安装验证。 |
 
 其他桌面包管理器接入时也应由安装渠道负责升级，避免记录的版本与磁盘文件不一致。
@@ -55,11 +53,11 @@ npm run package:web
 npm run build:app:prepared
 ```
 
-以上命令生成两个网页压缩包、独立插件和本机平台的启动器。只需要当前系统的桌面版时直接用 `npm run build:windows` 或 `npm run build:macos`，也可用 `npm run build:app` 自动选择。三者均先重建插件。不要在同一工作目录里同时打包两个架构。
+以上命令生成一个无预装插件的网页压缩包、独立插件和本机平台的启动器。只需要当前系统的桌面版时直接用 `npm run build:windows` 或 `npm run build:macos`，也可用 `npm run build:app` 自动选择。三者均先重建插件。不要在同一工作目录里同时打包两个架构。
 
-- 网页单文件在 `dist-web/` 和 `dist-web-base/`，本机可执行文件在 `dist-app/`，单独插件及各自的摘要在 `dist-plugins/`。用于分发的压缩包和插件复制到 `dist-release/`。
+- 网页单文件在 `dist-web/` 和 `dist-web-base/`，本机可执行文件在 `dist-app/`，单独插件及各自的摘要在 `dist-plugins/`。只有软件压缩包和清单进入 `dist-release/`。
 - 多平台发布时只打一次插件包。把同一批 `.mspkg` 放到各平台的 `dist-plugins/` 后运行 `npm run build:app:prepared`。构建时将模块许可文本的换行统一为 LF，避免 Windows 自动换行转换改变插件包摘要。桌面页面和启动器只嵌入列表及校验信息，审核过的本机只读服务随启动器构建，下载的模块只在浏览器执行。
-- 启动器默认从此应用版本对应的 GitHub Release 获取指定附件。未发布时可使用 `npm run mcp` 体验本地安装，或给启动器传 `--plugin-dir` 和插件目录的绝对路径。即使本机加载也会核对文件名、字节数和 SHA-256。插件下载失败时仍可自建游戏或手动上传。
+- 启动器默认按插件清单版本从相应的独立插件 Release 下载，发软件前核对首装版本已单独发布且摘要匹配。未发布时可使用 `npm run mcp` 体验本地安装，或给启动器传 `--plugin-dir` 和插件目录的绝对路径。即使本机加载也会核对文件名、字节数和 SHA-256。插件下载失败时仍可自建游戏或手动上传。
 - 桌面版用同一个浏览器配置和本机端口保留安装状态。插件包不进入档案备份。卸载不会移除已有档案和素材。详见[安装与卸载](game-plugins.md#桌面版插件列表)。
 
 ### 可选的 macOS 交叉打包
@@ -104,11 +102,11 @@ Linux 任务用 `npm run test:media` 生成七个合成样本。Windows 和两�
 
 Intel Mac 在系统 Chrome 上的导出验收曾等到任务超时。该任务使用锁定版本的 Playwright 配套的 Chrome Headless Shell。要在本地复现，先运行 `npx playwright install --only-shell chromium`，将 `BROWSER_CHANNEL` 设为 `chromium-headless-shell`，再执行 `npm run test:client`。各平台都用同一组测试，逐项验证下载开始、文件名、落盘和内容。下载启动与完成各有 30 秒时限，超时则取消下载并报错。
 
-每个桌面任务还会在打包前单独执行 `npm run test:compat`。提高软件或插件版本前先检查[兼容声明](compatibility.md)。若软件版本已达到某个发行插件的 `beforeHost`，必须先验证插件、更新声明并重新打包。独立插件的标签仍限定本次发布的目标软件，插件清单描述实际可运行的范围。兼容性检查和升级实测任一失败都会阻止发布。
+每个桌面任务还会在打包前单独执行 `npm run test:compat`。提高软件或插件版本前先检查[兼容声明](compatibility.md)。若软件版本已达到某个发行插件的 `beforeHost`，必须先验证插件、更新声明并重新打包。插件版本独立，兼容范围由清单描述。兼容性检查和升级实测任一失败都会阻止发布。
 
 ## 合并与核验
 
-将三个桌面 ZIP、两份网页 ZIP 和清单中全部 `.mspkg` 放在同一 `dist-release/`。文件名保持脚本生成的原名。每次版本升级请使用干净的产物目录。
+将三个桌面 ZIP、无预装插件的 `Matchstamp-<版本>-web.zip` 放在同一 `dist-release/`，校验用的 `.mspkg` 留在 `dist-plugins/`。文件名保持脚本生成的原名。每次版本升级请使用干净的产物目录。
 
 1. 运行 `npm run release:assemble`。仅允许预期文件，检查 ZIP 内文件名、权限、内容、网页版标识、桌面架构和各客户端内嵌的插件清单。桌面包必须包含更新入口，且不能携带升级测试夹具。通过后生成 `matchstamp.json` 和包含该清单的 `SHA256SUMS.txt`。
 2. 运行 `npm run release:verify`。以只读方式复核所有内容与摘要，失败时检查来源并重新打包。不要为单个平台替换不同的插件包。
@@ -132,22 +130,22 @@ Intel Mac 在系统 Chrome 上的导出验收曾等到任务超时。该任务�
 
 ## GitHub Deployments
 
-两个站点分别出现在 [Deployments](https://github.com/Sisyphe42/Matchstamp/deployments)。[Sites 工作流](../.github/workflows/sites.yml)负责开发站自动检查和正式站手动复核，不需要托管平台密钥。[Cloudflare 工作流](../.github/workflows/cloudflare.yml)负责部署软件稳定版。两者共用[站点检查](../scripts/check-site.mjs)，核对固定域名的网页版本、提交和预装插件版本，再检查插件声明的同站服务。
+两个站点分别出现在 [Deployments](https://github.com/Sisyphe42/Matchstamp/deployments)。[Sites 工作流](../.github/workflows/sites.yml)负责开发站自动检查和正式站手动复核，不需要托管平台密钥。[Cloudflare 工作流](../.github/workflows/cloudflare.yml)在软件或内置插件正式发布后部署正式站。两者共用[站点检查](../scripts/check-site.mjs)，核对固定域名的网页版本、提交和预装插件版本，再检查插件声明的同站服务。
 
 每个插件可以在自己的 `server/web.json` 里用 `anonymousGet` 选择 `routes` 中可安全检查的路由键。值为预期的 JSON 响应状态码，公开读取用 200，拒绝 GET 用 405。[检查程序](../scripts/site.ts)只向当前站点发起匿名 GET，不传参数、不带凭证、不跟随跳转。页面误接管接口或服务故障会使检查失败。收到 `Retry-After` 时按要求等待，超出工作流的等待时间则停止。具体数据校验随插件维护。
 
 | 环境 | 发布方式 | 记录方式 |
 | --- | --- | --- |
 | [Vercel - Development](vercel.md) | Vercel 跟随 `main` 自动构建 | 推送 `main` 时自动检查，可在该分支手动复查 |
-| [Cloudflare - Production](cloudflare-workers.md) | 软件稳定版公开并成为 GitHub Latest 后自动部署原标签 | 按软件标签登记，线上检查通过后标为成功。只复核时运行 `gh workflow run sites.yml --ref v1.0.1`，版本替换为实际标签 |
+| [Cloudflare - Production](cloudflare-workers.md) | 软件成为 Latest 或内置插件发布后部署最高兼容组合 | 按触发标签登记，线上检查通过后标为成功。只复核时运行 `gh workflow run sites.yml --ref v1.0.1`，也可换为当前选中的独立插件标签。两种入口均复核正式站的完整版本组合 |
 
 站点检查最多等待十分钟。如果 GitHub Release 已经公开，正式站部署却失败，请先核对提交、域名和部署日志，再按[正式站恢复步骤](cloudflare-workers.md#自动部署和重试)单独重试。保留已有发行版和附件。回退部署后，应按回退提交对应的标签重新核验正式站。
 
 ## GitHub Release
 
-[Release 工作流](../.github/workflows/release.yml)在推送标签并通过验收后自动创建 **Release 草稿**。草稿可在仓库的 [Releases](https://github.com/Sisyphe42/Matchstamp/releases) 中查看，只有具备相应写权限的用户能看到，公开的 Latest 保持不变。**软件发行**的标签名为小写 `v` 加 [package.json](../package.json) 的完整版本号，例如 `v1.0.0`。工作流还会检查当前仓库与 `distribution.repository` 一致，避免桌面客户端下载到另一仓库的插件。应用版本和插件版本可以不同。
+[软件发行](../.github/workflows/release.yml)和[插件发行](../.github/workflows/plugin-release.yml)在推送各自标签并通过验收后自动创建 **Release 草稿**。草稿可在仓库的 [Releases](https://github.com/Sisyphe42/Matchstamp/releases) 中查看，只有具备相应写权限的用户能看到，公开的 Latest 保持不变。**软件发行**的标签名为小写 `v` 加 [package.json](../package.json) 的完整版本号，例如 `v1.0.0`。工作流还会检查当前仓库与 `distribution.repository` 一致，避免桌面客户端下载到另一仓库的插件。应用版本和插件版本可以不同。
 
-在 [1.0.1 发行说明](releases/1.0.1.md) 中可查看按平台列出的附件、升级提醒和核验方法。每次发版准备独立的 `docs/releases/<版本>.md`，检查文件名、链接和插件兼容范围。使用附注标签时，发布任务以标签正文生成发行说明。轻量标签沿用默认提示和自动生成的变更说明。
+在 [1.0.1 发行说明](releases/1.0.1.md) 中可查看按平台列出的附件、升级提醒和核验方法。每次发版准备独立的 `docs/releases/<版本>.md`，检查文件名、链接和插件兼容范围。使用附注标签时，发布任务以标签正文生成发行说明。轻量标签只添加对应软件或插件的默认说明，避免将其他组件的变更混入发行说明。
 
 以下命令以首次正式版为例。先确认目标提交在主分支上通过 CI、远端没有同名标签且已取得推送标签的授权。创建标签前将示例中的版本和文件名一并改为目标版本。保留 `--cleanup=whitespace` 以免 Markdown 标题被当作注释删除。
 
@@ -159,17 +157,17 @@ git push origin refs/tags/v1.0.0
 | 触发方式 | 全部验收通过后 |
 | --- | --- |
 | 推送软件或独立插件标签 | 创建草稿并上传附件，已有草稿则复核 |
-| 手动运行，两个选项都关闭 | 仅验收，产物保存在 Actions 的 `matchstamp-release` 中 |
+| 手动运行，两个选项都关闭 | 仅验收，分别生成 `matchstamp-release` 或 `matchstamp-plugin` |
 | 手动选择 `draft` | 补建草稿或复核已有草稿 |
 | 手动选择 `publish` | 核验草稿后公开发布。缺少草稿时先创建并核验 |
 
-在 **Actions → Release → Run workflow** 选择标签时，留空 `tag`。`draft` 和 `publish` 不能同时勾选。标签缺失或版本不匹配时在构建前停止。每次运行都复用全部 CI 任务，只有最后处理草稿和发布的任务具有仓库写权限。软件草稿包含三个桌面 ZIP、两份网页 ZIP、发行清单中的插件、`matchstamp.json` 和 `SHA256SUMS.txt`。带预发布标识的软件版本保留预发布标记。
+在 Actions 中打开 **Software release** 或 **Plugin release**，通过 **Run workflow** 直接选择标签时，留空 `tag`。`draft` 和 `publish` 不能同时勾选。标签缺失或版本不匹配时在构建前停止。软件复用全部 CI 任务，插件单独打包验收，只有最后处理草稿和发布的任务具有仓库写权限。软件草稿包含三个桌面 ZIP、无预装插件的 `web.zip`、`matchstamp.json` 和 `SHA256SUMS.txt`。带预发布标识的软件版本保留预发布标记。
 
-核对草稿说明、桌面签名状态、网页版本和插件，**另获正式发布授权后**再手动选择 `publish`，或在 GitHub 的草稿页面正式发布。两个入口都会为当前最新软件稳定版部署 Cloudflare。创建草稿、预发布和独立插件发布均不切换正式站。发布后从 Release 实际下载客户端，使用空白浏览器配置检查列表和网络安装。
+核对草稿说明、桌面签名状态、网页版本和插件，**另获正式发布授权后**再手动选择 `publish`，或在 GitHub 的草稿页面正式发布。两个入口都在发布软件或内置插件稳定版后，用最新软件和兼容的插件组合部署 Cloudflare。创建草稿、预发布和 SDK 发布均不切换正式站。发布后从 Release 实际下载客户端，使用空白浏览器配置检查列表和网络安装。
 
 ### 从主分支恢复发布
 
-旧标签保留创建时的工作流。需要补建草稿、复核已有草稿或使用修正后的流程时，先用 `gh release list` 核对状态，再从 `main` 运行并在 `tag` 填入原标签。例如复核 `v1.0.1` 草稿可运行 `gh workflow run release.yml --ref main -f tag=v1.0.1 -f draft=true`。只验收时省略 `-f draft=true`。已取得正式发布授权时可将该参数换为 `-f publish=true`。
+旧标签保留创建时的工作流。需要补建草稿、复核已有草稿或使用修正后的流程时，先用 `gh release list` 核对状态，再从 `main` 运行并在 `tag` 填入原标签。例如复核新版软件草稿可以运行 `gh workflow run release.yml --ref main -f tag=v1.2.0 -f draft=true`，执行前替换成真实标签。插件使用 `plugin-release.yml` 和独立插件标签。分拆前的混合附件不符合新工作流的文件清单，须按原有版本的流程核验。只验收时省略 `-f draft=true`。已取得正式发布授权时可将该参数换为 `-f publish=true`。
 
 工作流检出指定标签，把解析出的提交传给通用测试、三个桌面任务和发行包校验。最后的任务不检出源码。它核对远端标签对象、提交和附件摘要，首次建稿使用远端附注。重跑时保留已有草稿的标题和说明，逐项比对附件名、上传状态和 SHA-256。标签移动、同名版本已公开、草稿重复、预发布标记或附件不符时停止，不覆盖任何已有附件。
 
@@ -179,13 +177,20 @@ git push origin refs/tags/v1.0.0
 
 ### 独立发布插件
 
-已发布的软件和插件附件保持不变。只更新插件时，在需要支持的稳定版宿主上修改插件并提高其 `plugin.json` 版本，保留原 ID、名称和运行模式。以宿主 `1.0.0` 和插件 `1.0.1` 为例，使用 `plugin-<id>-for-v1.0.0-v1.0.1`。两个版本均用三个十进制数字段。发行清单只接受 SDK v3 的内置模块，标签必须与源码中的两个版本匹配。
+[插件发行工作流](../.github/workflows/plugin-release.yml)只接受 `plugin-<id>-v<插件版本>`，例如 `plugin-example-v1.2.0`。版本取自该插件的清单，保留 ID、名称和模块运行模式。用 `npm run plugin:pack -- --release <id>` 打包，只发布该插件的 `.mspkg` 和对应的 `SHA256SUMS.txt`。采用相同的草稿和手动授权流程。发布时保留 `--latest=false`，由插件发布触发[正式站组合构建](cloudflare-workers.md#自动部署和重试)。
 
-沿用上面的验收和授权流程。提交前用目标版本的已发行客户端试装新版，确认实际宿主可用。CI 仍测试所有平台。发布任务只取该插件的 `.mspkg`，重新生成仅含该包的 `SHA256SUMS.txt`，并使用 `--latest=false` 保留软件的 Latest 入口。独立发行不会替换原软件内置的首次安装清单，也不会部署网站。下次发软件或更新预装站点时一并带上新插件。
+客户端按插件 ID 查询候选，逐个读取标签下的清单，在下载前检查软件与档案版本，跳过草稿、预发布和不兼容版本。一次最多核对五个较新的候选，下载凭证在内存保留 15 分钟，安装前再次验证包、摘要和兼容性。本地插件目录不访问远端。旧软件与已发布的附件保持原样，使用旧标签规则的客户端需升级软件或手动上传兼容包。
 
-模块与宿主共享运行时，因而独立更新按**准确的宿主版本**隔离。客户端只查询已知插件和本机版本对应的标签，按插件版本从高到低核对最多五个较新的候选，跳过未发布标签、草稿和预发布。仍有候选但无法确认时提示重试。检查通过的附件信息只在本机服务内存中保留 15 分钟，超时需重新检查。下载复用软件的固定仓库、摘要及清单校验，前端再核对包体与插件清单。指定本机插件目录时只使用内置清单和该目录，不访问远端。
+### 独立发布 SDK
+
+[SDK 工作流](../.github/workflows/sdk-release.yml)只接受与 [SDK 自身版本](../sdk/package.json)一致的 `sdk-v<版本>`。推送标签只打包验收，在临时工程中安装并验证运行入口和声明。用 `npm run package:sdk` 可在本地复现，产物位于 `dist-sdk/`。单独获得发布授权后，手动从标签运行或从 main 指定标签，勾选 `publish` 后只向 GitHub Packages 发布 [npm 包](../sdk/README.md)。不创建 Release，也不触发站点部署。
 
 ## 参考
+
+- [GitHub · Working with the npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) 说明小写作用域与工作流令牌权限，因此将 SDK 单独打包，仅发布任务授予包写权限。
+- [GitHub · Repository contents](https://docs.github.com/en/rest/repos/contents#get-repository-content) 说明按 ref 读取文件内容的格式。按插件标签读取清单，避免用宿主版本推断兼容性。
+- [GitHub · Contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) 说明工作流提交与触发提交的差异，部署选择器取自工作流提交，软件始终取自 Latest。
+
 
 - [Playwright · Downloads](https://playwright.dev/docs/downloads) 说明点击前监听文件下载的方法。[Playwright · Locator.click](https://playwright.dev/docs/api/class-locator#locator-click) 说明点击会等待导航。桌面导出测试保留按钮交互检查，跳过后续导航等待，按下载完成和文件内容判定结果。
 - [Playwright · Download](https://playwright.dev/docs/api/class-download) 区分下载开始事件和文件可读时间，因此单独限制等候文件的时长。[Playwright · Browsers](https://playwright.dev/docs/browsers) 说明如何只安装配套的无头浏览器，便于在本机和 Intel Mac 任务中复现相同的浏览器版本。
@@ -214,7 +219,7 @@ git push origin refs/tags/v1.0.0
 - [GitHub CLI · gh release create](https://cli.github.com/manual/gh_release_create) 说明 `--draft`、`--verify-tag`、`--notes-file`、预发布和 Latest 选项。创建草稿和上传附件分多次请求完成，因此上传后还需复核文件，公开发布单独授权。
 - [GitHub · List releases](https://docs.github.com/en/rest/releases/releases#list-releases) 和 [List release assets](https://docs.github.com/en/rest/releases/assets#list-release-assets) 说明草稿的可见权限、附件状态和摘要。工作流使用有写权限的临时令牌分页匹配标签，按文件名与摘要核对草稿。
 - [GitHub CLI · gh release edit](https://cli.github.com/manual/gh_release_edit) 说明如何公开已有草稿。沿用同一份草稿，可保留人工校订的标题和说明。根据[标签检查的执行条件](https://github.com/cli/cli/blob/trunk/pkg/cmd/release/edit/edit.go#L108-L117)，发布时同时传入原标签名和 `--verify-tag`，让命令再检查一次远端标签是否存在。
-- [GitHub · List matching references](https://docs.github.com/en/rest/git/refs#list-matching-references) 说明按标签前缀筛选，便于只查询匹配宿主的插件版本。
+- [GitHub · List matching references](https://docs.github.com/en/rest/git/refs#list-matching-references) 说明按标签前缀筛选，便于按插件标识查询独立发行的版本。
 - [GitHub · Get a release by tag name](https://docs.github.com/en/rest/releases/releases#get-a-release-by-tag-name) 说明标签对应的发行信息。区分已公开的稳定插件与仅用于验收的标签。
 - [GitHub · Get the latest release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 说明公开稳定发行版的查询接口及返回字段。更新检查采用这个入口，并再次核对草稿和预发布标志。
 - [GitHub · Release assets](https://docs.github.com/en/rest/releases/assets) 说明附件状态、大小与摘要字段。下载前先固定目标的大小与摘要，下载后再做本地比对。

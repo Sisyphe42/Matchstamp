@@ -1,0 +1,35 @@
+{
+  "name": "@sisyphe42/matchstamp-sdk",
+  "version": "3.0.0",
+  "description": "Matchstamp plugin SDK",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "github:Sisyphe42/Matchstamp",
+    "directory": "sdk"
+  },
+  "exports": {
+    ".": "./v3/index.js",
+    "./v3": "./v3/index.js",
+    "./compat": "./compat/index.js",
+    "./analysis": "./analysis.js",
+    "./sandbox": "./sandbox.js",
+    "./page": {
+      "types": "./matchstamp.d.ts"
+    },
+    "./runtime.js": "./runtime.js"
+  },
+  "types": "./v3/index.d.ts",
+  "dependencies": {
+    "pako": "3.0.3"
+  },
+  "peerDependencies": {
+    "@types/react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    }
+  }
+}

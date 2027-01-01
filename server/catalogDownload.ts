@@ -1,3 +1,4 @@
+import { pluginTagPrefix } from "../distribution/catalog";
 import { open } from "node:fs/promises";
 import { join } from "node:path";
 import packageInfo from "../package.json" with { type: "json" };
@@ -18,7 +19,7 @@ const releaseHosts = new Set([
 ]);
 
 export function releaseAsset(entry: CatalogEntry): URL {
-  return releaseAssetURL("v" + packageInfo.version, entry.file);
+  return releaseAssetURL(pluginTagPrefix(entry.id) + entry.version, entry.file);
 }
 
 function releaseAssetURL(tag: string, file: string) {
@@ -41,7 +42,7 @@ export class InvalidPackage extends Error {}
 export async function releasedBytes(
   entry: { file: string; bytes: number },
   fetcher: typeof fetch,
-  tag = "v" + packageInfo.version,
+  tag: string,
   signal = AbortSignal.timeout(90_000),
   progress?: (received: number) => void,
 ) {
@@ -129,7 +130,7 @@ export async function downloadCatalogPackage(
     : await releasedBytes(
         entry,
         fetcher,
-        undefined,
+        pluginTagPrefix(entry.id) + entry.version,
         signal && AbortSignal.any([signal, AbortSignal.timeout(90_000)]),
       );
   try {

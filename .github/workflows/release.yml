@@ -1,8 +1,8 @@
-name: Release
+name: Software release
 
 on:
   push:
-    tags: ['v*', 'plugin-*-for-v*-v*']
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:
@@ -36,7 +36,7 @@ jobs:
       name: ${{ steps.target.outputs.name }}
       object: ${{ steps.tag.outputs.object }}
       commit: ${{ steps.tag.outputs.commit }}
-      plugin: ${{ steps.tag.outputs.plugin }}
+
     steps:
       - id: target
         env:
@@ -56,7 +56,7 @@ jobs:
           else
             echo "Select one tag, directly or from main"; exit 1
           fi
-          [[ "$tag" =~ ^(v[0-9]|plugin-[a-z])[a-zA-Z0-9._+-]+$ ]] || { echo "Invalid release tag"; exit 1; }
+          [[ "$tag" =~ ^v[0-9][a-zA-Z0-9.+-]+$ ]] || { echo "Invalid release tag"; exit 1; }
           echo "name=$tag" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,101 +86,16 @@ jobs:
       commit: ${{ needs.validate.outputs.commit }}
 
   publish:
-    name: ${{ inputs.publish && 'Publish verified assets' || 'Prepare release draft' }}
     if: github.event_name == 'push' || inputs.draft || inputs.publish
     needs: [validate, packages]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      site: ${{ steps.release.outputs.site }}
     permissions:
       contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: matchstamp-release
-          path: dist-release
-      - name: Verify assets and create release
-        id: release
-        working-directory: dist-release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ needs.validate.outputs.name }}
-          EXPECTED_OBJECT: ${{ needs.validate.outputs.object }}
-          EXPECTED_COMMIT: ${{ needs.validate.outputs.commit }}
-          PLUGIN_FILE: ${{ needs.validate.outputs.plugin }}
-          PUBLISH: ${{ inputs.publish }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ -f SHA256SUMS.txt && ! -L SHA256SUMS.txt ]]
-          assets=()
-          while read -r digest name; do
-            [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
-            [[ "$name" == matchstamp.json || "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*\.(zip|mspkg)$ ]]
-            [[ -f "$name" && ! -L "$name" ]]
-            assets+=("$name")
-          done < SHA256SUMS.txt
-          sha256sum --check --strict SHA256SUMS.txt
-          tag_ref="repos/$GH_REPO/git/ref/tags/$RELEASE_TAG"
-          ref=$(gh api "$tag_ref" --jq '.object | .type + " " + .sha')
-          [[ "${ref#* }" == "$EXPECTED_OBJECT" ]] || { echo "Tag object changed during the build"; exit 1; }
-          notes=(--generate-notes --notes "桌面版首次启动时可选择下载安装游戏，或上传同版 .mspkg。macOS 包使用临时签名，未公证。web 已预装游戏，web-base 可自行安装。")
-          if [[ "$ref" == tag\ * ]]; then
-            object="repos/$GH_REPO/git/tags/$EXPECTED_OBJECT"
-            ref=$(gh api "$object" --jq '.object | .type + " " + .sha')
-            gh api "$object" --jq '.message' > "$RUNNER_TEMP/release.md"
-            notes=(--notes-file "$RUNNER_TEMP/release.md")
-          elif [[ "$RELEASE_TAG" == plugin-* ]]; then
-            notes=(--generate-notes)
-          fi
-          [[ "$ref" == "commit $EXPECTED_COMMIT" ]] || { echo "Tag changed during the build"; exit 1; }
-          options=()
-          prerelease=false
-          if [[ "$RELEASE_TAG" == plugin-* ]]; then
-            [[ "$PLUGIN_FILE" =~ ^[a-z][a-z0-9-]*-[0-9]+\.[0-9]+\.[0-9]+\.mspkg$ ]]
-            [[ "$(awk -v name="$PLUGIN_FILE" '$2 == name {n++} END {print n+0}' SHA256SUMS.txt)" == 1 ]]
-            sha256sum "$PLUGIN_FILE" > SHA256SUMS.txt
-            assets=("$PLUGIN_FILE")
-            title="Matchstamp · ${PLUGIN_FILE%.mspkg}"
-            options+=(--latest=false)
-          else
-            [[ "$RELEASE_TAG" == v* && -z "$PLUGIN_FILE" ]]
-            [[ "$(awk '$2 == "matchstamp.json" {n++} END {print n+0}' SHA256SUMS.txt)" == 1 ]]
-            title="Matchstamp $RELEASE_TAG"
-            if [[ "${RELEASE_TAG%%+*}" == *-* ]]; then
-              prerelease=true
-              options+=(--prerelease)
-            fi
-          fi
-          assets+=(SHA256SUMS.txt)
-          releases="repos/$GH_REPO/releases"
-          find_release() {
-            gh api --paginate "$releases?per_page=100" --jq '.[] | [.tag_name, .id, .draft, .prerelease] | @tsv' |
-              awk -F '\t' -v tag="$RELEASE_TAG" '$1 == tag {print $2, $3, $4}'
-          }
-          record=$(find_release)
-          if [[ -z "$record" ]]; then
-            gh release create "$RELEASE_TAG" --verify-tag --draft \
-              --title "$title" "${options[@]}" "${notes[@]}" "${assets[@]}"
-            record=$(find_release)
-          fi
-          if [[ ! "$record" =~ ^([0-9]+)\ true\ $prerelease$ ]]; then
-            echo "Expected one matching draft for $RELEASE_TAG. Check existing releases."; exit 1
-          fi
-          id=${BASH_REMATCH[1]}
-          expected=$(sha256sum "${assets[@]}" | awk '{sub(/^\*/, "", $2); print $2 "\tuploaded\tsha256:" $1}' | LC_ALL=C sort)
-          actual=$(gh api --paginate "$releases/$id/assets?per_page=100" --jq '.[] | [.name, .state, .digest] | @tsv' | LC_ALL=C sort)
-          [[ "$actual" == "$expected" ]] || { echo "Draft assets differ from verified files for $RELEASE_TAG"; exit 1; }
-          [[ "$(gh api "$tag_ref" --jq '.object.sha')" == "$EXPECTED_OBJECT" ]] || { echo "Tag changed during upload"; exit 1; }
-          echo "Verified draft $id for $RELEASE_TAG"
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$PUBLISH" == true ]]; then
-            gh release edit "$RELEASE_TAG" --draft=false --tag "$RELEASE_TAG" --verify-tag "${options[@]}"
-            if [[ -z "$PLUGIN_FILE" && "$prerelease" == false ]]; then
-              echo "site=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
-            fi
-          fi
+    uses: ./.github/workflows/publish.yml
+    with:
+      tag: ${{ needs.validate.outputs.name }}
+      object: ${{ needs.validate.outputs.object }}
+      commit: ${{ needs.validate.outputs.commit }}
+      publish: ${{ inputs.publish || false }}
 
   production:
     needs: [validate, publish]

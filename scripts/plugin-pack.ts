@@ -196,7 +196,12 @@ async function pack({ target, outDir }: ReturnType<typeof parseArgs>, release = 
 
 async function main() {
   const args = process.argv.slice(2);
-  if (args.length === 1 && args[0] === "--catalog") {
+  if (args.length === 2 && args[0] === "--release") {
+    const { distribution } = JSON.parse(readFileSync("package.json", "utf8"));
+    if (!distribution.plugins.includes(args[1])) throw new Error("未知发行插件");
+    const [{ manifest }] = distributionPlugins([args[1]]);
+    await pack({ target: manifest.id, outDir: resolve("dist-plugins") }, true);
+  } else if (args.length === 1 && args[0] === "--catalog") {
     for (const { manifest } of distributionPlugins()) {
       await pack({ target: manifest.id, outDir: resolve("dist-plugins") }, true);
     }

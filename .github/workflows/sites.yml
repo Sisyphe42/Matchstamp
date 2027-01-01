@@ -16,19 +16,61 @@ concurrency:
 jobs:
   verify:
     name: ${{ github.ref_type == 'tag' && 'Cloudflare - Production' || 'Vercel - Development' }}
-    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v'))
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      (github.event_name == 'workflow_dispatch' &&
+       (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/plugin-')))
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     environment:
       name: ${{ github.ref_type == 'tag' && 'Cloudflare - Production' || 'Vercel - Development' }}
       url: ${{ steps.site.outputs.url }}
     steps:
+      - name: Resolve the production software tag
+        id: current
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq 'select(.draft == false and .prerelease == false) | .tag_name')
+          [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\+[A-Za-z0-9.-]+)?$ ]]
+          [[ "$GITHUB_REF_NAME" == "$latest" || "$GITHUB_REF_NAME" == plugin-* ]]
+          echo "tag=$latest" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ steps.current.outputs.tag && format('refs/tags/{0}', steps.current.outputs.tag) || github.sha }}
+          fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.ref_type == 'tag'
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: |
+            scripts/production.mjs
+            sdk/versions.ts
+            sdk/v3/model.ts
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+          path: tooling
+      - name: Select the same published plugin versions as production
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOFTWARE_TAG: ${{ steps.current.outputs.tag }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")" == "$GITHUB_SHA" ]]
+          cp sdk/v3/model.ts tooling/sdk/v3/model.ts
+          node tooling/scripts/production.mjs
       - name: Check live commit, release, plugins and public routes
         id: site
-        run: node scripts/check-site.mjs --wait
+        env:
+          SOFTWARE_TAG: ${{ steps.current.outputs.tag }}
+        run: |
+          if [[ -n "$SOFTWARE_TAG" ]]; then export GITHUB_REF="refs/tags/$SOFTWARE_TAG"; fi
+          node scripts/check-site.mjs --wait

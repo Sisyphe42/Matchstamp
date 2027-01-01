@@ -32,21 +32,21 @@ test("release accepts only a tag matching the application and download repositor
   assert.match(fork.stderr, /下载仓库/);
 });
 
-test("independent tags bind the distributed plugin to the exact host version", () => {
+test("independent tags bind only the distributed plugin and its own version", () => {
   const id = packageInfo.distribution.plugins[0];
   const { version } = JSON.parse(
     readFileSync("plugins/" + id + "/plugin.json", "utf8"),
   );
   const ref = "refs/tags/" + pluginTagPrefix(id) + version;
   const result = guard(ref);
-  if (!/^\d+\.\d+\.\d+$/.test(version) || !/^v\d+\.\d+\.\d+$/.test(tag)) {
+  if (!/^\d+\.\d+\.\d+$/.test(version)) {
     assert.notEqual(result.status, 0);
     return;
   }
   assert.equal(result.status, 0, result.stderr);
   assert.ok(result.stdout.includes(id + "-" + version + ".mspkg"));
   for (const invalid of [
-    ref.replace(tag, tag + ".1"),
+    ref.replace("-v" + version, "-for-" + tag + "-v" + version),
     ref.replace("tags/", "heads/"),
     ref.replace(id, "unknown-plugin"),
     ref + "-rc",

@@ -41,7 +41,7 @@ matchstamp
 
 ### 选择和更新游戏
 
-- 桌面版首次打开时，在 **选择游戏** 点 **下载并安装**，核对插件来源、版本和权限。下载受限时，可从同一发行页获取 `.mspkg`，通过 **上传插件包** 安装。也可在 **自建游戏** 一栏点 **添加游戏** 直接开始记录。
+- 桌面版首次打开时，在 **选择游戏** 点 **下载并安装**，核对插件来源、版本和权限。下载受限时，可从[插件独立发行页](https://github.com/Sisyphe42/Matchstamp/releases)获取 `.mspkg`，通过 **上传插件包** 安装。也可在 **自建游戏** 一栏点 **添加游戏** 直接开始记录。
 - 以后从 **资料与设置 → 软件设置 → 插件管理** 安装、更新或移除插件。模块插件可访问宿主页面和数据，只安装信任的包。移除插件会保留档案和素材关联。
 - 在 **关于 Matchstamp → 检查更新** 更新桌面程序或刷新网页。Scoop 用户用 Scoop 升级程序。游戏插件单独检查更新，具体步骤见[各安装渠道](docs/game-plugins.md#检查插件更新)。
 
@@ -66,7 +66,7 @@ matchstamp
 
 网页版支持长期记录和本地录像解析。原片由浏览器读取，解析过程不上传原片。刷新页面后可能需要重新选择文件。网页不读取本机环境密钥，不提供内置 AI 或 MCP 服务。
 
-[发行页](https://github.com/Sisyphe42/Matchstamp/releases/latest)提供两种可自行托管的网页。`web` 已预装游戏，`web-base` 从自建游戏或手动安装开始。解压后将 `index.html` 部署到 HTTPS 站点即可使用本地记录和插件。插件保存在浏览器，无需插件数据库。插件如需同站服务，请按插件文档单独部署对应函数，见 [Cloudflare Workers](docs/cloudflare-workers.md) 或 [Vercel](docs/vercel.md)。
+[发行页](https://github.com/Sisyphe42/Matchstamp/releases/latest)只提供一份自行托管的 `web.zip`，从自建游戏或手动安装开始。预装插件的页面由两个站点直接部署。解压后将 `index.html` 部署到 HTTPS 站点即可使用本地记录和插件。插件保存在浏览器，无需插件数据库。插件如需同站服务，请按插件文档单独部署对应函数，见 [Cloudflare Workers](docs/cloudflare-workers.md) 或 [Vercel](docs/vercel.md)。
 
 正式站使用 Cloudflare，开发站跟随主分支，在 Vercel 上运行。两个站点的档案、插件和凭证独立保存。网页凭证默认临时使用，主动保存后按档案与来源在浏览器中加密，解锁口令不会上传或持久保存。
 
@@ -82,6 +82,7 @@ npm run dev
 | 目标 | 命令 |
 | --- | --- |
 | 生成断网可用的 `dist/index.html` | `npm run build` |
+| 打包独立 [SDK](sdk/README.md) | `npm run package:sdk` |
 | 构建预装版或基础网页版 | `npm run build:web` 或 `npm run build:web:base` |
 | 打包当前系统的桌面程序和插件 | `npm run build:app` |
 | 用本机插件包体验桌面安装流程 | `npm run mcp` |

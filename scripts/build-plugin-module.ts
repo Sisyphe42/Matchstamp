@@ -177,6 +177,13 @@ function createHostRuntimeVirtualPlugin(
     name: "matchstamp-host-runtime",
     enforce: "pre",
     resolveId(source, importer) {
+      const sdk = "@sisyphe42/matchstamp-sdk";
+      if (source === sdk) return prefix + "sdk/v3";
+      if (source.startsWith(sdk + "/")) {
+        const key = "sdk/" + source.slice(sdk.length + 1);
+        if (Object.hasOwn(SHARED_REPO_MODULES, key)) return prefix + key;
+        throw new Error("未登记的 SDK 入口 " + source);
+      }
       if (SHARED_PACKAGE_KEYS.has(source)) {
         return prefix + source;
       }

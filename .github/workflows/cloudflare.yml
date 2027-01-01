@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published software tag to check from main
+        description: Published software or built-in plugin tag to check from main
         type: string
         required: true
       deploy:
@@ -41,49 +41,75 @@ jobs:
   build:
     if: >-
       (github.event_name == 'release' && !github.event.release.draft &&
-       !github.event.release.prerelease && startsWith(github.event.release.tag_name, 'v')) ||
+       !github.event.release.prerelease && (startsWith(github.event.release.tag_name, 'v') || startsWith(github.event.release.tag_name, 'plugin-'))) ||
       (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || inputs.commit != ''))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
       commit: ${{ steps.target.outputs.commit }}
       object: ${{ steps.target.outputs.object }}
+      software: ${{ steps.latest.outputs.software }}
+      sources: ${{ steps.versions.outputs.sources }}
+      software_commit: ${{ steps.target.outputs.software_commit }}
     steps:
       - name: Require the current stable software release
+        id: latest
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\+[A-Za-z0-9.-]+)?$ ]] || { echo "Expected a stable software tag"; exit 1; }
+          [[ "$RELEASE_TAG" =~ ^plugin-[a-z][a-z0-9-]*-v[0-9]+\.[0-9]+\.[0-9]+$ || "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\+[A-Za-z0-9.-]+)?$ ]] || { echo "Expected a stable software tag"; exit 1; }
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq 'select(.draft == false and .prerelease == false) | .tag_name')
-          [[ "$latest" == "$RELEASE_TAG" ]] || { echo "Only the latest stable release can be deployed"; exit 1; }
+          [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\+[A-Za-z0-9.-]+)?$ ]]
+          echo "software=$latest" >> "$GITHUB_OUTPUT"
+          [[ "$RELEASE_TAG" == plugin-* || "$latest" == "$RELEASE_TAG" ]] || { echo "Only the latest stable release can be deployed"; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ env.RELEASE_TAG }}
+          ref: refs/tags/${{ steps.latest.outputs.software }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
           cache: npm
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: |
+            scripts/production.mjs
+            sdk/versions.ts
+            sdk/v3/model.ts
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+          path: tooling
       - id: target
         env:
+          SOFTWARE_TAG: ${{ steps.latest.outputs.software }}
           EXPECTED_COMMIT: ${{ inputs.commit || (github.event_name == 'release' && github.sha) || '' }}
         shell: bash
         run: |
           set -euo pipefail
           ref="refs/tags/$RELEASE_TAG"
-          commit=$(git rev-parse HEAD)
-          [[ "$(git rev-parse --verify "$ref^{commit}")" == "$commit" ]]
+          commit=$(git rev-parse --verify "$ref^{commit}")
+          echo "software_commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           [[ -z "$EXPECTED_COMMIT" || "$EXPECTED_COMMIT" == "$commit" ]] || { echo "Release commit changed"; exit 1; }
-          GITHUB_REF="$ref" node scripts/check-release.mjs
+          [[ "$RELEASE_TAG" == plugin-* || "$RELEASE_TAG" == "$SOFTWARE_TAG" ]]
+          GITHUB_REF="refs/tags/$SOFTWARE_TAG" node scripts/check-release.mjs
           object=$(git rev-parse --verify "$ref")
           echo "object=$object" >> "$GITHUB_OUTPUT"
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - id: versions
+        env:
+          SOFTWARE_TAG: ${{ steps.latest.outputs.software }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp sdk/v3/model.ts tooling/sdk/v3/model.ts
+          node tooling/scripts/production.mjs
       - run: npm ci --no-audit --no-fund
       - run: npm run build:web
         env:
-          MATCHSTAMP_SITE_REVISION: ${{ steps.target.outputs.commit }}
+          MATCHSTAMP_SITE_REVISION: ${{ steps.target.outputs.software_commit }}
       - run: node e2e/web.mjs
       - name: Prepare the static page and bundled Worker
         shell: bash
@@ -133,22 +159,50 @@ jobs:
           name: matchstamp-worker
           path: upload
       - run: npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund "wrangler@$WRANGLER_VERSION"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: |
+            scripts/production.mjs
+            sdk/versions.ts
+            sdk/v3/model.ts
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+          path: tooling
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.build.outputs.software }}
+          fetch-depth: 0
+          persist-credentials: false
+          path: source
+      - name: Recheck published versions
+        working-directory: source
+        env:
+          SOFTWARE_TAG: ${{ needs.build.outputs.software }}
+          EXPECTED_SOURCES: ${{ needs.build.outputs.sources }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp sdk/v3/model.ts ../tooling/sdk/v3/model.ts
+          node ../tooling/scripts/production.mjs
       - id: deployment
         name: Check distribution and register the release tag
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_COMMIT: ${{ needs.build.outputs.commit }}
           EXPECTED_OBJECT: ${{ needs.build.outputs.object }}
+          SOFTWARE_TAG: ${{ needs.build.outputs.software }}
           VERIFIED_COMMIT: ${{ inputs.commit }}
         shell: bash
         run: |
           set -euo pipefail
           repo="repos/$GITHUB_REPOSITORY"
-          [[ "$(gh api "$repo/releases/latest" --jq '.tag_name')" == "$RELEASE_TAG" ]] || { echo "Latest changed during the build"; exit 1; }
+          [[ "$(gh api "$repo/releases/latest" --jq '.tag_name')" == "$SOFTWARE_TAG" ]] || { echo "Latest changed during the build"; exit 1; }
           [[ "$(gh api "$repo/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')" == "$EXPECTED_OBJECT" ]] || { echo "Release tag moved"; exit 1; }
           if [[ -z "$VERIFIED_COMMIT" ]]; then
+            check="packages / Verify distribution"
+            if [[ "$RELEASE_TAG" == plugin-* ]]; then check="Verify plugin distribution"; fi
             verified=$(gh api --paginate "$repo/commits/$EXPECTED_COMMIT/check-runs?filter=latest&per_page=100" \
-              --jq '.check_runs[] | select(.app.slug == "github-actions" and .name == "packages / Verify distribution" and .conclusion == "success") | .head_sha')
+              --jq '.check_runs[] | select(.app.slug == "github-actions" and .name == "'"$check"'" and .conclusion == "success") | .head_sha')
             grep -Fxq "$EXPECTED_COMMIT" <<< "$verified" || { echo "No verified release packages for this commit"; exit 1; }
           else
             [[ "$VERIFIED_COMMIT" == "$EXPECTED_COMMIT" ]] || { echo "Verified release commit changed"; exit 1; }
@@ -170,14 +224,11 @@ jobs:
           set -euo pipefail
           [[ -n "$CLOUDFLARE_ACCOUNT_ID" && -n "$CLOUDFLARE_API_TOKEN" ]] || { echo "Missing Cloudflare production secrets"; exit 1; }
           "$RUNNER_TEMP/cli/node_modules/.bin/wrangler" deploy --name matchstamp --no-bundle --message "Matchstamp $RELEASE_TAG"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.build.outputs.commit }}
-          persist-credentials: false
-          path: source
       - id: site
         working-directory: source
-        run: GITHUB_REF="refs/tags/$RELEASE_TAG" node scripts/check-site.mjs --wait
+        env:
+          SOFTWARE_TAG: ${{ needs.build.outputs.software }}
+        run: GITHUB_REF="refs/tags/$SOFTWARE_TAG" node scripts/check-site.mjs --wait
       - name: Test the production site and offline video
         working-directory: source
         env:

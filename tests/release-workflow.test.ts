@@ -16,6 +16,13 @@ const workflow = readFileSync(
   ".github/workflows/release.yml",
   "utf8",
 ).replaceAll("\r\n", "\n");
+const flow = (name: string) =>
+  readFileSync(".github/workflows/" + name + ".yml", "utf8").replaceAll(
+    "\r\n",
+    "\n",
+  );
+const shared = flow("publish");
+const pluginWorkflow = flow("plugin-release");
 const cloudflare = readFileSync(
   ".github/workflows/cloudflare.yml",
   "utf8",
@@ -41,12 +48,19 @@ function run(body: string, env: Record<string, string>) {
   const dir = mkdtempSync(join(tmpdir(), "matchstamp-release-"));
   try {
     const path = (name: string) => join(dir, name);
-    const sums = ["matchstamp.json", "demo-1.0.0.mspkg", "desktop.zip"].map(
-      (name) => {
-        writeFileSync(path(name), name);
-        return createHash("sha256").update(name).digest("hex") + "  " + name;
-      },
-    );
+    const version = env.RELEASE_TAG?.slice(1).replace(/[^a-zA-Z0-9.+-]/g, "");
+    const files = env.PLUGIN_FILE
+      ? ["demo-1.0.0.mspkg"]
+      : [
+          "matchstamp.json",
+          ...["windows-x64", "macos-arm64", "macos-x64", "web"].map(
+            (s) => "Matchstamp-" + version + "-" + s + ".zip",
+          ),
+        ];
+    const sums = files.map((name) => {
+      writeFileSync(path(name), name);
+      return createHash("sha256").update(name).digest("hex") + "  " + name;
+    });
     writeFileSync(path("SHA256SUMS.txt"), sums.join("\n") + "\n");
     const result = spawnSync(bash, ["--noprofile", "--norc", "-c", body], {
       cwd: dir,
@@ -74,16 +88,17 @@ function run(body: string, env: Record<string, string>) {
 }
 
 test("release selects one existing tag directly or by manual dispatch on main", () => {
-  const target = script("id: target");
+  const target = (tag: string) =>
+    script("id: target", tag.startsWith("plugin-") ? pluginWorkflow : workflow);
   const choose = (ref: string, requested: string) =>
-    run(target, {
+    run(target(requested || ref.split("/").at(-1)!), {
       GITHUB_REF: ref,
       GITHUB_REF_TYPE: ref.startsWith("refs/tags/") ? "tag" : "branch",
       GITHUB_REF_NAME: ref.split("/").at(-1)!,
       GITHUB_EVENT_NAME: "workflow_dispatch",
       REQUESTED_TAG: requested,
     });
-  for (const tag of ["v1.0.0", "plugin-demo-for-v1.0.0-v1.0.0"]) {
+  for (const tag of ["v1.0.0", "plugin-demo-v1.0.0"]) {
     assert.equal(
       choose("refs/tags/" + tag, "").outputFile,
       "name=" + tag + "\n",
@@ -104,8 +119,8 @@ test("release selects one existing tag directly or by manual dispatch on main", 
     REQUESTED_TAG: "v1.0.1",
     DRAFT: "true",
   };
-  assert.equal(run(target, dispatch).outputFile, "name=v1.0.1\n");
-  assert.notEqual(run(target, { ...dispatch, PUBLISH: "true" }).status, 0);
+  assert.equal(run(target(""), dispatch).outputFile, "name=v1.0.1\n");
+  assert.notEqual(run(target(""), { ...dispatch, PUBLISH: "true" }).status, 0);
 });
 
 test("only the release job writes after successful tag validation and packaging", () => {
@@ -120,9 +135,9 @@ test("only the release job writes after successful tag validation and packaging"
     write,
     /if: github\.event_name == 'push' \|\| inputs\.draft \|\| inputs\.publish/,
   );
-  assert.match(write, /PUBLISH: \$\{\{ inputs\.publish \}\}/);
+  assert.match(shared, /PUBLISH: \$\{\{ inputs\.publish \}\}/);
   assert.match(write, /contents: write/);
-  assert.doesNotMatch(write, /actions\/checkout|--clobber/);
+  assert.doesNotMatch(shared, /actions\/checkout|--clobber/);
 });
 
 const releaseScript =
@@ -153,10 +168,11 @@ const releaseScript =
               fi ;;
             "repos/test/repo/releases/42/assets?per_page=100")
               [[ "$ASSETS" != error ]] || return 1
-              files="demo-1.0.0.mspkg SHA256SUMS.txt"
+              files="SHA256SUMS.txt"
               if [[ -z "$PLUGIN_FILE" ]]; then
-                files+=" desktop.zip matchstamp.json"
+                files+=" Matchstamp-*.zip matchstamp.json"
               else
+                files+=" demo-1.0.0.mspkg"
                 [[ $(wc -l < SHA256SUMS.txt) == 1 ]] || return 1
                 sha256sum --check --strict SHA256SUMS.txt >/dev/null || return 1
               fi
@@ -181,11 +197,11 @@ const releaseScript =
         *) return 1 ;;
       esac
     }
-  ` + script("name: Verify assets and create release");
+  ` + script("name: Verify assets and create release", shared);
 
 const message = "# Release\n\nMarkdown and `code`";
 const plugin = {
-  RELEASE_TAG: "plugin-demo-for-v1.0.0-v1.0.0",
+  RELEASE_TAG: "plugin-demo-v1.0.0",
   PLUGIN_FILE: "demo-1.0.0.mspkg",
 };
 const preview = {
@@ -226,7 +242,7 @@ test("tag pushes create a draft with the remote notes and verified files", () =>
   );
   assert.match(
     app.outputFile,
-    /matchstamp.json\ndemo-1.0.0.mspkg\ndesktop.zip\nSHA256SUMS.txt/,
+    /matchstamp.json\nMatchstamp-1.0.0-windows-x64.zip[\s\S]*Matchstamp-1.0.0-web.zip\nSHA256SUMS.txt/,
   );
   assert.doesNotMatch(app.outputFile, /--prerelease|--draft=false|edit|site=/);
 
@@ -242,7 +258,12 @@ test("tag pushes create a draft with the remote notes and verified files", () =>
 
   const light = release(preview);
   assert.equal(light.status, 0, light.stderr);
-  assert.match(light.outputFile, /--generate-notes/);
+  assert.doesNotMatch(light.outputFile, /--generate-notes/);
+  assert.match(light.outputFile, /web\.zip/);
+  const pluginLight = release({ ...preview, ...plugin, PRERELEASE: "false" });
+  assert.equal(pluginLight.status, 0, pluginLight.stderr);
+  assert.match(pluginLight.outputFile, /独立插件包 demo-1\.0\.0/);
+  assert.doesNotMatch(pluginLight.outputFile, /--generate-notes|web\.zip|macOS/);
   assert.match(light.outputFile, /--prerelease/);
   assert.doesNotMatch(light.outputFile, /edit/);
 });
@@ -270,10 +291,7 @@ test("draft retries keep edits and only explicit manual publication promotes a v
     assert.doesNotMatch(result.outputFile, /create|--notes|--title/);
     assert.equal(result.outputFile.includes("--latest=false"), tag === plugin);
     assert.equal(result.outputFile.includes("--prerelease"), tag === preview);
-    assert.equal(
-      result.outputFile.includes("site=v1.0.0\n"),
-      tag !== plugin && tag !== preview,
-    );
+    assert.equal(result.outputFile.includes("site="), tag !== preview);
   }
   const fresh = release(publish);
   assert.equal(fresh.status, 0, fresh.stderr);
@@ -289,7 +307,7 @@ test("invalid or ambiguous inputs never replace a release or publish unverified 
     release({ EXPECTED_COMMIT: "other" }),
     release({ EXPECTED_OBJECT: "changed" }),
     release({ ...plugin, PLUGIN_FILE: "missing-1.0.0.mspkg" }),
-    release({}, "echo corrupt > desktop.zip\n"),
+    release({}, "echo corrupt > Matchstamp-1.0.0-web.zip\n"),
     release({}, "rm matchstamp.json\n"),
     ...["published", "duplicate", "error", "edit-error"].map((EXISTING) =>
       release({ ...publish, EXISTING }),
@@ -310,7 +328,7 @@ test("invalid or ambiguous inputs never replace a release or publish unverified 
 });
 
 test("both publication paths deploy the release, while a manual check defaults to a dry run", () => {
-  assert.match(workflow, /site: \$\{\{ steps\.release\.outputs\.site \}\}/);
+  assert.match(shared, /site: \$\{\{ steps\.release\.outputs\.site \}\}/);
   assert.match(workflow, /if: needs\.publish\.outputs\.site != ''/);
   assert.match(workflow, /uses: \.\/\.github\/workflows\/cloudflare\.yml/);
   assert.match(workflow, /tag: \$\{\{ needs\.publish\.outputs\.site \}\}/);
@@ -330,10 +348,13 @@ test("both publication paths deploy the release, while a manual check defaults t
     /deploy:\n +description: .*\n +type: boolean\n +default: false/,
   );
   const [build, deploy] = cloudflare.split("\n  deploy:\n");
-  assert.match(build, /ref: refs\/tags\/\$\{\{ env\.RELEASE_TAG \}\}/);
   assert.match(
     build,
-    /MATCHSTAMP_SITE_REVISION: \$\{\{ steps\.target\.outputs\.commit \}\}/,
+    /ref: refs\/tags\/\$\{\{ steps\.latest\.outputs\.software \}\}/,
+  );
+  assert.match(
+    build,
+    /MATCHSTAMP_SITE_REVISION: \$\{\{ steps\.target\.outputs\.software_commit \}\}/,
   );
   assert.match(
     build,
@@ -352,7 +373,7 @@ test("both publication paths deploy the release, while a manual check defaults t
   assert.equal(deploy.match(/secrets\.CLOUDFLARE_API_TOKEN/g)?.length, 1);
   assert.match(
     deploy,
-    /Deploy verified Worker[\s\S]*secrets\.CLOUDFLARE_API_TOKEN[\s\S]*actions\/checkout@[\s\S]*check-site\.mjs --wait[\s\S]*e2e\/web\.mjs[\s\S]*e2e\/video\.mjs[\s\S]*job\.status == 'success'/,
+    /actions\/checkout@[\s\S]*Recheck published versions[\s\S]*Deploy verified Worker[\s\S]*secrets\.CLOUDFLARE_API_TOKEN[\s\S]*check-site\.mjs --wait[\s\S]*e2e\/web\.mjs[\s\S]*e2e\/video\.mjs[\s\S]*job\.status == 'success'/,
   );
 });
 
@@ -366,7 +387,7 @@ function production(overrides: Record<string, string> = {}) {
         "api repos/test/repo/git/ref/tags/$RELEASE_TAG") echo "$FINAL_OBJECT" ;;
         "api --paginate")
           [[ "$3" == "repos/test/repo/commits/$EXPECTED_COMMIT/check-runs?filter=latest&per_page=100" ]] || return 1
-          [[ "$5" == *'packages / Verify distribution'* && "$5" == *'.conclusion == "success"'* ]] || return 1
+          [[ ( "$5" == *'packages / Verify distribution'* || "$5" == *'Verify plugin distribution'* ) && "$5" == *'.conclusion == "success"'* ]] || return 1
           echo "$VERIFIED_PACKAGES" ;;
         "api repos/test/repo/deployments")
           [[ "$*" == *"ref=$RELEASE_TAG -F auto_merge=false"* ]] || return 1
@@ -403,6 +424,7 @@ function production(overrides: Record<string, string> = {}) {
     {
       GITHUB_REPOSITORY: "test/repo",
       RELEASE_TAG: "v1.0.0",
+      SOFTWARE_TAG: "v1.0.0",
       LATEST: "v1.0.0",
       FINAL_LATEST: "v1.0.0",
       EXPECTED_COMMIT: "revision",
@@ -422,7 +444,10 @@ function production(overrides: Record<string, string> = {}) {
 test("Cloudflare deploys only the current release with the verified tag, commit and credentials", () => {
   const ok = production();
   assert.equal(ok.status, 0, ok.stderr);
-  assert.equal(ok.outputFile, "object=tag-id\ncommit=revision\nid=42\n");
+  assert.equal(
+    ok.outputFile,
+    "software=v1.0.0\nsoftware_commit=revision\nobject=tag-id\ncommit=revision\nid=42\n",
+  );
   assert.match(
     ok.stdout,
     /deploy --name matchstamp --no-bundle --message Matchstamp v1\.0\.0/,
@@ -433,6 +458,9 @@ test("Cloudflare deploys only the current release with the verified tag, commit 
   });
   assert.equal(published.status, 0, published.stderr);
   assert.match(published.stdout, /deploy --name matchstamp/);
+  const publishedPlugin = production({ RELEASE_TAG: plugin.RELEASE_TAG });
+  assert.equal(publishedPlugin.status, 0, publishedPlugin.stderr);
+  assert.match(publishedPlugin.stdout, /deploy --name matchstamp/);
   const invalid: Record<string, string>[] = [
     { RELEASE_TAG: plugin.RELEASE_TAG, LATEST: plugin.RELEASE_TAG },
     { RELEASE_TAG: preview.RELEASE_TAG, LATEST: preview.RELEASE_TAG },
@@ -455,4 +483,43 @@ test("Cloudflare deploys only the current release with the verified tag, commit 
     assert.notEqual(denied.status, 0, JSON.stringify(overrides));
     assert.doesNotMatch(denied.stdout, /deploy --name/);
   }
+});
+
+test("software, plugin and SDK release jobs are mutually exclusive", () => {
+  const sdk = flow("sdk-release");
+  assert.ok(workflow.includes("tags: ['v*']"));
+  assert.ok(pluginWorkflow.includes("tags: ['plugin-*-v*']"));
+  assert.ok(sdk.includes("tags: ['sdk-v*']"));
+  assert.doesNotMatch(workflow, /plugin:pack|packages: write/);
+  assert.doesNotMatch(pluginWorkflow, /ci.yml|package:web|packages: write/);
+  assert.match(pluginWorkflow, /plugin:pack -- --release/);
+  assert.match(pluginWorkflow, /cloudflare.yml/);
+  assert.doesNotMatch(sdk, /gh release|cloudflare|contents: write/);
+  assert.match(
+    sdk,
+    /workflow_dispatch' && inputs.publish[\s\S]*packages: write[\s\S]*npm publish/,
+  );
+  assert.notEqual(
+    release(
+      {},
+      "echo extra > extra.mspkg; sha256sum extra.mspkg >> SHA256SUMS.txt\n",
+    ).status,
+    0,
+  );
+  assert.notEqual(
+    release(
+      plugin,
+      "echo extra > extra.zip; sha256sum extra.zip >> SHA256SUMS.txt\n",
+    ).status,
+    0,
+  );
+});
+
+test("manual site verification selects the published software and plugin combination", () => {
+  const sites = flow("sites");
+  assert.match(sites, /refs\/tags\/plugin-/);
+  assert.match(sites, /releases\/latest/);
+  assert.match(sites, /node tooling\/scripts\/production\.mjs[\s\S]*node scripts\/check-site\.mjs --wait/);
+  assert.match(sites, /GITHUB_REF="refs\/tags\/\$SOFTWARE_TAG"/);
+  assert.doesNotMatch(sites, /CLOUDFLARE_API_TOKEN/);
 });

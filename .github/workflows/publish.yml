@@ -1,0 +1,126 @@
+name: Publish verified release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      object:
+        type: string
+        required: true
+      commit:
+        type: string
+        required: true
+      plugin:
+        type: string
+        default: ''
+      publish:
+        type: boolean
+        required: true
+    outputs:
+      site:
+        value: ${{ jobs.publish.outputs.site }}
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: ${{ inputs.publish && 'Publish verified assets' || 'Prepare release draft' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      site: ${{ steps.release.outputs.site }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.plugin && 'matchstamp-plugin' || 'matchstamp-release' }}
+          path: dist-release
+      - name: Verify assets and create release
+        id: release
+        working-directory: dist-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          EXPECTED_OBJECT: ${{ inputs.object }}
+          EXPECTED_COMMIT: ${{ inputs.commit }}
+          PLUGIN_FILE: ${{ inputs.plugin }}
+          PUBLISH: ${{ inputs.publish }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -f SHA256SUMS.txt && ! -L SHA256SUMS.txt ]]
+          assets=()
+          while read -r digest name; do
+            [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+            [[ "$name" == matchstamp.json || "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*\.(zip|mspkg)$ ]]
+            [[ -f "$name" && ! -L "$name" ]]
+            assets+=("$name")
+          done < SHA256SUMS.txt
+          sha256sum --check --strict SHA256SUMS.txt
+          tag_ref="repos/$GH_REPO/git/ref/tags/$RELEASE_TAG"
+          ref=$(gh api "$tag_ref" --jq '.object | .type + " " + .sha')
+          [[ "${ref#* }" == "$EXPECTED_OBJECT" ]] || { echo "Tag object changed during the build"; exit 1; }
+          notes=(--notes "Matchstamp $RELEASE_TAG。macOS 包使用临时签名，未公证。web.zip 不预装插件。")
+          if [[ "$ref" == tag\ * ]]; then
+            object="repos/$GH_REPO/git/tags/$EXPECTED_OBJECT"
+            ref=$(gh api "$object" --jq '.object | .type + " " + .sha')
+            gh api "$object" --jq '.message' > "$RUNNER_TEMP/release.md"
+            notes=(--notes-file "$RUNNER_TEMP/release.md")
+          elif [[ "$RELEASE_TAG" == plugin-* ]]; then
+            notes=(--notes "独立插件包 ${PLUGIN_FILE%.mspkg}。安装前请核对 SHA-256 和兼容范围。")
+          fi
+          [[ "$ref" == "commit $EXPECTED_COMMIT" ]] || { echo "Tag changed during the build"; exit 1; }
+          options=()
+          prerelease=false
+          if [[ "$RELEASE_TAG" == plugin-* ]]; then
+            [[ "$PLUGIN_FILE" =~ ^[a-z][a-z0-9-]*-[0-9]+\.[0-9]+\.[0-9]+\.mspkg$ ]]
+            [[ "$(awk -v name="$PLUGIN_FILE" '$2 == name {n++} END {print n+0}' SHA256SUMS.txt)" == 1 ]]
+            [[ "${#assets[@]}" == 1 && "${assets[0]}" == "$PLUGIN_FILE" ]]
+            title="Matchstamp · ${PLUGIN_FILE%.mspkg}"
+            options+=(--latest=false)
+          else
+            [[ "$RELEASE_TAG" == v* && -z "$PLUGIN_FILE" ]]
+            [[ "$(awk '$2 == "matchstamp.json" {n++} END {print n+0}' SHA256SUMS.txt)" == 1 ]]
+            [[ "${#assets[@]}" == 5 ]]
+            for suffix in windows-x64 macos-arm64 macos-x64 web; do
+              file="Matchstamp-${RELEASE_TAG#v}-$suffix.zip"
+              [[ "$(awk -v name="$file" '$2 == name {n++} END {print n+0}' SHA256SUMS.txt)" == 1 ]]
+            done
+            title="Matchstamp $RELEASE_TAG"
+            if [[ "${RELEASE_TAG%%+*}" == *-* ]]; then
+              prerelease=true
+              options+=(--prerelease)
+            fi
+          fi
+          assets+=(SHA256SUMS.txt)
+          releases="repos/$GH_REPO/releases"
+          find_release() {
+            gh api --paginate "$releases?per_page=100" --jq '.[] | [.tag_name, .id, .draft, .prerelease] | @tsv' |
+              awk -F '\t' -v tag="$RELEASE_TAG" '$1 == tag {print $2, $3, $4}'
+          }
+          record=$(find_release)
+          if [[ -z "$record" ]]; then
+            gh release create "$RELEASE_TAG" --verify-tag --draft \
+              --title "$title" "${options[@]}" "${notes[@]}" "${assets[@]}"
+            record=$(find_release)
+          fi
+          if [[ ! "$record" =~ ^([0-9]+)\ true\ $prerelease$ ]]; then
+            echo "Expected one matching draft for $RELEASE_TAG. Check existing releases."; exit 1
+          fi
+          id=${BASH_REMATCH[1]}
+          expected=$(sha256sum "${assets[@]}" | awk '{sub(/^\*/, "", $2); print $2 "\tuploaded\tsha256:" $1}' | LC_ALL=C sort)
+          actual=$(gh api --paginate "$releases/$id/assets?per_page=100" --jq '.[] | [.name, .state, .digest] | @tsv' | LC_ALL=C sort)
+          [[ "$actual" == "$expected" ]] || { echo "Draft assets differ from verified files for $RELEASE_TAG"; exit 1; }
+          [[ "$(gh api "$tag_ref" --jq '.object.sha')" == "$EXPECTED_OBJECT" ]] || { echo "Tag changed during upload"; exit 1; }
+          echo "Verified draft $id for $RELEASE_TAG"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$PUBLISH" == true ]]; then
+            gh release edit "$RELEASE_TAG" --draft=false --tag "$RELEASE_TAG" --verify-tag "${options[@]}"
+            if [[ "$prerelease" == false ]]; then
+              echo "site=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+            fi
+          fi

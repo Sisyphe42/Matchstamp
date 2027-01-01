@@ -1,0 +1,143 @@
+name: Plugin release
+
+on:
+  push:
+    tags: ['plugin-*-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag when running from main. Leave blank on a tag.
+        type: string
+        required: false
+      draft:
+        description: Create or verify a draft for the selected tag
+        type: boolean
+        default: false
+      publish:
+        description: Publish the verified release for the selected tag
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Check release tag
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      name: ${{ steps.target.outputs.name }}
+      object: ${{ steps.tag.outputs.object }}
+      commit: ${{ steps.tag.outputs.commit }}
+      plugin: ${{ steps.tag.outputs.plugin }}
+      id: ${{ steps.tag.outputs.id }}
+    steps:
+      - id: target
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+          DRAFT: ${{ inputs.draft }}
+          PUBLISH: ${{ inputs.publish }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$DRAFT" == true && "$PUBLISH" == true ]]; then
+            echo "Select either draft or publish"; exit 1
+          fi
+          if [[ "$GITHUB_REF_TYPE" == tag && -z "$REQUESTED_TAG" ]]; then
+            tag=$GITHUB_REF_NAME
+          elif [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag=$REQUESTED_TAG
+          else
+            echo "Select one tag, directly or from main"; exit 1
+          fi
+          [[ "$tag" =~ ^plugin-[a-z][a-z0-9-]*-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid release tag"; exit 1; }
+          echo "name=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.target.outputs.name }}
+          persist-credentials: false
+      - id: tag
+        env:
+          RELEASE_TAG: ${{ steps.target.outputs.name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag_ref="refs/tags/$RELEASE_TAG"
+          object=$(git rev-parse --verify "$tag_ref")
+          commit=$(git rev-parse HEAD)
+          [[ "$(git rev-parse "$tag_ref^{commit}")" == "$commit" ]]
+          if [[ "$GITHUB_REF_TYPE" == tag && "$commit" != "$GITHUB_SHA" ]]; then
+            echo "Tag changed before checkout"; exit 1
+          fi
+          GITHUB_REF="$tag_ref" node scripts/check-release.mjs
+          echo "object=$object" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  packages:
+    name: Verify plugin distribution
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.validate.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:compat
+      - env:
+          PLUGIN_ID: ${{ needs.validate.outputs.id }}
+          PLUGIN_FILE: ${{ needs.validate.outputs.plugin }}
+        run: |
+          set -euo pipefail
+          npm run plugin:pack -- --release "$PLUGIN_ID"
+          cd dist-plugins
+          mv "${PLUGIN_FILE%.mspkg}.SHA256SUMS.txt" SHA256SUMS.txt
+          sha256sum --check --strict SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: matchstamp-plugin
+          path: |
+            dist-plugins/*.mspkg
+            dist-plugins/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: github.event_name == 'push' || inputs.draft || inputs.publish
+    needs: [validate, packages]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      tag: ${{ needs.validate.outputs.name }}
+      object: ${{ needs.validate.outputs.object }}
+      commit: ${{ needs.validate.outputs.commit }}
+      publish: ${{ inputs.publish || false }}
+      plugin: ${{ needs.validate.outputs.plugin }}
+
+  production:
+    needs: [validate, publish]
+    if: needs.publish.outputs.site != ''
+    permissions:
+      checks: read
+      contents: read
+      deployments: write
+    uses: ./.github/workflows/cloudflare.yml
+    with:
+      tag: ${{ needs.publish.outputs.site }}
+      commit: ${{ needs.validate.outputs.commit }}
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
