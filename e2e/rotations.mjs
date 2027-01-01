@@ -262,9 +262,9 @@ export async function checkWebRotations(browser, hosted) {
   p.setDefaultTimeout(9000);
   p.on("pageerror", (e) => errors.push(e.message));
   await p.clock.install({ time: edge - 120000 });
+  await p.clock.pauseAt(edge - 30000);
   const navigation = webNavigation(hosted);
   await p.goto(site, navigation);
-  await p.clock.pauseAt(edge - 30000);
   const open = () => button(p, "日程").click();
   expect(calls).toBe(0);
   await open();
