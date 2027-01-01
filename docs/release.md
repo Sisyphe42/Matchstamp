@@ -185,9 +185,13 @@ git push origin refs/tags/v1.0.0
 
 [插件发行工作流](../.github/workflows/plugin-release.yml)只接受 `plugin-<id>-v<插件版本>`，例如 `plugin-example-v1.2.0`。版本取自该插件的清单，保留 ID、名称和模块运行模式。用 `npm run plugin:pack -- --release <id>` 打包，只发布该插件的 `.mspkg` 和对应的 `SHA256SUMS.txt`。采用相同的草稿和手动授权流程。发布时保留 `--latest=false`，由插件发布触发[正式站组合构建](cloudflare-workers.md#自动部署和重试)。
 
-首次切换到独立发行时，建议在新软件成为 Latest 前，先为发行清单中的每个插件发布一个兼容新软件的独立版本。旧软件附带的插件包只供旧版正式站过渡使用。缺少独立版本时，新桌面版无法在线安装对应插件，新软件的正式站部署也会停止。补齐插件后，最后一个兼容插件的正式发布会再次触发部署，无需重发软件。
+首次切换到独立发行时，建议在新软件成为 Latest 前，先为发行清单中的每个插件发布一个兼容新软件的独立版本。新软件的正式站部署需要兼容的独立插件版本。补齐插件后，最后一个兼容插件的正式发布会再次触发部署，无需重发软件。
 
-客户端按插件 ID 查询候选，逐个读取标签下的清单，在下载前检查软件与档案版本，跳过草稿、预发布和不兼容版本。按版本从高到低查找，下载凭证在内存保留 15 分钟，安装前再次验证包、摘要和兼容性。本地插件目录不访问远端。旧软件与已发布的附件保持原样，使用旧标签规则的客户端需升级软件或手动上传兼容包。
+桌面版[联网安装与更新](../server/catalogUpdates.ts)按插件 ID 从高到低检查独立正式版，跳过草稿、预发布和不兼容版本。若没有可用的独立版本，再依次检查拆分前的 `v1.0.1` 和 `v1.0.0`。只读取这两个历史发行，按附件名和同一标签的插件清单确定插件版本。新软件的发行附件不参与选包。
+
+两种来源均须核对软件和档案兼容范围、发布附件大小、摘要及 `SHA256SUMS.txt`，安装前复验包内容并由用户确认。网络请求或完整性校验出错时停止。本机镜像只读指定目录。下载凭证在内存保留 15 分钟。
+
+运行 `npm run plugin:update:test` 验证无独立标签时的首次安装和重新加载。Windows 打包后，可手动运行 `npm run window:test -- --online`。它在隔离数据目录中连接公开发行源，不传 `--plugin-dir`，核对审查页的摘要，自动确认安装并检查释放窗口后能重新加载。常规 CI 使用本地包和模拟响应。
 
 ### 独立发布 SDK
 
@@ -202,6 +206,7 @@ git push origin refs/tags/v1.0.0
 - [Apple · WKWebsiteDataStore](https://developer.apple.com/documentation/webkit/wkwebsitedatastore)、[init(forIdentifier:)](https://developer.apple.com/documentation/webkit/wkwebsitedatastore/init%28foridentifier%3A%29) 与 [Bundle types](https://developer.apple.com/library/archive/documentation/CoreFoundation/Conceptual/CFBundles/BundleTypes/BundleTypes.html) 说明持久存储和应用包结构，macOS 以应用包启动，释放视图时只清理缓存。
 
 - [GitHub · Working with the npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) 说明小写作用域与工作流令牌权限，因此将 SDK 单独打包，仅发布任务授予包写权限。
+- [Matchstamp v1.0.1](https://github.com/Sisyphe42/Matchstamp/releases/tag/v1.0.1) 和 [Matchstamp v1.0.0](https://github.com/Sisyphe42/Matchstamp/releases/tag/v1.0.0) 的正式附件包含分拆前的插件包与摘要。保留这两处只读来源，让尚未独立发版的兼容插件仍可安装。
 - [GitHub · Repository contents](https://docs.github.com/en/rest/repos/contents#get-repository-content) 说明按 ref 读取文件内容的格式。按插件标签读取清单，避免用宿主版本推断兼容性。
 - [GitHub · Contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) 说明工作流提交与触发提交的差异，部署选择器取自工作流提交，软件始终取自 Latest。
 

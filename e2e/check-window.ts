@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
+import { parseArgs } from "node:util";
 import { chromium, expect } from "@playwright/test";
 import packageInfo from "../package.json" with { type: "json" };
 import { packPluginPackage, vaultSchemaVersion } from "../sdk/v3";
@@ -14,11 +15,19 @@ import {
   waitForWorkspace,
 } from "./test-host";
 
-const work = await mkdtemp(join(tmpdir(), "matchstamp-window-"));
 const windows = process.platform === "win32";
+const {
+  values: { online },
+} = parseArgs({
+  options: { online: { type: "boolean", default: false } },
+});
+if (online && !windows) throw new Error("联网窗口验收需要 Windows WebView2。");
+const work = await mkdtemp(join(tmpdir(), "matchstamp-window-"));
+process.env.MATCHSTAMP_AI_SETTINGS_DIR = work;
+process.env.MATCHSTAMP_DESKTOP_DIR = work;
 const port = await availablePort();
 const debug = ["http:", "", "127.0.0.1:" + port].join("/");
-const app = await desktop();
+const app = await desktop(0, online ? null : undefined);
 const dir = resolve("test-results/desktop");
 const shell = spawn(
   join(dir, windows ? "Matchstamp.Window.exe" : "Matchstamp.Window"),
@@ -28,7 +37,6 @@ const shell = spawn(
     cwd: dir,
     env: {
       ...process.env,
-      MATCHSTAMP_DESKTOP_DIR: work,
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=" + port,
     },
   },
@@ -65,7 +73,7 @@ try {
     expect(bounds.width).toBeLessThanOrEqual(bounds.availableWidth);
     expect(bounds.height).toBeLessThanOrEqual(bounds.availableHeight);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await installClientPlugin(page, app.origin);
+    await installClientPlugin(page, app.origin, online);
     await page.waitForFunction(
       () =>
         (

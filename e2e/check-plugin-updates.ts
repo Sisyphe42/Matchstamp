@@ -143,7 +143,11 @@ const futureState = await official(
   true,
 );
 const initial = asRelease(base, { sha256: item.sha256, bytes: original });
-let release = initial;
+const archived = {
+  ...initial,
+  release: { ...initial.release, tag_name: "v1.0.1" },
+};
+let release = archived;
 let urlPackage = await sandbox("1.0.0");
 let corrupt = false;
 let pause = false;
@@ -164,13 +168,15 @@ const mock: typeof fetch = async (input, options) => {
       return Response.json({ encoding:"base64", content:Buffer.from(release.definition).toString("base64") });
     if (url.pathname.endsWith("/git/matching-refs/tags/" + prefix))
       return Response.json(
-        release ? [{ ref: "refs/tags/" + release.release.tag_name }] : [],
+        release !== archived ? [{ ref: "refs/tags/" + release.release.tag_name }] : [],
       );
     if (
       release &&
       url.pathname.endsWith("/releases/tags/" + release.release.tag_name)
     )
       return Response.json(release.release);
+    if (url.pathname.includes("/releases/tags/v"))
+      return new Response(null, { status: 404 });
   }
   if (release && url.hostname === "github.com") {
     if (url.pathname.endsWith("/SHA256SUMS.txt"))
@@ -264,6 +270,20 @@ try {
   const address = app.server.address();
   assert.ok(address && typeof address !== "string");
   const origin = originFor(address.port);
+  const firstRun = await browser.newPage();
+  await installClientPlugin(firstRun, origin);
+  await firstRun.reload();
+  await waitForWorkspace(firstRun);
+  await expect(
+    firstRun.locator("#matchstamp-plugin-style-" + item.id),
+  ).toBeAttached();
+  assert.ok(
+    requested.at(-1)?.endsWith("/releases/download/v1.0.1/" + item.file),
+  );
+  await firstRun.close();
+  console.log("独立标签为空时，已从历史正式附件安装插件并重新加载。");
+  release = initial;
+  requested.length = 0;
   const page = await browser.newPage({
     reducedMotion: "reduce",
     viewport: { width: 1280, height: 840 },

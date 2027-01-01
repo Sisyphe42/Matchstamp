@@ -11,7 +11,7 @@
 
 - 应用版本统一取自根目录 [package.json](package.json) 的 `version`。[前端构建](vite.config.ts)只注入版本字符串，[软件设置](src/AppSettings.tsx)显示时添加 `v` 前缀。[MCP 服务](mcp/tools.ts)握手和 [Windows 文件属性](scripts/desktop/windows.ts)使用原始版本号。修改后重新构建各版本，保持档案、模型配置和插件协议各自的版本标识。
 - [软件](.github/workflows/release.yml)、[内置插件](.github/workflows/plugin-release.yml)与 [SDK](.github/workflows/sdk-release.yml) 独立发布。软件只含桌面包、无预装插件的 web.zip、Scoop 清单和摘要。插件按自身版本独立建稿，清单声明宿主范围。SDK 版本来自 [SDK 包](sdk/package.json)，只发 GitHub Packages。
-- [发行工作流](docs/release.md#github-release)始终构建已验证的标签提交。软件或插件标签通过验收后自动创建草稿，只有取得单独的正式发布授权才可手动选择 `publish`。从 `main` [补建或核对草稿](docs/release.md#从主分支恢复发布)时指定已有标签，不移动标签、不覆盖已有说明或附件。发布任务只处理经过校验的附件和远端附注，独立插件发布保留 `--latest=false`。联网首装和更新只使用已发布的兼容插件，本地验收镜像的版本不能限制线上选包。修改流程时同步运行[发布回归](tests/release-workflow.test.ts)和版本检查。
+- [发行工作流](docs/release.md#github-release)始终构建已验证的标签提交。软件或插件标签通过验收后自动创建草稿，只有取得单独的正式发布授权才可手动选择 `publish`。从 `main` [补建或核对草稿](docs/release.md#从主分支恢复发布)时指定已有标签，不移动标签、不覆盖已有说明或附件。发布任务只处理经过校验的附件和远端附注，独立插件发布保留 `--latest=false`。联网首装和更新优先使用独立发布的兼容插件，缺少可用版本时只允许[拆分前的已发布附件](docs/release.md#独立发布插件)作为过渡来源。本地验收镜像的版本不能限制线上选包。修改流程时同步运行[发布回归](tests/release-workflow.test.ts)和版本检查。
 
 ## 单仓库的依赖边界
 

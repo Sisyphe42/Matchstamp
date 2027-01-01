@@ -17,6 +17,30 @@ import {
 import { pluginTagPrefix } from "../distribution/catalog";
 export { pluginTagPrefix };
 
+const archivedTags = ["v1.0.1", "v1.0.0"];
+
+function archivedVersion(assets: unknown, id: string) {
+  if (!Array.isArray(assets)) throw new UpdateError("无法核对历史插件附件。");
+  const start = id + "-";
+  const end = ".mspkg";
+  let version: string | undefined;
+  for (const item of assets) {
+    const file = item?.name;
+    if (
+      typeof file !== "string" ||
+      !file.startsWith(start) ||
+      !file.endsWith(end)
+    )
+      continue;
+    const value = file.slice(start.length, -end.length);
+    if (value.length > 100 || !stableVersionPattern.test(value)) continue;
+    if (version !== undefined)
+      throw new UpdateError("无法确认唯一的历史插件包。");
+    version = value;
+  }
+  return version;
+}
+
 type Offer = {
   tag: string;
   entry: CatalogEntry;
@@ -46,9 +70,13 @@ async function findRelease(
       versions.push(version);
   }
   versions.sort((a, b) => (a === b ? 0 : hasNewerRelease(a, b) ? 1 : -1));
+  const candidates = [
+    ...versions.map((version) => ({ tag: prefix + version, version })),
+    ...archivedTags.map((tag) => ({ tag, version: undefined })),
+  ];
   let unsupported: Error | undefined;
-  for (const version of versions) {
-    const tag = prefix + version;
+  for (const candidate of candidates) {
+    const { tag } = candidate;
     const release = await releaseMetadata(
       "releases/tags/" + encodeURIComponent(tag),
       signal,
@@ -67,6 +95,9 @@ async function findRelease(
       throw new UpdateError("无法核对插件发行标签。");
     }
     if (release.draft !== false || release.prerelease !== false) continue;
+    const assets = "assets" in release ? release.assets : null;
+    const version = candidate.version ?? archivedVersion(assets, pinned.id);
+    if (version === undefined) continue;
     const source = await releaseMetadata(
       "contents/plugins/" +
         encodeURIComponent(pinned.id) +
@@ -103,7 +134,6 @@ async function findRelease(
       unsupported ??= error;
       continue;
     }
-    const assets = "assets" in release ? release.assets : null;
     const file = pinned.id + "-" + version + ".mspkg";
     const archive = asset(assets, file, DEFAULT_MAX_COMPRESSED_BYTES);
     return {

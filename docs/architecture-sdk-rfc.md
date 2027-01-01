@@ -59,7 +59,7 @@ Matchstamp 的宿主管理游戏选择、档案、权限、插件安装与共享
 - 载荷结构：`{ formatVersion: 1, manifest, integrity, files }`，其中 `files` 为规范相对 POSIX 路径到 Base64 的映射，`integrity` 为相对路径到原始字节小写 hex SHA-256 的映射。
 - 校验规则：校验魔数、压缩/解压大小上限（默认 32 MiB / 64 MiB）、文件数上限（1024）、禁止 `..` / 前导 `/` / `\` / 控制字符 / 原型键、逐文件复算 SHA-256 并比对、拒绝多出或缺失文件、按 `apiVersion` 校验清单（支持 v1/v2 与 v3）。
 - 独立打包 CLI：`npm run plugin:pack -- <pluginIdOrDir> [--out <dir>]`，生成 `.mspkg` 与 `.SHA256SUMS.txt` 并立即自校验。
-- 桌面版的[发行列表](../src/host/registry/catalog.ts)只包含确认过的版本、大小、文件名和摘要。[本机下载](../server/catalogDownload.ts)从对应软件标签读取附件，或从指定本机目录读取并校验。
+- 桌面版的[发行列表](../src/host/registry/catalog.ts)只包含确认过的版本、大小、文件名和摘要。[联网选包](../server/catalogUpdates.ts)优先选择独立插件正式版，必要时核对[拆分前的公开附件](release.md#独立发布插件)。[本机镜像](../server/catalogDownload.ts)只从指定目录读取并校验。
 - 三个外部安装通道
   1. **本地上传**：文件选择器读取 `.mspkg` → 审查弹窗（权限、联网域名、SHA-256）→ 确认写入 `matchstamp-plugins`。
   2. **开发目录同步**：浏览器支持 `showDirectoryPicker()` 目录句柄同步与变更检测；本机服务提供 `POST /__matchstamp/plugins/dev-sync` 监听/打包返回并支持热重载。

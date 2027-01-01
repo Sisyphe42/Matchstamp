@@ -384,8 +384,126 @@ test("catalog skips incompatible newer tags without downloading package bytes", 
   }
 });
 
+const archived = { ...info, tag_name: "v1.0.1" };
+
+test("first install resolves a verified archive when no independent plugin has shipped", async () => {
+  const calls: string[] = [];
+  const source = catalogUpdates(async (input, options) => {
+    const url = new URL(String(input));
+    calls.push(url.pathname);
+    assert.equal(options?.credentials, "omit");
+    if (url.pathname.endsWith("/matching-refs/tags/" + prefix))
+      return Response.json([]);
+    if (url.pathname.endsWith("/releases/tags/" + archived.tag_name))
+      return Response.json({
+        ...archived,
+        assets: [
+          uploaded("software.zip", bytes),
+          uploaded(entry.id + "-extra-9.0.0.mspkg", bytes),
+          ...archived.assets,
+        ],
+      });
+    if (url.pathname.endsWith("/plugins/" + entry.id + "/plugin.json")) {
+      assert.equal(url.searchParams.get("ref"), archived.tag_name);
+      return metadataFor("1.10.0");
+    }
+    assert.equal(url.hostname, "github.com");
+    assert.equal(options?.redirect, "manual");
+    const path =
+      "/" +
+      packageInfo.distribution.repository +
+      "/releases/download/" +
+      archived.tag_name +
+      "/";
+    if (url.pathname === path + sumsName) return new Response(hashFile);
+    assert.equal(url.pathname, path + nextFile);
+    return new Response(Buffer.from(nextPackage.bytes));
+  });
+  const snapshot = {
+    ...entry,
+    version: "8.0.0",
+    file: entry.id + "-8.0.0.mspkg",
+  };
+  const offer = await source.check(snapshot, signal);
+  assert.equal(calls.length, 3);
+  assert.equal(offer.version, "1.10.0");
+  assert.equal(offer.file, nextFile);
+  assert.equal(offer.sha256, nextPackage.sha256);
+  await assert.rejects(
+    source.download(entry.id, snapshot.sha256, signal),
+    /过期/,
+  );
+  assert.deepEqual(
+    new Uint8Array(await source.download(entry.id, offer.sha256, signal)),
+    nextPackage.bytes,
+  );
+  assert.equal(calls.length, 5);
+});
+
+test("only known published archives with a matching compatible manifest may serve a package", async () => {
+  const fallback = (release: unknown, version = "1.10.0", minHost = "0.0.0") =>
+    catalogUpdates(async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname.includes("/matching-refs/"))
+        return Response.json([{ ref: "refs/tags/" + prefix + "2.0.0" }]);
+      if (url.pathname.endsWith("/releases/tags/" + prefix + "2.0.0"))
+        return Response.json({ ...info, tag_name: prefix + "2.0.0" });
+      if (url.pathname.endsWith("/releases/tags/v1.0.1"))
+        return Response.json(release);
+      if (url.pathname.endsWith("/releases/tags/v1.0.0"))
+        return new Response(null, { status: 404 });
+      if (url.pathname.includes("/contents/")) {
+        if (url.searchParams.get("ref") === prefix + "2.0.0")
+          return metadataFor("2.0.0", "9999.0.0");
+        assert.equal(url.searchParams.get("ref"), archived.tag_name);
+        return metadataFor(version, minHost);
+      }
+      if (url.pathname.endsWith("/" + sumsName)) return new Response(hashFile);
+      assert.equal(url.pathname.endsWith("/" + nextFile), true);
+      return new Response(Buffer.alloc(nextPackage.bytes.length));
+    });
+  const updates = fallback(archived);
+  const available = await updates.check(entry, signal);
+  assert.equal(available.version, "1.10.0");
+  await assert.rejects(
+    updates.download(entry.id, available.sha256, signal),
+    /校验/,
+  );
+  for (const unavailable of [
+    { ...archived, draft: true },
+    { ...archived, prerelease: true },
+    { ...archived, assets: [archived.assets[1]] },
+  ])
+    await assert.rejects(
+      fallback(unavailable).check(entry, signal),
+      /请先更新软件/,
+    );
+  await assert.rejects(
+    fallback(archived, "1.10.0", "9999.0.0").check(entry, signal),
+    /请先更新软件/,
+  );
+  await assert.rejects(
+    fallback(archived, "1.0.1").check(entry, signal),
+    /发行版本不符/,
+  );
+  for (const invalid of [
+    { ...archived, tag_name: "v9.0.0" },
+    { ...archived, assets: [...archived.assets, archived.assets[0]] },
+    { ...archived, assets: [archived.assets[0]] },
+    {
+      ...archived,
+      assets: [{ ...archived.assets[0], digest: null }, archived.assets[1]],
+    },
+  ])
+    await assert.rejects(fallback(invalid).check(entry, signal));
+});
+
 test("catalog never substitutes an unpublished build for a verified release", async () => {
-  const noUpdates = catalogUpdates(async () => Response.json([]));
+  const noUpdates = catalogUpdates(async (input) =>
+    new URL(String(input)).pathname.includes("/matching-refs/")
+      ? Response.json([])
+      : new Response(null, { status: 404 }),
+  );
   await assert.rejects(noUpdates.check(entry, signal), /正式插件包/);
   const releases = (
     metadata: unknown,

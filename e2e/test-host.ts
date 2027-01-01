@@ -4,6 +4,7 @@ import { createServer as reservePort } from "node:net";
 import { resolve } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { createServer, preview } from "vite";
+import { catalogPath } from "../src/host/registry/catalog";
 import { buildClient, buildRuntime, desktopExecutable } from "../scripts/desktop/build";
 import { createRuntimeServer, host, originFor } from "../mcp/server";
 
@@ -19,19 +20,17 @@ export async function availablePort() {
 
 export async function desktop(
   port = 0,
-  directory = resolve("dist-plugins"),
+  directory: string | null = resolve("dist-plugins"),
   executable = desktopExecutable,
 ) {
   if (!port) port = await availablePort();
-  const child = spawn(
-    executable,
-    ["--no-open", "--port", String(port), "--plugin-dir", directory],
-    {
-      windowsHide: true,
-      env: { ...process.env, MATCHSTAMP_TEST_HEADLESS: "1" },
-      stdio: ["ignore", "pipe", "inherit"],
-    },
-  );
+  const args = ["--no-open", "--port", String(port)];
+  if (directory !== null) args.push("--plugin-dir", directory);
+  const child = spawn(executable, args, {
+    windowsHide: true,
+    env: { ...process.env, MATCHSTAMP_TEST_HEADLESS: "1" },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
   const exit = once(child, "exit");
   const stop = async () => {
     child.kill();
@@ -58,14 +57,32 @@ export async function waitForWorkspace(page: Page) {
   });
 }
 
-export async function installClientPlugin(page: Page, origin: string) {
+export async function installClientPlugin(
+  page: Page,
+  origin: string,
+  online = false,
+) {
   await page.goto(origin);
-  await page
-    .locator("[data-catalog-entry] button")
-    .first()
-    .click({ timeout: 30_000 });
+  const button = page.locator("[data-catalog-entry] button").first();
   const review = page.getByRole("dialog", { name: "审查并安装插件" });
-  await expect(review).toBeVisible({ timeout: 30_000 });
+  if (online) {
+    await expect(button).toBeVisible({ timeout: 30_000 });
+    const [response] = await Promise.all([
+      page.waitForResponse(origin + catalogPath + "/check", {
+        timeout: 40_000,
+      }),
+      button.click(),
+    ]);
+    const offer = await response.json();
+    expect(offer.published, offer.error).toBe(true);
+    await expect(review).toContainText(offer.entry.sha256, {
+      timeout: 110_000,
+    });
+    console.log("已核对公开插件包", offer.entry.file, offer.entry.sha256);
+  } else {
+    await button.click({ timeout: 30_000 });
+    await expect(review).toBeVisible({ timeout: 30_000 });
+  }
   const submit = review.getByRole("button", { name: "确认安装" });
   await expect(submit).toBeDisabled();
   await review.getByRole("checkbox").check();
