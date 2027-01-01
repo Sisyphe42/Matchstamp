@@ -55,6 +55,25 @@ try {
   await expect(page.locator("[data-catalog-entry]")).toHaveCount(0);
   await expect(page.locator(".pluginSetup")).not.toContainText(name);
   await expect(page.locator(".pluginSetup")).toContainText("自动清理");
+  const language = page.locator("#app-language");
+  await language.selectOption("en");
+  await expect(language).toHaveAccessibleName("App language");
+  await expect(
+    page.getByRole("heading", { name: "Choose a game" }),
+  ).toBeVisible();
+  await expect(page.locator(".pluginSetup")).toContainText(
+    "may automatically clear site data",
+  );
+  await expect(button("Add game")).toBeVisible();
+  await expect(button("Check for updates")).toBeVisible();
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(language).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  await page.setViewportSize(viewport);
+  await language.selectOption("zh-CN");
   expect(checks).toBe(0);
   await button("检查更新").click();
   const update = page.getByRole("dialog", { name: "软件更新" });

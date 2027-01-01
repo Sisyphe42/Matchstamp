@@ -273,6 +273,11 @@ async function exerciseUpgrade() {
         timeout: 15_000,
       })
       .toBe(false);
+    const language = page.locator("#app-language");
+    await language.selectOption("en");
+    await expect(button("Quit desktop app")).toBeVisible();
+    await expect(button("Check for updates")).toBeVisible();
+    await language.selectOption("zh-CN");
     const quit = button("退出本机程序");
     await expect(quit).toBeVisible();
     const denied = await fetch(origin + "/__matchstamp/updates/quit", {

@@ -117,6 +117,16 @@ try {
   await expect(panel).toBeVisible();
   assert.equal(requests.length, 0);
   assert.ok(!(await view.content()).includes(secret));
+  const language = view.locator("#app-language");
+  await language.selectOption("en");
+  await expect(button("Enable MCP")).toBeVisible();
+  await expect(button("Connect built-in AI")).toBeVisible();
+  await button("Model settings").click();
+  const modelSettings = view.getByRole("dialog", { name: "Model settings" });
+  await expect(modelSettings.getByLabel("Model ID")).toBeVisible();
+  await view.keyboard.press("Escape");
+  await expect(modelSettings).toHaveCount(0);
+  await language.selectOption("zh-CN");
   await checkModelSettings(view, origin, output, secret);
   await button("连接内置 AI").click();
   await expect(panel).toContainText("test-vision");

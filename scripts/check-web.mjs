@@ -33,6 +33,8 @@ for (const value of [
   "X-Matchstamp-Update",
   "退出本机程序",
   "取消下载",
+  "Quit desktop app",
+  "Cancel download",
   "X-Matchstamp-Local-Key",
 ]) {
   assert(!html.includes(value), "网页版包含本机同步入口 " + value);
