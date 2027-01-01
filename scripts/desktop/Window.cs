@@ -43,17 +43,24 @@ sealed class MatchstampWindow : Form {
         }
     }
 
+    static Rectangle InitialBounds(Rectangle area) {
+        int width = Math.Max(Math.Min(area.Width - 32, 1360), (int)Math.Round(area.Width * .92));
+        int height = Math.Max(Math.Min(area.Height - 32, 920), (int)Math.Round(area.Height * .92));
+        return new Rectangle(area.Left + (area.Width - width) / 2,
+            area.Top + (area.Height - height) / 2, width, height);
+    }
+
     MatchstampWindow(Uri address, string directory, string version) {
         home = address;
         profile = directory;
         Text = "Matchstamp";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        StartPosition = FormStartPosition.CenterScreen;
+        StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96,96);
-        MinimumSize = new Size(560,440);
-        var area = Screen.PrimaryScreen.WorkingArea;
-        Size = new Size(Math.Min(area.Width - 32, 1360), Math.Min(area.Height - 32, 920));
+        var area = Screen.FromPoint(Cursor.Position).WorkingArea;
+        MinimumSize = new Size(Math.Min(560, area.Width), Math.Min(440, area.Height));
+        Bounds = InitialBounds(area);
         tray = new NotifyIcon { Icon = Icon, Text = Text, Visible = true };
         menu = new TrayPanel(tray, version, async action => {
             if (action == TrayAction.Quit) await Release(true);

@@ -23,7 +23,12 @@ import WebKit
         window.delegate = self
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 560, height: 440)
-        window.center()
+        if let area = (NSScreen.main ?? window.screen)?.visibleFrame {
+            let width = max(min(area.width - 32, 1360), (area.width * 0.92).rounded())
+            let height = max(min(area.height - 32, 920), (area.height * 0.92).rounded())
+            let frame = NSRect(x: area.midX - width / 2, y: area.midY - height / 2, width: width, height: height)
+            window.setFrame(frame, display: false)
+        }
         let icon = NSImage(contentsOfFile: "icon.png")
         NSApp.applicationIconImage = icon
         icon?.size = NSSize(width: 18, height: 18)

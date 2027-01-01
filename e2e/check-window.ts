@@ -54,6 +54,16 @@ try {
   if (windows) {
     const browser = await chromium.connectOverCDP(debug);
     const page = browser.contexts()[0].pages()[0];
+    const bounds = await page.evaluate(() => ({
+      width: innerWidth,
+      height: innerHeight,
+      availableWidth: screen.availWidth,
+      availableHeight: screen.availHeight,
+    }));
+    expect(bounds.width).toBeGreaterThanOrEqual(bounds.availableWidth * 0.92 - 40);
+    expect(bounds.height).toBeGreaterThanOrEqual(bounds.availableHeight * 0.92 - 72);
+    expect(bounds.width).toBeLessThanOrEqual(bounds.availableWidth);
+    expect(bounds.height).toBeLessThanOrEqual(bounds.availableHeight);
     await page.setViewportSize({ width: 1280, height: 800 });
     await installClientPlugin(page, app.origin);
     await page.waitForFunction(
