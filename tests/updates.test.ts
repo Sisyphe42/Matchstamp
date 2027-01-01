@@ -23,6 +23,7 @@ import { checkRelease, downloadRelease } from "../mcp/update-release";
 import { hasNewerRelease, newerSitePlugins } from "../src/updateVersion";
 import { scoopManifest } from "../scripts/scoop";
 import { scoopManaged } from "../mcp/scoop";
+import { windowsDirectory } from "../mcp/directories";
 
 const signal = new AbortController().signal;
 const target = "macos-arm64";
@@ -246,12 +247,25 @@ test("Scoop reuses the versioned Windows ZIP and only offers a read-only update 
   assert.equal(win.hash, sha(zip));
   assert.deepEqual(Object.keys(manifest.architecture), ["64bit"]);
   assert.equal(manifest.bin, "Matchstamp.exe");
+  assert.equal(manifest.persist, "data");
   const dir = await mkdtemp(join(tmpdir(), "matchstamp-managed-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const exe = join(dir, manifest.bin);
   assert.equal(scoopManaged(exe), false);
+  const local = join(dir, "local");
+  assert.equal(windowsDirectory(exe, local), join(local, "Matchstamp"));
   await writeFile(join(dir, "scoop-install.json"), "{}");
   assert.equal(scoopManaged(exe), true);
+  assert.equal(windowsDirectory(exe, local), join(dir, manifest.persist));
+  assert.equal(windowsDirectory(join(dir, "node.exe"), local), join(local, "Matchstamp"));
+  const old = join(dir, "apps", "matchstamp", "0.9.0");
+  await mkdir(old, { recursive: true });
+  await writeFile(join(old, "install.json"), "{}");
+  await writeFile(join(old, "manifest.json"), "{}");
+  assert.equal(
+    windowsDirectory(join(old, manifest.bin), local),
+    join(dir, "persist", "matchstamp", "data"),
+  );
   let requests = 0;
   const handler = desktopUpdates(target, undefined, async () => {
     requests++;

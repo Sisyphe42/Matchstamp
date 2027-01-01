@@ -642,6 +642,12 @@
   border: 1px solid var(--line);
 }
 
+.settingInfo > .desktopDirectory {
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  user-select: text;
+}
+
 .settingsMetricStrip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

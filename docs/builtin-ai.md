@@ -50,7 +50,7 @@ Matchstamp 在提供页面的同一端口转发一次复盘请求。它不安装
 
 ### 配置和密钥的保存范围
 
-前端保存的配置优先于环境配置。Windows 默认保存在 `%LOCALAPPDATA%\Matchstamp\ai.json`，其他系统默认保存在 `~/.config/matchstamp/ai.json`。测试进程可通过 `MATCHSTAMP_AI_SETTINGS_DIR` 指定独立目录。文件不会随档案备份或删除，浏览器不把密钥写入应用存储。
+前端保存的配置优先于环境配置。Windows 将 `ai.json` 保存在[当前安装渠道的数据目录](release.md#windows-数据目录)，其他系统默认保存在 `~/.config/matchstamp/ai.json`。测试进程可通过 `MATCHSTAMP_AI_SETTINGS_DIR` 指定独立目录。文件不会随档案备份或删除，浏览器不把密钥写入应用存储。
 
 - Windows 本机版默认勾选 **记住密钥**，使用当前 Windows 用户的数据保护功能加密保存。取消勾选或在其他系统使用时，密钥只保留在本次服务进程内，重启后需重新输入或移除。
 - 再次打开时，密钥框只显示保存状态。留空沿用已有密钥，输入新值可替换。点击 **移除密钥** 后保存可改为免密。切换模式、修改 API 根地址或版本路径时，Matchstamp 不会转发原密钥。旧版的 OpenAI 兼容配置继续使用 `compatible` 标识和原加密密钥。

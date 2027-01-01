@@ -1,18 +1,11 @@
 import { spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getRawAsset } from "node:sea";
 import packageInfo from "../package.json" with { type: "json" };
-
-export function desktopDirectory() {
-  if (process.env.MATCHSTAMP_DESKTOP_DIR)
-    return process.env.MATCHSTAMP_DESKTOP_DIR;
-  return process.platform === "win32" && process.env.LOCALAPPDATA
-    ? join(process.env.LOCALAPPDATA, "Matchstamp")
-    : join(homedir(), "Library", "Application Support", "Matchstamp");
-}
+import { desktopDirectory } from "./directories";
 
 export function openWindow(address: string, onClose: () => void) {
   const root = desktopDirectory();

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -15,6 +15,7 @@ import {
   scoopFile,
   scoopManifest,
 } from "../scripts/scoop";
+import { desktopExecutable } from "../scripts/desktop/build";
 import { archiveName } from "../distribution/archive";
 import { scoopManaged } from "../mcp/scoop";
 import { host, originFor } from "../mcp/server";
@@ -106,6 +107,105 @@ async function scoop(...args: string[]) {
     options,
   );
   return stdout + stderr;
+}
+
+const data = join(root, "persist", packageInfo.name, manifest.persist);
+const webView = join(data, "WebView2");
+const standalone = join(options.env.LOCALAPPDATA, "Matchstamp");
+
+async function checkWindow(
+  port: number,
+  savedPort: number,
+  phase: "fresh" | "upgraded" | "standalone",
+) {
+  const managed = phase !== "standalone";
+  const upgraded = phase === "upgraded";
+  if (managed)
+    assert.equal(await realpath(join(dirname(exe), manifest.persist)), await realpath(data));
+  const debugPort = await availablePort();
+  const debug = originFor(debugPort);
+  const endpoint = debug + "/json/list";
+  const child = spawn(managed ? exe : desktopExecutable, [
+    "--port", String(port), "--plugin-dir", resolve("dist-plugins"),
+  ], {
+    windowsHide: true, cwd: work, stdio: "ignore",
+    env: {
+      ...options.env,
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=" + debugPort,
+    },
+  });
+  const exit = once(child, "exit");
+  const online = () => fetch(endpoint).then(res => res.ok, () => false);
+  let connection;
+  try {
+    await expect.poll(online, { timeout: 30000 }).toBe(true);
+    connection = await chromium.connectOverCDP(debug);
+    const page = connection.contexts()[0].pages()[0];
+    page.setDefaultTimeout(15000);
+    await expect(page.locator("html")).toHaveAttribute("data-desktop", "true");
+    const directory = await page.locator("html").getAttribute("data-desktop-directory");
+    assert.equal(decodeURIComponent(directory!), await realpath(managed ? data : standalone));
+    if (!managed) {
+      await expect(page.locator("html")).not.toHaveAttribute("data-update-manager", "scoop");
+      await expect(page.locator("[data-catalog-entry] button").first()).toBeVisible({ timeout: 30000 });
+      assert.ok(existsSync(join(standalone, "WebView2")));
+      assert.ok(!existsSync(join(standalone, "ai.json")));
+      assert.ok(!existsSync(join(standalone, "browser-access.json")));
+      return;
+    }
+    await expect(page.locator("html")).toHaveAttribute("data-update-manager", "scoop");
+    const button = (name: string) => page.getByRole("button", { name, exact: true }).first();
+    if (upgraded) {
+      await waitForWorkspace(page);
+      await expect(page.locator(".shell .profile")).toContainText("我的档案");
+      await expect(button("日程")).toBeVisible();
+    } else {
+      await installClientPlugin(page, originFor(port));
+      await button("退出演示").click();
+      await expect(page.locator(".local")).toHaveText("已保存到本地");
+    }
+    await button("资料与设置").click();
+    await button("软件设置").click();
+    await expect(page.locator(".desktopDirectory")).toHaveText(await realpath(data));
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          async writeText(value: string) {
+            document.documentElement.dataset.copiedPath = value;
+          },
+        },
+      });
+    });
+    await button("复制路径").click();
+    await expect(page.locator("html")).toHaveAttribute("data-copied-path", await realpath(data));
+    await expect(page.locator("[data-plugin-entry]")).toHaveCount(1);
+    const accessPort = page.getByLabel("访问端口");
+    if (!upgraded) {
+      await accessPort.fill(String(savedPort));
+      await page.locator(".browserAccess").getByRole("button", { name: "应用", exact: true }).click();
+      await expect.poll(() => existsSync(join(data, "browser-access.json"))).toBe(true);
+    }
+    await expect(accessPort).toHaveValue(String(savedPort));
+    await button("模型设置").click();
+    const dialog = page.getByRole("dialog", { name: "模型设置" });
+    const model = dialog.getByLabel("模型 ID");
+    if (upgraded) {
+      await expect(model).toHaveValue("local-test");
+    } else {
+      await dialog.getByLabel("接口地址").fill(originFor(savedPort) + "/v1");
+      await model.fill("local-test");
+      await button("保存配置").click();
+      await expect(dialog).toHaveCount(0);
+    }
+    assert.ok(existsSync(join(data, "ai.json")));
+    assert.ok(existsSync(webView));
+    assert.equal(existsSync(standalone), false);
+  } finally {
+    await connection?.close();
+    child.kill();
+    await exit;
+    await expect.poll(online, { timeout: 15000 }).toBe(false);
+  }
 }
 
 let version = "0.0.0";
@@ -254,6 +354,9 @@ try {
     run(shim, ["--no-open", "--port", "0"], options),
     { code: 1, stdout: "", stderr: "" },
   );
+  const savedPort = await availablePort();
+  await checkWindow(port, savedPort, "fresh");
+  console.log("Scoop 桌面窗口已将档案、插件、缓存和两项配置写入持久目录。");
   await start();
   const migrated = await checkHistorical();
   assert.equal(migrated.rev, historical.rev + 1);
@@ -301,6 +404,8 @@ try {
   assert.ok(existsSync(exe) && !existsSync(join(installed, version)));
   corrupt = false;
   await scoop("update", "matchstamp");
+  await checkWindow(port, savedPort, "upgraded");
+  console.log("升级后从同一持久目录恢复桌面档案、插件和配置。");
   await start();
   const upgraded = await checkHistorical();
   await expect(
@@ -312,6 +417,10 @@ try {
   await stop();
   await scoop("uninstall", "matchstamp");
   assert.ok(!existsSync(shim) && !existsSync(installed));
+  assert.ok(existsSync(webView) && existsSync(join(data, "ai.json")));
+  assert.equal(existsSync(standalone), false);
+  await checkWindow(port, savedPort, "standalone");
+  console.log("普通桌面包使用独立的本机目录，无 Scoop 档案、插件或配置。");
   app = await desktop(port);
   assert.deepEqual(await checkHistorical(), upgraded);
   await page.goto(origin);
@@ -321,7 +430,7 @@ try {
   );
   await expect(profile).toContainText("我的档案", { timeout: 30_000 });
   await expect(button("日程")).toBeVisible();
-  console.log("错误摘要已拦截。升级、卸载和切回便携版后，档案与插件均保留。");
+  console.log("错误摘要已拦截。升级、卸载和切回普通包后，同源浏览器的档案与插件均保留。");
 } finally {
   await app?.stop();
   await browser.close();

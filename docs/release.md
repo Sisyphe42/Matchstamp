@@ -26,11 +26,24 @@ matchstamp
 
 请保留上述 Latest 清单地址。Scoop 会保存它，后续升级会重新读取。指定版本的清单地址会始终返回该版本。保存后从托盘退出本机服务，运行 `scoop update matchstamp`，再用 `matchstamp` 启动。卸载用 `scoop uninstall matchstamp`。随命令传入自选端口时，保持与原来相同的 `--port` 值。
 
-启动器依据可执行文件旁的 Scoop 安装记录判断渠道，直接打开安装目录下的程序也一样。**检查更新**保留查询和发行说明，服务器不创建替换程序的授权，也不接收安装请求。Scoop 只管理程序文件，插件仍在软件内逐次审查更新。升级、卸载和改用 ZIP 都不清理浏览器数据或本机配置。请勿同时运行两个占用同一端口的实例。
+启动器依据可执行文件旁的 Scoop 安装记录判断渠道，直接打开安装目录下的程序也一样。**检查更新**保留查询和发行说明，服务器不创建替换程序的授权，也不接收安装请求。Scoop 管理程序版本并为数据目录建立持久链接，插件仍在软件内逐次确认安装和更新。普通卸载保留持久目录。请勿同时运行两个占用同一端口的实例。
 
 运行 `npm run build:windows` 时，根据实际 ZIP 生成 `dist-release/matchstamp.json`，其中的版本、下载仓库取自根包，下载地址固定到该版本，摘要取 ZIP 的 SHA-256。已有 ZIP 可用 `npm run package:scoop` 重新生成。清单不执行安装脚本。清单从根包读取 `MIT`。软件和插件的原创代码及文档按 [MIT](../LICENSE) 许可。插件数据集、第三方素材、字体和商标另按各自声明处理，发布前逐项核对[素材与许可](../ASSETS.md)。
 
-在 Windows 安装 PowerShell 7、Git 和 Scoop 后运行 `npm run scoop:test`。也可将 `MATCHSTAMP_SCOOP_SOURCE` 指向 Scoop 源码。验收使用临时配置、独立安装根目录和回环 HTTP 服务，将同一程序作为两版测试包，实际运行安装、命令入口、插件安装、错误摘要拦截、升级和卸载，再切回 ZIP 检查档案和插件。另一个隔离浏览器配置会在安装前写入 0.1.0 的合成档案，核对自动迁移与补装插件后记录是否保留。CI 的 Windows 任务固定 Scoop 源码提交，发布后还需验证真实下载地址。
+在 Windows 安装 PowerShell 7、Git 和 Scoop 后运行 `npm run scoop:test`。也可将 `MATCHSTAMP_SCOOP_SOURCE` 指向 Scoop 源码。验收使用临时配置、独立安装根目录和回环 HTTP 服务，将同一程序作为两版测试包，实际运行安装、命令入口、插件安装、错误摘要拦截、升级和卸载，用 WebView2 检查升级前后的档案、插件、模型、访问配置和持久目录，另用同一浏览器切回 ZIP 检查浏览器档案和插件。另一个隔离浏览器配置会在安装前写入 0.1.0 的合成档案，核对自动迁移与补装插件后记录是否保留。CI 的 Windows 任务固定 Scoop 源码提交，发布后还需验证真实下载地址。
+
+## Windows 数据目录
+
+在 **软件设置 → 全局存储与维护 → 数据目录** 查看或复制实际路径。
+
+| 安装渠道 | 数据根目录 |
+| --- | --- |
+| 普通 Windows 包 | `%LOCALAPPDATA%\Matchstamp` |
+| Scoop | Scoop 根目录下的 `persist\matchstamp\data`，通过清单的 `persist` 链接。升级不会换目录 |
+
+- `WebView2` 存放窗口的站点数据和缓存。档案使用 IndexedDB 的 `keyval-store`，安装包和清单按插件 ID 分别存放在 `matchstamp-plugins`。界面偏好使用站点存储。托盘轻量模式清理磁盘缓存并释放视图，保留这些数据。请勿直接改动数据库文件或删除整个 WebView2 目录。
+- `ai.json` 和 `browser-access.json` 分别保存[模型配置](builtin-ai.md)和[浏览器访问设置](runtime-mcp.md#浏览器访问与本机权限)，在保存对应设置时创建。临时窗口程序在同一目录下解包，正常退出后清理。
+- 录像、图片原件保留在所选位置。档案备份只包含档案及素材关联。切换安装渠道时，请先在原环境备份档案，在新环境恢复并重新安装插件。模型配置可另行导出导入。旧版本使用的浏览器仍通过原协议、主机和端口访问原档案。不同目录和浏览器之间不自动复制数据或凭证。
 
 ## 其他包管理器
 
@@ -219,6 +232,8 @@ git push origin refs/tags/v1.0.0
 
 - [The MIT License](https://opensource.org/license/mit) 给出原文及保留版权与许可声明的要求。选择 MIT 便于复用 SDK，网页和桌面程序内嵌全文，独立插件随包携带自己的声明。
 - [SPDX · MIT License](https://spdx.org/licenses/MIT.html) 确认标准标识为 `MIT`，供根包、插件清单和 Scoop 使用。
+- [Scoop · Persistent data](https://github.com/ScoopInstaller/Scoop/wiki/Persistent-data) 说明安装时如何将目录链接到持久位置。清单声明 `data` 并解析链接的真实路径，让配置和缓存随 Scoop 根目录保存，跨版本沿用。
+- [Microsoft · Manage user data folders](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/user-data-folder) 说明 WebView2 用户数据与缓存的归属。将整个用户数据目录放在当前渠道的数据根目录中，避免普通版与 Scoop 共用窗口数据。
 - [Scoop · App Manifests](https://github.com/ScoopInstaller/Scoop/wiki/App-Manifests) 给出架构、命令入口与校验值的定义。据此只为已有的 Windows x64 ZIP 生成入口和摘要。
 - [Scoop · Creating an app manifest](https://github.com/ScoopInstaller/Scoop/wiki/Creating-an-app-manifest) 与 [scoop-update.ps1](https://github.com/ScoopInstaller/Scoop/blob/fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5/libexec/scoop-update.ps1) 说明 URL 安装及升级时复用清单来源。采用稳定发行的固定清单入口，免去另行维护 bucket 和同步摘要。
 - [Scoop · manifest.ps1](https://github.com/ScoopInstaller/Scoop/blob/fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5/lib/manifest.ps1) 定义当前和旧版安装记录文件名。读取相邻记录即可辨别受管目录，不必修改程序或运行安装脚本。

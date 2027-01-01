@@ -1,5 +1,6 @@
 import { BrowserAccess } from "./browser-access";
-import { desktopDirectory, openWindow } from "./window";
+import { desktopDirectory } from "./directories";
+import { openWindow } from "./window";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import type { CatalogSource } from "../server/catalogDownload";
@@ -101,10 +102,14 @@ export function launch(
   const access = graphical
     ? new BrowserAccess(port, desktopDirectory(), browserHtml, source)
     : undefined;
-  if (access)
+  if (access) {
+    const directoryAttribute = platform === "windows"
+      ? 'data-desktop-directory="' + encodeURIComponent(desktopDirectory()) + '" '
+      : "";
     html = Buffer.from(
-      html.toString().replace("<html ", '<html data-desktop="true" '),
+      html.toString().replace("<html ", '<html data-desktop="true" ' + directoryAttribute),
     );
+  }
   running = createRuntimeServer(html, source, updates, fetch, access);
   const { server } = running;
   const stop = () => {

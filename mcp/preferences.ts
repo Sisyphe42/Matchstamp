@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
+import { modelDirectory } from "./directories";
 import { join } from "node:path";
 import { z } from "zod";
 import type { RequestBody } from "../src/ai/protocol";
@@ -70,13 +70,6 @@ type Snapshot = {
   view: Preferences;
 };
 
-function directory() {
-  if (process.env.MATCHSTAMP_AI_SETTINGS_DIR)
-    return process.env.MATCHSTAMP_AI_SETTINGS_DIR;
-  if (process.platform === "win32" && process.env.LOCALAPPDATA)
-    return join(process.env.LOCALAPPDATA, "Matchstamp");
-  return join(homedir(), ".config", "matchstamp");
-}
 const stale = () =>
   new ModelError("配置已在其他窗口更改，请重新打开模型设置。", 409);
 const missing = () =>
@@ -103,7 +96,7 @@ function summarize(state: Snapshot, { settings, keys }: FileContents) {
 }
 
 export class ModelPreferences {
-  private dir = directory();
+  private dir = modelDirectory();
   private file = join(this.dir, "ai.json");
   private temporary: Partial<Record<ApiKind, { id: string; value: string }>> =
     {};

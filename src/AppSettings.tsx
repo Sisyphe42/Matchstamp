@@ -4,6 +4,7 @@ import { LanguageSelect } from "./i18n/LanguageSelect";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Cable,
+  Copy,
   Database,
   Github,
   Info,
@@ -218,6 +219,18 @@ export function AppSettings({
           : msg("跟随系统减弱动态效果偏好");
   const web = import.meta.env.MODE === "web";
   const FeatureIcon = web ? Monitor : Cable;
+  const desktop = import.meta.env.MODE === "client" && document.documentElement.dataset.desktop;
+  const directory = desktop && document.documentElement.dataset.desktopDirectory;
+  const dataPath = directory && decodeURIComponent(directory);
+  async function copyDirectory() {
+    if (!dataPath) return;
+    try {
+      await navigator.clipboard.writeText(dataPath);
+      notify(msg("已复制数据目录"));
+    } catch {
+      notify(msg("复制失败，请允许剪贴板访问。"));
+    }
+  }
 
   return (
     <div className="settingsShell appSettings">
@@ -234,7 +247,7 @@ export function AppSettings({
         <div data-guide="courses">{guides}</div>
       </section>
 
-      {import.meta.env.MODE === "client" && document.documentElement.dataset.desktop && <BrowserAccessSettings />}
+      {desktop && <BrowserAccessSettings />}
       {runtime ?? (
         <section
           className="settingsGroup"
@@ -387,6 +400,25 @@ export function AppSettings({
             </div>
           </div>
 
+          {dataPath && (
+            <div className="settingRow">
+              <div className="settingInfo">
+                <b>
+                  {msg("数据目录")}
+                  {document.documentElement.dataset.updateManager === "scoop" && " · Scoop"}
+                </b>
+                <span className="desktopDirectory" dir="ltr">{dataPath}</span>
+                <small>{msg("档案、插件和缓存位于 WebView2 子目录。模型与浏览器访问配置单独保存。")}</small>
+              </div>
+              <div className="settingControl">
+                <button type="button" className="btn settingBtn" onClick={copyDirectory}>
+                  <Copy size={14} aria-hidden="true" />
+                  {msg("复制路径")}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="settingRow">
             <div className="settingInfo">
               <b>{msg("界面偏好")}</b>
@@ -418,7 +450,11 @@ export function AppSettings({
                 <ShieldCheck size={15} aria-hidden="true" />
                 {msg("本地存储")}
               </b>
-              <small>{msg("记录、笔记与素材关联保存在当前浏览器。")}</small>
+              <small>
+                {desktop
+                  ? msg("记录、笔记与素材关联保存在当前桌面应用。")
+                  : msg("记录、笔记与素材关联保存在当前浏览器。")}
+              </small>
             </div>
             <div className="settingControl">
               <span className={"statusPill " + (online ? "ok" : "off")}>

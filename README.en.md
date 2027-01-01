@@ -64,7 +64,7 @@ scoop install https://github.com/Sisyphe42/Matchstamp/releases/latest/download/m
 matchstamp
 ```
 
-To upgrade, stop the service, run `scoop update matchstamp`, then run `matchstamp` again. To remove the program, run `scoop uninstall matchstamp`. Your browser keeps its site data.
+To upgrade, stop the service, run `scoop update matchstamp`, then run `matchstamp` again. To remove the program, run `scoop uninstall matchstamp`. Scoop keeps profiles, plugins, cache and settings under `persist\matchstamp\data` in its root. The standalone app uses `%LOCALAPPDATA%\Matchstamp`. Copy the active path in app settings. Browser data belongs to the original browser and address.
 
 ## Install plugins and check for updates
 

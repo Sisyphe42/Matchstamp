@@ -36,6 +36,8 @@ Matchstamp 默认使用简体中文。首次打开时，可在入门指南里点
 
 Windows 程序未签名，macOS 程序使用临时签名、未经公证。请从发行页获取文件，按 [SHA-256 核验说明](docs/release.md#合并与核验)检查下载内容。
 
+在 **软件设置 → 全局存储与维护** 可复制 [Windows 数据目录](docs/release.md#windows-数据目录)。普通版使用 `%LOCALAPPDATA%\Matchstamp`，Scoop 使用其根目录下的 `persist\matchstamp\data`。两者分别保存档案、插件、缓存和配置。
+
 Windows 也可用 Scoop 安装。升级前停止本机服务，运行 `scoop update matchstamp` 后再启动。
 
 ```powershell

@@ -31,6 +31,7 @@ export function scoopManifest(zip: Uint8Array) {
       },
     },
     bin: "Matchstamp.exe",
+    persist: "data",
   };
 }
 
