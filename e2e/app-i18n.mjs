@@ -77,8 +77,12 @@ try {
   await button("软件设置").click();
   const appUrl = page.url();
   await expect(language).toHaveAccessibleName("软件语言");
+  const initialField = await language.elementHandle();
   await language.selectOption("en");
   await expect(root).toHaveAttribute("lang", "en");
+  expect(await initialField.evaluate((field) => field.isConnected)).toBe(true);
+  await expect(page.locator(".toolbar h1")).toHaveText("Settings");
+  await expect(page.locator('[data-guide="nav-home"]').first()).toHaveAccessibleName("Overview");
   await expect(language).toHaveAccessibleName("App language");
   await expect(page).toHaveURL(appUrl);
   await expect(button("App settings")).toHaveAttribute("aria-pressed", "true");
@@ -111,6 +115,8 @@ try {
   await button("Game settings").click();
   await expect(page.locator("#splatoon3-language")).toHaveValue("zh-CN");
   await page.locator("#splatoon3-language").selectOption("en");
+  await expect(page.locator('[data-guide="nav-rotations"]').first()).toHaveAccessibleName("Schedules");
+  await expect(button("Splatoon 3 basics")).toBeVisible();
   await button("App settings").click();
   await language.selectOption("zh-CN");
   await expect(button("导入")).toHaveCount(0);

@@ -89,6 +89,21 @@ try {
       .getByRole("button", { name: "资料与设置", exact: true })
       .first()
       .click();
+    await page.getByRole("button", { name: "游戏设置", exact: true }).first().click();
+    const pluginLanguage = page.locator("#splatoon3-language");
+    const schedule = page.locator('[data-guide="nav-rotations"]').first();
+    const settingsUrl = page.url();
+    await pluginLanguage.selectOption("en");
+    await expect(schedule).toHaveAccessibleName("Schedules");
+    await expect(page.getByRole("button", { name: "Splatoon 3 basics" })).toBeVisible();
+    await expect(page.locator(".gameSettings")).toContainText("media items");
+    await expect(page.locator(".toolbar h1")).toHaveText("资料与设置");
+    await expect(page).toHaveURL(settingsUrl);
+    await pluginLanguage.selectOption("ja");
+    await expect(schedule).toHaveAccessibleName("スケジュール");
+    await expect(page.locator(".gameSettings")).toContainText("メディア");
+    await pluginLanguage.selectOption("zh-CN");
+    await expect(schedule).toHaveAccessibleName("日程");
     await page
       .getByRole("button", { name: "软件设置", exact: true })
       .first()
@@ -117,7 +132,15 @@ try {
     await page.getByRole("button", { name: "确认安装" }).click();
     await expect(page.locator("[data-plugin-entry]")).toHaveCount(2);
     await page.getByRole("button", { name: "深色", exact: true }).click();
+    const appSettingsUrl = page.url();
     await page.locator("#app-language").selectOption("en");
+    await expect(page.locator(".toolbar h1")).toHaveText("Settings");
+    await expect(page.locator(".settingsNav button")).toHaveText([
+      "Profile", "Game settings", "App settings",
+    ]);
+    await expect(page.locator("#app-language")).toHaveAccessibleName("App language");
+    await expect(schedule).toHaveAccessibleName("日程");
+    await expect(page).toHaveURL(appSettingsUrl);
     await checkTray("2 en dark normal");
   }
   expect(await request("light")).toBe("light");

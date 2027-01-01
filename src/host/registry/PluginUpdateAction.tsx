@@ -1,4 +1,4 @@
-import { msg } from "../../i18n";
+import { diagnostic, msg } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Download, RefreshCw, Upload, X } from "lucide-react";
 import { Modal } from "../../Modal";
@@ -103,7 +103,7 @@ export function PluginUpdateAction({
           error instanceof Error &&
           !(error instanceof TypeError || error instanceof DOMException)
             ? error.message
-            : msg("插件更新检查失败，请检查网络或下载地址。");
+            : diagnostic("插件更新检查失败，请检查网络或下载地址。");
         onNotice(message, true);
       }
     } finally {

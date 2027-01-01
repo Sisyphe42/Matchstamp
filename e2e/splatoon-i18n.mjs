@@ -29,6 +29,14 @@ async function change(value, label) {
   await language.selectOption(value);
   await expect(language).toHaveAccessibleName(label);
   await expect(language).toHaveValue(value);
+  const [tab, title, count] = {
+    en: ["Schedules", "Splatoon 3 basics", "media items"],
+    ja: ["スケジュール", "スプラトゥーン3 入門", "メディア"],
+    "zh-CN": ["日程", "斯普拉遁 3 入门", "项素材"],
+  }[value];
+  await expect(guide("nav-rotations")).toHaveAccessibleName(tab);
+  await expect(page.locator('.guideEntry[data-course="splatoon3"]')).toHaveAccessibleName(title);
+  await expect(page.locator(".gameSettings")).toContainText(count);
   await nav("home");
 }
 try {
@@ -63,6 +71,8 @@ try {
   await expect(peerImport).toHaveAccessibleName("Import");
   await change("ja", "プラグインの言語");
   await expect(peerImport).toHaveAccessibleName("取り込み");
+  await expect(peer.locator('[data-guide="nav-rotations"]:visible').first())
+    .toHaveAccessibleName("スケジュール");
   await peer.close();
   await expect(course).toHaveAccessibleName("スプラトゥーン3 入門");
   await expect(guide("nav-rotations")).toHaveAccessibleName("スケジュール");

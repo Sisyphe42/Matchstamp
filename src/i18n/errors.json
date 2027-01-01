@@ -1,4 +1,11 @@
 {
+  "目录包含非法文件名 {0}": "Invalid file name in folder · {0}",
+  "远端返回状态 {0}": "The server returned status {0}",
+  "此插件使用本机设置格式 v{0}，已有设置为 v{1}。请安装支持原设置的版本，原数据已保留。": "This plugin uses local settings v{0}. Your settings use v{1}. Install a version compatible with your settings. Your data is intact.",
+  "缺少页面文件 {0}": "Missing page file · {0}",
+  "模块插件 ID 不一致：期望 {0}，实际 {1}": "Expected plugin ID {0}, received {1}",
+  "模块插件版本不一致：期望 {0}，实际 {1}": "Expected plugin version {0}, received {1}",
+  "缺少模块入口文件 {0}": "Missing module entry file · {0}",
   "下载来源不受支持": "Unsupported download source",
   "发行包不可用": "Release package unavailable",
   "无法识别插件版本列表。": "Can’t read the list of plugin versions.",

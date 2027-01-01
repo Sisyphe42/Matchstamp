@@ -75,12 +75,19 @@ export function setLanguage(next: Language): boolean {
   }
 }
 
-export function msg(
-  key: Message,
-  ...values: (string | number | null | undefined)[]
-): string {
-  const format =
-    (language === "en" && messages[key]) || key.replace(/\|\w+$/, "");
+type MessageValue = string | number | null | undefined;
+
+export function msg(key: Message, ...values: MessageValue[]): string {
+  const format = (language === "en" && messages[key]) || key.replace(/\|\w+$/, "");
+  return formatMessage(format, values);
+}
+
+// Store diagnostics in the service language until the UI renders them.
+export function diagnostic(key: Message, ...values: MessageValue[]): string {
+  return formatMessage(key, values);
+}
+
+function formatMessage(format: string, values: MessageValue[]) {
   if (!values.length) return format;
   return format.replace(/\{(\d+)(?::(e?s))?\}/g, (_, index, suffix) => {
     const value = values[index];

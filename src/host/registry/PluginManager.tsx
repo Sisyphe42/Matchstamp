@@ -1,4 +1,4 @@
-import { listSeparator, msg, serviceError, type Message } from "../../i18n";
+import { diagnostic, listSeparator, msg, serviceError, type Message } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import {
   Download,
@@ -225,7 +225,7 @@ export function PluginManager({
       } catch (error) {
         if (!cancelled && gen === watchGenRef.current) {
           setMessage({
-            text: error instanceof Error ? error.message : msg("目录监测失败"),
+            text: error instanceof Error ? error.message : diagnostic("目录监测失败"),
             error: true,
           });
         }
@@ -251,7 +251,7 @@ export function PluginManager({
       setPreview(result);
     } catch (error) {
       setMessage({
-        text: error instanceof Error ? error.message : msg("插件包读取失败"),
+        text: error instanceof Error ? error.message : diagnostic("插件包读取失败"),
         error: true,
       });
     } finally {
@@ -288,7 +288,7 @@ export function PluginManager({
       notify(text);
     } catch (error) {
       setMessage({
-        text: error instanceof Error ? error.message : msg("安装失败"),
+        text: error instanceof Error ? error.message : diagnostic("安装失败"),
         error: true,
       });
     } finally {
@@ -310,7 +310,7 @@ export function PluginManager({
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setMessage({
-        text: error instanceof Error ? error.message : msg("无法读取目录"),
+        text: error instanceof Error ? error.message : diagnostic("无法读取目录"),
         error: true,
       });
     }
@@ -334,7 +334,7 @@ export function PluginManager({
       notify(msg("已移除插件 {0}", entry.name));
     } catch (error) {
       setMessage({
-        text: error instanceof Error ? error.message : msg("移除失败"),
+        text: error instanceof Error ? error.message : diagnostic("移除失败"),
         error: true,
       });
     } finally {

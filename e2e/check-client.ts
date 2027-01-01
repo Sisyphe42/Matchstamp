@@ -80,7 +80,11 @@ try {
   await checkWidth(page);
   const position = await button("添加游戏").boundingBox();
   await writeFile(local, "invalid");
+  const language = page.locator("#app-language");
+  await language.selectOption("en");
   await download.click();
+  await expect(page.getByRole("alert")).toContainText("Plugin verification failed");
+  await language.selectOption("zh-CN");
   await expect(page.getByRole("alert")).toContainText("校验失败");
   await expect(review).toHaveCount(0);
   assert.deepEqual(await button("添加游戏").boundingBox(), position);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import {
+  diagnostic,
   getLanguage,
   hostLabel,
   msg,
@@ -51,6 +52,15 @@ test("app catalogs are registered, preserve placeholders and reach the build", (
     }
   }
   for (const label of Object.values(pages)) assert.ok(seen.has(label), label);
+});
+
+test("a saved plugin diagnostic follows the current language and keeps its filename", (t) => {
+  t.after(() => setLanguage("zh-CN"));
+  setLanguage("en");
+  const text = diagnostic("缺少模块入口文件 {0}", "user/{0}-$&.js");
+  assert.equal(serviceError(text), "Missing module entry file · user/{0}-$&.js");
+  setLanguage("zh-CN");
+  assert.equal(serviceError(text), "缺少模块入口文件 user/{0}-$&.js");
 });
 
 test("app language follows same-origin changes and survives unavailable storage", (t) => {

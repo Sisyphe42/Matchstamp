@@ -1,8 +1,8 @@
 import "./browserRuntime";
 import { BrowserAccessButton } from "./BrowserAccessSettings";
 import "./bootstrap";
-import { msg, type Message } from "./i18n";
-import { LanguageSelect, useAppLanguage } from "./i18n/LanguageSelect";
+import { diagnostic, msg, serviceError, type Message } from "./i18n";
+import { LanguageSelect, useAppLanguage, useWorkspaceLanguage } from "./i18n/LanguageSelect";
 import {
   lazy,
   Suspense,
@@ -268,7 +268,7 @@ function App({
   firstRun: boolean;
   copies: Set<string>;
 }) {
-  const language = useAppLanguage();
+  const { language, watchLanguage, languageRevision } = useWorkspaceLanguage();
   const [vault, setDb] = useState(initial);
   const [migrationCopies, setMigrationCopies] = useState(copies);
   const setup = firstRun && vault === initial;
@@ -382,10 +382,10 @@ function App({
           ? { manifest: fresh.record.manifest, sha256: await sha256Hex(rec.packageBytes) }
           : await unpackPluginPackage(rec.packageBytes);
         if (unpacked.sha256 !== rec.sha256) {
-          throw new Error(msg("插件包 SHA-256 与安装记录不一致"));
+          throw new Error(diagnostic("插件包 SHA-256 与安装记录不一致"));
         }
         if (unpacked.manifest.id !== rec.id) {
-          throw new Error(msg("插件 ID 与安装记录不一致"));
+          throw new Error(diagnostic("插件 ID 与安装记录不一致"));
         }
         const expectedRuntime =
           rec.manifest.apiVersion === 3 ? rec.manifest.runtime : "sandbox";
@@ -394,7 +394,7 @@ function App({
             ? unpacked.manifest.runtime
             : "sandbox";
         if (expectedRuntime !== actualRuntime) {
-          throw new Error(msg("插件运行模式与安装记录不一致"));
+          throw new Error(diagnostic("插件运行模式与安装记录不一致"));
         }
         const expectedVersion =
           rec.manifest.apiVersion === 3 ? rec.manifest.version : undefined;
@@ -403,12 +403,12 @@ function App({
             ? unpacked.manifest.version
             : undefined;
         if (expectedVersion !== actualVersion) {
-          throw new Error(msg("插件版本与安装记录不一致"));
+          throw new Error(diagnostic("插件版本与安装记录不一致"));
         }
         if (!samePluginCompatibility(rec.manifest, unpacked.manifest))
-          throw new Error(msg("插件的接口或兼容范围与安装记录不一致。"));
+          throw new Error(diagnostic("插件的接口或兼容范围与安装记录不一致。"));
         if (!samePluginAccess(rec.manifest, unpacked.manifest))
-          throw new Error(msg("插件权限或联网声明与安装记录不一致。"));
+          throw new Error(diagnostic("插件权限或联网声明与安装记录不一致。"));
         checkHostCompatibility(unpacked.manifest, current.current);
         if (
           existingEntry &&
@@ -482,7 +482,7 @@ function App({
         }
         if (loaded.sandbox) bundled.push(loaded.sandbox);
       } catch (err) {
-        errors[rec.id] = err instanceof Error ? err.message : msg("加载失败");
+        errors[rec.id] = err instanceof Error ? err.message : diagnostic("加载失败");
       }
     }
     if (gen !== reloadGenRef.current) {
@@ -497,7 +497,7 @@ function App({
       try {
         next = upgradePluginProfiles(next, entry.module);
       } catch (error) {
-        errors[id] = error instanceof Error ? error.message : msg("插件升级档案失败，原档案已保留。");
+        errors[id] = error instanceof Error ? error.message : diagnostic("插件升级档案失败，原档案已保留。");
         activeModuleIds.delete(id);
         nextModules.delete(id);
         if (!reusedIds.delete(id)) rejected.push(entry);
@@ -1210,6 +1210,7 @@ function App({
   const returnTo = useRef<(() => void) | undefined>(undefined);
   const destination = useRef<Destination | undefined>(undefined);
   const onboarding = useOnboarding({
+    languageRevision,
     profile: original,
     plugin,
     activePlugin: getRegisteredPlugin(gameId(original), { removedBuiltins }),
@@ -1717,7 +1718,7 @@ function App({
         if ((requiresModule && !activeModuleIds.has(record.id)) || errors[record.id]) {
           throw new Error(
             errors[record.id]
-              ? msg("插件挂载失败：{0}", errors[record.id])
+              ? msg("插件挂载失败：{0}", serviceError(errors[record.id]))
               : msg("插件未能成功挂载"),
           );
         }
@@ -1824,6 +1825,7 @@ function App({
 
   const shell = (
     <div
+      ref={watchLanguage}
       className={"shell " + themeClass}
       data-skin={shellSkin}
       data-rail={rail}
@@ -1922,6 +1924,7 @@ function App({
           <h1 tabIndex={-1}>{headingText}</h1>
           {(!practice || onboarding.helpLesson) && (
             <PageHelp
+              languageRevision={languageRevision}
               page={page}
               gameId={currentGameId}
               tabId={activeTab?.id}

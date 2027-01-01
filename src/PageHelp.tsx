@@ -1,4 +1,4 @@
-import { getLanguage, msg, type Message } from "./i18n";
+import { msg, type Message } from "./i18n";
 import { useLayoutEffect, useRef, useState } from "react";
 import { CircleHelp, MousePointer2, X } from "lucide-react";
 import { listActivePlugins, resolveGamePlugin } from "./host/registry/builtins";
@@ -394,6 +394,7 @@ function topic(el: Element, page: string, activeGameId: string): Topic {
 }
 
 export function PageHelp({
+  languageRevision,
   page,
   gameId: activeGameId,
   tabId,
@@ -402,6 +403,7 @@ export function PageHelp({
   page: string;
   gameId: string;
   tabId?: string;
+  languageRevision: string;
   onPracticeChange?: (open: boolean) => void;
 }) {
   const [active, set] = useState(false);
@@ -460,6 +462,7 @@ export function PageHelp({
       {active && (
         <Lens
           key={tabId ?? page}
+          languageRevision={languageRevision}
           page={page}
           gameId={activeGameId}
           practice={!!onPracticeChange}
@@ -471,6 +474,7 @@ export function PageHelp({
 }
 
 function Lens({
+  languageRevision,
   page,
   gameId: activeGameId,
   practice,
@@ -479,9 +483,9 @@ function Lens({
   page: string;
   gameId: string;
   practice: boolean;
+  languageRevision: string;
   stop: () => void;
 }) {
-  const language = getLanguage();
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = ref.current!;
@@ -621,7 +625,7 @@ function Lens({
       pluginFrames.forEach((frame) => (frame.inert = false));
       cancelAnimationFrame(frame);
     };
-  }, [page, activeGameId, practice, language]);
+  }, [page, activeGameId, practice, languageRevision]);
   return (
     <div className="pageLens" ref={ref}>
       <span className="lensHighlight" hidden aria-hidden="true" />

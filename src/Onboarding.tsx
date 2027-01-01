@@ -60,6 +60,7 @@ function gameCourseFor(
 
 export type Destination = string;
 type Options = {
+  languageRevision: string;
   profile: Profile;
   plugin?: GamePlugin;
   activePlugin?: GamePluginModule;
@@ -109,6 +110,7 @@ function Filmstrip() {
 }
 
 export function useOnboarding({
+  languageRevision,
   profile,
   plugin,
   activePlugin,
@@ -121,7 +123,7 @@ export function useOnboarding({
   const moduleCourse = activePlugin?.onboarding?.courses?.[0];
   const game = useMemo(
     () => gameCourseFor(profile, plugin, moduleCourse),
-    [profile, plugin, moduleCourse],
+    [profile, plugin, moduleCourse, languageRevision],
   );
   const [progress, setProgress] = useState<Partial<Record<Guide, Progress>>>(
     {},
@@ -133,12 +135,16 @@ export function useOnboarding({
   function current(course: Course): Progress {
     return progress[course.id] ?? initial.get(course.id) ?? read(course);
   }
-  const [active, setActive] = useState<{
+  const [started, setActive] = useState<{
     course: Course;
     index: number;
     restore: boolean;
     visit: number;
   }>();
+  const active = started && game && game.id === started.course.id &&
+    game.steps[started.index]?.id === started.course.steps[started.index].id
+    ? { ...started, course: game }
+    : started;
   const [exploring, setExploring] = useState(false);
   const helpLesson =
     active?.course.steps[active.index].action === "help"

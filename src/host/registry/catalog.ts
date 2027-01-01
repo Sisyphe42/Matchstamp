@@ -1,4 +1,4 @@
-import { msg } from "../../i18n";
+import { diagnostic } from "../../i18n";
 import { DEFAULT_MAX_COMPRESSED_BYTES } from "../../../sdk/v3/package";
 import { stableVersionPattern } from "../../../sdk/versions";
 
@@ -21,7 +21,7 @@ export function verifyCatalogEntry(
   sha256: string,
 ) {
   if (bytes !== expected.bytes || sha256 !== expected.sha256) {
-    throw new Error(msg("插件包与发行清单不符，请重新下载或检查发布版本。"));
+    throw new Error(diagnostic("插件包与发行清单不符，请重新下载或检查发布版本。"));
   }
 }
 
@@ -42,11 +42,11 @@ export async function checkCatalogUpdate(
       ? AbortSignal.any([signal, AbortSignal.timeout(35_000)])
       : AbortSignal.timeout(35_000),
   }).catch(() => {
-    throw new Error(msg("无法检查插件更新，请检查连接后重试。"));
+    throw new Error(diagnostic("无法检查插件更新，请检查连接后重试。"));
   });
   const body = await response.json().catch(() => null);
   if (!response.ok)
-    throw new Error(body?.error || msg("暂时无法检查插件更新，请稍后重试。"));
+    throw new Error(body?.error || diagnostic("暂时无法检查插件更新，请稍后重试。"));
   const item = body?.entry;
   if (
     !item ||
@@ -63,10 +63,10 @@ export async function checkCatalogUpdate(
     typeof item.sha256 !== "string" ||
     !/^[a-f0-9]{64}$/.test(item.sha256)
   )
-    throw new Error(msg("无法验证插件更新清单。"));
+    throw new Error(diagnostic("无法验证插件更新清单。"));
   if (!body.published) {
     if (item.version !== pinned.version)
-      throw new Error(msg("无法验证插件更新清单。"));
+      throw new Error(diagnostic("无法验证插件更新清单。"));
     verifyCatalogEntry(pinned, item.bytes, item.sha256);
   }
   return {

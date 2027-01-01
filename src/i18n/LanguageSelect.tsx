@@ -1,4 +1,4 @@
-import { useLayoutEffect, useSyncExternalStore } from "react";
+import { useCallback, useLayoutEffect, useReducer, useSyncExternalStore } from "react";
 import { Languages } from "lucide-react";
 import {
   getLanguage,
@@ -18,20 +18,41 @@ function choose(language: Language, notify: Props["notify"]) {
   if (!setLanguage(language)) notify(msg("语言设置仅在当前窗口生效"));
 }
 
+function useLanguageValue() {
+  return useSyncExternalStore(subscribeLanguage, getLanguage, getLanguage);
+}
+
 export function useAppLanguage() {
-  const language = useSyncExternalStore(
-    subscribeLanguage,
-    getLanguage,
-    getLanguage,
-  );
+  const language = useLanguageValue();
   useLayoutEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
   return language;
 }
 
+export function useWorkspaceLanguage() {
+  const language = useAppLanguage();
+  const [revision, refresh] = useReducer((value: number) => value + 1, 0);
+  const watchLanguage = useCallback((shell: HTMLDivElement | null) => {
+    if (!shell) return;
+    // Installed modules render their own language into the shared workspace.
+    const observer = new MutationObserver((changes) => {
+      if (changes.some(({ target, oldValue }) =>
+        target instanceof HTMLElement && target.lang !== oldValue,
+      )) refresh();
+    });
+    observer.observe(shell, {
+      subtree: true,
+      attributeFilter: ["lang"],
+      attributeOldValue: true,
+    });
+    return () => observer.disconnect();
+  }, []);
+  return { language, watchLanguage, languageRevision: language + ":" + revision };
+}
+
 export function LanguageShortcut({ notify }: Props) {
-  const next = getLanguage() === "en" ? "zh-CN" : "en";
+  const next = useLanguageValue() === "en" ? "zh-CN" : "en";
   return (
     <button
       className="languageShortcut"
@@ -46,6 +67,7 @@ export function LanguageShortcut({ notify }: Props) {
 }
 
 export function LanguageSelect({ notify }: Props) {
+  const language = useLanguageValue();
   return (
     <label className="appLanguage">
       <Languages size={17} aria-hidden="true" />
@@ -53,7 +75,7 @@ export function LanguageSelect({ notify }: Props) {
       <select
         id="app-language"
         aria-label={msg("软件语言")}
-        value={getLanguage()}
+        value={language}
         onChange={(event) =>
           choose(event.target.value === "en" ? "en" : "zh-CN", notify)
         }
