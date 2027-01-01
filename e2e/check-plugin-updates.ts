@@ -34,7 +34,6 @@ async function official(
   manifest: GamePluginManifestV3,
   broken: boolean | "invalid-profile" = false,
 ) {
-  const version = manifest.version;
   const next = {
     ...manifest,
     network: {
@@ -71,6 +70,15 @@ async function official(
       ? { [manifest.entry]: encoding.encode(script) }
       : { ...unpacked.files, [manifest.entry]: encoding.encode(script) },
   );
+  return asRelease(manifest, pkg, definition);
+}
+
+function asRelease(
+  manifest: GamePluginManifestV3,
+  pkg: { sha256: string; bytes: Uint8Array },
+  definition = JSON.stringify(manifest),
+) {
+  const version = manifest.version;
   const name = manifest.id + "-" + version + ".mspkg";
   const sums = Buffer.from(pkg.sha256 + "  " + name + "\n");
   const asset = (file: string, bytes: Uint8Array) => ({
@@ -134,7 +142,8 @@ const futureState = await official(
   },
   true,
 );
-let release: typeof newer | undefined;
+const initial = asRelease(base, { sha256: item.sha256, bytes: original });
+let release = initial;
 let urlPackage = await sandbox("1.0.0");
 let corrupt = false;
 let pause = false;
@@ -144,7 +153,6 @@ const remote = domain + "latest.mspkg";
 const mock: typeof fetch = async (input, options) => {
   const url = new URL(String(input));
   requested.push(url.href);
-  if (url.href === releaseAsset(item).href) return new Response(original);
   if (url.hostname === "updates.invalid" && url.pathname === "/latest.mspkg") {
     assert.equal(options?.redirect, "error");
     assert.equal(options?.credentials, "omit");
@@ -296,7 +304,9 @@ try {
   assert.ok(before.grants >= 2);
   await page.reload();
   await openManager();
-  assert.deepEqual(requested, [releaseAsset(item).href]);
+  assert.equal(requested.length, 5);
+  assert.ok(requested[0].endsWith("/git/matching-refs/tags/" + prefix));
+  assert.equal(requested.at(-1), releaseAsset(item).href);
   if (base.compatibility?.beforeHost) {
     const route = "**/__matchstamp/updates/check";
     await page.route(route, (request) =>
@@ -328,7 +338,7 @@ try {
     await offer.getByRole("button", { name: "下载并审查" }).click();
   };
   await showOffer();
-  assert.equal(requested.length, 4);
+  assert.equal(requested.length, 8);
   await offer.getByRole("button", { name: "取消" }).click();
   assert.deepEqual(await inspect(page), before);
   pause = true;
@@ -423,7 +433,7 @@ try {
   await expect(style).toHaveCount(1);
   await expect(button("日程")).toBeVisible();
   assert.deepEqual(await inspect(page), after);
-  release = undefined;
+  release = initial;
   await check.click();
   await expect(
     page.getByText(item.name + " 暂无适用于此客户端的新版。"),

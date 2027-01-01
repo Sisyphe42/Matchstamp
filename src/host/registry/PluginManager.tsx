@@ -13,7 +13,7 @@ import {
   Upload,
 } from "lucide-react";
 import { Modal } from "../../Modal";
-import { catalog } from "./catalog";
+import { catalog, checkCatalogUpdate } from "./catalog";
 import { PluginUpdateAction } from "./PluginUpdateAction";
 import { checkHostCompatibility } from "./compatibility";
 import type { Vault } from "../../storage";
@@ -357,7 +357,7 @@ export function PluginManager({
             <div className="settingInfo">
               <b>{item.name}</b>
               <small>
-                v{item.version} · {formatBytes(item.bytes)}
+                {msg("安装适用于此软件的最新兼容版本")}
               </small>
             </div>
             <button
@@ -367,7 +367,10 @@ export function PluginManager({
               aria-busy={downloading === item.id}
               aria-label={msg("下载并安装 {0}", item.name)}
               onClick={() =>
-                void runPreview(() => previewFromCatalog(item), item.id)
+                void runPreview(async () => {
+                  const offer = await checkCatalogUpdate(item);
+                  return previewFromCatalog(offer, offer.published);
+                }, item.id)
               }
             >
               <Download size={16} aria-hidden="true" />

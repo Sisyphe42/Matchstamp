@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, RefreshCw, Upload, X } from "lucide-react";
 import { Modal } from "../../Modal";
 import { hasNewerRelease } from "../../updateVersion";
-import { catalog, checkCatalogUpdate, type CatalogEntry } from "./catalog";
+import { catalog, checkCatalogUpdate, type CatalogOffer } from "./catalog";
 import {
   previewFromCatalog,
   previewFromFile,
@@ -36,7 +36,7 @@ export function PluginUpdateAction({
   const file = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | null>(null);
   const [working, setWorking] = useState(false);
-  const [offer, setOffer] = useState<CatalogEntry>();
+  const [offer, setOffer] = useState<CatalogOffer>();
   const pinned =
     (localServer || import.meta.env.MODE === "browser") && target.source === "catalog"
       ? catalog.find((item) => item.id === target.id)
@@ -88,7 +88,7 @@ export function PluginUpdateAction({
       } else if (pinned && offer) {
         candidate = await previewFromCatalog(
           offer,
-          offer.version !== pinned.version,
+          offer.published,
           signal,
         );
       } else return;

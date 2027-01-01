@@ -5,7 +5,7 @@ import {
   DEFAULT_MAX_COMPRESSED_BYTES,
 } from "../sdk/v3";
 import type { CatalogEntry } from "../src/host/registry/catalog";
-import { hasNewerRelease } from "../src/updateVersion";
+import { hasNewerRelease, stableVersionPattern } from "../sdk/versions";
 import {
   asset,
   releaseMetadata,
@@ -29,7 +29,7 @@ async function findRelease(
   pinned: CatalogEntry,
   signal: AbortSignal,
   fetcher: typeof fetch,
-): Promise<Offer | undefined> {
+): Promise<Offer> {
   const prefix = pluginTagPrefix(pinned.id);
   const refs = await releaseMetadata(
     "git/matching-refs/tags/" + encodeURIComponent(prefix),
@@ -42,16 +42,12 @@ async function findRelease(
   for (const item of refs) {
     if (typeof item?.ref !== "string" || !item.ref.startsWith(start)) continue;
     const version = item.ref.slice(start.length);
-    if (!/^\d+\.\d+\.\d+$/.test(version)) continue;
-    try {
-      if (hasNewerRelease(pinned.version, version)) versions.push(version);
-    } catch {
-      continue;
-    }
+    if (version.length <= 100 && stableVersionPattern.test(version))
+      versions.push(version);
   }
   versions.sort((a, b) => (a === b ? 0 : hasNewerRelease(a, b) ? 1 : -1));
   let unsupported: Error | undefined;
-  for (const version of versions.slice(0, 5)) {
+  for (const version of versions) {
     const tag = prefix + version;
     const release = await releaseMetadata(
       "releases/tags/" + encodeURIComponent(tag),
@@ -124,9 +120,7 @@ async function findRelease(
       expires: Date.now() + 15 * 60_000,
     };
   }
-  if (versions.length > 5)
-    throw new UpdateError("未能确认最新插件版本，请稍后重试。");
-  if (unsupported) throw new UpdateError(unsupported.message);
+  throw new UpdateError(unsupported?.message ?? "尚无适用于此软件的正式插件包。");
 }
 
 export function catalogUpdates(fetcher: typeof fetch) {
@@ -138,9 +132,8 @@ export function catalogUpdates(fetcher: typeof fetch) {
         AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
         fetcher,
       );
-      if (offer) offers.set(pinned.id, offer);
-      else offers.delete(pinned.id);
-      return offer?.entry ?? pinned;
+      offers.set(pinned.id, offer);
+      return offer.entry;
     },
     async download(id: string, sha256: string, signal: AbortSignal) {
       const offer = offers.get(id);

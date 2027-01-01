@@ -415,7 +415,8 @@ export function catalogHandler(source?: CatalogSource, fetcher = fetch) {
     if (!isCatalogRequest(reqUrl)) return json(404, { ok: false });
     const check = reqUrl === catalogPath + "/check";
     const download = reqUrl === catalogPath + "/update";
-    if (!source || (download && !updates)) return json(404, { ok: false });
+    if (!source || (!check && download !== Boolean(updates)))
+      return json(404, { ok: false });
     if (req.method !== "POST") return json(405, { ok: false });
     let id: unknown;
     let digest = "";
@@ -451,7 +452,7 @@ export function catalogHandler(source?: CatalogSource, fetcher = fetch) {
         const latest = updates
           ? await updates.check(entry, controller.signal)
           : entry;
-        return json(200, { entry: latest });
+        return json(200, { entry: latest, published: !!updates });
       }
       const bytes =
         download && updates

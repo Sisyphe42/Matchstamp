@@ -1,6 +1,6 @@
 import { msg } from "../../i18n";
 import { DEFAULT_MAX_COMPRESSED_BYTES } from "../../../sdk/v3/package";
-import { hasNewerRelease } from "../../updateVersion";
+import { stableVersionPattern } from "../../../sdk/versions";
 
 import type { CatalogEntry } from "../../../distribution/catalog";
 export type { CatalogEntry } from "../../../distribution/catalog";
@@ -25,10 +25,12 @@ export function verifyCatalogEntry(
   }
 }
 
+export type CatalogOffer = CatalogEntry & { published: boolean };
+
 export async function checkCatalogUpdate(
   pinned: CatalogEntry,
-  signal: AbortSignal,
-): Promise<CatalogEntry> {
+  signal?: AbortSignal,
+): Promise<CatalogOffer> {
   const response = await fetch(catalogPath + "/check", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -36,7 +38,9 @@ export async function checkCatalogUpdate(
     credentials: "omit",
     redirect: "error",
     mode: "same-origin",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(35_000)]),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(35_000)])
+      : AbortSignal.timeout(35_000),
   }).catch(() => {
     throw new Error(msg("无法检查插件更新，请检查连接后重试。"));
   });
@@ -46,9 +50,12 @@ export async function checkCatalogUpdate(
   const item = body?.entry;
   if (
     !item ||
+    typeof body.published !== "boolean" ||
     item.id !== pinned.id ||
     item.name !== pinned.name ||
     typeof item.version !== "string" ||
+    item.version.length > 100 ||
+    !stableVersionPattern.test(item.version) ||
     item.file !== pinned.id + "-" + item.version + ".mspkg" ||
     !Number.isSafeInteger(item.bytes) ||
     item.bytes < 1 ||
@@ -57,11 +64,18 @@ export async function checkCatalogUpdate(
     !/^[a-f0-9]{64}$/.test(item.sha256)
   )
     throw new Error(msg("无法验证插件更新清单。"));
-  if (item.version === pinned.version) {
+  if (!body.published) {
+    if (item.version !== pinned.version)
+      throw new Error(msg("无法验证插件更新清单。"));
     verifyCatalogEntry(pinned, item.bytes, item.sha256);
-    return pinned;
   }
-  if (!hasNewerRelease(pinned.version, item.version))
-    throw new Error(msg("更新清单中的插件版本过低。"));
-  return item;
+  return {
+    id: item.id,
+    name: item.name,
+    version: item.version,
+    file: item.file,
+    bytes: item.bytes,
+    sha256: item.sha256,
+    published: body.published,
+  };
 }

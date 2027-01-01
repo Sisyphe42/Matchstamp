@@ -191,7 +191,7 @@ test("the local catalog accepts only a same-origin POST for a pinned ID", async 
     headers: { Origin: origin },
     body: JSON.stringify(data),
   });
-  assert.deepEqual(await mirror.json(), { entry });
+  assert.deepEqual(await mirror.json(), { entry, published: false });
   assert.equal(
     (
       await fetch(origin + catalogPath + "/update", {
@@ -336,6 +336,7 @@ test("catalog checks skip unrelated and unpublished tags and pin downloads to a 
   assert.equal((await post("update", request)).status, 422);
   assert.deepEqual(requests, []);
   assert.deepEqual(await (await post("check", data)).json(), {
+    published: true,
     entry: {
       ...entry,
       file: nextFile,
@@ -375,16 +376,17 @@ test("catalog skips incompatible newer tags without downloading package bytes", 
     return url.searchParams.get("ref") === newer ? metadataFor("2.0.0","9999.0.0") : metadataFor("1.10.0");
   });
   assert.equal((await updates.check(entry, signal)).version, "1.10.0");
+  for (const version of ["1.10.0", "5.0.0"]) {
+    const snapshot = { ...entry, version, file: entry.id + "-" + version + ".mspkg" };
+    const published = await updates.check(snapshot, signal);
+    assert.equal(published.version, "1.10.0");
+    assert.equal(published.sha256, nextPackage.sha256);
+  }
 });
 
-test("catalog rejects unverifiable releases and preserves the pinned version without newer tags", async () => {
-  const noUpdates = catalogUpdates(async () =>
-    Response.json([
-      { ref: "refs/tags/" + prefix + entry.version },
-      { ref: "refs/tags/" + prefix + "1.0.0" },
-    ]),
-  );
-  assert.deepEqual(await noUpdates.check(entry, signal), entry);
+test("catalog never substitutes an unpublished build for a verified release", async () => {
+  const noUpdates = catalogUpdates(async () => Response.json([]));
+  await assert.rejects(noUpdates.check(entry, signal), /正式插件包/);
   const releases = (
     metadata: unknown,
     sums = hashFile,
@@ -444,7 +446,7 @@ test("browser checks untrusted offer fields and pins the download to its digest"
       assert.equal(init.redirect, "error");
       if (input === catalogPath + "/check") {
         assert.deepEqual(JSON.parse(String(init.body)), { id: entry.id });
-        return Response.json({ entry: result });
+        return Response.json({ entry: result, published: true });
       }
       assert.equal(input, catalogPath + "/update");
       assert.deepEqual(JSON.parse(String(init.body)), {
@@ -455,7 +457,7 @@ test("browser checks untrusted offer fields and pins the download to its digest"
     },
   );
   const offer = await checkCatalogUpdate(entry, signal);
-  assert.deepEqual(offer, verified);
+  assert.deepEqual(offer, { ...verified, published: true });
   const next = await previewFromCatalog(offer, true, signal);
   assert.equal(next.version, verified.version);
   assert.equal(next.source, "catalog");
@@ -465,8 +467,7 @@ test("browser checks untrusted offer fields and pins the download to its digest"
     { file: "elsewhere.mspkg" },
     { bytes: 0 },
     { sha256: "untrusted" },
-    { ...entry, sha256: "0".repeat(64) },
-    { version: "1.0.0", file: entry.id + "-1.0.0.mspkg" },
+    { version: "1.0.0-rc", file: entry.id + "-1.0.0-rc.mspkg" },
   ]) {
     result = { ...verified, ...patch };
     await assert.rejects(checkCatalogUpdate(entry, signal));
