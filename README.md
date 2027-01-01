@@ -16,6 +16,10 @@ Matchstamp 把对局记录、统计、截图和录像放在同一份游戏档案
 
 ## 开始使用
 
+Matchstamp 默认使用简体中文。首次打开时，可在入门指南里点 **English**。也可以在 **资料与设置 → 软件设置 → 软件语言** 选择 **English**，或在首次选择游戏的页面直接切换。切回中文时，打开 **Settings → App settings → App language**，选择 **简体中文**。
+
+同一浏览器、同一站点的所有档案共用软件语言。切换立即生效，已打开的窗口会同步。偏好保存在浏览器 `localStorage` 的 `matchstamp:language` 中，不随档案备份或删除。清除站点数据后恢复简体中文。浏览器禁止保存时，选择只在当前窗口生效。插件可以有自己的语言设置，档案名称、笔记和已有建议保留原文。
+
 **想先体验**，打开网页版，在演示档案里点选逐局结果，或用「随页讲解」熟悉操作。准备保存自己的记录时，点 **退出演示**，切到个人档案。
 
 **想使用本机 AI、外部助手或按需安装游戏**，从[发行页](https://github.com/Sisyphe42/Matchstamp/releases/latest)下载对应的 ZIP 并解压。桌面程序会启动本机服务，在浏览器里打开 Matchstamp，无需另装 Node.js。
@@ -86,7 +90,9 @@ npm run dev
 | 检查插件清单和示例页面 | `npm run plugin:verify` |
 | 完整验收 SDK、离线版、网页和当前桌面平台 | `npm run test:local` |
 
-浏览器测试默认使用 Edge。使用 Chrome 时将 `BROWSER_CHANNEL` 设为 `chrome`。完整验收还需要支持 `libx264` 的 FFmpeg。构建后可用 `node e2e/games.mjs` 和 `node e2e/onboarding.mjs` 单独复测跨游戏隔离与引导。
+浏览器测试默认使用 Edge。使用 Chrome 时将 `BROWSER_CHANNEL` 设为 `chrome`。完整验收还需要支持 `libx264` 的 FFmpeg。构建后可用 `node e2e/games.mjs`、`node e2e/onboarding.mjs` 和 `node e2e/app-i18n.mjs` 单独复测跨游戏隔离、引导和软件语言。
+
+宿主文案按功能放在 `src/i18n/`，以简体中文为键，用 `msg()` 读取。动态值使用 `{0}`、`{1}` 等占位符，英文可用 `{0:s}` 或 `{0:es}` 表示复数词尾。相同中文在不同场景有不同译法时，在键末尾加 `|` 和场景名。新增词典文件时同步 `src/i18n/index.ts` 和 `.vercelignore`。插件自行维护文案，用户输入和协议标识保留原值。
 
 [打包、CI 与发行](docs/release.md) · [插件开发指南](docs/game-plugins.md) · [版本兼容约定](docs/compatibility.md) · [架构](docs/architecture-sdk-rfc.md) · [维护入口](HANDOFF.md)
 
