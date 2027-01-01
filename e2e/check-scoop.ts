@@ -136,6 +136,7 @@ async function checkWindow(
     connection = await connectWebView(profile, originFor(port));
     const { page } = connection;
     page.setDefaultTimeout(15000);
+    await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator("html")).toHaveAttribute("data-desktop", "true");
     const directory = await page.locator("html").getAttribute("data-desktop-directory");
     assert.equal(decodeURIComponent(directory!), await realpath(managed ? data : standalone));
