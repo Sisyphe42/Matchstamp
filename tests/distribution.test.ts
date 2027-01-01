@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { zipSync } from "fflate";
-import { archiveName, readArchive } from "../distribution/archive";
+import { archiveName, buildArchive, readArchive } from "../distribution/archive";
 import { checkExecutable, desktopTarget } from "../distribution/platform";
 import packageInfo from "../package.json" with { type: "json" };
 import { buildModulePluginBundle } from "../scripts/build-plugin-module";
@@ -85,6 +85,12 @@ test("release archives reject extra paths, bad permissions and corrupted content
     () => readArchive("macos-arm64", zip(0o100755, true)),
     /只含一个/,
   );
+  const bundle = buildArchive("macos-arm64", data);
+  assert.ok(bundle.includes("Matchstamp.app/Contents/MacOS/Matchstamp"));
+  assert.ok(bundle.includes("Matchstamp.app/Contents/Info.plist"));
+  assert.deepEqual(readArchive("macos-arm64", bundle),data);
+  bundle[bundle.indexOf("Info.plist")] ^= 1;
+  assert.throws(()=>readArchive("macos-arm64", bundle));
   const good = zip(0o100755);
   assert.deepEqual(readArchive("macos-arm64", good), data);
   assert.throws(() => readArchive("web", good), /权限/);

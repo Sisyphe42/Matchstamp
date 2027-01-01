@@ -13,6 +13,7 @@ import {
   releaseMarker,
 } from "../../distribution/platform";
 import { archive } from "../../distribution/archive";
+import { nativeWindow } from "./native";
 import { windowsLauncher } from "./windows";
 
 if (Number(process.versions.node.split(".")[0]) < 26)
@@ -24,6 +25,7 @@ const { values } = parseArgs({
     target: { type: "string" },
     arch: { type: "string" },
     "node-root": { type: "string" },
+    "mac-window": { type: "string" },
     rcodesign: { type: "string" },
   },
 });
@@ -95,10 +97,6 @@ notices.unshift(
 const page = html.toString("utf8");
 const tag = '<template id="third-party-licenses">';
 if (!page.includes(tag)) throw new Error("缺少第三方许可区域");
-const licenses = notices
-  .join("\n\n")
-  .replaceAll("&", "&amp;")
-  .replaceAll("<", "&lt;");
 const index = resolve("test-results/desktop/index.html");
 const catalogFile = resolve("test-results/desktop/catalog.json");
 await writeFile(catalogFile, JSON.stringify(catalog));
@@ -107,12 +105,19 @@ const assets: Record<string, string> = {
   "catalog.json": catalogFile,
 };
 if (target) {
+  if (mac && process.platform !== "darwin" && !values["mac-window"])
+    throw new Error("交叉构建需要 --mac-window 指定目标架构的窗口程序。");
+  await nativeWindow(target, assets, notices, values["mac-window"]);
   assets["release.json"] = resolve("test-results/desktop/release.json");
   await writeFile(
     assets["release.json"],
     releaseMarker(target, packageInfo.version),
   );
 }
+const licenses = notices
+  .join("\n\n")
+  .replaceAll("&", "&amp;")
+  .replaceAll("<", "&lt;");
 await writeFile(
   index,
   page.replace(tag, () => tag + licenses + "\n\n"),

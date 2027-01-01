@@ -1,6 +1,6 @@
-import { spawn } from "node:child_process";
+import { openWindow } from "./window";
 import { randomUUID } from "node:crypto";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import type { CatalogSource } from "../server/catalogDownload";
 import { parseArgs } from "node:util";
 import { defaultPort, host, originFor } from "../src/runtime/address";
@@ -12,18 +12,6 @@ import { UpdateError } from "./update-release";
 import { acceptHandoff, restartDesktop } from "./update-restart";
 import { desktopUpdates, type UpdateHandler } from "./update-server";
 
-function openBrowser(url: string) {
-  const opener =
-    process.platform === "win32"
-      ? join(process.env.SystemRoot ?? "C:\\Windows", "explorer.exe")
-      : process.platform === "darwin"
-        ? "open"
-        : "xdg-open";
-  const child = spawn(opener, [url], { windowsHide: true, stdio: "ignore" });
-  child.once("error", () => console.error("请在浏览器中打开", url));
-  child.unref();
-}
-
 export function launch(html: Buffer, desktop: boolean, catalog: CatalogSource) {
   const { values } = parseArgs({
     allowNegative: true,
@@ -34,6 +22,7 @@ export function launch(html: Buffer, desktop: boolean, catalog: CatalogSource) {
       "update-handoff": { type: "boolean" },
     },
   });
+  const graphical = desktop && values.open;
   const port = Number(values.port);
   if (!Number.isSafeInteger(port) || port < 1 || port > 65535)
     throw new Error("请使用 1 至 65535 之间的端口号。");
@@ -47,6 +36,7 @@ export function launch(html: Buffer, desktop: boolean, catalog: CatalogSource) {
     desktop && (process.platform === "win32" || process.platform === "darwin")
       ? desktopTarget(platform, process.arch)
       : undefined;
+  let closeWindow: (() => void) | undefined;
   let updates: UpdateHandler | undefined;
   let running: ReturnType<typeof createRuntimeServer>;
   if (target === "windows-x64" && scoopManaged(process.execPath)) {
@@ -56,9 +46,10 @@ export function launch(html: Buffer, desktop: boolean, catalog: CatalogSource) {
     );
     updates = desktopUpdates(target, undefined);
   } else if (target) {
-    const background = handoff
-      ? { token: randomUUID(), stop: () => running.stop() }
-      : undefined;
+    const background =
+      handoff && !graphical
+        ? { token: randomUUID(), stop: () => running.stop() }
+        : undefined;
     if (background) {
       html = Buffer.from(
         html
@@ -70,13 +61,21 @@ export function launch(html: Buffer, desktop: boolean, catalog: CatalogSource) {
       );
     }
     const install = desktopInstaller(process.execPath, (version, previousId) =>
-      restartDesktop(port, directory, version, previousId, running.suspend),
+      restartDesktop(
+        port,
+        directory,
+        version,
+        previousId,
+        running.suspend,
+        graphical,
+      ),
     );
     updates = desktopUpdates(
       target,
       async (...args) => {
         try {
           await install(...args);
+          closeWindow?.();
         } catch (error) {
           if (!running.server.listening) {
             running = await running.resume(port).catch(() => {
@@ -95,30 +94,36 @@ export function launch(html: Buffer, desktop: boolean, catalog: CatalogSource) {
   running = createRuntimeServer(html, source, updates);
   const { server } = running;
   const url = originFor(port) + "/";
+  const stop = () => {
+    running.stop();
+    closeWindow?.();
+    closeWindow = undefined;
+  };
   server.on("error", (error: NodeJS.ErrnoException) => {
-    console.error(
+    const message =
       error.code === "EADDRINUSE"
         ? "端口 " + port + " 已占用。若已启动 Matchstamp，请返回原来的窗口。"
-        : "无法启动 Matchstamp。" + error.message,
-    );
+        : "无法启动 Matchstamp。请检查监听端口和本机权限。";
     process.exitCode = 1;
     if (handoff) process.exit(1);
-    if (desktop && process.stdin.isTTY) {
-      console.error("按回车退出。");
-      process.stdin.once("data", () => process.stdin.pause());
-    }
+    if (graphical) openWindow("error " + message, () => {});
+    else console.error(message);
   });
+  function show() {
+    if (graphical)
+      closeWindow = openWindow(url, () => {
+        closeWindow = undefined;
+        running.stop();
+      });
+    else if (!handoff) console.log("Matchstamp", url);
+  }
   const listen = (ready?: () => void) =>
     server.listen(port, host, () => {
-      console.log("Matchstamp", url);
-      console.log("在资料与设置 → 软件设置中连接内置 AI 或开启 MCP。");
-      console.log("保持本窗口打开，按 Ctrl+C 退出。");
-      if (values.open && !handoff) openBrowser(url);
+      if (!handoff) show();
       ready?.();
     });
-  if (handoff && target) acceptHandoff(listen);
+  if (handoff && target) acceptHandoff(listen, show);
   else listen();
-  const stop = () => running.stop();
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
 }

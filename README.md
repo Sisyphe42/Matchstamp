@@ -22,15 +22,15 @@ Matchstamp 默认使用简体中文。首次打开时，可在入门指南里点
 
 **想先体验**，打开网页版，在演示档案里点选逐局结果，或用「随页讲解」熟悉操作。准备保存自己的记录时，点 **退出演示**，切到个人档案。
 
-**想使用本机 AI、外部助手或按需安装游戏**，从[发行页](https://github.com/Sisyphe42/Matchstamp/releases/latest)下载对应的 ZIP 并解压。桌面程序会启动本机服务，在浏览器里打开 Matchstamp，无需另装 Node.js。
+**想使用本机 AI、外部助手或按需安装游戏**，从[发行页](https://github.com/Sisyphe42/Matchstamp/releases/latest)下载对应的 ZIP 并解压。桌面程序会启动本机服务，打开独立窗口，无需另装 Node.js。
 
 | 系统 | 下载文件名包含 | 启动方法 |
 | --- | --- | --- |
 | Windows x64 | `windows-x64` | 双击 `Matchstamp.exe` |
-| Mac 搭载 Apple 芯片 | `macos-arm64` | 在解压目录打开终端，运行 `./Matchstamp` |
-| Mac 搭载 Intel 处理器 | `macos-x64` | 在解压目录打开终端，运行 `./Matchstamp` |
+| Mac 搭载 Apple 芯片 | `macos-arm64` | 双击 `Matchstamp.app` |
+| Mac 搭载 Intel 处理器 | `macos-x64` | 双击 `Matchstamp.app` |
 
-保持启动窗口打开。默认地址为 [127.0.0.1:4175](http://127.0.0.1:4175/)，结束使用后在终端按 Ctrl+C。Windows 程序未签名，macOS 程序使用临时签名、未经公证。请从发行页获取文件，按 [SHA-256 核验说明](docs/release.md#合并与核验)检查下载内容。
+关闭窗口可收至托盘或菜单栏。右键选择 **轻量模式** 可释放网页缓存和视图，保留档案和已安装插件。选择 **打开 Matchstamp** 恢复窗口，选择 **退出** 停止本机服务。Windows 程序未签名，macOS 程序使用临时签名、未经公证。请从发行页获取文件，按 [SHA-256 核验说明](docs/release.md#合并与核验)检查下载内容。
 
 Windows 也可用 Scoop 安装。升级前停止本机服务，运行 `scoop update matchstamp` 后再启动。
 

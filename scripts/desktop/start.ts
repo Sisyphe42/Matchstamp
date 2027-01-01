@@ -1,6 +1,10 @@
+import { spawn } from "node:child_process";
 import { resolve } from "node:path";
-import { buildClient } from "./build";
-import { launch } from "../../mcp/launch";
+import { desktopExecutable } from "./build";
 
-const { html, catalog } = await buildClient();
-launch(html, false, { entries: catalog, directory: resolve("dist-plugins") });
+const child = spawn(
+  desktopExecutable,
+  ["--plugin-dir", resolve("dist-plugins"), ...process.argv.slice(2)],
+  { windowsHide: true, stdio: "ignore", detached: true },
+);
+child.unref();

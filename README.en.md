@@ -25,7 +25,7 @@ To review a recording, open **Media** → **Open media** and choose a video or s
 
 ## Back up your profile
 
-**Both the desktop and web versions store profiles in your browser. Browsers can automatically clear site data.** Back up each profile regularly, especially before switching browsers, computers or addresses.
+**Desktop profiles stay in the app’s own web view. Web profiles stay in the current browser. Browsers can automatically clear site data.** Back up each profile regularly, especially before switching browsers, computers or addresses.
 
 - **Export** — Open **Settings** → **Profile** → **Back up current profile**. Keep the JSON file private. It includes notes, bookmarks and media links. Save original recordings and screenshots separately.
 - **Restore** — Use **Restore from backup** on the same settings page, or **Import an older backup** on the first screen. Review the summary and confirm. Each backup creates a new profile. Reinstall any missing plugins and reconnect your media.
@@ -40,12 +40,12 @@ Download the matching ZIP from [Releases](https://github.com/Sisyphe42/Matchstam
 | System | ZIP name contains | Start in the extracted folder |
 | --- | --- | --- |
 | Windows x64 | `windows-x64` | Double-click `Matchstamp.exe` |
-| Mac with Apple silicon | `macos-arm64` | Run `./Matchstamp` in Terminal |
-| Mac with an Intel processor | `macos-x64` | Run `./Matchstamp` in Terminal |
+| Mac with Apple silicon | `macos-arm64` | Double-click `Matchstamp.app` |
+| Mac with an Intel processor | `macos-x64` | Double-click `Matchstamp.app` |
 
 The Windows executable is unsigned. The Mac executables have ad hoc signatures and have not been notarized by Apple. Check the [release notes](https://github.com/Sisyphe42/Matchstamp/releases/latest) for the build you download.
 
-The app starts a local service and opens [127.0.0.1:4175](http://127.0.0.1:4175/) in your browser by default. Leave the terminal open while using Matchstamp. Press Ctrl+C there to stop the service.
+Matchstamp opens a dedicated window. Close it to hide it. Right-click the tray or menu bar icon to release the web view and its cache in **Lightweight mode** or quit the service. Profiles and installed plugins remain on disk.
 
 ### Install with Scoop on Windows x64
 

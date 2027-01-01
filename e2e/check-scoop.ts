@@ -251,8 +251,8 @@ try {
   await scoop("install", url);
   assert.ok(existsSync(shim));
   await assert.rejects(
-    run(shim, ["--port", "0"], options),
-    (error: { stderr?: string }) => !!error.stderr?.includes("65535"),
+    run(shim, ["--no-open", "--port", "0"], options),
+    { code: 1, stdout: "", stderr: "" },
   );
   await start();
   const migrated = await checkHistorical();

@@ -19,9 +19,9 @@
 
 | 入口 | 使用方式 |
 | --- | --- |
-| Windows 本机版 | 双击 `Matchstamp.exe` 即可打开浏览器，使用者无需另装 Node.js。默认地址是 [本机版 Matchstamp](http://127.0.0.1:4175/)，也可直接前往 [MCP 设置](http://127.0.0.1:4175/#mcp)。 |
+| Windows 本机版 | 双击 `Matchstamp.exe` 后在独立窗口的软件设置中启用 MCP，无需另装 Node.js。 |
 | Windows Scoop | 按 [Scoop 安装说明](release.md#scoop-安装与升级)安装后运行 `matchstamp`。升级前停止共享并退出程序，运行 `scoop update matchstamp` 后重新启动和授权。 |
-| macOS 本机版 | 解压对应处理器的[发行包](release.md)，在终端运行 `./Matchstamp`。端口与 Windows 相同。模型密钥仅在本次连接使用。 |
+| macOS 本机版 | 解压对应处理器的[发行包](release.md)，双击 `Matchstamp.app`。端口与 Windows 相同。模型密钥仅在本次连接使用。 |
 | 开发、演示、预览 | 在 `npm run dev`、`npm run demo`、`npm run preview` 或 `npm run plugin:preview` 提供的页面中开启。客户端地址以当前页面显示的为准。 |
 | 兼容命令 | `npm run mcp` 仍然可用，默认与 Windows 本机版共用同一地址。需要指定端口时可用 `npm run mcp -- --port 4180`。端口被占用时会提示，避免静默切换到空档案。 |
 | 离线单文件 | 直接打开 `dist/index.html` 时，页面禁止联网，不能自行启动本机程序。先启动本机版，再点击软件设置中的 **打开已启动的本机版**。该链接只打开默认地址的设置页。 |
@@ -149,7 +149,7 @@ AI 建议单独存放在 `Profile.aiReviews`，以纯文本显示。可从复盘
 | Windows 和 macOS 启动器 | 使用 Node.js 26，先运行 `npm run build:app`，再运行 `npm run mcp:test -- --app` |
 | 离线入口 | 先运行 `npm run build`，再运行 `node e2e/settings.mjs` |
 
-[打包脚本](../scripts/desktop/package.ts)将本机前端、服务与第三方许可一同打进 `dist-app/Matchstamp.exe`。重新打包前请先关闭正在使用该文件的启动窗口。验收会用 `--no-open` 禁止自动打开默认浏览器，改用隔离的测试窗口。原始素材、个人档案与 `.env` 均不打入程序。启动器在自身所在的文件夹查找社区同步配置。
+[打包脚本](../scripts/desktop/package.ts)将本机前端、服务与第三方许可一同打进 `dist-app/Matchstamp.exe`。重新打包前请先关闭正在使用该文件的启动窗口。验收会用 `--no-open` 禁用图形窗口，改用隔离的测试窗口。原始素材、个人档案与 `.env` 均不打入程序。启动器在自身所在的文件夹查找社区同步配置。
 
 软件设置、MCP 握手和 Windows 文件属性共用根目录 [package.json](../package.json) 的 `version`，仅软件设置加 `v` 前缀。Windows 打包时将[应用图标](../brand/favicon.ico)和[版本信息](../scripts/desktop/windows.ts)写入启动器。文件版本和产品版本的文字保留完整版本号，数值部分依次为主版本、次版本、修订号和零。前三项各自不能超过 65535。需要签名时，在打包完成后对最终文件签名。
 

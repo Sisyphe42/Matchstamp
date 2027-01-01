@@ -68,6 +68,12 @@ async function inspectRelease(write: boolean) {
           throw new Error("网页发行内容不符 " + name);
       } else {
         checkDesktopRelease(body, edition, packageInfo.version);
+        if (edition === "windows-x64") {
+          if (body.readUInt16LE(body.readUInt32LE(60) + 92) !== 2 ||
+              !body.includes("Matchstamp.Window.exe") || !body.includes("WebView2Loader.dll"))
+            throw new Error("缺少 Windows 图形窗口");
+        } else if (!bytes.includes("Matchstamp.app/Contents/Info.plist") || !body.includes("Matchstamp.Window"))
+          throw new Error("缺少 macOS 应用窗口");
         if (edition === "windows-x64") manifest = formatScoopManifest(bytes);
         if (
           !body.includes("/__matchstamp/updates/") ||

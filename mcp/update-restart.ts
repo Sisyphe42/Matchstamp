@@ -9,8 +9,14 @@ export async function restartDesktop(
   version: string,
   previousId: string,
   suspend: () => void,
+  graphical = false,
 ) {
-  const args = ["--update-handoff", "--no-open", "--port", String(port)];
+  const args = [
+    "--update-handoff",
+    graphical ? "--open" : "--no-open",
+    "--port",
+    String(port),
+  ];
   if (directory) args.push("--plugin-dir", directory);
   const child = spawn(process.execPath, args, {
     detached: true,
@@ -54,7 +60,10 @@ export async function restartDesktop(
   }
 }
 
-export function acceptHandoff(listen: (ready: () => void) => void) {
+export function acceptHandoff(
+  listen: (ready: () => void) => void,
+  show: () => void,
+) {
   if (!process.send || !process.connected)
     throw new Error("缺少更新进程连接。");
   const timeout = setTimeout(() => process.exit(1), 35_000);
@@ -68,10 +77,12 @@ export function acceptHandoff(listen: (ready: () => void) => void) {
           typeof commit === "object" &&
           "previousId" in commit &&
           typeof commit.previousId === "string"
-        )
+        ) {
+          show();
           void removePrevious(process.execPath, commit.previousId).catch(() => {
             console.warn("旧程序暂时无法清理。");
           });
+        }
       });
       process.send!("listening:" + packageInfo.version);
     });

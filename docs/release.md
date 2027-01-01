@@ -1,14 +1,14 @@
 # Matchstamp 打包与验证
 
-应用版本取自根目录 [package.json](../package.json)。插件各用自己的清单版本。构建者需要 Node.js 26 和 npm，先在仓库根目录运行 `npm ci`。使用者解压桌面包后无需安装 Node.js，保持启动窗口打开，按 Ctrl+C 退出。
+应用版本取自根目录 [package.json](../package.json)。插件各用自己的清单版本。构建者需要 Node.js 26 和 npm，先在仓库根目录运行 `npm ci`。使用者解压桌面包后无需安装 Node.js，从托盘或菜单栏退出。
 
 ## 选择发行包
 
 | 文件名中的平台 | 启动或部署方式 | 游戏插件 |
 | --- | --- | --- |
 | `windows-x64` | Windows x64 双击 `Matchstamp.exe` | 首次使用选择下载或自建 |
-| `macos-arm64` | Apple Silicon 在解压目录打开终端，运行 `./Matchstamp` | 首次使用选择下载或自建 |
-| `macos-x64` | Intel Mac 在解压目录打开终端，运行 `./Matchstamp` | 首次使用选择下载或自建 |
+| `macos-arm64` | Apple Silicon 双击 `Matchstamp.app` | 首次使用选择下载或自建 |
+| `macos-x64` | Intel Mac 双击 `Matchstamp.app` | 首次使用选择下载或自建 |
 | `web` | 单独托管 `index.html`，建议使用不同的源 | 自建游戏或手动安装 |
 
 Windows 产物没有 Authenticode 签名。macOS 构建使用临时签名，未使用 Developer ID，也未提交 Apple 公证。系统可能拦截从网上下载的程序。请核对来源和校验值，不要关闭系统保护。需要通过机构分发时应先走该机构的签名和公证流程，再重新打包、测试并生成摘要。
@@ -24,7 +24,7 @@ scoop install https://github.com/Sisyphe42/Matchstamp/releases/latest/download/m
 matchstamp
 ```
 
-请保留上述 Latest 清单地址。Scoop 会保存它，后续升级会重新读取。指定版本的清单地址会始终返回该版本。保存后用 Ctrl+C 停止本机服务，运行 `scoop update matchstamp`，再用 `matchstamp` 启动。卸载用 `scoop uninstall matchstamp`。随命令传入自选端口时，保持与原来相同的 `--port` 值。
+请保留上述 Latest 清单地址。Scoop 会保存它，后续升级会重新读取。指定版本的清单地址会始终返回该版本。保存后从托盘退出本机服务，运行 `scoop update matchstamp`，再用 `matchstamp` 启动。卸载用 `scoop uninstall matchstamp`。随命令传入自选端口时，保持与原来相同的 `--port` 值。
 
 启动器依据可执行文件旁的 Scoop 安装记录判断渠道，直接打开安装目录下的程序也一样。**检查更新**保留查询和发行说明，服务器不创建替换程序的授权，也不接收安装请求。Scoop 只管理程序文件，插件仍在软件内逐次审查更新。升级、卸载和改用 ZIP 都不清理浏览器数据或本机配置。请勿同时运行两个占用同一端口的实例。
 
@@ -38,12 +38,14 @@ matchstamp
 
 | 渠道 | 何时值得接入 | 需要补齐的工作 |
 | --- | --- | --- |
-| Homebrew | 两种 Mac 均实测稳定，签名和公证准备好后 | 自建 tap，根据架构选择对应文件和摘要，测试终端启动、升级和卸载。 |
+| Homebrew | 两种 Mac 均实测稳定，签名和公证准备好后 | 自建 tap，根据架构选择对应文件和摘要，测试应用启动、升级和卸载。 |
 | WinGet | 希望在 Windows 系统包源中被搜索和安装时 | 维护每个版本的清单，另行处理社区仓库提交、审查和安装验证。 |
 
 其他桌面包管理器接入时也应由安装渠道负责升级，避免记录的版本与磁盘文件不一致。
 
 ## 本机打包
+
+Windows 需要 .NET SDK、系统 .NET Framework 和 WebView2 运行时。构建脚本从本机 NuGet 缓存或官方源读取固定摘要的 WebView2 SDK，编译图形窗口并随程序打包。macOS 14 及以上使用 WKWebView，构建需要 Xcode 命令行工具。启动器通过私有管道管理窗口，关闭窗口保留托盘服务。轻量模式会断开当前窗口的 MCP 会话，释放视图和磁盘缓存，保留 IndexedDB、偏好和插件。运行 `npm run window:test` 验证窗口、释放和重新打开。
 
 ```sh
 npm run build:plugins
@@ -65,10 +67,10 @@ npm run build:app:prepared
 优先在两种 Mac 上原生构建和测试。无 Mac 时，可以使用同版本、对应 CPU 的 [Node.js 官方发行包](https://nodejs.org/dist/) 生成候选文件。先按对应版本的 SHASUMS256.txt 核对归档，解压并保留 `bin/node`、`include/node/node_version.h` 和 `LICENSE`。完成插件打包后运行以下命令，Intel 包将 `arm64` 换为 `x64`。目录和签名工具参数均替换为本机路径。
 
 ```sh
-npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目录> --rcodesign <rcodesign程序路径>
+npm run build:app:prepared -- --target macos --arch arm64 --node-root <解压目录> --mac-window <目标架构已签名的窗口程序> --rcodesign <rcodesign程序路径>
 ```
 
-交叉构建按架构输出到 `dist-app/macos-arm64/` 或 `dist-app/macos-x64/`。构建时检查 Node.js 版本、Mach-O 架构和临时签名标志。原生 macOS 另执行 `codesign --verify --strict` 和启动测试，交叉构建无法代替这两步。构建优先读取 Node.js 随包许可，找不到时从 Node.js 源码仓库读取同版本许可。
+窗口程序需先在对应 Mac 上用 `npm run build:macos` 生成，路径为 `test-results/desktop/Matchstamp.Window`。交叉构建按架构输出到 `dist-app/macos-arm64/` 或 `dist-app/macos-x64/`。构建时检查 Node.js 版本、Mach-O 架构和临时签名标志。原生 macOS 另执行 `codesign --verify --strict` 和启动测试，交叉构建无法代替这两步。构建优先读取 Node.js 随包许可，找不到时从 Node.js 源码仓库读取同版本许可。
 
 `rcodesign print-signature-info` 应显示 `ADHOC` 和程序标识 `Matchstamp`。临时签名没有发布者证书，CMS 数据为空。Windows 上的 `rcodesign 0.29.0 verify` 在读到空 CMS 时可能报告缺少值。交叉检查可按 CodeDirectory 的页大小、签名范围与摘要表核对文件内容。只有原生 Mac 的签名验收与升级测试能确认该架构的实际运行结果。
 
@@ -116,7 +118,7 @@ Intel Mac 在系统 Chrome 上的导出验收曾等到任务超时。该任务�
 
 更新通道只接受 `distribution.repository` 指定的公开仓库。客户端按稳定版标签和本机 CPU 选择唯一同名 ZIP，要求它和 `SHA256SUMS.txt` 都已上传并带有 GitHub 的 SHA-256 摘要。预发布、同版本重打包和低版本不会触发安装。仓库尚未公开发布或请求受限时，检查会报告原因。
 
-下载时重新构造固定仓库的附件地址，不采用响应里的任意下载地址。先核对清单摘要和目标条目，再核对 ZIP 的字节数、摘要、文件名、权限、解压上限、架构及程序内嵌的产品、版本和平台。压缩包中只允许一个程序。汇总发行文件时也校验这些标识，防止误发其他版本。
+下载时重新构造固定仓库的附件地址，不采用响应里的任意下载地址。先核对清单摘要和目标条目，再核对 ZIP 的字节数、摘要、文件名、权限、解压上限、架构及程序内嵌的产品、版本和平台。压缩包中只允许一个程序。macOS 的应用包另含固定的 Info.plist，检查文件路径、权限及全文。旧版 Mac 启动器只识别单文件压缩包，首次切换到应用包需手动下载解压。汇总发行文件时也校验这些标识，防止误发其他版本。
 
 以上校验依赖 GitHub 仓库和 HTTPS，清单与附件同源。取得仓库发布权限的人仍可能发布有害程序。建议开启不可变发行版、保护标签与发布权限。当前没有独立的发布者签名，不能依靠摘要判断发布者身份。
 
@@ -124,7 +126,7 @@ Intel Mac 在系统 Chrome 上的导出验收曾等到任务超时。该任务�
 
 安装时会在程序旁独占创建 `.<程序文件名>.update` 目录。写入并回读新版，在 macOS 上还会运行系统签名检查。旧程序移动为目录内的 `previous.exe` 或 `previous`，新版接替原文件。两个进程通过专用通道核对版本。旧程序在新版准备好之后才释放端口，并等待新版确认监听。启动失败会尝试恢复原文件和本机服务。成功后新版只清理与原程序文件标识匹配的备份。
 
-交接成功后新版独立在后台运行，避免旧程序退出时系统一并结束新版。只有这种启动方式会在当前页面提供退出入口，退出请求必须同源并携带本次启动的随机标识。下次手动启动仍由终端管理。
+交接成功后由新版接管独立窗口，旧窗口退出。无窗口验收模式只在升级后提供同源的退出入口。
 
 如果断电、目录权限变化或系统拦截导致恢复中断，请先退出所有正在运行的 Matchstamp。若安装目录缺失原程序或新版无法启动，先保留现有文件，再把更新目录的 `previous.exe` 或 `previous` 移回程序原路径并改回原名。确认能启动后再移走残留的更新目录。不要删除浏览器站点数据、档案或插件。
 
@@ -186,6 +188,10 @@ git push origin refs/tags/v1.0.0
 [SDK 工作流](../.github/workflows/sdk-release.yml)只接受与 [SDK 自身版本](../sdk/package.json)一致的 `sdk-v<版本>`。推送标签只打包验收，在临时工程中安装并验证运行入口和声明。用 `npm run package:sdk` 可在本地复现，产物位于 `dist-sdk/`。单独获得发布授权后，手动从标签运行或从 main 指定标签，勾选 `publish` 后只向 GitHub Packages 发布 [npm 包](../sdk/README.md)。不创建 Release，也不触发站点部署。
 
 ## 参考
+
+- [Microsoft · Distribute your app and the WebView2 Runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) 说明运行时和加载器的分发要求，Windows 使用已安装的 Evergreen 运行时。
+- [Microsoft · Manage user data folders](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/user-data-folder) 与 [Clear browsing data](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/clear-browsing-data) 区分用户数据和磁盘缓存，因此固定配置目录并只清理缓存。
+- [Apple · WKWebsiteDataStore](https://developer.apple.com/documentation/webkit/wkwebsitedatastore) 与 [Bundle types](https://developer.apple.com/library/archive/documentation/CoreFoundation/Conceptual/CFBundles/BundleTypes/BundleTypes.html) 说明持久存储和应用包结构，macOS 以应用包启动，释放视图时只清理缓存。
 
 - [GitHub · Working with the npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) 说明小写作用域与工作流令牌权限，因此将 SDK 单独打包，仅发布任务授予包写权限。
 - [GitHub · Repository contents](https://docs.github.com/en/rest/repos/contents#get-repository-content) 说明按 ref 读取文件内容的格式。按插件标签读取清单，避免用宿主版本推断兼容性。

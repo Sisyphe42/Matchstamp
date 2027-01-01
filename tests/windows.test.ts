@@ -22,6 +22,7 @@ test("Windows preserves the full release label and sets both numeric versions", 
     readFileSync("brand/favicon.ico"),
     version,
   );
+  assert.equal(NtExecutable.from(launcher).newHeader.optionalHeader.subsystem, 2);
   const { entries } = NtExecutableResource.from(NtExecutable.from(launcher));
   const [info] = Resource.VersionInfo.fromEntries(entries);
   const labels = info.getStringValues(language);

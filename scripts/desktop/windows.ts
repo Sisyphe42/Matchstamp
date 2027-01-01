@@ -10,6 +10,7 @@ export function windowsLauncher(binary: Buffer, icon: Buffer, version: string) {
     throw new Error("Windows 版本号需要三个 0 到 65535 之间的整数。");
 
   const exe = NtExecutable.from(binary, { ignoreCert: true });
+  exe.newHeader.optionalHeader.subsystem = 2;
   const resources = NtExecutableResource.from(exe);
   const { entries } = resources;
   const versions = Resource.VersionInfo.fromEntries(entries);

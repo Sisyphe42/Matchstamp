@@ -47,7 +47,6 @@ const host = new Set(["src", "server", "mcp"]);
 const entryPoints: Record<string, string> = {
   "server/localServices.ts": "plugins/localServices",
   "worker/index.ts": "plugins/webServices",
-  "scripts/desktop/start.ts": "mcp/launch",
 };
 
 function imports(file: string, text: string) {

@@ -658,6 +658,9 @@ function App({
 
   const [writer] = useState(() => new Writer());
   useEffect(() => {
+    const canClose = () => !writer.pending && !writer.stopped;
+    if (import.meta.env.MODE === "client")
+      Object.defineProperty(window, "matchstampCanClose", { configurable:true, value:canClose });
     const warn = (e: BeforeUnloadEvent) => {
       if (writer.pending) {
         e.preventDefault();
@@ -665,7 +668,10 @@ function App({
       }
     };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      Reflect.deleteProperty(window, "matchstampCanClose");
+    };
   }, [writer]);
 
   function mutate(
