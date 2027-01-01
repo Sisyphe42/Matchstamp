@@ -364,8 +364,13 @@ function production(overrides: Record<string, string> = {}) {
           if [[ -f checked ]]; then echo "$FINAL_LATEST"
           else touch checked; echo "$LATEST"; fi ;;
         "api repos/test/repo/git/ref/tags/$RELEASE_TAG") echo "$FINAL_OBJECT" ;;
+        "api --paginate")
+          [[ "$3" == "repos/test/repo/commits/$EXPECTED_COMMIT/check-runs?filter=latest&per_page=100" ]] || return 1
+          [[ "$5" == *'packages / Verify distribution'* && "$5" == *'.conclusion == "success"'* ]] || return 1
+          echo "$VERIFIED_PACKAGES" ;;
         "api repos/test/repo/deployments")
           [[ "$*" == *"ref=$RELEASE_TAG -F auto_merge=false"* ]] || return 1
+          [[ "$*" == *"-F required_contexts[] "* ]] || return 1
           printf '42\t%s\n' "$DEPLOYED" ;;
         *) return 1 ;;
       esac
@@ -404,6 +409,8 @@ function production(overrides: Record<string, string> = {}) {
       TAG_COMMIT: "revision",
       EXPECTED_OBJECT: "tag-id",
       FINAL_OBJECT: "tag-id",
+      VERIFIED_COMMIT: "",
+      VERIFIED_PACKAGES: "revision",
       DEPLOYED: "revision",
       CLOUDFLARE_ACCOUNT_ID: "account",
       CLOUDFLARE_API_TOKEN: "test",
@@ -420,6 +427,12 @@ test("Cloudflare deploys only the current release with the verified tag, commit 
     ok.stdout,
     /deploy --name matchstamp --no-bundle --message Matchstamp v1\.0\.0/,
   );
+  const published = production({
+    VERIFIED_COMMIT: "revision",
+    VERIFIED_PACKAGES: "",
+  });
+  assert.equal(published.status, 0, published.stderr);
+  assert.match(published.stdout, /deploy --name matchstamp/);
   const invalid: Record<string, string>[] = [
     { RELEASE_TAG: plugin.RELEASE_TAG, LATEST: plugin.RELEASE_TAG },
     { RELEASE_TAG: preview.RELEASE_TAG, LATEST: preview.RELEASE_TAG },
@@ -430,6 +443,9 @@ test("Cloudflare deploys only the current release with the verified tag, commit 
     { EXPECTED_COMMIT: "other" },
     { FINAL_LATEST: "v2.0.0" },
     { FINAL_OBJECT: "moved" },
+    { VERIFIED_PACKAGES: "" },
+    { VERIFIED_PACKAGES: "other" },
+    { VERIFIED_COMMIT: "other" },
     { DEPLOYED: "other" },
     { CLOUDFLARE_API_TOKEN: "" },
     { CLOUDFLARE_ACCOUNT_ID: "" },

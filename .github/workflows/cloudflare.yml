@@ -118,6 +118,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
+      checks: read
       contents: read
       deployments: write
     environment:
@@ -133,18 +134,28 @@ jobs:
           path: upload
       - run: npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund "wrangler@$WRANGLER_VERSION"
       - id: deployment
+        name: Check distribution and register the release tag
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_COMMIT: ${{ needs.build.outputs.commit }}
           EXPECTED_OBJECT: ${{ needs.build.outputs.object }}
+          VERIFIED_COMMIT: ${{ inputs.commit }}
         shell: bash
         run: |
           set -euo pipefail
           repo="repos/$GITHUB_REPOSITORY"
           [[ "$(gh api "$repo/releases/latest" --jq '.tag_name')" == "$RELEASE_TAG" ]] || { echo "Latest changed during the build"; exit 1; }
           [[ "$(gh api "$repo/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')" == "$EXPECTED_OBJECT" ]] || { echo "Release tag moved"; exit 1; }
+          if [[ -z "$VERIFIED_COMMIT" ]]; then
+            verified=$(gh api --paginate "$repo/commits/$EXPECTED_COMMIT/check-runs?filter=latest&per_page=100" \
+              --jq '.check_runs[] | select(.app.slug == "github-actions" and .name == "packages / Verify distribution" and .conclusion == "success") | .head_sha')
+            grep -Fxq "$EXPECTED_COMMIT" <<< "$verified" || { echo "No verified release packages for this commit"; exit 1; }
+          else
+            [[ "$VERIFIED_COMMIT" == "$EXPECTED_COMMIT" ]] || { echo "Verified release commit changed"; exit 1; }
+          fi
           record=$(gh api "$repo/deployments" -f ref="$RELEASE_TAG" -F auto_merge=false \
-            -f environment='Cloudflare - Production' -F production_environment=true --jq '[.id, .sha] | @tsv')
+            -F 'required_contexts[]' -f environment='Cloudflare - Production' \
+            -F production_environment=true --jq '[.id, .sha] | @tsv')
           read -r id sha <<< "$record"
           [[ "$id" =~ ^[0-9]+$ ]]
           echo "id=$id" >> "$GITHUB_OUTPUT"

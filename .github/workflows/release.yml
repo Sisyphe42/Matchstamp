@@ -186,6 +186,7 @@ jobs:
     needs: [validate, publish]
     if: needs.publish.outputs.site != ''
     permissions:
+      checks: read
       contents: read
       deployments: write
     uses: ./.github/workflows/cloudflare.yml

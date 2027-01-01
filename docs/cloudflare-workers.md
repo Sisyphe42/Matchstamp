@@ -13,7 +13,7 @@
 首次启用时，在 GitHub 的 **Settings → Environments → Cloudflare - Production** 添加两个环境密钥。用已有 Worker 的账号 ID 设置 `CLOUDFLARE_ACCOUNT_ID`。为 `matchstamp` 单独创建仅授予该 Worker 的 `Editor` 权限的 API 令牌，存为 `CLOUDFLARE_API_TOKEN`。沿用已绑定域名，无需授权修改 DNS 或域名路由。不要上传本机 Wrangler 的个人登录凭据。
 
 1. 工作流核对 Latest、软件版本和标签提交，以该提交设置 `MATCHSTAMP_SITE_REVISION`，执行 `npm run build:web`、浏览器测试和 Wrangler 预检。构建任务无权读取 Cloudflare 凭据。
-2. 发布任务只下载已打包的 Worker、网页和部署配置。它再次检查 Latest 与远端标签对象，按实际标签登记 GitHub Deployment，并核对登记的提交。只有 Wrangler 上传步骤使用环境密钥。
+2. 发布任务只下载已打包的 Worker、网页和部署配置。它再次检查 Latest 与远端标签对象。通过仓库工作流发布时，核对刚验收过的提交。通过网页发布或从主分支重试时，要求标签提交有成功的 `packages / Verify distribution` 检查。随后按实际标签登记 GitHub Deployment，并核对登记的提交。只有 Wrangler 上传步骤使用环境密钥。
 3. 线上检查覆盖版本、提交、预装插件和同站匿名请求。正式站网页与离线录像测试都通过后才报告成功。若上传后的检查失败，先核对线上版本和日志。检查失败不会自动回滚 Worker。
 
 在 **Actions → Cloudflare → Run workflow** 选择 `main` 并填写当前 Latest 的软件标签。默认只构建和预检，勾选 `deploy` 才会上传。以下命令分别用于预检、重新部署、只检查线上版本，使用时替换为目标标签。
@@ -81,6 +81,7 @@ wrangler dev --port 8787 --ip 127.0.0.1 --env-file <空文件路径> --show-inte
 - [GitHub · Triggering a workflow](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow) 说明 `GITHUB_TOKEN` 产生的常规事件不会触发下一个工作流，因此仓库内发布后直接调用部署流程。
 - [GitHub · Reuse workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows) 说明可复用任务接收环境密钥的方式。调用方只声明两个必需的密钥，被调用的上传任务选择正式环境。
 - [GitHub · Get the latest release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 说明当前正式版查询入口。构建和上传前分别核对该入口，拦截过期任务。
+- [GitHub · List check runs for a Git reference](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference) 与 [Create a deployment](https://docs.github.com/en/rest/deployments/deployments#create-a-deployment) 说明如何按提交查询验收记录和指定部署条件。登记时默认要求所有状态成功，可能包含跳过或仍在执行的任务。因此先独立核对发行包验收和提交，再传入空的 `required_contexts`，避免部署任务等待自身完成。
 - [GitHub · Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) 与 [Reusable workflow configurations](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations) 说明环境记录开关和调用方的提交上下文。为避免从主分支补部署时误记主分支提交，关闭自动记录，再通过 [Deployments](https://docs.github.com/en/rest/deployments/deployments) 与 [Deployment statuses](https://docs.github.com/en/rest/deployments/statuses) 按标签登记版本、线上地址和验收结果，禁用自动合并。
 - [Cloudflare · GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) 和 [Workers roles and permissions](https://developers.cloudflare.com/workers/authorization/workers/) 说明 CI 所用环境变量和单个现有 Worker 的部署权限。使用专用令牌限制可修改的资源。
 - [Cloudflare · Wrangler Workers commands](https://developers.cloudflare.com/workers/wrangler/commands/workers/) 说明 `--dry-run`、`--outdir` 与 `--no-bundle`。先在构建任务生成脚本，再从独立目录上传，避免带着部署凭据执行项目构建。
