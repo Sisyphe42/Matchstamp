@@ -10,8 +10,9 @@ enum TrayAction { Open, Lightweight, Quit }
 
 sealed class TrayPanel : Form {
     readonly string version;
-    readonly Image dayMark = Image.FromFile("lockup-en.png");
-    readonly Image nightMark = Image.FromFile("lockup-en-inverse.png");
+    const int PanelWidth = 184, PanelHeight = 128, Corner = 10;
+    const int Inset = 4, RowHeight = 28, RowWidth = PanelWidth - 2 * Inset;
+    static readonly int[] Rows = { 34, 62, 96 };
     readonly TrayButton[] actions = new TrayButton[3];
     readonly NotifyIcon icon;
     readonly Action<TrayAction> select;
@@ -102,7 +103,8 @@ sealed class TrayPanel : Form {
     }
 
     public string Status => string.Join(" ", "tray", version, count,
-        english ? "en" : "zh-CN", mode, lightweight ? "lightweight" : "normal");
+        english ? "en" : "zh-CN", mode, lightweight ? "lightweight" : "normal",
+        Math.Round(ClientSize.Width / scale) + "x" + Math.Round(ClientSize.Height / scale));
 
     int Px(int value) => (int)Math.Round(value * scale);
 
@@ -112,21 +114,20 @@ sealed class TrayPanel : Form {
         var area = Screen.FromPoint(anchor).WorkingArea;
         Location = anchor;
         using (var g = CreateGraphics()) scale = g.DpiX / 96f;
-        var width = Px(280);
-        var height = Px(222);
+        var width = Px(PanelWidth);
+        var height = Px(PanelHeight);
         int left = Math.Max(area.Left + Px(6), Math.Min(anchor.X - width / 2, area.Right - width - Px(6)));
         int top = anchor.Y - height - Px(8);
         if (top < area.Top) top = anchor.Y + Px(8);
         top = Math.Max(area.Top + Px(6), Math.Min(top, area.Bottom - height - Px(6)));
         Bounds = new Rectangle(left, top, width, height);
-        using (var path = Round(0, 0, width, height, Px(16))) {
+        using (var path = Round(0, 0, width, height, Px(Corner))) {
             var prior = Region;
             Region = new Region(path);
             prior?.Dispose();
         }
-        int[] rows = { 81, 123, 174 };
         for (int i = 0; i < actions.Length; i++)
-            actions[i].Bounds = new Rectangle(Px(8), Px(rows[i]), Px(264), Px(40));
+            actions[i].Bounds = new Rectangle(Px(Inset), Px(Rows[i]), Px(RowWidth), Px(RowHeight));
         Show();
         Activate();
         actions[0].Focus();
@@ -154,14 +155,6 @@ sealed class TrayPanel : Form {
         return base.ProcessCmdKey(ref message, key);
     }
 
-    protected override void Dispose(bool disposing) {
-        if (disposing) {
-            dayMark.Dispose();
-            nightMark.Dispose();
-        }
-        base.Dispose(disposing);
-    }
-
     static GraphicsPath Round(float x, float y, float width, float height, float r) {
         var path = new GraphicsPath();
         float d = 2 * r;
@@ -178,11 +171,11 @@ sealed class TrayPanel : Form {
         using (var brush = new SolidBrush(color)) g.FillPath(brush, path);
     }
 
-    static void Label(Graphics g, string text, Color color, float size, RectangleF frame, bool center = false) {
-        using (var font = new Font(center ? "Segoe UI Semibold" : "Microsoft YaHei UI", size, GraphicsUnit.Pixel))
+    void Label(Graphics g, string text, Color color, float size, RectangleF frame, bool emphasis = false, bool trailing = false) {
+        using (var font = new Font(emphasis ? "Segoe UI Semibold" : english ? "Segoe UI" : "Microsoft YaHei UI", size, GraphicsUnit.Pixel))
         using (var brush = new SolidBrush(color))
         using (var format = new StringFormat(StringFormatFlags.NoWrap)) {
-            format.Alignment = center ? StringAlignment.Center : StringAlignment.Near;
+            format.Alignment = trailing ? StringAlignment.Far : StringAlignment.Near;
             format.LineAlignment = StringAlignment.Center;
             format.Trimming = StringTrimming.EllipsisCharacter;
             g.DrawString(text, font, brush, frame, format);
@@ -199,19 +192,16 @@ sealed class TrayPanel : Form {
     protected override void OnPaint(PaintEventArgs e) {
         var g = e.Graphics;
         Prepare(g);
-        var mark = day ? dayMark : nightMark;
-        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-        g.DrawImage(mark, 19f, 13f, 119f, 119f * mark.Height / mark.Width);
-        using (var font = new Font("Segoe UI Semibold", 12, GraphicsUnit.Pixel)) {
-            float width = Math.Max(56, Math.Min(108, g.MeasureString(version, font).Width + 14));
-            Fill(g, Tint, 261 - width, 15, width, 22, 11);
-            Label(g, version, Accent, 12, new RectangleF(264 - width, 15, width - 6, 22), true);
-        }
-        Label(g, Installed, Muted, 13, new RectangleF(18, 42, 243, 23));
+        float split;
+        using (var font = new Font("Segoe UI Semibold", 12, GraphicsUnit.Pixel))
+            split = Math.Min(83, 14 + g.MeasureString(version, font).Width);
+        Label(g, version, Accent, 12, new RectangleF(10, 2, split - 12, 27), emphasis: true);
+        Label(g, Installed, Muted, 11.5f, new RectangleF(split, 2, PanelWidth - 10 - split, 27), trailing: true);
         using (var pen = new Pen(Line, 1)) {
-            g.DrawLine(pen, 19, 74, 261, 74);
-            g.DrawLine(pen, 19, 168, 261, 168);
-            using (var edge = Round(.5f, .5f, 279, 221, 16)) g.DrawPath(pen, edge);
+            g.DrawLine(pen, 12, 31, PanelWidth - 12, 31);
+            g.DrawLine(pen, 12, 93, PanelWidth - 12, 93);
+            using (var edge = Round(.5f, .5f, PanelWidth - 1, PanelHeight - 1, Corner))
+                g.DrawPath(pen, edge);
         }
     }
 
@@ -248,33 +238,18 @@ sealed class TrayPanel : Form {
             var color = active ? panel.Accent : panel.Ink;
             if (active && action == TrayAction.Quit) color = Hex(panel.day ? 0xad381e : 0xff9aab);
             if (active) Fill(g, action == TrayAction.Quit
-                ? Hex(panel.day ? 0xffe3d7 : 0x482831) : panel.Tint, 0, 0, 264, 40, 9);
-            Label(g, Text, color, 14, new RectangleF(40, 0, 173, 40));
-            using (var pen = new Pen(color, 1.6f)) {
-                pen.StartCap = pen.EndCap = LineCap.Round;
-                pen.LineJoin = LineJoin.Round;
-                if (focus) {
-                    using (var edge = Round(1, 1, 262, 38, 9)) g.DrawPath(pen, edge);
-                }
-                if (action == TrayAction.Open) {
-                    using (var frame = Round(13, 13, 16, 14, 2.5f)) g.DrawPath(pen, frame);
-                    g.DrawLine(pen, 13, 17.5f, 29, 17.5f);
-                    g.DrawLine(pen, 18, 18, 18, 27);
-                    pen.Color = active ? color : panel.Muted;
-                    g.DrawLine(pen, 239, 24, 247, 16);
-                    g.DrawLine(pen, 239, 16, 247, 16);
-                    g.DrawLine(pen, 247, 16, 247, 24);
-                } else if (action == TrayAction.Lightweight) {
-                    g.DrawBezier(pen, 16, 25, 12, 15, 22, 11, 29, 12);
-                    g.DrawBezier(pen, 29, 12, 30, 19, 26, 29, 16, 25);
-                    g.DrawLine(pen, 13, 28, 24, 17);
-                    bool on = panel.lightweight;
-                    Fill(g, on ? panel.Accent : Hex(panel.day ? 0xc0bfb8 : 0x62645b), 219, 11, 33, 18, 9);
-                    Fill(g, on && !panel.day ? panel.Surface : Color.White, on ? 236 : 221, 13, 14, 14, 7);
-                } else {
-                    g.DrawArc(pen, 13.5f, 12.5f, 15, 15, -52, 284);
-                    g.DrawLine(pen, 21, 11, 21, 19);
-                }
+                ? Hex(panel.day ? 0xffe3d7 : 0x482831) : panel.Tint, 0, 0, RowWidth, RowHeight, 6);
+            if (focus) {
+                using (var pen = new Pen(color, 1.3f))
+                using (var edge = Round(1, 1, RowWidth - 2, RowHeight - 2, 6)) g.DrawPath(pen, edge);
+            }
+            bool toggle = action == TrayAction.Lightweight;
+            panel.Label(g, Text, color, 13, new RectangleF(6, 0, RowWidth - (toggle ? 42 : 12), RowHeight));
+            if (toggle) {
+                bool on = panel.lightweight;
+                int left = RowWidth - 32;
+                Fill(g, on ? panel.Accent : Hex(panel.day ? 0xa4a39c : 0x73746b), left, 7, 24, 14, 7);
+                Fill(g, on && !panel.day ? panel.Surface : Color.White, left + (on ? 12 : 2), 9, 10, 10, 5);
             }
         }
     }

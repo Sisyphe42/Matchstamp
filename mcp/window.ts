@@ -34,7 +34,6 @@ export function openWindow(address: string, onClose: () => void) {
         "WebView2Loader.dll",
       ]
     : ["Matchstamp.Window", "icon.png"];
-  files.push("lockup-en.png", "lockup-en-inverse.png");
   const cleanup = () =>
     void rm(dir, { recursive: true, force: true, maxRetries: 5 }).catch(
       () => {},

@@ -51,7 +51,7 @@ async function request(command: string) {
 async function checkTray(status: string) {
   await expect
     .poll(() => request("tray"), { timeout: 15000 })
-    .toBe("tray v" + packageInfo.version + " " + status);
+    .toBe("tray v" + packageInfo.version + " " + status + " 184x128");
 }
 try {
   expect(

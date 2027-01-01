@@ -42,10 +42,6 @@ export async function nativeWindow(
   notices: string[],
   external?: string,
 ) {
-  for (const name of ["lockup-en.png", "lockup-en-inverse.png"]) {
-    assets[name] = stage(name);
-    await writeFile(assets[name], await readFile(resolve("brand/png", name)));
-  }
   if (target === "windows-x64") {
     const files = await webviewPackage();
     const refs: string[] = [];
