@@ -42,6 +42,10 @@ export async function nativeWindow(
   notices: string[],
   external?: string,
 ) {
+  for (const name of ["lockup-en.png", "lockup-en-inverse.png"]) {
+    assets[name] = stage(name);
+    await writeFile(assets[name], await readFile(resolve("brand/png", name)));
+  }
   if (target === "windows-x64") {
     const files = await webviewPackage();
     const refs: string[] = [];
@@ -99,6 +103,7 @@ export async function nativeWindow(
         "/out:" + assets["Matchstamp.Window.exe"],
         ...refs,
         resolve("scripts/desktop/Window.cs"),
+        resolve("scripts/desktop/Tray.cs"),
       ],
       { stdio: "inherit" },
     );
@@ -110,12 +115,14 @@ export async function nativeWindow(
         "xcrun",
         [
           "swiftc",
+          "-parse-as-library",
           "-module-name",
           "MatchstampWindow",
           "-O",
           "-target",
           cpu + "-apple-macosx14.0",
           "scripts/desktop/Window.swift",
+          "scripts/desktop/Tray.swift",
           "-o",
           file,
         ],

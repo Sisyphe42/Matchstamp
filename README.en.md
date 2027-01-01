@@ -45,7 +45,9 @@ Download the matching ZIP from [Releases](https://github.com/Sisyphe42/Matchstam
 
 The Windows executable is unsigned. The Mac executables have ad hoc signatures and have not been notarized by Apple. Check the [release notes](https://github.com/Sisyphe42/Matchstamp/releases/latest) for the build you download.
 
-Matchstamp opens a dedicated window. Close it to hide it. Right-click the tray or menu bar icon to release the web view and its cache in **Lightweight mode** or quit the service. Profiles and installed plugins remain on disk.
+Close the desktop window to hide it. Right-click the tray or menu bar icon to see the app version and installed plugin count. **Lightweight mode** releases the web view and its cache while keeping profiles and plugins on disk. Choose **Open main window** to return or **Quit Matchstamp** to stop the service.
+
+Matchstamp follows your system's color scheme by default. Choose **Settings → App settings → Color mode** to keep a light or dark theme. The tray panel uses the same theme and language as the main window.
 
 ### Open the desktop app in a browser
 

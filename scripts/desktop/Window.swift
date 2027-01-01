@@ -1,19 +1,20 @@
 import AppKit
 import WebKit
 
-final class Desktop: NSObject, NSWindowDelegate, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+@MainActor final class Desktop: NSObject, NSWindowDelegate, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     let home: URL
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 820),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    let light = NSMenuItem(title: "轻量模式", action: #selector(toggle), keyEquivalent: "")
+    let tray: TrayPanel
     let store = ProcessInfo.processInfo.environment["MATCHSTAMP_DESKTOP_DIR"] == nil ? WKWebsiteDataStore(forIdentifier: UUID(uuidString: "1025FA70-DFD9-4FF0-8F58-21B53AE02B98")!) : WKWebsiteDataStore.nonPersistent()
     var view: WKWebView?
     var busy = false
 
-    init(_ url: URL) {
+    init(_ url: URL, version: String) {
         home = url
+        tray = TrayPanel(home: url, version: version)
         super.init()
     }
 
@@ -27,13 +28,17 @@ final class Desktop: NSObject, NSWindowDelegate, NSApplicationDelegate, WKNaviga
         NSApp.applicationIconImage = icon
         icon?.size = NSSize(width: 18, height: 18)
         item.button?.image = icon
-        let menu = NSMenu()
-        menu.addItem(withTitle: "打开 Matchstamp", action: #selector(openWindow), keyEquivalent: "").target = self
-        light.target = self
-        menu.addItem(light)
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "退出", action: #selector(quit), keyEquivalent: "q").target = self
-        item.menu = menu
+        item.button?.target = self
+        item.button?.action = #selector(showTray)
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        tray.button = item.button
+        tray.select = { [weak self] action in
+            switch action {
+            case .open: self?.openWindow()
+            case .lightweight: self?.toggle()
+            case .quit: self?.quit()
+            }
+        }
         let main = NSMenu()
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: "退出 Matchstamp", action: #selector(quit), keyEquivalent: "q").target = self
@@ -49,6 +54,11 @@ final class Desktop: NSObject, NSWindowDelegate, NSApplicationDelegate, WKNaviga
             while let command = readLine(), command != "quit" {
                 DispatchQueue.main.async {
                     if command == "cleanup-warning" { self.alert("旧程序暂时无法清理，退出后请检查更新目录。") }
+                    if command == "tray" {
+                        self.tray.popup()
+                        print(self.tray.status)
+                        fflush(stdout)
+                    }
                     if command == "light" { self.releaseView(false) }
                     if command == "open" { self.openWindow() }
                     if command == "exit" { self.quit() }
@@ -70,22 +80,29 @@ final class Desktop: NSObject, NSWindowDelegate, NSApplicationDelegate, WKNaviga
 
     @objc func openWindow() {
         if busy { return }
+        tray.orderOut(nil)
         if view == nil {
             let config = WKWebViewConfiguration()
             config.websiteDataStore = store
+            config.userContentController.add(tray, name: "matchstampTray")
             let web = WKWebView(frame: .zero, configuration: config)
             web.navigationDelegate = self
             web.uiDelegate = self
             window.contentView = web
             view = web
-            light.state = .off
+            tray.source = web
+            tray.refresh(false)
             web.load(URLRequest(url: home))
         }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    @objc func toggle() {
+    @objc func showTray() {
+        if tray.isVisible { tray.orderOut(nil) } else { tray.popup() }
+    }
+
+    func toggle() {
         if view == nil { openWindow() } else { releaseView(false) }
     }
 
@@ -93,6 +110,7 @@ final class Desktop: NSObject, NSWindowDelegate, NSApplicationDelegate, WKNaviga
 
     func releaseView(_ exit: Bool) {
         guard !busy else { return }
+        tray.orderOut(nil)
         guard let web = view else {
             if exit { NSApp.terminate(nil) }
             return
@@ -114,9 +132,11 @@ final class Desktop: NSObject, NSWindowDelegate, NSApplicationDelegate, WKNaviga
             }
             if exit { NSApp.terminate(nil); return }
             self.window.orderOut(nil)
+            web.configuration.userContentController.removeScriptMessageHandler(forName: "matchstampTray")
+            self.tray.source = nil
             self.window.contentView = nil
             self.view = nil
-            self.light.state = .on
+            self.tray.refresh(true)
             self.busy = true
             self.store.removeData(ofTypes: [WKWebsiteDataTypeMemoryCache, WKWebsiteDataTypeDiskCache], modifiedSince: .distantPast) {
                 self.busy = false
@@ -194,17 +214,22 @@ final class Desktop: NSObject, NSWindowDelegate, NSApplicationDelegate, WKNaviga
     }
 }
 
-let application = NSApplication.shared
-application.setActivationPolicy(.regular)
-guard let line = readLine() else { exit(1) }
-if line.hasPrefix("error ") {
-    let dialog = NSAlert()
-    dialog.messageText = "Matchstamp"
-    dialog.informativeText = String(line.dropFirst(6))
-    dialog.runModal()
-    exit(1)
+@main
+struct MatchstampWindow {
+    @MainActor static func main() {
+        let application = NSApplication.shared
+        application.setActivationPolicy(.regular)
+        guard let line = readLine() else { exit(1) }
+        if line.hasPrefix("error ") {
+            let dialog = NSAlert()
+            dialog.messageText = "Matchstamp"
+            dialog.informativeText = String(line.dropFirst(6))
+            dialog.runModal()
+            exit(1)
+        }
+        guard let address = URL(string: line), readLine() != nil, let version = readLine() else { exit(1) }
+        let desktop = Desktop(address, version: version)
+        application.delegate = desktop
+        withExtendedLifetime(desktop) { application.run() }
+    }
 }
-guard let address = URL(string: line), readLine() != nil else { exit(1) }
-let desktop = Desktop(address)
-application.delegate = desktop
-application.run()

@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { chromium, expect } from "@playwright/test";
+import packageInfo from "../package.json" with { type: "json" };
+import { packPluginPackage, vaultSchemaVersion } from "../sdk/v3";
 import {
   availablePort,
   desktop,
@@ -33,13 +35,22 @@ const shell = spawn(
 );
 const done = once(shell, "exit");
 const output = createInterface({ input: shell.stdout });
-async function send(command: string, expected: string) {
+async function request(command: string) {
   const response = once(output, "line", { signal: AbortSignal.timeout(45000) });
   shell.stdin.write(command + "\n");
-  expect((await response)[0]).toBe(expected);
+  return (await response)[0] as string;
+}
+async function checkTray(status: string) {
+  await expect
+    .poll(() => request("tray"), { timeout: 15000 })
+    .toBe("tray v" + packageInfo.version + " " + status);
 }
 try {
-  await send(app.origin + "/\n" + work, "ready");
+  expect(
+    await request([app.origin + "/", work, packageInfo.version].join("\n")),
+  ).toBe("ready");
+  await checkTray("0 zh-CN system normal");
+  shell.stdin.write("open\n");
   if (windows) {
     const browser = await chromium.connectOverCDP(debug);
     const page = browser.contexts()[0].pages()[0];
@@ -54,8 +65,47 @@ try {
       { timeout: 30000 },
     );
     await page.evaluate(() => localStorage.setItem("verification", "saved"));
+    await checkTray("1 zh-CN system normal");
+    shell.stdin.write("open\n");
+    await page
+      .getByRole("button", { name: "资料与设置", exact: true })
+      .first()
+      .click();
+    await page
+      .getByRole("button", { name: "软件设置", exact: true })
+      .first()
+      .click();
+    const custom = await packPluginPackage(
+      {
+        id: "tray-sample",
+        name: "托盘验收",
+        version: "1.0.0",
+        apiVersion: 3,
+        runtime: "sandbox",
+        entry: "index.html",
+        permissions: [],
+        compatibility: {
+          minHost: "1.0.0",
+          vaultVersions: [vaultSchemaVersion],
+        },
+      },
+      { "index.html": new TextEncoder().encode("<p>sample</p>") },
+    );
+    await page.getByLabel("选择 .mspkg 插件包").setInputFiles({
+      name: "tray-sample.mspkg",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from(custom.bytes),
+    });
+    await page.getByRole("button", { name: "确认安装" }).click();
+    await expect(page.locator("[data-plugin-entry]")).toHaveCount(2);
+    await page.getByRole("button", { name: "深色", exact: true }).click();
+    await page.locator("#app-language").selectOption("en");
+    await checkTray("2 en dark normal");
   }
-  await send("light", "light");
+  expect(await request("light")).toBe("light");
+  await checkTray(
+    windows ? "2 en dark lightweight" : "0 zh-CN system lightweight",
+  );
   if (windows)
     await expect
       .poll(
@@ -67,7 +117,7 @@ try {
         { timeout: 15000 },
       )
       .toBe(true);
-  await send("open", "ready");
+  expect(await request("open")).toBe("ready");
   if (windows) {
     const browser = await chromium.connectOverCDP(debug);
     const page = browser.contexts()[0].pages()[0];
@@ -75,10 +125,36 @@ try {
     expect(
       await page.evaluate(() => localStorage.getItem("verification")),
     ).toBe("saved");
+    await checkTray("2 en dark normal");
+    shell.stdin.write("open\n");
+    await page
+      .getByRole("button", { name: "Settings", exact: true })
+      .first()
+      .click();
+    await page
+      .getByRole("button", { name: "App settings", exact: true })
+      .first()
+      .click();
+    await page.locator("#app-language").selectOption("zh-CN");
+    await page.getByRole("button", { name: "浅色", exact: true }).click();
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "移除插件 托盘验收" }).click();
+    await expect(page.locator("[data-plugin-entry]")).toHaveCount(1);
+    await checkTray("1 zh-CN light normal");
+    shell.stdin.write("open\n");
+    page.once("dialog", (dialog) => dialog.accept());
+    await page
+      .getByRole("button", { name: /^移除插件 / })
+      .first()
+      .click();
+    await expect(page.locator("[data-plugin-entry]")).toHaveCount(0);
+    await checkTray("0 zh-CN light normal");
+  } else {
+    await checkTray("0 zh-CN system normal");
   }
   shell.stdin.write("exit\n");
   await expect.poll(() => shell.exitCode, { timeout: 15000 }).toBe(0);
-  console.log("独立窗口、轻量模式、缓存释放和重新打开通过。");
+  console.log("独立窗口、托盘版本与插件数量、主题、轻量模式和重新打开通过。");
 } finally {
   if (shell.exitCode === null) shell.kill();
   await done;

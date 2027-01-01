@@ -47,6 +47,8 @@ matchstamp
 
 Windows 需要 .NET SDK、系统 .NET Framework 和 WebView2 运行时。构建脚本从本机 NuGet 缓存或官方源读取固定摘要的 WebView2 SDK，编译图形窗口并随程序打包。macOS 14 及以上使用 WKWebView，构建需要 Xcode 命令行工具。启动器通过私有管道管理窗口，关闭窗口保留托盘服务。轻量模式会断开当前窗口的 MCP 会话，释放视图和磁盘缓存，保留 IndexedDB、偏好和插件。运行 `npm run window:test` 验证窗口、释放和重新打开。
 
+启动器向托盘传入软件版本。[桌面页面](../src/desktopTray.ts)只在插件管理列表、语言或配色变化时发送数量和外观状态。[Windows](../scripts/desktop/Tray.cs) 和 [macOS](../scripts/desktop/Tray.swift) 的自绘面板保留最近状态，轻量模式下查看版本和插件数量无需启动 WebView。插件目录中尚未安装的条目不计入总数。
+
 ```sh
 npm run build:plugins
 npm run build:web
@@ -194,6 +196,8 @@ git push origin refs/tags/v1.0.0
 ## 参考
 
 - [Microsoft · Distribute your app and the WebView2 Runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) 说明运行时和加载器的分发要求，Windows 使用已安装的 Evergreen 运行时。
+- [Microsoft · CoreWebView2.WebMessageReceived](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2.webmessagereceived) 和 [Apple · WKScriptMessageHandler](https://developer.apple.com/documentation/webkit/wkscriptmessagehandler) 说明网页向窗口发送消息的机制。托盘只接受桌面主页面的固定格式状态，避免轮询或向网页开放窗口控制命令。
+- [Apple · NSPanel](https://developer.apple.com/documentation/appkit/nspanel) 说明独立面板的窗口行为。菜单栏使用可单独关闭的面板，主窗口隐藏或释放后仍能操作。
 - [Microsoft · Manage user data folders](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/user-data-folder) 与 [Clear browsing data](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/clear-browsing-data) 区分用户数据和磁盘缓存，因此固定配置目录并只清理缓存。
 - [Apple · WKWebsiteDataStore](https://developer.apple.com/documentation/webkit/wkwebsitedatastore)、[init(forIdentifier:)](https://developer.apple.com/documentation/webkit/wkwebsitedatastore/init%28foridentifier%3A%29) 与 [Bundle types](https://developer.apple.com/library/archive/documentation/CoreFoundation/Conceptual/CFBundles/BundleTypes/BundleTypes.html) 说明持久存储和应用包结构，macOS 以应用包启动，释放视图时只清理缓存。
 

@@ -4,6 +4,7 @@ import { rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { getRawAsset } from "node:sea";
+import packageInfo from "../package.json" with { type: "json" };
 
 export function desktopDirectory() {
   if (process.env.MATCHSTAMP_DESKTOP_DIR)
@@ -33,6 +34,7 @@ export function openWindow(address: string, onClose: () => void) {
         "WebView2Loader.dll",
       ]
     : ["Matchstamp.Window", "icon.png"];
+  files.push("lockup-en.png", "lockup-en-inverse.png");
   const cleanup = () =>
     void rm(dir, { recursive: true, force: true, maxRetries: 5 }).catch(
       () => {},
@@ -57,7 +59,9 @@ export function openWindow(address: string, onClose: () => void) {
       cleanup();
       onClose();
     });
-    child.stdin.write(address + "\n" + join(root, "WebView2") + "\n");
+    child.stdin.write(
+      [address, join(root, "WebView2"), packageInfo.version, ""].join("\n"),
+    );
     return {
       close: () => child.stdin.end("quit\n"),
       cleanupWarning: () => child.stdin.write("cleanup-warning\n"),

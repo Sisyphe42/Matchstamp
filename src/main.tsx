@@ -55,6 +55,7 @@ import { AppSettings, type RailMode } from "./AppSettings";
 import { upgradePluginProfiles, upgradeVault } from "./host/vault/upgrade";
 import { SoftwareUpdate, supportsUpdates } from "./SoftwareUpdate";
 import { useColorMode } from "./colorMode";
+import { useTrayStatus } from "./desktopTray";
 import { GenericArtCredits } from "./community";
 import { isLoopback, webSyncAvailable } from "./communityHost";
 import {
@@ -267,7 +268,7 @@ function App({
   firstRun: boolean;
   copies: Set<string>;
 }) {
-  useAppLanguage();
+  const language = useAppLanguage();
   const [vault, setDb] = useState(initial);
   const [migrationCopies, setMigrationCopies] = useState(copies);
   const setup = firstRun && vault === initial;
@@ -1183,6 +1184,7 @@ function App({
     }
   }
   const color = useColorMode(notify);
+  useTrayStatus(pluginsLoaded ? managedEntries.length : null, language, color);
   const switchLabel = color.light ? msg("切换到深色模式") : msg("切换到浅色模式");
   const [rich, setRich] = useState(() => preference("ink-theme") !== "simple");
   function toggle(value: boolean) {

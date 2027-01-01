@@ -14,7 +14,7 @@ sealed class MatchstampWindow : Form {
     static extern bool SetProcessDpiAwarenessContext(IntPtr value);
 
     readonly NotifyIcon tray;
-    readonly ToolStripMenuItem light;
+    readonly TrayPanel menu;
     readonly string profile;
     readonly Uri home;
     WebView2 view;
@@ -34,7 +34,7 @@ sealed class MatchstampWindow : Form {
                 MessageBox.Show(address.Substring(6), "Matchstamp", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
-            var app = new MatchstampWindow(new Uri(address), input.ReadLine());
+            var app = new MatchstampWindow(new Uri(address), input.ReadLine(), input.ReadLine());
             app.Shown += async delegate {
                 app.Listen(input);
                 await app.Open();
@@ -43,7 +43,7 @@ sealed class MatchstampWindow : Form {
         }
     }
 
-    MatchstampWindow(Uri address, string directory) {
+    MatchstampWindow(Uri address, string directory, string version) {
         home = address;
         profile = directory;
         Text = "Matchstamp";
@@ -54,17 +54,18 @@ sealed class MatchstampWindow : Form {
         MinimumSize = new Size(560,440);
         var area = Screen.PrimaryScreen.WorkingArea;
         Size = new Size(Math.Min(area.Width - 32, 1360), Math.Min(area.Height - 32, 920));
-        var menu = new ContextMenuStrip();
-        menu.Items.Add("打开 Matchstamp", null, async delegate { await Open(); });
-        light = new ToolStripMenuItem("轻量模式", null, async delegate {
-            if (view == null) await Open();
-            else await Release(false);
+        tray = new NotifyIcon { Icon = Icon, Text = Text, Visible = true };
+        menu = new TrayPanel(tray, version, async action => {
+            if (action == TrayAction.Quit) await Release(true);
+            else if (action == TrayAction.Lightweight && view != null) await Release(false);
+            else await Open();
         });
-        menu.Items.Add(light);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("退出", null, async delegate { await Release(true); });
-        tray = new NotifyIcon { Icon = Icon, Text = Text, ContextMenuStrip = menu, Visible = true };
-        tray.DoubleClick += async delegate { await Open(); };
+        tray.MouseUp += delegate(object sender, MouseEventArgs e) {
+            if (e.Button == MouseButtons.Right && !quitting) menu.Popup(Cursor.Position);
+        };
+        tray.MouseDoubleClick += async delegate(object sender, MouseEventArgs e) {
+            if (e.Button == MouseButtons.Left) await Open();
+        };
         FormClosing += delegate(object sender, FormClosingEventArgs e) {
             if (e.CloseReason == CloseReason.UserClosing && !quitting) {
                 e.Cancel = true;
@@ -90,6 +91,10 @@ sealed class MatchstampWindow : Form {
             }
             if (command == "cleanup-warning")
                 MessageBox.Show(this, "旧程序暂时无法清理，退出后请检查更新目录。", Text);
+            if (command == "tray") {
+                menu.Popup(Cursor.Position);
+                Report(menu.Status);
+            }
             if (command == "light") await Release(false);
             if (command == "open") await Open();
             if (command == "exit") await Release(true);
@@ -103,14 +108,14 @@ sealed class MatchstampWindow : Form {
 
     async Task Open() {
         if (busy || quitting) return;
+        menu.Hide();
         Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         Activate();
         if (view != null) return;
         busy = true;
         try {
-            light.Checked = false;
-            tray.Text = Text;
+            menu.RefreshStatus(false);
             view = new WebView2 { Dock = DockStyle.Fill };
             Controls.Add(view);
             var environment = await CoreWebView2Environment.CreateAsync(null, profile);
@@ -120,7 +125,16 @@ sealed class MatchstampWindow : Form {
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.AreHostObjectsAllowed = false;
-            core.Settings.IsWebMessageEnabled = false;
+            core.Settings.IsWebMessageEnabled = true;
+            core.WebMessageReceived += delegate(object sender, CoreWebView2WebMessageReceivedEventArgs e) {
+                Uri source;
+                if (view == null || core != view.CoreWebView2 ||
+                    !Uri.TryCreate(e.Source, UriKind.Absolute, out source) ||
+                    source.Scheme != home.Scheme || source.Authority != home.Authority ||
+                    source.AbsolutePath != home.AbsolutePath) return;
+                try { menu.Receive(e.TryGetWebMessageAsString()); }
+                catch (ArgumentException) {}
+            };
             core.Settings.IsPasswordAutosaveEnabled = false;
             core.Settings.IsGeneralAutofillEnabled = false;
             core.NavigationStarting += delegate(object sender, CoreWebView2NavigationStartingEventArgs e) {
@@ -156,6 +170,7 @@ sealed class MatchstampWindow : Form {
 
     async Task Release(bool exit) {
         if (busy || quitting) return;
+        menu.Hide();
         busy = true;
         try {
             if (view != null) {
@@ -181,8 +196,7 @@ sealed class MatchstampWindow : Form {
                 quitting = true;
                 Close();
             } else {
-                tray.Text = "Matchstamp · 轻量模式";
-                light.Checked = true;
+                menu.RefreshStatus(true);
                 Report("light");
             }
         } catch (Exception) {
