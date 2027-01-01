@@ -16,6 +16,10 @@ const workflow = readFileSync(
   ".github/workflows/release.yml",
   "utf8",
 ).replaceAll("\r\n", "\n");
+const cloudflare = readFileSync(
+  ".github/workflows/cloudflare.yml",
+  "utf8",
+).replaceAll("\r\n", "\n");
 const bash =
   process.platform === "win32"
     ? resolve(
@@ -24,8 +28,8 @@ const bash =
       )
     : "bash";
 
-function script(step: string) {
-  const body = workflow
+function script(step: string, source = workflow) {
+  const body = source
     .split("      - " + step + "\n")[1]
     ?.split("        run: |\n")[1]
     ?.match(/^(?:          .*\n?)+/)?.[0];
@@ -172,7 +176,8 @@ const releaseScript =
             *) return 1 ;;
           esac ;;
         "release create") printf '%s\n' "$@" >> "$GITHUB_OUTPUT"; touch created ;;
-        "release edit") printf '%s\n' "$@" >> "$GITHUB_OUTPUT" ;;
+        "release edit") [[ "$EXISTING" != edit-error ]] || return 1
+          printf '%s\n' "$@" >> "$GITHUB_OUTPUT" ;;
         *) return 1 ;;
       esac
     }
@@ -223,7 +228,7 @@ test("tag pushes create a draft with the remote notes and verified files", () =>
     app.outputFile,
     /matchstamp.json\ndemo-1.0.0.mspkg\ndesktop.zip\nSHA256SUMS.txt/,
   );
-  assert.doesNotMatch(app.outputFile, /--prerelease|--draft=false|edit/);
+  assert.doesNotMatch(app.outputFile, /--prerelease|--draft=false|edit|site=/);
 
   const module = release(plugin);
   assert.equal(module.status, 0, module.stderr);
@@ -252,7 +257,7 @@ test("draft retries keep edits and only explicit manual publication promotes a v
   });
   assert.equal(recovery.status, 0, recovery.stderr);
   assert.match(recovery.outputFile, /--draft\n/);
-  assert.doesNotMatch(recovery.outputFile, /edit/);
+  assert.doesNotMatch(recovery.outputFile, /edit|site=/);
   assert.doesNotMatch(release({ PUBLISH: "true" }).outputFile, /edit/);
 
   for (const tag of [{}, plugin, preview]) {
@@ -265,6 +270,10 @@ test("draft retries keep edits and only explicit manual publication promotes a v
     assert.doesNotMatch(result.outputFile, /create|--notes|--title/);
     assert.equal(result.outputFile.includes("--latest=false"), tag === plugin);
     assert.equal(result.outputFile.includes("--prerelease"), tag === preview);
+    assert.equal(
+      result.outputFile.includes("site=v1.0.0\n"),
+      tag !== plugin && tag !== preview,
+    );
   }
   const fresh = release(publish);
   assert.equal(fresh.status, 0, fresh.stderr);
@@ -272,6 +281,7 @@ test("draft retries keep edits and only explicit manual publication promotes a v
     fresh.outputFile,
     /create\n[\s\S]*--draft\n[\s\S]*edit\n[\s\S]*--draft=false/,
   );
+  assert.match(fresh.outputFile, /site=v1\.0\.0\n$/);
 });
 
 test("invalid or ambiguous inputs never replace a release or publish unverified files", () => {
@@ -281,7 +291,7 @@ test("invalid or ambiguous inputs never replace a release or publish unverified 
     release({ ...plugin, PLUGIN_FILE: "missing-1.0.0.mspkg" }),
     release({}, "echo corrupt > desktop.zip\n"),
     release({}, "rm matchstamp.json\n"),
-    ...["published", "duplicate", "error"].map((EXISTING) =>
+    ...["published", "duplicate", "error", "edit-error"].map((EXISTING) =>
       release({ ...publish, EXISTING }),
     ),
     release({ ...publish, EXISTING: "draft", PRERELEASE: "true" }),
@@ -297,4 +307,136 @@ test("invalid or ambiguous inputs never replace a release or publish unverified 
   assert.notEqual(interrupted.status, 0);
   assert.match(interrupted.outputFile, /--draft\n/);
   assert.doesNotMatch(interrupted.outputFile, /edit/);
+});
+
+test("both publication paths deploy the release, while a manual check defaults to a dry run", () => {
+  assert.match(workflow, /site: \$\{\{ steps\.release\.outputs\.site \}\}/);
+  assert.match(workflow, /if: needs\.publish\.outputs\.site != ''/);
+  assert.match(workflow, /uses: \.\/\.github\/workflows\/cloudflare\.yml/);
+  assert.match(workflow, /tag: \$\{\{ needs\.publish\.outputs\.site \}\}/);
+  assert.match(
+    workflow,
+    /commit: \$\{\{ needs\.validate\.outputs\.commit \}\}/,
+  );
+  assert.match(cloudflare, /release:\n    types: \[published\]/);
+  assert.doesNotMatch(cloudflare, /^  (push|pull_request):/m);
+  assert.match(cloudflare, /!github\.event\.release\.prerelease/);
+  assert.match(
+    cloudflare,
+    /startsWith\(github\.event\.release\.tag_name, 'v'\)/,
+  );
+  assert.match(
+    cloudflare,
+    /deploy:\n +description: .*\n +type: boolean\n +default: false/,
+  );
+  const [build, deploy] = cloudflare.split("\n  deploy:\n");
+  assert.match(build, /ref: refs\/tags\/\$\{\{ env\.RELEASE_TAG \}\}/);
+  assert.match(
+    build,
+    /MATCHSTAMP_SITE_REVISION: \$\{\{ steps\.target\.outputs\.commit \}\}/,
+  );
+  assert.match(
+    build,
+    /npm run build:web[\s\S]*node e2e\/web\.mjs[\s\S]*--no-bundle --dry-run/,
+  );
+  assert.doesNotMatch(build, /secrets\.|deployments: write/);
+  assert.match(
+    deploy,
+    /needs: build\n +if: github\.event_name == 'release' \|\| inputs\.commit != '' \|\| inputs\.deploy/,
+  );
+  assert.match(
+    deploy,
+    /group: cloudflare-production\n +cancel-in-progress: false/,
+  );
+  assert.match(deploy, /name: Cloudflare - Production\n +deployment: false/);
+  assert.equal(deploy.match(/secrets\.CLOUDFLARE_API_TOKEN/g)?.length, 1);
+  assert.match(
+    deploy,
+    /Deploy verified Worker[\s\S]*secrets\.CLOUDFLARE_API_TOKEN[\s\S]*actions\/checkout@[\s\S]*check-site\.mjs --wait[\s\S]*e2e\/web\.mjs[\s\S]*e2e\/video\.mjs[\s\S]*job\.status == 'success'/,
+  );
+});
+
+function production(overrides: Record<string, string> = {}) {
+  const mocks = String.raw`
+    gh() {
+      case "$1 $2" in
+        "api repos/test/repo/releases/latest")
+          if [[ -f checked ]]; then echo "$FINAL_LATEST"
+          else touch checked; echo "$LATEST"; fi ;;
+        "api repos/test/repo/git/ref/tags/$RELEASE_TAG") echo "$FINAL_OBJECT" ;;
+        "api repos/test/repo/deployments")
+          [[ "$*" == *"ref=$RELEASE_TAG -F auto_merge=false"* ]] || return 1
+          printf '42\t%s\n' "$DEPLOYED" ;;
+        *) return 1 ;;
+      esac
+    }
+    git() {
+      case "$*" in
+        "rev-parse HEAD") echo revision ;;
+        "rev-parse --verify refs/tags/$RELEASE_TAG^{commit}") echo "$TAG_COMMIT" ;;
+        "rev-parse --verify refs/tags/$RELEASE_TAG") echo tag-id ;;
+        *) return 1 ;;
+      esac
+    }
+    node() {
+      [[ "$1" == scripts/check-release.mjs && "$GITHUB_REF" == refs/tags/v1.0.0 ]]
+    }
+    mkdir -p cli/node_modules/.bin
+    printf '%s\n' '#!/usr/bin/env bash' 'echo "$*"' > cli/node_modules/.bin/wrangler
+    chmod +x cli/node_modules/.bin/wrangler
+  `;
+  return run(
+    mocks +
+      [
+        "name: Require the current stable software release",
+        "id: target",
+        "id: deployment",
+        "name: Deploy verified Worker",
+      ]
+        .map((step) => script(step, cloudflare))
+        .join("\n"),
+    {
+      GITHUB_REPOSITORY: "test/repo",
+      RELEASE_TAG: "v1.0.0",
+      LATEST: "v1.0.0",
+      FINAL_LATEST: "v1.0.0",
+      EXPECTED_COMMIT: "revision",
+      TAG_COMMIT: "revision",
+      EXPECTED_OBJECT: "tag-id",
+      FINAL_OBJECT: "tag-id",
+      DEPLOYED: "revision",
+      CLOUDFLARE_ACCOUNT_ID: "account",
+      CLOUDFLARE_API_TOKEN: "test",
+      ...overrides,
+    },
+  );
+}
+
+test("Cloudflare deploys only the current release with the verified tag, commit and credentials", () => {
+  const ok = production();
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.outputFile, "object=tag-id\ncommit=revision\nid=42\n");
+  assert.match(
+    ok.stdout,
+    /deploy --name matchstamp --no-bundle --message Matchstamp v1\.0\.0/,
+  );
+  const invalid: Record<string, string>[] = [
+    { RELEASE_TAG: plugin.RELEASE_TAG, LATEST: plugin.RELEASE_TAG },
+    { RELEASE_TAG: preview.RELEASE_TAG, LATEST: preview.RELEASE_TAG },
+    { RELEASE_TAG: "v1.0.0\nother" },
+    { RELEASE_TAG: "v1.0.1", LATEST: "v1.0.1" },
+    { LATEST: "v2.0.0" },
+    { TAG_COMMIT: "other" },
+    { EXPECTED_COMMIT: "other" },
+    { FINAL_LATEST: "v2.0.0" },
+    { FINAL_OBJECT: "moved" },
+    { DEPLOYED: "other" },
+    { CLOUDFLARE_API_TOKEN: "" },
+    { CLOUDFLARE_ACCOUNT_ID: "" },
+  ];
+  for (const overrides of invalid) {
+    const denied = production(overrides);
+    assert.notEqual(denied.status, 0, JSON.stringify(overrides));
+    assert.doesNotMatch(denied.stdout, /deploy --name/);
+  }
 });

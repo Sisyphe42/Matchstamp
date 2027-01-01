@@ -1,0 +1,189 @@
+name: Cloudflare
+
+on:
+  release:
+    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      commit:
+        type: string
+        required: true
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      CLOUDFLARE_API_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published software tag to check from main
+        type: string
+        required: true
+      deploy:
+        description: Deploy after the build and dry run
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  WRANGLER_VERSION: '4.177.0'
+  WRANGLER_SEND_METRICS: 'false'
+  WRANGLER_HIDE_BANNER: 'true'
+  BROWSER_CHANNEL: chrome
+
+jobs:
+  build:
+    if: >-
+      (github.event_name == 'release' && !github.event.release.draft &&
+       !github.event.release.prerelease && startsWith(github.event.release.tag_name, 'v')) ||
+      (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || inputs.commit != ''))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      commit: ${{ steps.target.outputs.commit }}
+      object: ${{ steps.target.outputs.object }}
+    steps:
+      - name: Require the current stable software release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(\+[A-Za-z0-9.-]+)?$ ]] || { echo "Expected a stable software tag"; exit 1; }
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq 'select(.draft == false and .prerelease == false) | .tag_name')
+          [[ "$latest" == "$RELEASE_TAG" ]] || { echo "Only the latest stable release can be deployed"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: npm
+      - id: target
+        env:
+          EXPECTED_COMMIT: ${{ inputs.commit || (github.event_name == 'release' && github.sha) || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref="refs/tags/$RELEASE_TAG"
+          commit=$(git rev-parse HEAD)
+          [[ "$(git rev-parse --verify "$ref^{commit}")" == "$commit" ]]
+          [[ -z "$EXPECTED_COMMIT" || "$EXPECTED_COMMIT" == "$commit" ]] || { echo "Release commit changed"; exit 1; }
+          GITHUB_REF="$ref" node scripts/check-release.mjs
+          object=$(git rev-parse --verify "$ref")
+          echo "object=$object" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:web
+        env:
+          MATCHSTAMP_SITE_REVISION: ${{ steps.target.outputs.commit }}
+      - run: node e2e/web.mjs
+      - name: Prepare the static page and bundled Worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund "wrangler@$WRANGLER_VERSION"
+          cli="$RUNNER_TEMP/cli/node_modules/.bin/wrangler"
+          "$cli" deploy --dry-run --outdir "$RUNNER_TEMP/bundle"
+          mkdir -p upload/worker upload/dist-web
+          cp "$RUNNER_TEMP/bundle/index.js" upload/worker/
+          cp dist-web/index.html upload/dist-web/
+          jq -e 'select(.name == "matchstamp" and .preview_urls == false and .observability.enabled == false) |
+            {name, main: "worker/index.js", compatibility_date, workers_dev, preview_urls, observability, assets}' wrangler.json > upload/wrangler.json
+          cd upload
+          "$cli" deploy --name matchstamp --no-bundle --dry-run
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: matchstamp-worker
+          path: |
+            upload/wrangler.json
+            upload/worker/index.js
+            upload/dist-web/index.html
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: build
+    if: github.event_name == 'release' || inputs.commit != '' || inputs.deploy
+    concurrency:
+      group: cloudflare-production
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      deployments: write
+    environment:
+      name: Cloudflare - Production
+      deployment: false
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: matchstamp-worker
+          path: upload
+      - run: npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund "wrangler@$WRANGLER_VERSION"
+      - id: deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_COMMIT: ${{ needs.build.outputs.commit }}
+          EXPECTED_OBJECT: ${{ needs.build.outputs.object }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          [[ "$(gh api "$repo/releases/latest" --jq '.tag_name')" == "$RELEASE_TAG" ]] || { echo "Latest changed during the build"; exit 1; }
+          [[ "$(gh api "$repo/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')" == "$EXPECTED_OBJECT" ]] || { echo "Release tag moved"; exit 1; }
+          record=$(gh api "$repo/deployments" -f ref="$RELEASE_TAG" -F auto_merge=false \
+            -f environment='Cloudflare - Production' -F production_environment=true --jq '[.id, .sha] | @tsv')
+          read -r id sha <<< "$record"
+          [[ "$id" =~ ^[0-9]+$ ]]
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          [[ "$sha" == "$EXPECTED_COMMIT" ]] || { echo "Deployment commit differs from the build"; exit 1; }
+      - name: Deploy verified Worker
+        working-directory: upload
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "$CLOUDFLARE_ACCOUNT_ID" && -n "$CLOUDFLARE_API_TOKEN" ]] || { echo "Missing Cloudflare production secrets"; exit 1; }
+          "$RUNNER_TEMP/cli/node_modules/.bin/wrangler" deploy --name matchstamp --no-bundle --message "Matchstamp $RELEASE_TAG"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+          path: source
+      - id: site
+        working-directory: source
+        run: GITHUB_REF="refs/tags/$RELEASE_TAG" node scripts/check-site.mjs --wait
+      - name: Test the production site and offline video
+        working-directory: source
+        env:
+          SITE_URL: ${{ steps.site.outputs.url }}
+        run: |
+          npm ci --no-audit --no-fund
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg)
+          node e2e/web.mjs "$SITE_URL"
+          node e2e/video.mjs "$SITE_URL"
+      - name: Report the tagged deployment
+        if: always() && steps.deployment.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYMENT_ID: ${{ steps.deployment.outputs.id }}
+          SITE_URL: ${{ steps.site.outputs.url }}
+          RESULT: ${{ job.status == 'success' && 'success' || 'failure' }}
+        run: |
+          gh api --silent "repos/$GITHUB_REPOSITORY/deployments/$DEPLOYMENT_ID/statuses" \
+            -f state="$RESULT" -f environment_url="$SITE_URL" \
+            -f log_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

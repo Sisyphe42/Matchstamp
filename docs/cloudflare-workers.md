@@ -2,9 +2,29 @@
 
 [打开正式站](https://matchstamp.forsisyphe.xyz/) · [Vercel 开发站](vercel.md)
 
-正式站单独从经过验证、准备发布的提交构建。保留现有 Worker 和正式域名。开发站跟随主分支，两个站点各自保存浏览器档案、凭证和插件。
+正式站跟随 GitHub Latest 的软件稳定版，保留现有 Worker 和正式域名。开发站跟随主分支，两个站点各自保存浏览器档案、凭证和插件。
 
-本项目使用[预装网页](game-plugins.md#两种网页版)。发布客户端和独立插件不会更新 Worker。网站升级应保留原域名，浏览器会按[兼容约定](compatibility.md#数据入口)迁移同源旧档案。手动安装的插件保存在当前浏览器，无需给 Worker 增加插件存储。浏览器可能自动清理网站数据，请定期备份。
+本项目使用[预装网页](game-plugins.md#两种网页版)。网站升级应保留原域名，浏览器会按[兼容约定](compatibility.md#数据入口)迁移同源旧档案。手动安装的插件保存在当前浏览器，无需给 Worker 增加插件存储。浏览器可能自动清理网站数据，请定期备份。
+
+## 自动部署和重试
+
+在 GitHub 页面公开软件稳定版时，`release.published` 触发 [Cloudflare 工作流](../.github/workflows/cloudflare.yml)。使用[发行工作流](../.github/workflows/release.yml)的 `publish` 选项时，由发布任务直接调用同一个工作流。推送标签只会验收并创建草稿。预发布、独立插件和非 Latest 版本不会更新正式站。
+
+首次启用时，在 GitHub 的 **Settings → Environments → Cloudflare - Production** 添加两个环境密钥。用已有 Worker 的账号 ID 设置 `CLOUDFLARE_ACCOUNT_ID`。为 `matchstamp` 单独创建仅授予该 Worker 的 `Editor` 权限的 API 令牌，存为 `CLOUDFLARE_API_TOKEN`。沿用已绑定域名，无需授权修改 DNS 或域名路由。不要上传本机 Wrangler 的个人登录凭据。
+
+1. 工作流核对 Latest、软件版本和标签提交，以该提交设置 `MATCHSTAMP_SITE_REVISION`，执行 `npm run build:web`、浏览器测试和 Wrangler 预检。构建任务无权读取 Cloudflare 凭据。
+2. 发布任务只下载已打包的 Worker、网页和部署配置。它再次检查 Latest 与远端标签对象，按实际标签登记 GitHub Deployment，并核对登记的提交。只有 Wrangler 上传步骤使用环境密钥。
+3. 线上检查覆盖版本、提交、预装插件和同站匿名请求。正式站网页与离线录像测试都通过后才报告成功。若上传后的检查失败，先核对线上版本和日志。检查失败不会自动回滚 Worker。
+
+在 **Actions → Cloudflare → Run workflow** 选择 `main` 并填写当前 Latest 的软件标签。默认只构建和预检，勾选 `deploy` 才会上传。以下命令分别用于预检、重新部署、只检查线上版本，使用时替换为目标标签。
+
+```sh
+gh workflow run cloudflare.yml --ref main -f tag=v1.0.1
+gh workflow run cloudflare.yml --ref main -f tag=v1.0.1 -f deploy=true
+gh workflow run sites.yml --ref v1.0.1
+```
+
+旧标签保留当时的工作流。从 `main` 重试可以使用修正后的部署流程，无需移动标签或重新发布 Release。
 
 ## 架构与安全基线
 
@@ -42,7 +62,7 @@ wrangler deploy --dry-run
 wrangler dev --port 8787 --ip 127.0.0.1 --env-file <空文件路径> --show-interactive-dev-session=false
 ```
 
-## 部署、验收与回退
+## 本机补部署、验收与回退
 
 1. **安装与登录**：运行 `npm install -g wrangler`、`wrangler login`，再用 `wrangler whoami` 确认目标账号。首次在账号下使用 `workers.dev` 时，需先在 Cloudflare 控制台确认已注册子域名。
 2. 在目标提交的干净工作目录设置 `MATCHSTAMP_SITE_REVISION`。PowerShell 使用 `$env:MATCHSTAMP_SITE_REVISION = git rev-parse HEAD`，POSIX 终端使用 `export MATCHSTAMP_SITE_REVISION=$(git rev-parse HEAD)`。运行 `npm run build:web && wrangler deploy --dry-run`，核对产物后执行 `wrangler deploy`。清除临时环境变量，记录地址和 Version ID。当前 Worker 名称为 `matchstamp`，正式地址为 `https://matchstamp.forsisyphe.xyz/`（自定义域名 `matchstamp.forsisyphe.xyz` 已在 `workers/domains` 绑定到该 Worker）。
@@ -57,6 +77,13 @@ wrangler dev --port 8787 --ip 127.0.0.1 --env-file <空文件路径> --show-inte
 
 ## 参考
 
+- [GitHub · Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release) 说明草稿公开时产生的 `published` 事件。工作流使用事件中的软件标签和提交，并过滤预发布。
+- [GitHub · Triggering a workflow](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow) 说明 `GITHUB_TOKEN` 产生的常规事件不会触发下一个工作流，因此仓库内发布后直接调用部署流程。
+- [GitHub · Reuse workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows) 说明可复用任务接收环境密钥的方式。调用方只声明两个必需的密钥，被调用的上传任务选择正式环境。
+- [GitHub · Get the latest release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 说明当前正式版查询入口。构建和上传前分别核对该入口，拦截过期任务。
+- [GitHub · Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) 与 [Reusable workflow configurations](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations) 说明环境记录开关和调用方的提交上下文。为避免从主分支补部署时误记主分支提交，关闭自动记录，再通过 [Deployments](https://docs.github.com/en/rest/deployments/deployments) 与 [Deployment statuses](https://docs.github.com/en/rest/deployments/statuses) 按标签登记版本、线上地址和验收结果，禁用自动合并。
+- [Cloudflare · GitHub Actions](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) 和 [Workers roles and permissions](https://developers.cloudflare.com/workers/authorization/workers/) 说明 CI 所用环境变量和单个现有 Worker 的部署权限。使用专用令牌限制可修改的资源。
+- [Cloudflare · Wrangler Workers commands](https://developers.cloudflare.com/workers/wrangler/commands/workers/) 说明 `--dry-run`、`--outdir` 与 `--no-bundle`。先在构建任务生成脚本，再从独立目录上传，避免带着部署凭据执行项目构建。
 - [Cloudflare Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/)：说明静态资源目录、`env.ASSETS` 绑定与单页 HTML 托管方式。
 - [Static Assets Routing](https://developers.cloudflare.com/workers/static-assets/routing/)：说明 `run_worker_first`、`html_handling: "none"` 与 `not_found_handling: "none"` 的路由优先级，采用入口统一加安全响应头并隔离非白名单路径为 404。
 - [Cloudflare Workers Limits](https://developers.cloudflare.com/workers/platform/limits/)：核对单个静态资源 25 MiB 上限，并在 `scripts/check-web.mjs` 中落地校验。

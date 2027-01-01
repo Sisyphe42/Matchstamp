@@ -132,16 +132,16 @@ Intel Mac 在系统 Chrome 上的导出验收曾等到任务超时。该任务�
 
 ## GitHub Deployments
 
-两个站点分别出现在 [Deployments](https://github.com/Sisyphe42/Matchstamp/deployments)。[Sites 工作流](../.github/workflows/sites.yml)通过[站点检查](../scripts/check-site.mjs)核对固定域名的网页版本、提交和预装插件版本，再检查插件声明的同站服务。页面与接口都符合预期才报告成功。工作流不持有托管平台密钥。
+两个站点分别出现在 [Deployments](https://github.com/Sisyphe42/Matchstamp/deployments)。[Sites 工作流](../.github/workflows/sites.yml)负责开发站自动检查和正式站手动复核，不需要托管平台密钥。[Cloudflare 工作流](../.github/workflows/cloudflare.yml)负责部署软件稳定版。两者共用[站点检查](../scripts/check-site.mjs)，核对固定域名的网页版本、提交和预装插件版本，再检查插件声明的同站服务。
 
 每个插件可以在自己的 `server/web.json` 里用 `anonymousGet` 选择 `routes` 中可安全检查的路由键。值为预期的 JSON 响应状态码，公开读取用 200，拒绝 GET 用 405。[检查程序](../scripts/site.ts)只向当前站点发起匿名 GET，不传参数、不带凭证、不跟随跳转。页面误接管接口或服务故障会使检查失败。收到 `Retry-After` 时按要求等待，超出工作流的等待时间则停止。具体数据校验随插件维护。
 
 | 环境 | 发布方式 | 记录方式 |
 | --- | --- | --- |
 | [Vercel - Development](vercel.md) | Vercel 跟随 `main` 自动构建 | 推送 `main` 时自动检查，可在该分支手动复查 |
-| [Cloudflare - Production](cloudflare-workers.md) | 核准正式提交后手动部署现有 Worker | 在软件标签上运行 `gh workflow run sites.yml --ref v1.0.0`，版本替换为实际标签 |
+| [Cloudflare - Production](cloudflare-workers.md) | 软件稳定版公开并成为 GitHub Latest 后自动部署原标签 | 按软件标签登记，线上检查通过后标为成功。只复核时运行 `gh workflow run sites.yml --ref v1.0.1`，版本替换为实际标签 |
 
-工作流最多等待十分钟，以容纳托管平台的构建时间。若失败，先核对提交、域名、站点构建日志和在线页面，再对同一目标运行检查。勿把独立插件标签当成站点版本。回退部署后，应按回退提交对应的标签重新核验正式站。
+站点检查最多等待十分钟。如果 GitHub Release 已经公开，正式站部署却失败，请先核对提交、域名和部署日志，再按[正式站恢复步骤](cloudflare-workers.md#自动部署和重试)单独重试。保留已有发行版和附件。回退部署后，应按回退提交对应的标签重新核验正式站。
 
 ## GitHub Release
 
@@ -165,7 +165,7 @@ git push origin refs/tags/v1.0.0
 
 在 **Actions → Release → Run workflow** 选择标签时，留空 `tag`。`draft` 和 `publish` 不能同时勾选。标签缺失或版本不匹配时在构建前停止。每次运行都复用全部 CI 任务，只有最后处理草稿和发布的任务具有仓库写权限。软件草稿包含三个桌面 ZIP、两份网页 ZIP、发行清单中的插件、`matchstamp.json` 和 `SHA256SUMS.txt`。带预发布标识的软件版本保留预发布标记。
 
-核对草稿说明、桌面签名状态、网页版本和插件，**另获正式发布授权后**再手动选择 `publish`。发布后从 Release 实际下载客户端，使用空白浏览器配置检查列表和网络安装。更新网站后另按部署文档携带正式地址运行 `node e2e/web.mjs`。创建草稿或公开发布均不会主动部署 Vercel 或 Cloudflare。
+核对草稿说明、桌面签名状态、网页版本和插件，**另获正式发布授权后**再手动选择 `publish`，或在 GitHub 的草稿页面正式发布。两个入口都会为当前最新软件稳定版部署 Cloudflare。创建草稿、预发布和独立插件发布均不切换正式站。发布后从 Release 实际下载客户端，使用空白浏览器配置检查列表和网络安装。
 
 ### 从主分支恢复发布
 
@@ -175,7 +175,7 @@ git push origin refs/tags/v1.0.0
 
 上传中断时，先按原运行的 `matchstamp-release` 核对文件。确认仅缺少附件后，通过 `gh release upload` 补齐缺失文件，再复核草稿。若软件、插件或数据集需要修改，应创建新版本，不移动已推送的标签。
 
-运行 `npm test` 时，[发布测试](../tests/release-workflow.test.ts)用临时目录和模拟的 GitHub 命令检查标签选择、附注、推送建稿、重复运行、手动发布、预发布、独立插件和异常拦截。Windows 使用 Git 自带的 Bash，不需要登录 GitHub。
+运行 `npm test` 时，[发布测试](../tests/release-workflow.test.ts)用临时目录和模拟命令检查标签选择、附注、推送建稿、重复运行、正式发布、预发布、独立插件和站点部署。测试覆盖 Latest 变化、标签移动、提交不符与缺少凭据。Windows 使用 Git 自带的 Bash，不需要登录 GitHub 或 Cloudflare。
 
 ### 独立发布插件
 

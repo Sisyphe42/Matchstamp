@@ -91,6 +91,8 @@ jobs:
     needs: [validate, packages]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      site: ${{ steps.release.outputs.site }}
     permissions:
       contents: write
     steps:
@@ -99,6 +101,7 @@ jobs:
           name: matchstamp-release
           path: dist-release
       - name: Verify assets and create release
+        id: release
         working-directory: dist-release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -174,4 +177,21 @@ jobs:
           echo "Verified draft $id for $RELEASE_TAG"
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$PUBLISH" == true ]]; then
             gh release edit "$RELEASE_TAG" --draft=false --tag "$RELEASE_TAG" --verify-tag "${options[@]}"
+            if [[ -z "$PLUGIN_FILE" && "$prerelease" == false ]]; then
+              echo "site=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+            fi
           fi
+
+  production:
+    needs: [validate, publish]
+    if: needs.publish.outputs.site != ''
+    permissions:
+      contents: read
+      deployments: write
+    uses: ./.github/workflows/cloudflare.yml
+    with:
+      tag: ${{ needs.publish.outputs.site }}
+      commit: ${{ needs.validate.outputs.commit }}
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
