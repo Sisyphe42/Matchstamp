@@ -88,6 +88,8 @@ sealed class MatchstampWindow : Form {
                 Close();
                 return;
             }
+            if (command == "cleanup-warning")
+                MessageBox.Show(this, "旧程序暂时无法清理，退出后请检查更新目录。", Text);
             if (command == "light") await Release(false);
             if (command == "open") await Open();
             if (command == "exit") await Release(true);
@@ -159,8 +161,15 @@ sealed class MatchstampWindow : Form {
             if (view != null) {
                 var core = view.CoreWebView2;
                 if (await core.ExecuteScriptAsync("window.matchstampCanClose?.() ?? true") == "false") {
-                    MessageBox.Show(this, "档案尚未保存，请检查保存状态后重试。", Text);
-                    return;
+                    Show();
+                    Activate();
+                    if (!exit) {
+                        MessageBox.Show(this, "档案尚未保存，请检查保存状态后重试。", Text);
+                        return;
+                    }
+                    if (MessageBox.Show(this, "仍有未保存的改动。要放弃这些改动并退出吗？", Text,
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                        return;
                 }
                 Hide();
                 if (!exit) await core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache);
@@ -179,8 +188,12 @@ sealed class MatchstampWindow : Form {
         } catch (Exception) {
             if (!quitting) {
                 Show();
-                if (MessageBox.Show(this, "无法确认保存状态或释放缓存。仍要退出吗？", Text,
-                        MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) {
+                if (!exit) {
+                    MessageBox.Show(this, "无法确认保存状态或释放缓存。请检查档案后再试。", Text);
+                    return;
+                }
+                if (MessageBox.Show(this, "无法确认保存状态。仍要退出吗？", Text,
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes) {
                     quitting = true;
                     Close();
                 }

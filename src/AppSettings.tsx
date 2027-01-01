@@ -1,10 +1,10 @@
+import { BrowserAccessSettings } from "./BrowserAccessSettings";
 import { msg, type Message } from "./i18n";
 import { LanguageSelect } from "./i18n/LanguageSelect";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Cable,
   Database,
-  ExternalLink,
   Github,
   Info,
   Monitor,
@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   Sun,
 } from "lucide-react";
-import { defaultPort, originFor } from "./runtime/address";
 import type { Vault } from "./storage";
 import { gameId, recordCount } from "./games";
 import { prefersReducedMotion, type MotionPref } from "./motion";
@@ -235,6 +234,7 @@ export function AppSettings({
         <div data-guide="courses">{guides}</div>
       </section>
 
+      {import.meta.env.MODE === "client" && document.documentElement.dataset.desktop && <BrowserAccessSettings />}
       {runtime ?? (
         <section
           className="settingsGroup"
@@ -267,18 +267,11 @@ export function AppSettings({
                     ? msg("在下方安装对应插件，或切换到可用的游戏，再连接内置 AI 或开启 MCP。")
                     : web
                     ? msg("生成 AI 复盘或开启 MCP 需要本机版。网页版可查看已保存的建议。手动安装的插件只保存在当前浏览器，不会读取本机游戏插件目录。")
+                    : import.meta.env.MODE === "browser"
+                    ? msg("浏览器和桌面窗口分别保存档案。使用内置 AI 或 MCP 时，请在桌面窗口恢复备份并授权。")
                     : msg("启动 Windows 或 macOS 本机版，在软件设置中连接内置 AI 或开启 MCP。离线版和本机版分开保存数据，迁移前请先备份档案。")}
                 </small>
               </div>
-              {!missingRuntimePlugin && <a
-                className="btn settingBtn"
-                href={originFor(defaultPort) + "/#mcp"}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {msg("打开已启动的本机版")}
-                <ExternalLink size={14} aria-hidden="true" />
-              </a>}
             </div>
           </div>
         </section>

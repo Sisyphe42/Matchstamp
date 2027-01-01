@@ -1,3 +1,4 @@
+import type { BrowserAccess } from "./browser-access";
 import { createServer, type Server } from "node:http";
 import { once } from "node:events";
 import { localServices } from "../server/localServices";
@@ -20,11 +21,12 @@ export function createRuntimeServer(
   catalog?: CatalogSource,
   updates?: UpdateHandler,
   fetcher = fetch,
+  access?: BrowserAccess,
 ) {
   const active = new Set<string>();
   const services = localServices(catalog ? active : undefined);
   const plugins = pluginServer(fetcher, false, catalog, active);
-  return createListener(html, updates, services, plugins);
+  return createListener(html, updates, services, plugins, access);
 }
 
 function createListener(
@@ -32,9 +34,14 @@ function createListener(
   updates: UpdateHandler | undefined,
   services: ReturnType<typeof localServices>,
   plugins: ReturnType<typeof pluginServer>,
+  access?: BrowserAccess,
 ): RuntimeServer {
   const server = createServer();
-  const { middleware, disconnect } = attachRuntime(server);
+  const { middleware, disconnect } = attachRuntime(
+    server,
+    false,
+    access && ((req) => access.authorized(req)),
+  );
   server.on("request", (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -46,6 +53,7 @@ function createListener(
       res.end();
     };
     if (!localRequest(req)) return end(403);
+    if (access?.handle(req, res)) return;
     if (updates && req.url?.startsWith(updatePath)) {
       void updates(req, res);
       return;
@@ -68,6 +76,7 @@ function createListener(
     });
   });
   function suspend() {
+    access?.stop();
     disconnect();
     server.close();
   }
@@ -76,9 +85,10 @@ function createListener(
     server.closeAllConnections();
   }
   async function resume(port: number) {
-    const next = createListener(html, updates, services, plugins);
+    const next = createListener(html, updates, services, plugins, access);
     next.server.listen(port, host);
     await once(next.server, "listening");
+    await access?.restore();
     return next;
   }
   return { server, stop, suspend, resume };

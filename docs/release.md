@@ -96,6 +96,8 @@ Linux 任务用 `npm run test:media` 生成七个合成样本。Windows 和两�
 | `npm run test:web` | 两种网页单文件的构建、资源检查、浏览器验收和归档 |
 | `npm run test:runtime` | 开发页、本机预览的 MCP 和内置 AI |
 | `npm run test:client` | 当前平台桌面打包、首次选择、[档案迁移与回滚](compatibility.md)、重启、卸载重装、自建游戏、插件和软件更新，以及实际启动器的 MCP 和内置 AI |
+| `npm run window:test` | 启动原生窗口、释放缓存、重新打开并验证保留的数据 |
+| `npm run browser:test` | 独立窗口管理访问、旧浏览器同源迁移、HTTP 能力受限时安装插件、切换端口和撤销链接 |
 | `npm run migration:test` | 在已构建的客户端上用隔离浏览器验证迁移、跨窗口冲突、未来版本保护和批量恢复 |
 | `npm run plugin:update:test` | 桌面打包后单独验证插件升级。隔离浏览器运行打包后的页面，本机服务模拟发行源与外部直链，覆盖校验、授权、取消、回滚、多窗口写入、刷新和文件更新。 |
 | `npm run update:test` | 原生平台打包后单独验证升级。在临时目录生成旧版，模拟发行源，验收取消下载、交接失败回滚、原端口重启、文件一致性、档案和插件保留、后台退出。打包预发布版时验证它不会被当成稳定版 |
@@ -191,7 +193,7 @@ git push origin refs/tags/v1.0.0
 
 - [Microsoft · Distribute your app and the WebView2 Runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) 说明运行时和加载器的分发要求，Windows 使用已安装的 Evergreen 运行时。
 - [Microsoft · Manage user data folders](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/user-data-folder) 与 [Clear browsing data](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/clear-browsing-data) 区分用户数据和磁盘缓存，因此固定配置目录并只清理缓存。
-- [Apple · WKWebsiteDataStore](https://developer.apple.com/documentation/webkit/wkwebsitedatastore) 与 [Bundle types](https://developer.apple.com/library/archive/documentation/CoreFoundation/Conceptual/CFBundles/BundleTypes/BundleTypes.html) 说明持久存储和应用包结构，macOS 以应用包启动，释放视图时只清理缓存。
+- [Apple · WKWebsiteDataStore](https://developer.apple.com/documentation/webkit/wkwebsitedatastore)、[init(forIdentifier:)](https://developer.apple.com/documentation/webkit/wkwebsitedatastore/init%28foridentifier%3A%29) 与 [Bundle types](https://developer.apple.com/library/archive/documentation/CoreFoundation/Conceptual/CFBundles/BundleTypes/BundleTypes.html) 说明持久存储和应用包结构，macOS 以应用包启动，释放视图时只清理缓存。
 
 - [GitHub · Working with the npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) 说明小写作用域与工作流令牌权限，因此将 SDK 单独打包，仅发布任务授予包写权限。
 - [GitHub · Repository contents](https://docs.github.com/en/rest/repos/contents#get-repository-content) 说明按 ref 读取文件内容的格式。按插件标签读取清单，避免用宿主版本推断兼容性。

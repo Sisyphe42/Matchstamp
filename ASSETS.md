@@ -12,6 +12,11 @@
 
 - [自建游戏主题](src/community.tsx)采用 [Game-icons.net](https://game-icons.net/) 的 [Joystick](https://game-icons.net/1x1/delapouite/joystick.html)（Delapouite）、[Race car](https://game-icons.net/1x1/skoll/race-car.html) 与 [Chess knight](https://game-icons.net/1x1/skoll/chess-knight.html)（Skoll）、[Trophy](https://game-icons.net/1x1/lorc/trophy.html)（Lorc），采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。保留路径，调整颜色、比例、旋转、描边、阴影并配上几何背景。
 
+## 桌面和浏览器运行时
+
+- [Microsoft · Distribute your app and the WebView2 Runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) 说明 Windows 窗口依赖的运行时与加载器。发行包包含 WebView2 SDK 的控件、加载器和许可文本，运行时由系统提供。
+- [noble-hashes](https://github.com/paulmillr/noble-hashes) 提供 MIT 许可的 SHA-256 实现。局域网 HTTP 缺少原生摘要接口时沿用相同的内容校验，许可文本随页面提供。
+
 ## 公开网页版
 
 网页将使用的图片、图标、字体和依赖许可嵌入单文件。基础版只含通用资源。预装版另按插件清单携带其声明的资源和许可。[构建检查](scripts/check-web.mjs)比对资源、连接策略和体积。个人媒体、开发扩展包和未声明的本机资源不得上传。

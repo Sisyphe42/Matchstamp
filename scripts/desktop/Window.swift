@@ -48,6 +48,7 @@ final class Desktop: NSObject, NSWindowDelegate, NSApplicationDelegate, WKNaviga
         DispatchQueue.global().async {
             while let command = readLine(), command != "quit" {
                 DispatchQueue.main.async {
+                    if command == "cleanup-warning" { self.alert("旧程序暂时无法清理，退出后请检查更新目录。") }
                     if command == "light" { self.releaseView(false) }
                     if command == "open" { self.openWindow() }
                     if command == "exit" { self.quit() }
@@ -99,9 +100,17 @@ final class Desktop: NSObject, NSWindowDelegate, NSApplicationDelegate, WKNaviga
         busy = true
         web.evaluateJavaScript("window.matchstampCanClose?.() ?? true") { result, error in
             self.busy = false
-            if result as? Bool == false {
-                self.alert("档案尚未保存，请检查保存状态后重试。")
-                return
+            if error != nil || result as? Bool != true {
+                self.window.makeKeyAndOrderFront(nil)
+                if !exit {
+                    self.alert("无法确认档案已保存，请检查保存状态后重试。")
+                    return
+                }
+                let dialog = NSAlert()
+                dialog.messageText = "无法确认档案已保存。仍要退出吗？"
+                dialog.addButton(withTitle: "取消")
+                dialog.addButton(withTitle: "退出")
+                if dialog.runModal() != .alertSecondButtonReturn { return }
             }
             if exit { NSApp.terminate(nil); return }
             self.window.orderOut(nil)

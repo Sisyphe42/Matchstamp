@@ -110,6 +110,8 @@ export async function nativeWindow(
         "xcrun",
         [
           "swiftc",
+          "-module-name",
+          "MatchstampWindow",
           "-O",
           "-target",
           cpu + "-apple-macosx14.0",

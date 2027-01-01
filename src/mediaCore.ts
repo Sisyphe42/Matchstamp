@@ -1,3 +1,4 @@
+import { sha256Hex } from "../sdk/v3/package";
 import { msg } from "./i18n";
 import type { Link, Mark, Media } from "./model";
 import { createStore, del, get, set } from "idb-keyval";
@@ -178,14 +179,7 @@ export async function fingerprint(file: Blob) {
       file.slice(start, offsets.length === 1 ? file.size : start + stripe),
     ),
   );
-  const hash = await crypto.subtle.digest(
-    "SHA-256",
-    await sample.arrayBuffer(),
-  );
-  return [
-    file.size,
-    ...Array.from(new Uint8Array(hash), (x) => x.toString(16).padStart(2, "0")),
-  ].join("");
+  return String(file.size) + await sha256Hex(new Uint8Array(await sample.arrayBuffer()));
 }
 
 export function mediaKey(profileId: string, mediaId: string) {

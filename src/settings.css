@@ -1049,3 +1049,136 @@
 
 dialog.storageResult { width: min(420px, 92vw); }
 .storageResult form { text-align: right; }
+
+.browserAccess {
+  container-type: inline-size;
+}
+.browserAccess .segControl {
+  flex-shrink: 0;
+}
+.browserLinks .settingControl {
+  gap: 12px;
+  flex: 0 0 min(420px, 66cqi);
+  flex-wrap: nowrap;
+}
+.browserAddresses {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  align-items: stretch;
+  justify-content: safe center;
+  block-size: 84px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (min-height: 560px) {
+  .browserAddresses {
+    block-size: 140px;
+  }
+}
+.browserAddresses > span {
+  padding-inline: 8px;
+  text-align: end;
+}
+.browserAddress {
+  display: flex;
+  justify-content: flex-end;
+  flex: none;
+  align-items: center;
+  min-height: 28px;
+  gap: 6px;
+  padding: 0 4px;
+  border-radius: 7px;
+  color: var(--ink);
+}
+.browserAddress:hover {
+  background: var(--hover);
+}
+.browserAddress code {
+  font: 12.5px/1.4 Consolas, ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.browserAddress svg {
+  flex: none;
+  color: var(--muted);
+}
+.browserAccess input {
+  width: 110px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 12px;
+  background: var(--well);
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.browserAccess input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.browserSecurity {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.browserSecurity > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--warning);
+}
+.browserSecurity svg {
+  flex: none;
+}
+.browserSecurity [role="status"] {
+  margin: 0;
+  color: var(--accent);
+  min-height: 3em;
+  flex: 1;
+  text-align: end;
+  align-content: center;
+}
+.sheetBody:has(> .browserAccess) {
+  padding: 0;
+}
+.sheetBody .browserAccess .settingsCard {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.pluginSetup .browserAccess .settingsCard .settingRow {
+  padding-block: 11px;
+}
+@container (max-width: 610px) {
+  .browserAccess .settingRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .browserAccess .settingInfo,
+  .browserLinks .settingControl {
+    flex: none;
+  }
+  .browserAccess .settingControl {
+    justify-content: flex-start;
+  }
+  .browserAddresses > span,
+  .browserSecurity [role="status"] {
+    text-align: start;
+  }
+  .browserAddress {
+    justify-content: space-between;
+  }
+}
+@container (max-width: 430px) {
+  .browserLinks .settingControl {
+    flex-wrap: wrap;
+  }
+  .browserAddresses {
+    flex-basis: 100%;
+  }
+}

@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { getRawAsset } from "node:sea";
 
@@ -15,8 +15,15 @@ export function desktopDirectory() {
 
 export function openWindow(address: string, onClose: () => void) {
   const root = desktopDirectory();
-  mkdirSync(root, { recursive: true, mode: 0o700 });
-  const dir = mkdtempSync(join(root, "window-"));
+  let dir: string;
+  try {
+    mkdirSync(root, { recursive: true, mode: 0o700 });
+    dir = mkdtempSync(join(root, "window-"));
+  } catch {
+    address = "error 无法创建 Matchstamp 数据目录。请检查目录权限和可用空间。";
+    dir = mkdtempSync(join(tmpdir(), "matchstamp-window-"));
+    process.exitCode = 1;
+  }
   const windows = process.platform === "win32";
   const files = windows
     ? [
@@ -51,7 +58,10 @@ export function openWindow(address: string, onClose: () => void) {
       onClose();
     });
     child.stdin.write(address + "\n" + join(root, "WebView2") + "\n");
-    return () => child.stdin.end("quit\n");
+    return {
+      close: () => child.stdin.end("quit\n"),
+      cleanupWarning: () => child.stdin.write("cleanup-warning\n"),
+    };
   } catch (error) {
     cleanup();
     throw error;

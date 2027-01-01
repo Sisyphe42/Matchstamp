@@ -110,7 +110,7 @@ export function PluginManager({
     typeof (window as { showDirectoryPicker?: unknown }).showDirectoryPicker ===
       "function";
   const onlineDownload = localServer || webMode;
-  const available = localServer
+  const available = localServer || import.meta.env.MODE === "browser"
     ? catalog.filter(
         (item) =>
           !entries.some(
@@ -655,7 +655,9 @@ export function PluginManager({
           <div className="pluginReviewBox">
             {preview.source === "catalog" && (
               <p className="catalogVerified">
-                {msg("已核对发行清单和 SHA-256。安装后仅在当前浏览器的这个地址可用。")}
+                {import.meta.env.MODE === "client" && document.documentElement.dataset.desktop
+                  ? msg("已核对发行清单和 SHA-256。插件将安装到当前桌面窗口。")
+                  : msg("已核对发行清单和 SHA-256。安装后仅在当前浏览器的这个地址可用。")}
               </p>
             )}
             <dl className="pluginReviewMeta">

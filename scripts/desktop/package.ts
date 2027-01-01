@@ -3,6 +3,7 @@ import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { build } from "esbuild";
+import { build as buildPage } from "vite";
 import packageInfo from "../../package.json" with { type: "json" };
 import { buildClient, desktopExecutable } from "./build";
 import {
@@ -72,7 +73,10 @@ const bundled = Object.values(metafile.outputs).flatMap((entry) =>
   Object.keys(entry.inputs),
 );
 for (const file of bundled) {
-  if (/^plugins\/[^/]+\/(?:assets\/|data\/|.*\.json$)/.test(file) && !file.endsWith("/plugin.json"))
+  if (
+    /^plugins\/[^/]+\/(?:assets\/|data\/|.*\.json$)/.test(file) &&
+    !file.endsWith("/plugin.json")
+  )
     throw new Error("桌面启动器不可嵌入插件数据或素材 " + file);
 }
 const packages = new Set(
@@ -108,6 +112,19 @@ if (target) {
   if (mac && process.platform !== "darwin" && !values["mac-window"])
     throw new Error("交叉构建需要 --mac-window 指定目标架构的窗口程序。");
   await nativeWindow(target, assets, notices, values["mac-window"]);
+  await buildPage({
+    mode: "browser",
+    logLevel: "warn",
+    define: { "import.meta.env.PLUGIN_CATALOG": JSON.stringify(catalog) },
+  });
+  assets["browser.html"] = resolve("test-results/browser/index.html");
+  const browser = await readFile(assets["browser.html"], "utf8");
+  if (
+    browser.includes("/__matchstamp/updates/") ||
+    browser.includes("X-Matchstamp-AI") ||
+    browser.includes('<meta name="matchstamp-plugins"')
+  )
+    throw new Error("浏览器访问页面混入本机能力或预装插件");
   assets["release.json"] = resolve("test-results/desktop/release.json");
   await writeFile(
     assets["release.json"],

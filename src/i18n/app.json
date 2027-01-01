@@ -45,7 +45,6 @@
   "在下方安装对应插件，或切换到可用的游戏，再连接内置 AI 或开启 MCP。": "Install the missing plugin below or switch games before connecting built-in AI or enabling MCP.",
   "生成 AI 复盘或开启 MCP 需要本机版。网页版可查看已保存的建议。手动安装的插件只保存在当前浏览器，不会读取本机游戏插件目录。": "Use the desktop app to generate AI reviews or enable MCP. You can read saved suggestions here. Plugins you install here stay in this browser. The web app cannot access your desktop plugin folder.",
   "启动 Windows 或 macOS 本机版，在软件设置中连接内置 AI 或开启 MCP。离线版和本机版分开保存数据，迁移前请先备份档案。": "Start the Windows or macOS app, then connect built-in AI or enable MCP in App settings. The offline and desktop apps store data separately. Back up your profiles before switching.",
-  "打开已启动的本机版": "Open running desktop app",
   "外观与导航": "Appearance and navigation",
   "颜色模式": "Color mode",
   "也可以随系统自动切换深浅色": "Choose a theme or follow your system",

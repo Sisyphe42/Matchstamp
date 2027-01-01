@@ -52,7 +52,7 @@ export async function removePrevious(executable: string, expected: string) {
       await delay(250);
     }
   }
-  console.warn("旧程序暂时无法清理，退出后请检查更新目录。");
+  throw new UpdateError("旧程序暂时无法清理，退出后请检查更新目录。");
 }
 
 export function desktopInstaller(

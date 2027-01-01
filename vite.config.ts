@@ -54,12 +54,13 @@ export default defineConfig(({ mode, command, isPreview }) => {
   // Only the explicit local demo build may include the two known recordings.
   // Never expose the working directory or copy other footage and analysis files.
   const demo = mode === "demo";
+  const browser = mode === "browser";
   const client = mode === "client";
   const runtime = mode === "runtime" || client;
   const baseWeb = mode === "web-base";
   const web = mode === "web" || baseWeb;
   const revision = web ? buildRevision(process.env) : "";
-  const preinstalled = client || baseWeb ? [] : distributionPlugins();
+  const preinstalled = browser || client || baseWeb ? [] : distributionPlugins();
   const dev = command === "serve" && !isPreview && !web;
   const mcp = runtime || demo || mode === "plugin-preview" || dev;
   if (
@@ -68,7 +69,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
     (process.env.HTTPS_PROXY || process.env.https_proxy)
   )
     http.setGlobalProxyFromEnv?.();
-  const outDir = client
+  const outDir = browser ? "test-results/browser" : client
     ? "test-results/client"
     : baseWeb
       ? "dist-web-base"
@@ -96,21 +97,21 @@ export default defineConfig(({ mode, command, isPreview }) => {
       ? sampleName
       : "";
   return {
-    envDir: web || client ? false : undefined,
-    publicDir: web || client ? false : undefined,
+    envDir: web || browser || client ? false : undefined,
+    publicDir: web || browser || client ? false : undefined,
     server: {
       watch: {
         ignored: ["**/video-lab/web/**", "**/dist-app/**"],
       },
     },
     define: {
-      __MATCHSTAMP_CLIENT__: JSON.stringify(client),
+      __MATCHSTAMP_CLIENT__: JSON.stringify(client || browser),
       __MATCHSTAMP_UPDATES__: "false",
       __MATCHSTAMP_WEB_EDITION__: JSON.stringify(web ? mode : ""),
       ...(baseWeb ? { "import.meta.env.MODE": JSON.stringify("web") } : {}),
       "import.meta.env.APP_VERSION": JSON.stringify(packageInfo.version),
       "import.meta.env.GAME_PLUGINS": JSON.stringify(
-        web || client ? [] : loadPlugins(),
+        web || browser || client ? [] : loadPlugins(),
       ),
       "import.meta.env.PLUGIN_CATALOG": "[]",
       "import.meta.env.RUNTIME_MCP": JSON.stringify(mcp),
@@ -153,7 +154,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
         transformIndexHtml: {
           order: "post",
           handler(html) {
-            const connections = web
+            const connections = browser ? "'self'" : web
               ? "'self' https:"
               : mcp
                 ? "'self'"
@@ -191,6 +192,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
                       "lucide-react",
                       "immer",
                       "pako",
+                      "@noble/hashes",
                       "idb-keyval",
                       ...(mcp ? ["zod"] : []),
                       "@fontsource/archivo-black",

@@ -63,6 +63,7 @@ export async function restartDesktop(
 export function acceptHandoff(
   listen: (ready: () => void) => void,
   show: () => void,
+  cleanupWarning: () => void,
 ) {
   if (!process.send || !process.connected)
     throw new Error("缺少更新进程连接。");
@@ -79,9 +80,7 @@ export function acceptHandoff(
           typeof commit.previousId === "string"
         ) {
           show();
-          void removePrevious(process.execPath, commit.previousId).catch(() => {
-            console.warn("旧程序暂时无法清理。");
-          });
+          void removePrevious(process.execPath, commit.previousId).catch(cleanupWarning);
         }
       });
       process.send!("listening:" + packageInfo.version);

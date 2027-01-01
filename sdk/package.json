@@ -22,6 +22,7 @@
   },
   "types": "./v3/index.d.ts",
   "dependencies": {
+    "@noble/hashes": "2.5.1",
     "pako": "3.0.3"
   },
   "peerDependencies": {

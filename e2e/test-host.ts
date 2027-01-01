@@ -28,6 +28,7 @@ export async function desktop(
     ["--no-open", "--port", String(port), "--plugin-dir", directory],
     {
       windowsHide: true,
+      env: { ...process.env, MATCHSTAMP_TEST_HEADLESS: "1" },
       stdio: ["ignore", "pipe", "inherit"],
     },
   );

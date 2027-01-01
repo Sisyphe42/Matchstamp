@@ -169,7 +169,7 @@ async function exerciseUpgrade() {
     {
       stdio: ["ignore", "pipe", "inherit"],
       windowsHide: true,
-      env: { ...process.env, MATCHSTAMP_AI_SETTINGS_DIR: work },
+      env: { ...process.env, MATCHSTAMP_TEST_HEADLESS: "1", MATCHSTAMP_AI_SETTINGS_DIR: work },
     },
   );
   const exit = once(app, "exit");

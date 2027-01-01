@@ -4,12 +4,12 @@
 
 [公开网页版](vercel.md)不提供 `/mcp` 或浏览器连接端点。要向助手共享网页里的档案，请从网页版备份，到本机版恢复并按需重新连接素材，再开启共享。
 
-## 从浏览器连接
+## 从桌面窗口或开发页连接
 
 1. 打开 Matchstamp，首次使用按需安装游戏插件或添加自建游戏，并选定档案。如果已打开开发页、演示页或本机预览，直接在当前页面操作即可。
 2. 进入 **资料与设置 → 软件设置 → 外部 AI · MCP**。默认只读战绩、统计和匿名队伍数据。需要读写更多内容时，先展开 **额外权限**，再点 **开启 MCP**。
 3. 点击 **复制客户端配置**，在可信客户端中使用。分开配置时，传输方式选择 Streamable HTTP，用 **复制地址** 和 **复制令牌** 填写对应字段。Bearer 令牌栏只填令牌，自定义请求头填写 `Authorization: Bearer <令牌>`。配置包含临时令牌，请勿发到聊天、粘进源码或纳入版本库。
-4. 保持当前页面和本机版的启动窗口打开。切换工作区不影响授权。设置页可查看最近五次调用。要结束时，在页面顶部或设置中点 **关闭 MCP**。本机页面可以继续使用，其他窗口各自的授权也保持不变。
+4. 保持桌面窗口或开发页运行。收至托盘保留会话，轻量模式会关闭当前视图并撤销共享。切换工作区不影响授权。设置页可查看最近五次调用。要结束时，在页面顶部或设置中点 **关闭 MCP**。本机页面可以继续使用，其他窗口各自的授权也保持不变。
 
 令牌最多有效 30 分钟。关闭或刷新页面、切换档案或游戏、进入练习、存储冲突、退出本机版都会撤销对应授权。更改权限需要关闭后重新开启，并更新客户端配置。撤销不会收回已经发给客户端的数据或撤销已提交的写入。
 
@@ -24,9 +24,18 @@
 | macOS 本机版 | 解压对应处理器的[发行包](release.md)，双击 `Matchstamp.app`。端口与 Windows 相同。模型密钥仅在本次连接使用。 |
 | 开发、演示、预览 | 在 `npm run dev`、`npm run demo`、`npm run preview` 或 `npm run plugin:preview` 提供的页面中开启。客户端地址以当前页面显示的为准。 |
 | 兼容命令 | `npm run mcp` 仍然可用，默认与 Windows 本机版共用同一地址。需要指定端口时可用 `npm run mcp -- --port 4180`。端口被占用时会提示，避免静默切换到空档案。 |
-| 离线单文件 | 直接打开 `dist/index.html` 时，页面禁止联网，不能自行启动本机程序。先启动本机版，再点击软件设置中的 **打开已启动的本机版**。该链接只打开默认地址的设置页。 |
+| 离线单文件 | 直接打开 `dist/index.html` 时，页面禁止联网，不能自行启动本机程序。启动桌面程序，在独立窗口中恢复档案并开启 MCP。 |
 
 浏览器按来源隔离 IndexedDB。换浏览器、主机名或端口后看到的档案可能不同。要沿用另一入口的数据，请先从原页面[备份档案](../README.md#备份与迁移)，然后在目标入口恢复。录像和截图需要在媒体页重新连接。页面间的链接不会携带档案或令牌。
+
+## 浏览器访问与本机权限
+
+桌面程序会在回环地址启动服务，默认端口 4175。独立窗口通过私有管道取得入口，验证后清除地址中的参数。**浏览器访问** 默认关闭。软件设置或「选择游戏」页的地球按钮可切换范围、复制完整链接、更换密钥或修改浏览器端口。
+
+- **本机** 只接受来自本机的回环请求。默认沿用桌面端口和原有站点数据。更换浏览器端口不改变独立窗口或 MCP 的端口。
+- **局域网** 同时在本机的私有、共享或链路本地 IPv4 地址上监听，按网卡列出链接。只在可信网络中使用，HTTP 未加密。网络变化后切回本机，再启用局域网可重新读取地址。若端口已占用，保留原来的范围与链接。
+- 访问链接携带随机密钥。校验后重定向到首页，通过 HttpOnly、SameSite=Strict 的会话 Cookie 验证后续请求。密钥仅存在进程内存中，配置文件只保存范围和端口。切换范围、端口、密钥或重启后需重新复制链接。撤销访问会拒绝后续请求，无法收回已下载的内容或删除浏览器保存的档案。
+- 浏览器只获取独立页面和发行插件下载、版本检查。模型、桌面更新、目录读取、服务配置、MCP 和浏览器访问管理只向桌面窗口开放。档案、媒体、插件和偏好按浏览器及来源隔离。轻量模式保留用户选择开启的浏览器服务，退出会关闭所有监听。
 
 ## 权限
 
@@ -122,7 +131,7 @@ AI 建议单独存放在 `Profile.aiReviews`，以纯文本显示。可从复盘
 
 ## 服务边界
 
-独立本机版只监听 IPv4 回环地址。Vite 的开发与预览服务使用同一套[接入逻辑](../mcp/endpoint.ts)，接受当前端口的 `127.0.0.1`、`localhost` 和 `[::1]`。MCP 检查连接来源、Host、端口与浏览器 Origin。局域网访问不提供开关。原有的社区读取和静态素材接口保留原权限。MCP 没有转发任意请求或读取任意磁盘路径的工具。
+桌面窗口和 MCP 只监听 IPv4 回环地址。Vite 的开发与预览服务使用同一套[接入逻辑](../mcp/endpoint.ts)，接受当前端口的 `127.0.0.1`、`localhost` 和 `[::1]`。MCP 检查连接来源、Host、端口与浏览器 Origin。开启浏览器局域网访问也不会共享 MCP。原有的社区读取和静态素材接口保留原权限。MCP 没有转发任意请求或读取任意磁盘路径的工具。
 
 每个开启 MCP 的窗口各持有一条 WebSocket。服务器只在内存中保存会话和待处理请求，用随机 Bearer 令牌找到对应窗口，不接受查询参数里的令牌。最后一个窗口停止共享后，服务器停用 `/mcp`。本机版的默认客户端地址是 `http://127.0.0.1:4175/mcp`。
 
@@ -149,7 +158,7 @@ AI 建议单独存放在 `Profile.aiReviews`，以纯文本显示。可从复盘
 | Windows 和 macOS 启动器 | 使用 Node.js 26，先运行 `npm run build:app`，再运行 `npm run mcp:test -- --app` |
 | 离线入口 | 先运行 `npm run build`，再运行 `node e2e/settings.mjs` |
 
-[打包脚本](../scripts/desktop/package.ts)将本机前端、服务与第三方许可一同打进 `dist-app/Matchstamp.exe`。重新打包前请先关闭正在使用该文件的启动窗口。验收会用 `--no-open` 禁用图形窗口，改用隔离的测试窗口。原始素材、个人档案与 `.env` 均不打入程序。启动器在自身所在的文件夹查找社区同步配置。
+[打包脚本](../scripts/desktop/package.ts)将本机前端、服务与第三方许可一同打进 `dist-app/Matchstamp.exe`。重新打包前请从托盘退出程序。验收在隔离进程内组合使用 `MATCHSTAMP_TEST_HEADLESS=1` 和 `--no-open` 禁用图形窗口，改用隔离的测试窗口。原始素材、个人档案与 `.env` 均不打入程序。启动器在自身所在的文件夹查找社区同步配置。
 
 软件设置、MCP 握手和 Windows 文件属性共用根目录 [package.json](../package.json) 的 `version`，仅软件设置加 `v` 前缀。Windows 打包时将[应用图标](../brand/favicon.ico)和[版本信息](../scripts/desktop/windows.ts)写入启动器。文件版本和产品版本的文字保留完整版本号，数值部分依次为主版本、次版本、修订号和零。前三项各自不能超过 65535。需要签名时，在打包完成后对最终文件签名。
 
@@ -164,3 +173,6 @@ AI 建议单独存放在 `Profile.aiReviews`，以纯文本显示。可从复盘
 - [TypeScript SDK 的 Node.js 适配器](https://raw.githubusercontent.com/modelcontextprotocol/typescript-sdk/main/packages/middleware/node/README.md) 说明了 `toNodeHandler` 如何接入已有 HTTP 服务。使用它来共用端口和请求限制。
 - [MCP Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools.md) 说明了工具输入、结构化结果和图片内容。查询同时返回结构化数据和文本，静帧单独作为图片块返回。
 - [ws 的共享 HTTP 服务示例](https://github.com/websockets/ws/blob/master/README.md) 说明了 `noServer` 与 `handleUpgrade`。在升级前检查路径和来源，省去额外的监听端口。
+- [MDN · Secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts) 说明回环地址与局域网 HTTP 的能力差异，受限入口单独验证插件安装和媒体摘要。
+- [MDN · Crypto.randomUUID](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/randomUUID) 和 [Crypto.getRandomValues](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues) 说明接口的上下文要求。局域网缺少随机 UUID 接口时使用浏览器提供的随机字节生成标识。
+- [MDN · Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie) 说明脚本访问和跨站发送限制。入口验证后使用仅 HTTP、严格同站的会话 Cookie，避免在后续请求地址中携带密钥。

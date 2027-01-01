@@ -1,9 +1,10 @@
-import { openWindow } from "./window";
+import { BrowserAccess } from "./browser-access";
+import { desktopDirectory, openWindow } from "./window";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import type { CatalogSource } from "../server/catalogDownload";
 import { parseArgs } from "node:util";
-import { defaultPort, host, originFor } from "../src/runtime/address";
+import { defaultPort, host } from "../src/runtime/address";
 import { createRuntimeServer } from "./server";
 import { desktopTarget } from "../distribution/platform";
 import { scoopManaged } from "./scoop";
@@ -12,7 +13,12 @@ import { UpdateError } from "./update-release";
 import { acceptHandoff, restartDesktop } from "./update-restart";
 import { desktopUpdates, type UpdateHandler } from "./update-server";
 
-export function launch(html: Buffer, desktop: boolean, catalog: CatalogSource) {
+export function launch(
+  html: Buffer,
+  desktop: boolean,
+  catalog: CatalogSource,
+  browserHtml: Buffer,
+) {
   const { values } = parseArgs({
     allowNegative: true,
     options: {
@@ -22,7 +28,8 @@ export function launch(html: Buffer, desktop: boolean, catalog: CatalogSource) {
       "update-handoff": { type: "boolean" },
     },
   });
-  const graphical = desktop && values.open;
+  const graphical =
+    desktop && (values.open || process.env.MATCHSTAMP_TEST_HEADLESS !== "1");
   const port = Number(values.port);
   if (!Number.isSafeInteger(port) || port < 1 || port > 65535)
     throw new Error("请使用 1 至 65535 之间的端口号。");
@@ -36,7 +43,7 @@ export function launch(html: Buffer, desktop: boolean, catalog: CatalogSource) {
     desktop && (process.platform === "win32" || process.platform === "darwin")
       ? desktopTarget(platform, process.arch)
       : undefined;
-  let closeWindow: (() => void) | undefined;
+  let desktopWindow: ReturnType<typeof openWindow> | undefined;
   let updates: UpdateHandler | undefined;
   let running: ReturnType<typeof createRuntimeServer>;
   if (target === "windows-x64" && scoopManaged(process.execPath)) {
@@ -75,7 +82,7 @@ export function launch(html: Buffer, desktop: boolean, catalog: CatalogSource) {
       async (...args) => {
         try {
           await install(...args);
-          closeWindow?.();
+          desktopWindow?.close();
         } catch (error) {
           if (!running.server.listening) {
             running = await running.resume(port).catch(() => {
@@ -91,13 +98,19 @@ export function launch(html: Buffer, desktop: boolean, catalog: CatalogSource) {
       background,
     );
   }
-  running = createRuntimeServer(html, source, updates);
+  const access = graphical
+    ? new BrowserAccess(port, desktopDirectory(), browserHtml, source)
+    : undefined;
+  if (access)
+    html = Buffer.from(
+      html.toString().replace("<html ", '<html data-desktop="true" '),
+    );
+  running = createRuntimeServer(html, source, updates, fetch, access);
   const { server } = running;
-  const url = originFor(port) + "/";
   const stop = () => {
     running.stop();
-    closeWindow?.();
-    closeWindow = undefined;
+    desktopWindow?.close();
+    desktopWindow = undefined;
   };
   server.on("error", (error: NodeJS.ErrnoException) => {
     const message =
@@ -107,22 +120,23 @@ export function launch(html: Buffer, desktop: boolean, catalog: CatalogSource) {
     process.exitCode = 1;
     if (handoff) process.exit(1);
     if (graphical) openWindow("error " + message, () => {});
-    else console.error(message);
   });
   function show() {
     if (graphical)
-      closeWindow = openWindow(url, () => {
-        closeWindow = undefined;
+      desktopWindow = openWindow(access!.windowURL(), () => {
+        desktopWindow = undefined;
         running.stop();
       });
-    else if (!handoff) console.log("Matchstamp", url);
+    else if (!handoff) process.stdout.write("ready\n");
   }
   const listen = (ready?: () => void) =>
-    server.listen(port, host, () => {
+    server.listen(port, host, async () => {
+      await access?.restore();
       if (!handoff) show();
       ready?.();
     });
-  if (handoff && target) acceptHandoff(listen, show);
+  if (handoff && target)
+    acceptHandoff(listen, show, () => desktopWindow?.cleanupWarning());
   else listen();
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);

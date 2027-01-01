@@ -40,7 +40,7 @@ export function localRequest(
   return !site || site === "same-origin" || site === "none";
 }
 
-export function attachRuntime(server: Server, vite = false) {
+export function attachRuntime(server: Server, vite = false, authorized?: (req: IncomingMessage) => boolean) {
   const ai = createAi();
   const sessions: Sessions = new Map();
   const sockets = new WebSocketServer({
@@ -53,7 +53,7 @@ export function attachRuntime(server: Server, vite = false) {
       if (!vite || req.url?.startsWith(runtimePath)) socket.destroy();
       return;
     }
-    if (!localRequest(req, vite, true) || sockets.clients.size >= 16) {
+    if (!localRequest(req, vite, true) || (authorized && !authorized(req)) || sockets.clients.size >= 16) {
       socket.destroy();
       return;
     }

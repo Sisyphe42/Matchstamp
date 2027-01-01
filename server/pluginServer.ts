@@ -145,7 +145,7 @@ export function pluginServer(
   source?: CatalogSource,
   active = new Set<string>(),
 ): Connect.NextHandleFunction {
-  const updates = source && !source.directory ? catalogUpdates(fetcher) : undefined;
+  const serveCatalog = catalogHandler(source, fetcher);
   const staged = new Map<
     string,
     { sha256: string; totalBytes: number; files: Map<string, Uint8Array> }
@@ -179,50 +179,7 @@ export function pluginServer(
       }
     }
 
-    const check = reqUrl === catalogPath + "/check";
-    const download = reqUrl === catalogPath + "/update";
-    if (reqUrl === catalogPath || check || download) {
-      if (!source || req.url !== reqUrl || (download && !updates))
-        return json(404, { ok: false });
-      if (req.method !== "POST") return json(405, { ok: false });
-      let id: unknown;
-      let digest = "";
-      try {
-        const body = await readRequestJson(req, 1024);
-        if (!body || typeof body !== "object" ||
-            Object.keys(body).length !== (download ? 2 : 1) || !("id" in body) ||
-            typeof body.id !== "string") throw new Error();
-        id = body.id;
-        if (download) {
-          if (!("sha256" in body) || typeof body.sha256 !== "string" ||
-              !SHA256_PATTERN.test(body.sha256)) throw new Error();
-          digest = body.sha256;
-        }
-      } catch {
-        return json(400, { ok: false });
-      }
-      const entry = source.entries.find((item) => item.id === id);
-      if (!entry) return json(404, { ok: false });
-      const controller = new AbortController();
-      res.once("close", () => controller.abort());
-      try {
-        if (check) {
-          const latest = updates ? await updates.check(entry, controller.signal) : entry;
-          return json(200, { entry: latest });
-        }
-        const bytes = download && updates
-          ? await updates.download(entry.id, digest, controller.signal)
-          : await downloadCatalogPackage(entry, fetcher, source.directory, controller.signal);
-        res.setHeader("Content-Type", "application/octet-stream");
-        res.setHeader("Content-Length", bytes.byteLength);
-        res.end(bytes);
-      } catch (error) {
-        if (error instanceof UpdateError)
-          return json(422, { ok: false, error: error.message });
-        return json(error instanceof InvalidPackage ? 422 : 502, { ok: false });
-      }
-      return;
-    }
+    if (isCatalogRequest(reqUrl)) return serveCatalog(req, res);
 
     if (reqUrl === "/__matchstamp/plugins/dev-sync") {
       if (req.method !== "POST") return json(405, { ok: false, error: "仅支持 POST" });
@@ -430,5 +387,89 @@ export function pluginServer(
     }
 
     return next();
+  };
+}
+
+export function isCatalogRequest(path: string) {
+  return [
+    catalogPath,
+    catalogPath + "/check",
+    catalogPath + "/update",
+  ].includes(path);
+}
+
+export function catalogHandler(source?: CatalogSource, fetcher = fetch) {
+  const updates =
+    source && !source.directory ? catalogUpdates(fetcher) : undefined;
+  return async (
+    req: Connect.IncomingMessage,
+    res: import("node:http").ServerResponse,
+  ) => {
+    const reqUrl = req.url ?? "";
+    const json = (code: number, payload: unknown) => {
+      res.writeHead(code, {
+        "Content-Type": "application/json; charset=utf-8",
+      });
+      res.end(JSON.stringify(payload));
+    };
+    if (!isCatalogRequest(reqUrl)) return json(404, { ok: false });
+    const check = reqUrl === catalogPath + "/check";
+    const download = reqUrl === catalogPath + "/update";
+    if (!source || (download && !updates)) return json(404, { ok: false });
+    if (req.method !== "POST") return json(405, { ok: false });
+    let id: unknown;
+    let digest = "";
+    try {
+      const body = await readRequestJson(req, 1024);
+      if (
+        !body ||
+        typeof body !== "object" ||
+        Object.keys(body).length !== (download ? 2 : 1) ||
+        !("id" in body) ||
+        typeof body.id !== "string"
+      )
+        throw new Error();
+      id = body.id;
+      if (download) {
+        if (
+          !("sha256" in body) ||
+          typeof body.sha256 !== "string" ||
+          !SHA256_PATTERN.test(body.sha256)
+        )
+          throw new Error();
+        digest = body.sha256;
+      }
+    } catch {
+      return json(400, { ok: false });
+    }
+    const entry = source.entries.find((item) => item.id === id);
+    if (!entry) return json(404, { ok: false });
+    const controller = new AbortController();
+    res.once("close", () => controller.abort());
+    try {
+      if (check) {
+        const latest = updates
+          ? await updates.check(entry, controller.signal)
+          : entry;
+        return json(200, { entry: latest });
+      }
+      const bytes =
+        download && updates
+          ? await updates.download(entry.id, digest, controller.signal)
+          : await downloadCatalogPackage(
+              entry,
+              fetcher,
+              source.directory,
+              controller.signal,
+            );
+      res.setHeader("Content-Type", "application/octet-stream");
+      res.setHeader("Content-Length", bytes.byteLength);
+      res.end(bytes);
+    } catch (error) {
+      if (error instanceof UpdateError)
+        return json(422, { ok: false, error: error.message });
+      return json(error instanceof InvalidPackage ? 422 : 502, { ok: false });
+    }
+    return;
   };
 }

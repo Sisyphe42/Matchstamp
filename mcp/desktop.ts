@@ -5,9 +5,14 @@ import { launch } from "./launch";
 
 process.chdir(dirname(process.execPath));
 try {
-  launch(Buffer.from(getRawAsset("index.html")), true, {
-    entries: JSON.parse(getAsset("catalog.json", "utf8")),
-  });
+  launch(
+    Buffer.from(getRawAsset("index.html")),
+    true,
+    {
+      entries: JSON.parse(getAsset("catalog.json", "utf8")),
+    },
+    Buffer.from(getRawAsset("browser.html")),
+  );
 } catch {
   process.exitCode = 1;
   if (

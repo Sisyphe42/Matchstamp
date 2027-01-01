@@ -187,7 +187,7 @@ try {
     await expect(button("复制客户端配置")).toHaveCount(0);
   } else {
     await expect(mcp).toContainText("需要 Matchstamp 本机版");
-    await expect(mcp.getByRole("link")).toHaveAttribute("href", /\/#mcp$/);
+    await expect(mcp.getByRole("link")).toHaveCount(0);
     await expect(button("开启 MCP")).toHaveCount(0);
     await expect(button("连接内置 AI")).toHaveCount(0);
     await expect(button("模型设置")).toHaveCount(0);

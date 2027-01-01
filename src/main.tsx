@@ -1,3 +1,5 @@
+import "./browserRuntime";
+import { BrowserAccessButton } from "./BrowserAccessSettings";
 import "./bootstrap";
 import { msg, type Message } from "./i18n";
 import { LanguageSelect, useAppLanguage } from "./i18n/LanguageSelect";
@@ -1742,6 +1744,7 @@ function App({
         <header>
           <div role="img" aria-label="Matchstamp" className="setupBrand" />
           <LanguageSelect notify={notify} />
+          {import.meta.env.MODE === "client" && document.documentElement.dataset.desktop && <BrowserAccessButton />}
           {softwareUpdate}
           <button
             className="btn colorToggle"
@@ -1772,7 +1775,9 @@ function App({
           </button>
         )}
         <small>
-          {msg("插件和档案保存在当前浏览器。同一地址的旧档案会自动迁移。浏览器可能自动清理站点数据，请定期备份档案。")}
+          {import.meta.env.MODE === "client" && document.documentElement.dataset.desktop
+            ? msg("插件和档案保存在桌面窗口中。要找回旧版档案，请从上方的「浏览器访问」复制本机链接，在原浏览器打开。")
+            : msg("插件和档案保存在当前浏览器。同一地址的旧档案会自动迁移。浏览器可能自动清理站点数据，请定期备份档案。")}
         </small>
         {gameOpen && (
           <GamePicker

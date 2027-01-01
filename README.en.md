@@ -47,6 +47,12 @@ The Windows executable is unsigned. The Mac executables have ad hoc signatures a
 
 Matchstamp opens a dedicated window. Close it to hide it. Right-click the tray or menu bar icon to release the web view and its cache in **Lightweight mode** or quit the service. Profiles and installed plugins remain on disk.
 
+### Open the desktop app in a browser
+
+Select the globe on the first screen or open **Settings → App settings → Browser access**. Access starts off. Choose **Local** for this computer or **LAN** for a trusted network. Copy the appropriate link to the browser. HTTP traffic is unencrypted. Keep the full link private. Rotating the key, changing scope or port, or restarting the app expires previous links and sessions.
+
+To recover profiles from an earlier version, open the local link in the original browser profile and use the original port (4175 by default). Back up each profile there and import it in the desktop window to move it. Each browser stores its own profiles and plugins. Model settings, MCP, software updates and local directories stay in the desktop window.
+
 ### Install with Scoop on Windows x64
 
 Run these commands in PowerShell with Scoop and Git installed.

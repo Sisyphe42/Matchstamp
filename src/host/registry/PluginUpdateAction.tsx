@@ -38,7 +38,7 @@ export function PluginUpdateAction({
   const [working, setWorking] = useState(false);
   const [offer, setOffer] = useState<CatalogEntry>();
   const pinned =
-    localServer && target.source === "catalog"
+    (localServer || import.meta.env.MODE === "browser") && target.source === "catalog"
       ? catalog.find((item) => item.id === target.id)
       : undefined;
   const url =

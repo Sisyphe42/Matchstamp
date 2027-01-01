@@ -1,3 +1,4 @@
+import { sha256 } from "@noble/hashes/sha2.js";
 import { deflate, Inflate, type ZStream } from "pako";
 import type { GamePlugin } from "../sandbox";
 import {
@@ -75,8 +76,9 @@ function comparePaths(a: string, b: string): number {
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const input = new Uint8Array(bytes.byteLength);
   input.set(bytes);
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", input);
-  const view = new Uint8Array(digest);
+  const view = globalThis.crypto?.subtle
+    ? new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", input))
+    : sha256(input);
   let out = "";
   for (let i = 0; i < view.length; i++) {
     out += view[i].toString(16).padStart(2, "0");
