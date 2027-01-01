@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import type { Lesson, Scene } from "./tourSteps";
 import { visibleBox, type Box } from "./tourPosition";
 
@@ -110,10 +111,10 @@ export function describe(step: Lesson, el: HTMLElement): string {
         " / " +
         el.dataset.quota +
         (diff < 0
-          ? "　还差 " + -diff + " 枚"
+          ? msg("　还差 {0} 枚", -diff)
           : diff
-            ? "　超出 " + diff + " 枚"
-            : "　刚好达标")
+            ? msg("　超出 {0} 枚", diff)
+            : msg("　刚好达标"))
       );
     }
     case "players":

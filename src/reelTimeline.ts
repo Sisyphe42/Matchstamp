@@ -1,3 +1,5 @@
+import { msg } from "./i18n";
+import { cueTitle, cueEvidence } from "./highlights";
 import type { AiReview, Media } from "./model";
 import type { Scan } from "./videoAnalysis";
 import { clock, spanError } from "./mediaCore";
@@ -19,13 +21,17 @@ export function collectCues(
   reviews: { time: number; label: string; title?: string }[] = [],
   suggestions: AiReview[] = [],
 ): Cue[] {
-  const points: Cue[] = [...(scan?.events ?? [])];
+  const points: Cue[] = (scan?.events ?? []).map((event) => ({
+    ...event,
+    title: cueTitle(event),
+    evidence: cueEvidence(event),
+  }));
   for (const time of scan?.graphs ?? []) {
     points.push({
       kind: "graph",
       time,
-      title: "疑似回放趋势图",
-      evidence: "连续画面符合双队趋势图布局",
+      title: msg("疑似回放趋势图"),
+      evidence: msg("连续画面符合双队趋势图布局"),
     });
   }
   for (const link of media.links) {
@@ -33,7 +39,7 @@ export function collectCues(
       kind: "link",
       time: link.start,
       end: link.end ?? media.duration,
-      title: "关联对局",
+      title: msg("关联对局"),
       evidence: battleLabel(link.battleId),
     });
   }
@@ -41,7 +47,7 @@ export function collectCues(
     points.push({
       kind: "mark",
       time: review.time,
-      title: review.title ?? "关联复盘",
+      title: review.title ?? msg("关联复盘"),
       evidence: review.label,
     });
   }
@@ -55,7 +61,7 @@ export function collectCues(
       kind: "review",
       time: review.time,
       end: review.end,
-      title: "AI 建议 · " + review.title,
+      title: msg("AI 建议 · {0}", review.title),
       evidence: review.text,
     });
   }
@@ -64,12 +70,12 @@ export function collectCues(
       kind: "mark",
       time: mark.time,
       end: mark.end,
-      title: mark.title || "书签",
+      title: mark.title || msg("书签"),
       evidence: mark.tags?.length
         ? mark.tags.map((t) => "#" + t).join(" ")
         : mark.end != null
-          ? "已标记片段"
-          : "手动书签",
+          ? msg("已标记片段")
+          : msg("手动书签"),
     });
   }
   return points

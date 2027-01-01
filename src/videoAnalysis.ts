@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import type { VideoScanAnalyzer } from "../sdk/v3";
 import { resolveGamePlugin } from "./host/registry/builtins";
 import {
@@ -46,7 +47,7 @@ const idle: ScanState = { status: "idle" };
 
 export const genericScanAnalyzer: VideoScanAnalyzer = {
   id: "generic-cuts",
-  label: "通用画面切换解析",
+  get label() { return msg("通用画面切换解析"); },
   sampleHud: false,
   analyzeSamples: ({ cuts }) => ({
     events: cuts.map((c) => ({
@@ -177,7 +178,7 @@ export class VideoAnalysis {
       this.publish({
         status: "error",
         result: previous,
-        error: error instanceof Error ? error.message : "解析失败，请重试。",
+        error: error instanceof Error ? error.message : msg("解析失败，请重试。"),
       });
     }
   }

@@ -163,6 +163,15 @@ kbd {
 .toolbar .search kbd {
   margin-left: auto;
 }
+@media (min-width: 761px) and (max-width: 860px) {
+  .toolbar:lang(en) .search {
+    width: 165px;
+    min-width: 150px;
+  }
+  .toolbar:lang(en) .search kbd {
+    display: none;
+  }
+}
 .scopeBar:not(.drillBar) {
   container: filters / inline-size;
 }

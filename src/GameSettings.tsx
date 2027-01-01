@@ -113,7 +113,10 @@ export function GameSettings({
             <h2>{displayName}</h2>
             <small>
               {game
-                ? msg("{0}主题 · 名称、封面和主题由本游戏的所有档案共用", gameStyles[game.style])
+                ? msg(
+                    "{0}主题 · 名称、封面和主题由本游戏的所有档案共用",
+                    msg(gameStyles[game.style]),
+                  )
                 : msg("内置游戏 · {0} 个档案", profiles.length)}
             </small>
           </div>
@@ -136,7 +139,11 @@ export function GameSettings({
             const stats =
               !game && plugin?.data?.formatProfileStats
                 ? plugin.data.formatProfileStats(p)
-                : msg("{0} 条记录 · {1} 项素材", recordCount(p), p.media.length);
+                : msg(
+                    "{0} 条记录 · {1} 项素材",
+                    recordCount(p),
+                    p.media.length,
+                  );
             return (
               <div className="settingRow" key={p.id}>
                 <div className="settingInfo">

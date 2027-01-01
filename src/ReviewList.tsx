@@ -1,3 +1,4 @@
+import { getLanguage, msg } from "./i18n";
 import { useContext, useState } from "react";
 import { gameId } from "./games";
 import { resolveGamePlugin } from "./host/registry/builtins";
@@ -48,7 +49,7 @@ export function ReviewList({
       }
     >
       <Sparkles size={15} aria-hidden />
-      AI 复盘
+      {msg("AI 复盘")}
     </button>
   ) : null;
   if (!rows?.length)
@@ -60,14 +61,14 @@ export function ReviewList({
   function label(row: AiReview) {
     const key = row.targetId;
     if (row.target === "media")
-      return profile.media.find((m) => m.id === key)?.name || "查看素材";
+      return profile.media.find((m) => m.id === key)?.name || msg("查看素材");
     const label = resolveGamePlugin(gameId(profile)).workspace?.reviewLabel?.(profile, row);
     if (label) return label;
     const b = profile.battles.find((b) => b.id === key);
-    return b?.title || b?.stage || "查看对局";
+    return b?.title || b?.stage || msg("查看对局");
   }
   function discard(row: AiReview) {
-    if (confirm("移除这条 AI 建议？手写笔记和解析结果会保留。"))
+    if (confirm(msg("移除这条 AI 建议？手写笔记和解析结果会保留。")))
       update((p) => {
         p.aiReviews = p.aiReviews?.filter((r) => r.id !== row.id);
       });
@@ -75,11 +76,11 @@ export function ReviewList({
   return (
     <section
       className={"aiReviews" + (!target ? " panel reviewFeed" : "")}
-      aria-label="AI 建议"
+      aria-label={msg("AI 建议")}
     >
       <h3>
         <Sparkles size={16} aria-hidden />
-        AI 建议 <span>{rows.length}</span>
+        {msg("AI 建议")} <span>{rows.length}</span>
         {action}
       </h3>
       {rows.slice(0, limit).map((row) => (
@@ -92,8 +93,8 @@ export function ReviewList({
                 disabled={!reviewTimeAvailable(profile, row)}
                 title={
                   reviewTimeAvailable(profile, row)
-                    ? "跳到建议时间"
-                    : "时间已超出当前录像，请检查原文件"
+                    ? msg("跳到建议时间")
+                    : msg("时间已超出当前录像，请检查原文件")
                 }
                 onClick={() => (jump ? jump(row.time!) : open?.(row))}
               >
@@ -106,7 +107,7 @@ export function ReviewList({
             <button
               type="button"
               className="reviewRemove"
-              aria-label={"移除 AI 建议 · " + row.title}
+              aria-label={msg("移除 AI 建议 · {0}", row.title)}
               onClick={() => discard(row)}
             >
               <Trash2 size={15} />
@@ -131,10 +132,10 @@ export function ReviewList({
             )}
             <span>
               {row.source === "builtin"
-                ? ["内置 AI", row.model].filter(Boolean).join(" · ")
-                : "外部 AI"}{" "}
+                ? [msg("内置 AI"), row.model].filter(Boolean).join(" · ")
+                : msg("外部 AI")}{" "}
               ·{" "}
-              {new Date(row.createdAt).toLocaleString("zh-CN", {
+              {new Date(row.createdAt).toLocaleString(getLanguage(), {
                 year: "numeric",
                 month: "numeric",
                 day: "numeric",
@@ -151,7 +152,7 @@ export function ReviewList({
           className="textBtn"
           onClick={() => show(limit + 8)}
         >
-          查看更多建议
+          {msg("查看更多建议")}
         </button>
       )}
     </section>

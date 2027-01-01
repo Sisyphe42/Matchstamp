@@ -1,10 +1,21 @@
+import { msg, type Message } from "./i18n";
 import type { Lesson } from "../sdk/compat/onboarding";
 export type { Guide, Scene, Lesson } from "../sdk/compat/onboarding";
 
-export const titles = { app: "Matchstamp 入门" };
+export const titles = {
+  get app() {
+    return msg("Matchstamp 入门");
+  },
+};
 const nav = (name: string) => '[data-guide="nav-' + name + '"]';
 
-export const appCourse: Lesson[] = [
+type AppLesson = Lesson & {
+  chapter: Message;
+  title: Message;
+  text: Message;
+  next?: Message;
+};
+const lessons: AppLesson[] = [
   {
     id: "games",
     chapter: "游戏与档案",
@@ -203,3 +214,20 @@ export const appCourse: Lesson[] = [
     text: "这里可以重看或续学。退出后练习内容会清空，你原来的档案会保留。",
   },
 ];
+
+// Keep step identities stable while the coach tracks the active control.
+export const appCourse: Lesson[] = lessons.map((step) => ({
+  ...step,
+  get chapter() {
+    return msg(step.chapter);
+  },
+  get title() {
+    return msg(step.title);
+  },
+  get text() {
+    return msg(step.text);
+  },
+  get next() {
+    return step.next && msg(step.next);
+  },
+}));

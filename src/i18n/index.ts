@@ -1,6 +1,10 @@
 import app from "./app.json" with { type: "json" };
+import games from "./games.json" with { type: "json" };
+import guide from "./guide.json" with { type: "json" };
+import media from "./media.json" with { type: "json" };
+import clips from "./clips.json" with { type: "json" };
 
-const messages = { ...app };
+const messages = { ...app, ...games, ...guide, ...media, ...clips };
 export type Message = keyof typeof messages;
 export type Language = "zh-CN" | "en";
 

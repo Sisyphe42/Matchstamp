@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import {
   useEffect,
   useLayoutEffect,
@@ -89,7 +90,7 @@ export function Timeline({
   return (
     <div className="reel-timeline" ref={rail}>
       {lanes > 0 && width > 0 && (
-        <div className="reel-rows" role="group" aria-label="时间轴事件">
+        <div className="reel-rows" role="group" aria-label={msg("时间轴事件")}>
           <div className="reel-points" style={{ height: lanes * iconPitch }}>
             {positions.map(({ point, x, lane }, i) => {
               const label = [
@@ -165,7 +166,7 @@ export function Timeline({
           step="any"
           value={Math.min(position, duration)}
           disabled={!duration}
-          aria-label="播放进度"
+          aria-label={msg("播放进度")}
           aria-valuetext={clock(position) + " / " + clock(duration)}
           onChange={(e) => scrub(e.currentTarget.valueAsNumber)}
           onKeyDown={(e) => {
@@ -231,7 +232,7 @@ export function ReplayPlayer(props: Props) {
     if (!v) return;
     if (v.paused)
       void v.play().catch((e) => {
-        if (e.name !== "AbortError") notify("无法播放，请检查视频");
+        if (e.name !== "AbortError") notify(msg("无法播放，请检查视频"));
       });
     else v.pause();
   }
@@ -239,8 +240,8 @@ export function ReplayPlayer(props: Props) {
     const action = full
       ? document.exitFullscreen()
       : root.current?.requestFullscreen?.();
-    if (action) void action.catch(() => notify("当前窗口不支持全屏播放"));
-    else notify("当前窗口不支持全屏播放");
+    if (action) void action.catch(() => notify(msg("当前窗口不支持全屏播放")));
+    else notify(msg("当前窗口不支持全屏播放"));
   }
   function mute() {
     const v = video.current!;
@@ -292,7 +293,7 @@ export function ReplayPlayer(props: Props) {
       ref={root}
       tabIndex={0}
       role="region"
-      aria-label="录像播放器"
+      aria-label={msg("录像播放器")}
       aria-keyshortcuts="[ ] K M F"
       onKeyDown={keys}
     >
@@ -314,7 +315,7 @@ export function ReplayPlayer(props: Props) {
         )}
         {playing && waiting && (
           <span role="status" className="reel-wait">
-            正在缓冲…
+            {msg("正在缓冲…")}
           </span>
         )}
       </div>
@@ -324,8 +325,8 @@ export function ReplayPlayer(props: Props) {
           <button
             className="reel-play"
             onClick={toggle}
-            aria-label={playing ? "暂停" : "播放"}
-            title={playing ? "暂停 (K)" : "播放 (K)"}
+            aria-label={playing ? msg("暂停") : msg("播放")}
+            title={playing ? msg("暂停 (K)") : msg("播放 (K)")}
           >
             {playing ? (
               <Pause size={17} fill="currentColor" />
@@ -338,8 +339,8 @@ export function ReplayPlayer(props: Props) {
               className="reel-skip"
               key={d}
               onClick={() => skip(d)}
-              aria-label={d < 0 ? "后退 5 秒" : "前进 5 秒"}
-              title={d < 0 ? "后退 5 秒 (←)" : "前进 5 秒 (→)"}
+              aria-label={d < 0 ? msg("后退 5 秒") : msg("前进 5 秒")}
+              title={d < 0 ? msg("后退 5 秒 (←)") : msg("前进 5 秒 (→)")}
             >
               {d < 0 ? <RotateCcw /> : <RotateCw />}
               <span>5</span>
@@ -347,8 +348,8 @@ export function ReplayPlayer(props: Props) {
           ))}
           <div className="reel-clock">
             <button
-              title="输入时间跳转"
-              aria-label="指定播放时间"
+              title={msg("输入时间跳转")}
+              aria-label={msg("指定播放时间")}
               onClick={() =>
                 edit(precise == null ? clock(position) : undefined)
               }
@@ -357,7 +358,7 @@ export function ReplayPlayer(props: Props) {
               <span>/</span>
               {clock(Math.floor(duration))}
             </button>
-            {scene != null && <span>局内 {clock(scene)}</span>}
+            {scene != null && <span>{msg("局内 {0}", clock(scene))}</span>}
           </div>
           {precise != null && (
             <form
@@ -371,7 +372,7 @@ export function ReplayPlayer(props: Props) {
             >
               <input
                 type="text"
-                aria-label="指定视频时间"
+                aria-label={msg("指定视频时间")}
                 autoFocus
                 value={precise}
                 onFocus={(e) => e.currentTarget.select()}
@@ -383,12 +384,12 @@ export function ReplayPlayer(props: Props) {
                   }
                 }}
               />
-              <button aria-label="确认跳转">
+              <button aria-label={msg("确认跳转")}>
                 <Check size={17} />
               </button>
               <button
                 type="button"
-                aria-label="关闭时间输入"
+                aria-label={msg("关闭时间输入")}
                 onClick={() => edit(undefined)}
               >
                 <X size={16} />
@@ -401,8 +402,8 @@ export function ReplayPlayer(props: Props) {
             <button
               className="reel-stop"
               onClick={stopLoop}
-              aria-label="停止循环"
-              title="停止循环"
+              aria-label={msg("停止循环")}
+              title={msg("停止循环")}
             >
               <Repeat size={17} />
             </button>
@@ -410,8 +411,8 @@ export function ReplayPlayer(props: Props) {
           <div className="reel-volume">
             <button
               onClick={mute}
-              aria-label={volume ? "静音" : "取消静音"}
-              title={volume ? "静音" : "取消静音"}
+              aria-label={volume ? msg("静音") : msg("取消静音")}
+              title={volume ? msg("静音") : msg("取消静音")}
             >
               {volume === 0 ? (
                 <VolumeX />
@@ -423,7 +424,7 @@ export function ReplayPlayer(props: Props) {
             </button>
             <input
               type="range"
-              aria-label="音量"
+              aria-label={msg("音量")}
               min={0}
               max={1}
               step={0.01}
@@ -436,10 +437,10 @@ export function ReplayPlayer(props: Props) {
               }}
             />
           </div>
-          <label className="reel-rate" title="播放速度">
+          <label className="reel-rate" title={msg("播放速度")}>
             {speed}×
             <select
-              aria-label="播放速度"
+              aria-label={msg("播放速度")}
               value={speed}
               onChange={(e) => {
                 video.current!.playbackRate = Number(e.target.value);
@@ -455,15 +456,15 @@ export function ReplayPlayer(props: Props) {
           </label>
           <button
             onClick={addBookmark}
-            title="添加书签 (M)"
-            aria-label="标记当前时刻"
+            title={msg("添加书签 (M)")}
+            aria-label={msg("标记当前时刻")}
           >
             <BookmarkPlus />
           </button>
           <button
             onClick={fullscreen}
-            aria-label={full ? "退出全屏" : "全屏"}
-            title={full ? "退出全屏 (F)" : "全屏 (F)"}
+            aria-label={full ? msg("退出全屏") : msg("全屏")}
+            title={full ? msg("退出全屏 (F)") : msg("全屏 (F)")}
           >
             {full ? <Minimize /> : <Maximize />}
           </button>

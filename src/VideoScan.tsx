@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { ScanLine, ScanSearch, X } from "lucide-react";
 import type { VideoAnalysis, Scan } from "./videoAnalysis";
@@ -39,14 +40,17 @@ export function VideoScan({
       analysis.cancel(current);
     };
   }, [analysis, autoStart]);
-  const label = scan ? "重新解析" : "解析视频";
+  const label = scan ? msg("重新解析") : msg("解析视频");
   return (
     <div className="videoScan">
       {progress != null ? (
         <div className="scanProgress">
-          <progress aria-label="解析进度" max={100} value={progress} />
-          <span>解析中 {progress}%</span>
-          <button aria-label="取消解析" onClick={() => analysis.cancel()}>
+          <progress aria-label={msg("解析进度")} max={100} value={progress} />
+          <span>{msg("解析中 {0}%", progress)}</span>
+          <button
+            aria-label={msg("取消解析")}
+            onClick={() => analysis.cancel()}
+          >
             <X />
           </button>
         </div>
@@ -58,7 +62,10 @@ export function VideoScan({
       {error && (
         <div className="scanError" role="alert">
           {error}
-          <button onClick={() => analysis.dismiss()} aria-label="关闭解析错误">
+          <button
+            onClick={() => analysis.dismiss()}
+            aria-label={msg("关闭解析错误")}
+          >
             <X />
           </button>
         </div>

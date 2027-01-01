@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import type { Game, Profile } from "./model";
 import type { Vault } from "./storage";
 import { isCover } from "./covers";
@@ -73,20 +74,20 @@ function metadata(
     !nameKey(name) ||
     /[\u0000-\u001f\u007f]/u.test(name)
   )
-    throw Error("请填写有效的游戏名称。");
+    throw Error(msg("请填写有效的游戏名称。"));
   if (checkReserved) {
     const key = nameKey(name);
     if (key === defaultGameId || reservedProvider?.().has(key)) {
       const label = builtinLabelProvider?.(defaultGameId);
       throw Error(
         label
-          ? `这款游戏已内置，请直接切换到${label}。`
-          : "该游戏名称已被内置游戏保留。",
+          ? msg("这款游戏已内置，请直接切换到{0}。", label)
+          : msg("该游戏名称已被内置游戏保留。"),
       );
     }
   }
-  if (!styles.includes(style)) throw Error("未识别的游戏主题。");
-  if (cover !== undefined && !isCover(cover)) throw Error("封面格式无效。");
+  if (!styles.includes(style)) throw Error(msg("未识别的游戏主题。"));
+  if (cover !== undefined && !isCover(cover)) throw Error(msg("封面格式无效。"));
   return {
     name: canonical(name),
     style,
@@ -128,7 +129,7 @@ export function newGame(
 ): Game {
   const details = metadata(name, style, cover);
   if (!available(db, details.name))
-    throw Error("游戏名称已存在，请直接切换或换一个名称。");
+    throw Error(msg("游戏名称已存在，请直接切换或换一个名称。"));
   return { id: crypto.randomUUID(), ...details };
 }
 
@@ -139,17 +140,17 @@ export function renameGame(
   style: Game["style"],
   cover?: Game["cover"],
 ) {
-  if (id === defaultGameId) throw Error("内置游戏不能重命名。");
+  if (id === defaultGameId) throw Error(msg("内置游戏不能重命名。"));
   const profiles = profilesFor(db, id);
-  if (!profiles.length) throw Error("找不到该游戏。");
+  if (!profiles.length) throw Error(msg("找不到该游戏。"));
   const details = metadata(name, style, cover);
   if (!available(db, details.name, id))
-    throw Error("游戏名称已存在，请换一个名称。");
+    throw Error(msg("游戏名称已存在，请换一个名称。"));
   for (const profile of profiles) profile.game = { id, ...details };
 }
 
 function resolveGame(db: Vault, game: Game): Game {
-  if (!isCustomGame(game)) throw Error("游戏标识、名称或主题无效。");
+  if (!isCustomGame(game)) throw Error(msg("游戏标识、名称或主题无效。"));
   const known = gamesIn(db).find((g) => g.id === game.id);
   if (known) return { ...known };
   // Never join distinct games just because their display names coincide.
@@ -163,12 +164,12 @@ export function activate(db: Vault, next: Profile, add = false): void {
   const previous = db.profiles.find((p) => p.id === db.current);
   const existing = db.profiles.find((p) => p.id === next.id);
   if (add) {
-    if (existing) throw Error("档案标识重复，未覆盖已有档案。");
+    if (existing) throw Error(msg("档案标识重复，未覆盖已有档案。"));
     db.profiles.push(
       next.game ? { ...next, game: resolveGame(db, next.game) } : next,
     );
   } else if (!existing || gameId(existing) !== gameId(next)) {
-    throw Error("找不到该游戏的档案。");
+    throw Error(msg("找不到该游戏的档案。"));
   }
   db.lastProfiles ??= {};
   if (previous) db.lastProfiles[gameId(previous)] = previous.id;

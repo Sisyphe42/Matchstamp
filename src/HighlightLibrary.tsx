@@ -1,3 +1,4 @@
+import { getLanguage, msg } from "./i18n";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
   ArrowDown,
@@ -18,6 +19,9 @@ import type { analysisFor } from "./videoAnalysis";
 import {
   clipsFor,
   highlightError,
+  cueTitle,
+  cueEvidence,
+  clipTitle,
   recordFor,
   reelFor,
   removeHighlight,
@@ -54,18 +58,22 @@ const sourceNames = {
   manual: "手动",
   external: "外部 AI 建议",
   builtin: "内置 AI 建议",
-};
-const states = { pending: "待确认", accepted: "已收录", ignored: "已忽略" };
+} as const;
+const states = {
+  pending: "待确认",
+  accepted: "已收录",
+  ignored: "已忽略",
+} as const;
 const keyOf = ({ media, highlight }: Clip) =>
   JSON.stringify([media.id, highlight.id]);
 const recordName = (b: Battle, formatMode?: (mode: string) => string) =>
   [
     b.title || b.stage,
     b.mode && (formatMode ? formatMode(b.mode) : b.mode),
-    b.time && new Date(b.time).toLocaleString("zh-CN"),
+    b.time && new Date(b.time).toLocaleString(getLanguage()),
   ]
     .filter(Boolean)
-    .join(" · ") || "未命名对局";
+    .join(" · ") || msg("未命名对局");
 const sourceFile = (p: Profile, m: Media) =>
   localFiles.get(mediaKey(p.id, m.id));
 
@@ -175,7 +183,7 @@ export function Highlights(props: Props) {
         {scopes.length > 1 && (
           <>
             <select
-              aria-label="筛选游戏"
+              aria-label={msg("筛选游戏")}
               value={gameId(p)}
               onChange={(e) =>
                 switchProfile(scopes.find((s) => s.game === e.target.value)!.id)
@@ -188,7 +196,7 @@ export function Highlights(props: Props) {
               ))}
             </select>
             <select
-              aria-label="筛选档案"
+              aria-label={msg("筛选档案")}
               value={p.id}
               onChange={(e) => switchProfile(e.target.value)}
             >
@@ -205,14 +213,14 @@ export function Highlights(props: Props) {
         {!sorting && (
           <>
             <select
-              aria-label="筛选录像"
+              aria-label={msg("筛选录像")}
               value={mediaId}
               onChange={(e) => {
                 setMedia(e.target.value);
                 setDraft(undefined);
               }}
             >
-              <option value="">全部录像</option>
+              <option value="">{msg("全部录像")}</option>
               {p.media
                 .filter((m) => m.kind === "video")
                 .map((m) => (
@@ -222,14 +230,14 @@ export function Highlights(props: Props) {
                 ))}
             </select>
             <select
-              aria-label="筛选对局"
+              aria-label={msg("筛选对局")}
               value={record}
               onChange={(e) => {
                 setRecord(e.target.value);
                 setDraft(undefined);
               }}
             >
-              <option value="">全部对局</option>
+              <option value="">{msg("全部对局")}</option>
               {p.battles
                 .filter((b) => records.has(b.id))
                 .map((b) => (
@@ -239,14 +247,14 @@ export function Highlights(props: Props) {
                 ))}
             </select>
             <select
-              aria-label="筛选标签"
+              aria-label={msg("筛选标签")}
               value={tag}
               onChange={(e) => {
                 setTag(e.target.value);
                 setDraft(undefined);
               }}
             >
-              <option value="">全部标签</option>
+              <option value="">{msg("全部标签")}</option>
               {[...tags].map((t) => (
                 <option key={t} value={t}>
                   #{t}
@@ -260,12 +268,12 @@ export function Highlights(props: Props) {
         <section className="panel hl-index">
           <div className="hl-tabs">
             {Object.entries({
-              all: "全部",
-              pending: "待确认",
-              accepted: "已收录",
-              favorite: "收藏",
-              ignored: "已忽略",
-              reel: "集锦 · " + reel.length,
+              all: msg("全部"),
+              pending: msg("待确认"),
+              accepted: msg("已收录"),
+              favorite: msg("收藏"),
+              ignored: msg("已忽略"),
+              reel: msg("集锦 · {0}", reel.length),
             }).map(([key, label]) => (
               <button
                 key={key}
@@ -278,7 +286,7 @@ export function Highlights(props: Props) {
           </div>
           {sorting && reel.length > 0 && (
             <button className="btn primary" onClick={() => setOutput(reel)}>
-              <Download /> 导出集锦
+              <Download /> {msg("导出集锦")}
             </button>
           )}
           <div className="hl-list">
@@ -293,26 +301,26 @@ export function Highlights(props: Props) {
                     <span>
                       {sorting && i + 1 + ". "}
                       {h.favorite && "★ "}
-                      {h.title}
+                      {clipTitle(h)}
                     </span>
                     <small>
-                      {clock(h.start)} – {clock(h.end)} · {states[h.state]}
+                      {clock(h.start)} – {clock(h.end)} · {msg(states[h.state])}
                     </small>
                     <small>
-                      {sourceNames[h.source]} · {media.name}
+                      {msg(sourceNames[h.source])} · {media.name}
                     </small>
                   </button>
                   {sorting && (
                     <div>
                       <button
-                        aria-label={"上移 " + h.title}
+                        aria-label={msg("上移 {0}", h.title)}
                         disabled={!i}
                         onClick={() => move(i, -1)}
                       >
                         <ArrowUp size={16} />
                       </button>
                       <button
-                        aria-label={"下移 " + h.title}
+                        aria-label={msg("下移 {0}", h.title)}
                         disabled={i === list.length - 1}
                         onClick={() => move(i, 1)}
                       >
@@ -326,8 +334,8 @@ export function Highlights(props: Props) {
             {!list.length && (
               <p className="muted">
                 {sorting
-                  ? "从已收录的片段中选择「加入集锦」。"
-                  : "当前没有符合条件的片段。"}
+                  ? msg("从已收录的片段中选择「加入集锦」。")
+                  : msg("当前没有符合条件的片段。")}
               </p>
             )}
           </div>
@@ -358,19 +366,19 @@ export function Highlights(props: Props) {
             <Clapperboard size={36} />
             <h3>
               {sorting
-                ? "集锦还没有片段"
+                ? msg("集锦还没有片段")
                 : all.length
-                  ? "没有匹配的高光"
-                  : "还没有高光片段"}
+                  ? msg("没有匹配的高光")
+                  : msg("还没有高光片段")}
             </h3>
             <p className="muted">
               {sorting
-                ? "收录片段后，可以在这里调整顺序、连播和导出。"
-                : "打开录像，解析视频或添加书签，即可查看推荐。"}
+                ? msg("收录片段后，可以在这里调整顺序、连播和导出。")
+                : msg("打开录像，解析视频或添加书签，即可查看推荐。")}
             </p>
             <button className="btn" onClick={back}>
               <Film />
-              返回素材库
+              {msg("返回素材库")}
             </button>
           </section>
         )}
@@ -408,7 +416,8 @@ function ClipEditor({
   const [base, setBase] = useState(h);
   const [start, setStart] = useState(clock(h.start));
   const [end, setEnd] = useState(clock(h.end));
-  const [title, name] = useState(h.title);
+  const [editedTitle, name] = useState<string>();
+  const title = editedTitle ?? clipTitle(h);
   const [tags, tag] = useState(h.tags?.join(" ") ?? "");
   const [notes, note] = useState(h.notes ?? "");
   const [noteBattleId, reference] = useState(h.noteBattleId ?? "");
@@ -427,7 +436,7 @@ function ClipEditor({
     h.revision !== base.revision ||
     (h.id.startsWith("draft:") && JSON.stringify(h) !== JSON.stringify(base));
   const dirty =
-    title !== base.title ||
+    title !== clipTitle(base) ||
     tags !== (base.tags?.join(" ") ?? "") ||
     notes !== (base.notes ?? "") ||
     start !== clock(base.start) ||
@@ -437,7 +446,7 @@ function ClipEditor({
     setBase(item);
     setStart(clock(item.start));
     setEnd(clock(item.end));
-    name(item.title);
+    name(undefined);
     tag(item.tags?.join(" ") ?? "");
     note(item.notes ?? "");
     reference(item.noteBattleId ?? "");
@@ -475,12 +484,12 @@ function ClipEditor({
       () =>
         notify(
           !result
-            ? "片段已变化，请重新选择"
+            ? msg("片段已变化，请重新选择")
             : state === "ignored"
-              ? "已忽略"
+              ? msg("已忽略")
               : accepted
-                ? "已保存片段"
-                : "已收录高光",
+                ? msg("已保存片段")
+                : msg("已收录高光"),
         ),
     );
     if (result && state === "accepted") {
@@ -501,7 +510,7 @@ function ClipEditor({
     <section className="panel hl-detail">
       <div className="ml-actions">
         <h3>
-          {sourceNames[h.source]} · {states[h.state]}
+          {msg(sourceNames[h.source])} · {msg(states[h.state])}
         </h3>
         <button
           className="btn"
@@ -510,13 +519,13 @@ function ClipEditor({
           }
         >
           <Film />
-          回到原录像
+          {msg("回到原录像")}
         </button>
         {accepted && (
           <button
             className="btn"
             aria-pressed={!!h.favorite}
-            aria-label="收藏片段"
+            aria-label={msg("收藏片段")}
             disabled={dirty || stale}
             onClick={() =>
               update((d) => {
@@ -544,15 +553,16 @@ function ClipEditor({
         practice ? (
           <div className="hl-offline">
             <p>
-              练习时间轴无需连接原片。确认收录后可加入集锦，有真实录像时还可预览和导出
-              WebM。
+              {msg(
+                "练习时间轴无需连接原片。确认收录后可加入集锦，有真实录像时还可预览和导出 WebM。",
+              )}
             </p>
           </div>
         ) : (
           <div className="hl-offline">
-            <p>原录像未连接。片段范围、标记和手记仍保留。</p>
+            <p>{msg("原录像未连接。片段范围、标记和手记仍保留。")}</p>
             <button className="btn" onClick={() => reconnectFile(m)}>
-              重连原文件
+              {msg("重连原文件")}
             </button>
           </div>
         )
@@ -564,11 +574,11 @@ function ClipEditor({
           <button
             key={i}
             onClick={() => openMedia(m.id, t.time)}
-            title="在原录像定位"
+            title={msg("在原录像定位")}
           >
             <time>{clock(t.time)}</time>
             <span>
-              <b>{t.title}</b> {t.evidence}
+              <b>{cueTitle(t)}</b> {cueEvidence(t)}
             </span>
           </button>
         ))}
@@ -583,7 +593,7 @@ function ClipEditor({
       >
         <div className="hl-pair">
           <label>
-            片段名称
+            {msg("片段名称")}
             <input
               value={title}
               required
@@ -592,21 +602,21 @@ function ClipEditor({
             />
           </label>
           <label>
-            片段标签
+            {msg("片段标签")}
             <input
               value={tags}
-              placeholder="用空格或逗号分隔"
+              placeholder={msg("用空格或逗号分隔")}
               onChange={(e) => tag(e.target.value)}
             />
           </label>
         </div>
         <div className="hl-pair">
           <label>
-            开始时间
+            {msg("开始时间")}
             <span>
               <input
                 value={start}
-                aria-label="高光开始"
+                aria-label={msg("高光开始")}
                 onChange={(e) => setStart(e.target.value)}
               />
               <button
@@ -617,16 +627,16 @@ function ClipEditor({
                   if (video.current) setStart(clock(video.current.currentTime));
                 }}
               >
-                取当前
+                {msg("取当前")}
               </button>
             </span>
           </label>
           <label>
-            结束时间
+            {msg("结束时间")}
             <span>
               <input
                 value={end}
-                aria-label="高光结束"
+                aria-label={msg("高光结束")}
                 onChange={(e) => setEnd(e.target.value)}
               />
               <button
@@ -637,29 +647,29 @@ function ClipEditor({
                   if (video.current) setEnd(clock(video.current.currentTime));
                 }}
               >
-                取当前
+                {msg("取当前")}
               </button>
             </span>
           </label>
         </div>
         {error && <p role="alert">{error}</p>}
         <label>
-          片段手记
+          {msg("片段手记")}
           <textarea
-            aria-label="片段手记"
+            aria-label={msg("片段手记")}
             value={notes}
             rows={2}
             onChange={(e) => note(e.target.value)}
           />
         </label>
         <label>
-          引用此片段的对局手记
+          {msg("引用此片段的对局手记")}
           <select
-            aria-label="引用此片段的对局手记"
+            aria-label={msg("引用此片段的对局手记")}
             value={noteBattleId}
             onChange={(e) => reference(e.target.value)}
           >
-            <option value="">不引用</option>
+            <option value="">{msg("不引用")}</option>
             {p.battles.map((b) => (
               <option key={b.id} value={b.id}>
                 {recordName(
@@ -672,9 +682,9 @@ function ClipEditor({
         </label>
         {stale && (
           <p role="alert">
-            片段已变化，当前编辑尚未保存。
+            {msg("片段已变化，当前编辑尚未保存。")}
             <button type="button" className="btn" onClick={() => reset(h)}>
-              放弃编辑并重新读取
+              {msg("放弃编辑并重新读取")}
             </button>
           </p>
         )}
@@ -686,11 +696,11 @@ function ClipEditor({
             disabled={!!error || stale || !title.trim()}
           >
             <Check />
-            {accepted ? "保存片段" : "确认收录"}
+            {accepted ? msg("保存片段") : msg("确认收录")}
           </button>
           {manual ? (
             <button className="btn" type="button" onClick={back}>
-              取消
+              {msg("取消")}
             </button>
           ) : (
             h.state === "pending" && (
@@ -700,7 +710,7 @@ function ClipEditor({
                 disabled={stale}
                 onClick={() => commit("ignored")}
               >
-                忽略
+                {msg("忽略")}
               </button>
             )
           )}
@@ -714,7 +724,7 @@ function ClipEditor({
                 onClick={toggleReel}
               >
                 <ListVideo />
-                {queued ? "移出集锦" : "加入集锦"}
+                {queued ? msg("移出集锦") : msg("加入集锦")}
               </button>
               <button
                 className="btn"
@@ -723,7 +733,7 @@ function ClipEditor({
                 onClick={exportOne}
               >
                 <Download />
-                导出单段
+                {msg("导出单段")}
               </button>
             </>
           )}
@@ -731,11 +741,13 @@ function ClipEditor({
             <button
               className="btn danger"
               type="button"
-              aria-label="删除片段"
+              aria-label={msg("删除片段")}
               onClick={() => {
                 if (
                   confirm(
-                    "删除片段、片段手记和引用？原录像、原始线索和对局笔记会保留。",
+                    msg(
+                      "删除片段、片段手记和引用？原录像、原始线索和对局笔记会保留。",
+                    ),
                   )
                 )
                   update((d) => {
@@ -764,7 +776,7 @@ export function HighlightNotes({
   if (!rows.length) return null;
   return (
     <section className={battleId ? "hl-notes" : "hl-notes panel"}>
-      <h3>手记引用的高光</h3>
+      <h3>{msg("手记引用的高光")}</h3>
       {rows.map(({ media, highlight: h }) => (
         <button
           type="button"

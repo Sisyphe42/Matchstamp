@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import type { Link, Mark, Media } from "./model";
 import { createStore, del, get, set } from "idb-keyval";
 
@@ -35,12 +36,12 @@ export function spanError({ start, end }: Span, duration?: number) {
     start < 0 ||
     (end != null && (!Number.isFinite(end) || end <= start))
   )
-    return "请输入有效时间，结束须晚于开始。可用分:秒或秒数。";
+    return msg("请输入有效时间，结束须晚于开始。可用分:秒或秒数。");
   if (
     duration != null &&
     (start >= duration || (end != null && end > duration + 0.0005))
   )
-    return "超出录像时长，请检查起止时间";
+    return msg("超出录像时长，请检查起止时间");
 }
 
 export function segmentAt(links: Link[], time: number) {
@@ -58,7 +59,7 @@ export function segmentError(
     candidate.offset != null &&
     (!Number.isFinite(candidate.offset) || candidate.offset < 0)
   )
-    return "局内时间无效";
+    return msg("局内时间无效");
   if (
     others.some(
       (x) =>
@@ -66,13 +67,13 @@ export function segmentError(
         candidate.start < (x.end ?? Infinity),
     )
   )
-    return "区间重叠，请先调整已有区间的结束时间";
+    return msg("区间重叠，请先调整已有区间的结束时间");
 }
 
 export function linkError(m: Media, candidate: Link, index = -1) {
   const others = m.links.filter((_, i) => i !== index);
   if (m.kind !== "video")
-    return others.length ? "截图和回放码仅支持关联一局" : undefined;
+    return others.length ? msg("截图和回放码仅支持关联一局") : undefined;
   const invalid = segmentError(candidate, others, m.duration);
   if (invalid) return invalid;
   if (
@@ -86,7 +87,7 @@ export function linkError(m: Media, candidate: Link, index = -1) {
       );
     })
   )
-    return "新边界会截断已有片段，请先调整片段";
+    return msg("新边界会截断已有片段，请先调整片段");
 }
 
 export function clipError(m: Span, links: Link[], duration?: number) {
@@ -98,7 +99,7 @@ export function clipError(m: Span, links: Link[], duration?: number) {
       [x.start, x.end].some((y) => y != null && m.start < y && y < m.end!),
     )
   )
-    return "片段跨越对局边界，请拆成两段";
+    return msg("片段跨越对局边界，请拆成两段");
 }
 
 // Range endpoints are half-open. Unassigned footage must not leak into an adjacent battle.

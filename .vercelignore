@@ -121,6 +121,10 @@ src/**
 !src/i18n/*.ts
 !src/i18n/*.tsx
 !src/i18n/app.json
+!src/i18n/games.json
+!src/i18n/guide.json
+!src/i18n/media.json
+!src/i18n/clips.json
 !src/host
 !src/host/*.ts
 !src/host/vault

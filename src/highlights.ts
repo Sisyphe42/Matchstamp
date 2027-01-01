@@ -1,8 +1,43 @@
+import { msg } from "./i18n";
 import type { Highlight, HighlightTrigger, Media, Profile } from "./model";
 import { clipError, segmentAt, suggestClip } from "./mediaCore";
 import type { Scan } from "./videoAnalysis";
 
 export type Clip = { media: Media; highlight: Highlight };
+
+type CueText = { kind: string; title: string; evidence: string };
+
+export function cueTitle(cue: CueText) {
+  if (
+    cue.kind === "cut" &&
+    (cue.title === "黑场结束" || cue.title === "画面切换")
+  )
+    return msg(cue.title);
+  if (cue.kind === "graph" && cue.title === "疑似回放趋势图")
+    return msg(cue.title);
+  if (cue.kind === "manual" && cue.title === "手动选取") return msg(cue.title);
+  return cue.title;
+}
+
+export function cueEvidence({ kind, evidence }: CueText) {
+  if (kind === "cut" && evidence === "画面变化线索，需要人工核对")
+    return msg(evidence);
+  if (kind === "graph" && evidence === "连续画面符合双队趋势图布局")
+    return msg(evidence);
+  if (kind === "manual" && evidence === "播放器位置") return msg(evidence);
+  if (
+    kind === "bookmark" &&
+    (evidence === "外部 AI 书签" || evidence === "手动书签")
+  )
+    return msg(evidence);
+  return evidence;
+}
+
+export function clipTitle(h: Highlight) {
+  if (h.state !== "pending" || h.source !== "local") return h.title;
+  const cue = h.triggers.find((t) => t.title === h.title);
+  return cue ? cueTitle(cue) : h.title;
+}
 
 export function highlightSignals(scan: Scan): HighlightTrigger[] {
   const signals: HighlightTrigger[] = [];
@@ -33,7 +68,7 @@ export function highlightError(
   m: Media,
   range: Pick<Highlight, "start" | "end">,
 ) {
-  if (m.kind !== "video" || !m.duration) return "请先连接录像以确认时长";
+  if (m.kind !== "video" || !m.duration) return msg("请先连接录像以确认时长");
   return clipError(range, m.links, m.duration);
 }
 
@@ -93,7 +128,7 @@ export function suggestions(
         time: m.time,
         end: m.end,
         originId: m.id,
-        title: m.title || "书签",
+        title: m.title || msg("书签"),
         evidence: external ? "外部 AI 书签" : "手动书签",
       },
       external ? "external" : "local",

@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { GameGlyph } from "./community";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -34,7 +35,7 @@ export const gameStyles = {
   racing: "竞速",
   arena: "竞技",
   tactics: "战术",
-};
+} as const;
 
 export function GameButton({
   p,
@@ -55,7 +56,7 @@ export function GameButton({
   return (
     <button
       className="gameButton"
-      aria-label="切换游戏"
+      aria-label={msg("切换游戏")}
       aria-haspopup="dialog"
       title={label}
       onClick={show}
@@ -65,7 +66,7 @@ export function GameButton({
       </i>
       <span>
         <b>{label}</b>
-        <small>{missing ? "缺少插件" : "切换游戏"}</small>
+        <small>{missing ? msg("缺少插件") : msg("切换游戏")}</small>
       </span>
       <ChevronsUpDown size={16} />
     </button>
@@ -91,7 +92,7 @@ function CoverFraming({
     <div className="coverAdjust">
       <div
         className="coverPreview"
-        title="拖动图片调整取景，也可使用焦点滑块"
+        title={msg("拖动图片调整取景，也可使用焦点滑块")}
         onPointerDown={(e) => {
           if (e.button !== 0 || !e.isPrimary) return;
           const area = e.currentTarget;
@@ -132,13 +133,13 @@ function CoverFraming({
         <CoverImage cover={cover} />
         <span>
           <Move size={14} />
-          拖动取景
+          {msg("拖动取景")}
         </span>
       </div>
       <div className="focusControls">
         {(["x", "y"] as const).map((axis) => (
           <label key={axis}>
-            {axis === "x" ? "水平焦点" : "垂直焦点"}
+            {axis === "x" ? msg("水平焦点") : msg("垂直焦点")}
             <span aria-hidden="true">{cover[axis]}%</span>
             <input
               type="range"
@@ -169,11 +170,11 @@ export function ThemeSwitch({
     <label className="themeSwitch">
       <input
         type="checkbox"
-        aria-label="游戏主题"
+        aria-label={msg("游戏主题")}
         checked={rich}
         onChange={(e) => toggle(e.target.checked)}
       />
-      游戏主题 <small>{rich ? "显示插画与主题配色" : "使用简洁界面"}</small>
+      {msg("游戏主题")} <small>{rich ? msg("显示插画与主题配色") : msg("使用简洁界面")}</small>
     </label>
   );
 }
@@ -226,7 +227,7 @@ export function GamePicker({
       const image = await readCover(file);
       set((g) => g && { ...g, cover: image });
     } catch (e) {
-      fail(e instanceof Error ? e.message : "无法读取图片。");
+      fail(e instanceof Error ? e.message : msg("无法读取图片。"));
     } finally {
       busy(false);
     }
@@ -262,7 +263,7 @@ export function GamePicker({
   }
   return (
     <Modal
-      title={editing ? (editing.id ? "编辑游戏" : "添加游戏") : "切换游戏"}
+      title={editing ? (editing.id ? msg("编辑游戏") : msg("添加游戏")) : msg("切换游戏")}
       close={close}
     >
       {editing ? (
@@ -276,7 +277,7 @@ export function GamePicker({
               else
                 choose(
                   {
-                    ...blank("我的档案"),
+                    ...blank(msg("我的档案")),
                     game: newGame(editing.name, editing.style, db, cover),
                   },
                   true,
@@ -287,23 +288,23 @@ export function GamePicker({
           }}
         >
           <label>
-            游戏名称
+            {msg("游戏名称")}
             <input
               autoFocus
-              aria-label="游戏名称"
+              aria-label={msg("游戏名称")}
               required
-              placeholder="输入游戏名称"
+              placeholder={msg("输入游戏名称")}
               value={editing.name}
               onChange={(e) => set({ ...editing, name: e.target.value })}
             />
           </label>
           <div className="styleHeading">
-            选择主题 <small>只改变外观</small>
+            {msg("选择主题")} <small>{msg("只改变外观")}</small>
           </div>
           <div
             className="gameStyles"
             role="group"
-            aria-label="选择主题"
+            aria-label={msg("选择主题")}
             onKeyDown={(e) => {
               if (e.altKey || e.ctrlKey || e.metaKey) return;
               const step =
@@ -339,7 +340,7 @@ export function GamePicker({
                   {editing.style === style && (
                     <Check size={14} strokeWidth={3} aria-hidden="true" />
                   )}
-                  {gameStyles[style]}
+                  {msg(gameStyles[style])}
                 </span>
               </button>
             ))}
@@ -350,7 +351,7 @@ export function GamePicker({
                 hidden
                 ref={picker}
                 type="file"
-                aria-label="选择封面"
+                aria-label={msg("选择封面")}
                 accept="image/png,image/jpeg,image/webp"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -365,7 +366,7 @@ export function GamePicker({
                 onClick={() => picker.current?.click()}
               >
                 <ImagePlus size={16} />
-                {reading ? "读取中…" : cover ? "更换封面" : "选择封面"}
+                {reading ? msg("读取中…") : cover ? msg("更换封面") : msg("选择封面")}
               </button>
               {cover ? (
                 <>
@@ -377,7 +378,7 @@ export function GamePicker({
                     }
                   >
                     <RotateCcw size={14} />
-                    居中
+                    {msg("居中")}
                   </button>
                   <button
                     type="button"
@@ -388,11 +389,11 @@ export function GamePicker({
                       fail("");
                     }}
                   >
-                    移除封面
+                    {msg("移除封面")}
                   </button>
                 </>
               ) : (
-                <small>静态 JPG、PNG、WebP，最多 10 MB</small>
+                <small>{msg("静态 JPG、PNG、WebP，最多 10 MB")}</small>
               )}
             </div>
             {cover && (
@@ -402,14 +403,14 @@ export function GamePicker({
                   change={(cover) => set({ ...editing, cover })}
                 />
                 <small>
-                  此游戏的所有档案共用封面。备份含缩略图和取景位置，请另存原图。
+                  {msg("此游戏的所有档案共用封面。备份含缩略图和取景位置，请另存原图。")}
                 </small>
               </>
             )}
           </div>
           {!editing.id && (
             <p className="muted gameScope">
-              可手记对局、分析战绩、关联录像和写复盘。暂不支持专属数据导入。
+              {msg("可手记对局、分析战绩、关联录像和写复盘。暂不支持专属数据导入。")}
             </p>
           )}
           {error && (
@@ -425,7 +426,7 @@ export function GamePicker({
                 disabled={reading}
                 onClick={() => remove(editing, profilesFor(db, editing.id))}
               >
-                删除游戏
+                {msg("删除游戏")}
               </button>
             )}
             <div className="spacer" />
@@ -435,17 +436,17 @@ export function GamePicker({
               disabled={reading}
               onClick={editCurrent || createOnly ? close : () => open()}
             >
-              {editCurrent || createOnly ? "取消" : "返回"}
+              {editCurrent || createOnly ? msg("取消") : msg("返回")}
             </button>
             <button className="btn primary" disabled={reading}>
-              {editing.id ? "保存修改" : "创建并切换"}
+              {editing.id ? msg("保存修改") : msg("创建并切换")}
             </button>
           </div>
         </form>
       ) : (
         <>
           <p className="muted shelfNote">
-            各游戏的战绩和素材独立保存。切换时会打开上次使用的档案。
+            {msg("各游戏的战绩和素材独立保存。切换时会打开上次使用的档案。")}
           </p>
           <div className="shelf">
             {shelf.map(({ id, game }) => {
@@ -455,8 +456,8 @@ export function GamePicker({
               const CoverArt = plugin?.appearance?.coverArt;
               const last = id === active ? p : pickProfile(db, id);
               const records = missing
-                ? "缺少插件 · " + (last ? recordCount(last) : 0) + " 条记录"
-                : (last ? recordCount(last) : 0) + " 条记录";
+                ? msg("缺少插件 · {0} 条记录", (last ? recordCount(last) : 0))
+                : msg("{0} 条记录", (last ? recordCount(last) : 0));
               return (
                 <div
                   key={id}
@@ -470,14 +471,14 @@ export function GamePicker({
                         ? returnTo
                         : undefined
                     }
-                    title={name + " · " + (last?.name || "新档案")}
-                    aria-label={"切换到" + name}
-                    aria-description={(last?.name || "新档案") + "，" + records}
+                    title={name + " · " + (last?.name || msg("新档案"))}
+                    aria-label={msg("切换到{0}", name)}
+                    aria-description={(last?.name || msg("新档案")) + " · " + records}
                     aria-pressed={active === id}
                     onClick={() =>
                       active === id
                         ? close()
-                        : choose(last || blank("我的档案"), !last)
+                        : choose(last || blank(msg("我的档案")), !last)
                     }
                   >
                     <span className="cover">
@@ -494,21 +495,21 @@ export function GamePicker({
                     <span className="gameInfo">
                       <b>{name}</b>
                       <small>
-                        <span>{last?.name || "新档案"}</span>
+                        <span>{last?.name || msg("新档案")}</span>
                         <span>{records}</span>
                       </small>
                     </span>
                     {active === id && (
                       <span className="selectedGame">
                         <Check size={14} />
-                        当前
+                        {msg("当前")}
                       </span>
                     )}
                   </button>
                   {game && (
                     <button
-                      aria-label={"编辑" + name}
-                      title="编辑游戏"
+                      aria-label={msg("编辑{0}", name)}
+                      title={msg("编辑游戏")}
                       className="editGame"
                       ref={origin === id ? returnTo : undefined}
                       onClick={() => open(game)}
@@ -525,7 +526,7 @@ export function GamePicker({
               onClick={() => open({ name: "", style: "arcade", id: "" })}
             >
               <Plus size={25} />
-              添加游戏
+              {msg("添加游戏")}
             </button>
           </div>
           <ThemeSwitch rich={rich} toggle={toggle} />

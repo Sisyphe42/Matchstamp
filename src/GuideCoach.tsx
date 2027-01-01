@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -150,14 +151,14 @@ function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {
       <section
         className="tourCoach"
         aria-label={title}
-        aria-roledescription="交互引导"
+        aria-roledescription={msg("交互引导")}
       >
         <div className="tourSurface">
           <div className="tourHead">
             <button
               type="button"
               className="tourMenu"
-              aria-label={menu ? "收起步骤" : "查看全部步骤"}
+              aria-label={menu ? msg("收起步骤") : msg("查看全部步骤")}
               aria-expanded={menu}
               onClick={() => {
                 minimize(false);
@@ -174,8 +175,8 @@ function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {
                 type="button"
                 className="tourCompact"
                 onClick={() => minimize(!small)}
-                aria-label={small ? "展开提示" : "收起提示"}
-                title={small ? "展开提示" : "收起提示"}
+                aria-label={small ? msg("展开提示") : msg("收起提示")}
+                title={small ? msg("展开提示") : msg("收起提示")}
               >
                 <ChevronRight size={17} />
               </button>
@@ -184,8 +185,8 @@ function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {
               type="button"
               className="tourPause"
               onClick={pause}
-              aria-label="暂停引导"
-              title="暂停并退出，保留进度 (Esc)"
+              aria-label={msg("暂停引导")}
+              title={msg("暂停并退出，保留进度 (Esc)")}
               aria-keyshortcuts="Escape"
             >
               <Pause size={15} fill="currentColor" />
@@ -229,14 +230,14 @@ function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {
               </div>
               <div className="tourFoot">
                 <button type="button" onClick={skip}>
-                  跳过引导
+                  {msg("跳过引导")}
                 </button>
                 <button
                   type="button"
                   className="tourNext"
                   onClick={() => toggle(false)}
                 >
-                  继续练习
+                  {msg("继续练习")}
                 </button>
               </div>
             </>
@@ -250,15 +251,15 @@ function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {
                     <Gamepad2 size={15} />
                   )}
                   {step.chapter}
-                  <span>练习档案</span>
+                  <span>{msg("练习档案")}</span>
                 </div>
                 <h2 className="tourTitle" tabIndex={-1}>
-                  {anchor ? step.title : "当前控件已切换"}
+                  {anchor ? step.title : msg("当前控件已切换")}
                 </h2>
                 <p>
                   {anchor
                     ? step.text
-                    : "可以重新打开这一步，或从目录切换到其他章节。"}
+                    : msg("可以重新打开这一步，或从目录切换到其他章节。")}
                 </p>
               </div>
               {anchor && !last && (
@@ -270,7 +271,9 @@ function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {
                   <MousePointer2 size={15} fill="currentColor" />
                   <span>
                     {tip ||
-                      (step.next ? "跟着提示操作" : "在高亮处操作后自动继续")}
+                      (step.next
+                        ? msg("跟着提示操作")
+                        : msg("在高亮处操作后自动继续"))}
                   </span>
                 </div>
               )}
@@ -282,18 +285,18 @@ function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {
                   type="button"
                   disabled={!index}
                   onClick={() => jump(index - 1)}
-                  aria-label="上一步"
-                  title="上一步"
+                  aria-label={msg("上一步")}
+                  title={msg("上一步")}
                 >
                   <ChevronLeft size={16} />
-                  上一步
+                  {msg("上一步")}
                 </button>
                 {anchor && !last && (
                   <button
                     type="button"
                     className="tourLocate"
-                    title="定位到目标"
-                    aria-label="定位到目标"
+                    title={msg("定位到目标")}
+                    aria-label={msg("定位到目标")}
                     onClick={() => reveal(anchor)}
                   >
                     <Crosshair size={16} />
@@ -305,9 +308,9 @@ function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {
                     type="button"
                     className="tourPass"
                     onClick={() => jump(index + 1)}
-                    aria-label="跳过这步"
+                    aria-label={msg("跳过这步")}
                   >
-                    跳过
+                    {msg("跳过")}
                     <SkipForward size={13} />
                   </button>
                 )}
@@ -318,11 +321,11 @@ function CoachPanel({ anchor, ...props }: Props & { anchor?: HTMLElement }) {
                     onClick={() => jump(index)}
                   >
                     <RotateCcw size={14} />
-                    重新定位
+                    {msg("重新定位")}
                   </button>
                 ) : last ? (
                   <button type="button" className="tourNext" onClick={finish}>
-                    完成
+                    {msg("完成")}
                     <Check size={15} />
                   </button>
                 ) : (

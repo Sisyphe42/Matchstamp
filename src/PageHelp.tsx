@@ -1,3 +1,4 @@
+import { getLanguage, msg, type Message } from "./i18n";
 import { useLayoutEffect, useRef, useState } from "react";
 import { CircleHelp, MousePointer2, X } from "lucide-react";
 import { listActivePlugins, resolveGamePlugin } from "./host/registry/builtins";
@@ -6,7 +7,7 @@ import { placeCoach } from "./tourPosition";
 import { targetBox, viewport } from "./tourTargets";
 import "./pageHelp.css";
 
-const baseIntro: Record<string, string> = {
+const baseIntro: Record<string, Message> = {
   home: "先选时间和样本范围，再从逐局结果回看当天表现。",
   battles: "这里按局保存记录。打开详情可以看结算、记笔记和关联录像。",
   analysis: "先确定样本范围，再按日期、地图或角色比较。点局数可以回看原局。",
@@ -16,7 +17,7 @@ const baseIntro: Record<string, string> = {
     "档案资料管理个人记录，游戏设置只管当前游戏，软件设置在所有游戏中生效。",
 };
 
-const baseDescriptions: [string, string, string][] = [
+const baseDescriptions: [string, Message, Message][] = [
   [
     ".rtExpand",
     "设置额外权限",
@@ -265,6 +266,11 @@ const baseDescriptions: [string, string, string][] = [
     "管理当前档案的名称、启动页和备份。切换档案后，这些信息会随之更新。",
   ],
   [
+    ".appLanguage",
+    "软件语言",
+    "在此浏览器中切换所有档案的界面语言。插件可单独设置语言，已保存的内容保持原文。",
+  ],
+  [
     "[data-guide=preferences],.appSettings .settingsHero",
     "软件设置",
     "在这里继续 Matchstamp 入门，或调整所有游戏共用的界面与导航偏好。",
@@ -290,14 +296,9 @@ const activeControls =
 function topic(el: Element, page: string, activeGameId: string): Topic {
   const activePlugin = resolveGamePlugin(activeGameId);
   const pluginHelp = activePlugin.pageHelp;
-  const intros: Record<string, string> = {
-    ...baseIntro,
-    ...(pluginHelp?.pageIntros ?? {}),
-  };
-  const descriptions: [string, string, string][] = [
-    ...(pluginHelp?.descriptions ?? []),
-    ...baseDescriptions,
-  ];
+  const intro = (id: string) =>
+    pluginHelp?.pageIntros?.[id] ??
+    (Object.hasOwn(baseIntro, id) ? msg(baseIntro[id]) : "");
   const pluginTabs = listActivePlugins().flatMap((p) => p.manifest.tabs ?? []);
   const isGeneric = activePlugin.manifest.id === "generic";
 
@@ -315,21 +316,21 @@ function topic(el: Element, page: string, activeGameId: string): Topic {
   if (plugin && !el.closest(".guideEntry")) {
     return {
       target: plugin,
-      name: "插件设置",
-      detail: "给当前游戏启用插件，管理侧栏页面、个人权限和本游戏共用的选项。",
+      name: msg("插件设置"),
+      detail: msg("给当前游戏启用插件，管理侧栏页面、个人权限和本游戏共用的选项。"),
     };
   }
   const nav = el.closest<HTMLElement>(".rail nav button");
   if (nav) {
     const to = nav.dataset.guide?.slice(4);
-    if (to && (Object.hasOwn(pages, to) || intros[to])) {
+    if (to && (Object.hasOwn(pages, to) || intro(to))) {
       return {
         target: nav,
         name: pageLabel(to, pluginTabs),
         detail:
           isGeneric && to === "analysis"
-            ? "查看每天的记录、按场地和角色分组，再点开对应的实战记录。"
-            : (intros[to] ?? ""),
+            ? msg("查看每天的记录、按场地和角色分组，再点开对应的实战记录。")
+            : intro(to),
       };
     }
   }
@@ -339,10 +340,10 @@ function topic(el: Element, page: string, activeGameId: string): Topic {
   if (game && !el.closest(".guideEntry")) {
     return {
       target: game,
-      name: "游戏设置",
+      name: msg("游戏设置"),
       detail:
         pluginHelp?.gameSettingsDetail?.(import.meta.env.MODE === "web") ??
-        "切换本游戏的档案，或修改这些档案共用的游戏名称、封面和主题。",
+        msg("切换本游戏的档案，或修改这些档案共用的游戏名称、封面和主题。"),
     };
   }
   const setting = el.closest<HTMLElement>(".settingRow,.rtOption");
@@ -363,18 +364,23 @@ function topic(el: Element, page: string, activeGameId: string): Topic {
     const target = el.closest<HTMLElement>(resolved.selector);
     if (target) return { target, name: resolved.title, detail: resolved.body };
   }
-  for (const [selector, name, detail] of descriptions) {
+  function describe(target: HTMLElement, name: string, detail: string) {
+    const current = target.matches(".timeline button,.barChart button")
+      ? target.getAttribute("aria-label")
+      : "";
+    return { target, name, detail: current || detail };
+  }
+  for (const [selector, name, detail] of pluginHelp?.descriptions ?? []) {
     const target = el.closest<HTMLElement>(selector);
-    if (target) {
-      const current = target.matches(".timeline button,.barChart button")
-        ? target.getAttribute("aria-label")
-        : "";
-      return { target, name, detail: current || detail };
-    }
+    if (target) return describe(target, name, detail);
+  }
+  for (const [selector, name, detail] of baseDescriptions) {
+    const target = el.closest<HTMLElement>(selector);
+    if (target) return describe(target, msg(name), msg(detail));
   }
   if (page === "plugin") {
     return {
-      name: document.querySelector(".toolbar h1")?.textContent ?? "插件页面",
+      name: document.querySelector(".toolbar h1")?.textContent ?? msg("插件页面"),
       detail: "",
     };
   }
@@ -382,8 +388,8 @@ function topic(el: Element, page: string, activeGameId: string): Topic {
     name: pageLabel(page, pluginTabs),
     detail:
       isGeneric && (page === "home" || page === "analysis")
-        ? "按日期、场地和角色查看当前游戏的记录。"
-        : (intros[page] ?? ""),
+        ? msg("按日期、场地和角色查看当前游戏的记录。")
+        : intro(page),
   };
 }
 
@@ -442,14 +448,14 @@ export function PageHelp({
         ref={toggle}
         type="button"
         className="pageHelpToggle"
-        aria-label="随页讲解"
+        aria-label={msg("随页讲解")}
         aria-pressed={active}
-        title={active ? "退出随页讲解 (Esc)" : "随页讲解 (?)"}
+        title={active ? msg("退出随页讲解 (Esc)") : msg("随页讲解 (?)")}
         aria-keyshortcuts="?"
         onClick={active ? stop : start}
       >
         <CircleHelp size={17} />
-        <span>随页讲解</span>
+        <span>{msg("随页讲解")}</span>
       </button>
       {active && (
         <Lens
@@ -475,6 +481,7 @@ function Lens({
   practice: boolean;
   stop: () => void;
 }) {
+  const language = getLanguage();
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = ref.current!;
@@ -547,8 +554,8 @@ function Lens({
           content.textContent = next.target
             ? next.detail
             : practice
-              ? "试试移动光标、按 Tab 或轻触控件。按 Esc 或点「退出讲解」继续入门练习。"
-              : "移动光标、按 Tab 或轻触控件查看用途。可切换页面，退出讲解后再操作。";
+              ? msg("试试移动光标、按 Tab 或轻触控件。按 Esc 或点「退出讲解」继续入门练习。")
+              : msg("移动光标、按 Tab 或轻触控件查看用途。可切换页面，退出讲解后再操作。");
         }
       }
       schedule();
@@ -614,7 +621,7 @@ function Lens({
       pluginFrames.forEach((frame) => (frame.inert = false));
       cancelAnimationFrame(frame);
     };
-  }, [page, activeGameId, practice]);
+  }, [page, activeGameId, practice, language]);
   return (
     <div className="pageLens" ref={ref}>
       <span className="lensHighlight" hidden aria-hidden="true" />
@@ -626,10 +633,10 @@ function Lens({
         className="pageHelpExit"
         type="button"
         onClick={stop}
-        aria-label="退出随页讲解"
+        aria-label={msg("退出随页讲解")}
       >
         <MousePointer2 size={16} />
-        退出讲解 <kbd>Esc</kbd>
+        {msg("退出讲解")} <kbd>Esc</kbd>
         <X size={16} />
       </button>
     </div>

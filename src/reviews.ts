@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import type { AiReview, Profile, ReviewTarget } from "./model";
 import { spanError } from "./mediaCore";
 
@@ -65,7 +66,7 @@ export function addReview(p: Profile, review: AiReview) {
       prior.time !== review.time ||
       prior.end !== review.end
     )
-      throw new Error("该 key 已用于其他建议，请核对输入。");
+      throw new Error(msg("该 key 已用于其他建议，请核对输入。"));
     return false;
   }
   all.unshift(review);

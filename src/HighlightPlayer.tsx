@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Download, Play, Pause, Volume2, VolumeX } from "lucide-react";
 import { Modal } from "./Modal";
@@ -31,7 +32,7 @@ export function ClipPlayer({
   function toggle() {
     const v = ref.current;
     if (!v) return;
-    if (v.paused) void v.play().catch(() => fail("无法播放此片段。"));
+    if (v.paused) void v.play().catch(() => fail(msg("无法播放此片段。")));
     else v.pause();
   }
   const done = useRef(onFinish);
@@ -57,11 +58,11 @@ export function ClipPlayer({
     };
     v.onloadedmetadata = () => {
       if (!Number.isFinite(v.duration) || end > v.duration + 0.001) {
-        fail("录像时长不符，请重连原文件或调整范围。");
+        fail(msg("录像时长不符，请重连原文件或调整范围。"));
         return;
       }
       v.currentTime = start;
-      if (auto) void v.play().catch(() => fail("请点击播放按钮继续。"));
+      if (auto) void v.play().catch(() => fail(msg("请点击播放按钮继续。")));
     };
     v.onplay = () => {
       setPlaying(true);
@@ -75,7 +76,7 @@ export function ClipPlayer({
       else if (v.currentTime > end + 0.001) v.currentTime = end;
     };
     v.onended = stop;
-    v.onerror = () => fail("无法播放，请重连可解码的原录像。");
+    v.onerror = () => fail(msg("无法播放，请重连可解码的原录像。"));
     v.src = url;
     return () => {
       cancelAnimationFrame(frame);
@@ -101,12 +102,12 @@ export function ClipPlayer({
         muted={muted ?? quiet}
         playsInline
         preload="auto"
-        aria-label="片段预览"
+        aria-label={msg("片段预览")}
       />
       <div className="hl-controls">
         <button
           type="button"
-          aria-label={playing ? "暂停片段" : "播放片段"}
+          aria-label={playing ? msg("暂停片段") : msg("播放片段")}
           onClick={toggle}
         >
           {playing ? <Pause size={17} /> : <Play size={17} />}
@@ -117,7 +118,7 @@ export function ClipPlayer({
           max={end}
           step={0.001}
           value={position}
-          aria-label="片段进度"
+          aria-label={msg("片段进度")}
           aria-valuetext={clock(position)}
           onChange={(e) => {
             const time = e.target.valueAsNumber;
@@ -132,7 +133,7 @@ export function ClipPlayer({
           <button
             type="button"
             onClick={() => mute(!quiet)}
-            aria-label={quiet ? "开启片段声音" : "片段静音"}
+            aria-label={quiet ? msg("开启片段声音") : msg("片段静音")}
           >
             {quiet ? <VolumeX size={17} /> : <Volume2 size={17} />}
           </button>
@@ -197,18 +198,16 @@ export function ExportDialog({
       close();
     } catch (e) {
       if (!task.signal.aborted)
-        fail(e instanceof Error ? e.message : "导出失败，请重试。");
+        fail(e instanceof Error ? e.message : msg("导出失败，请重试。"));
     } finally {
       job.current = undefined;
       report(undefined);
     }
   }
   return (
-    <Modal title="核对导出" close={close}>
+    <Modal title={msg("核对导出")} close={close}>
       <div className="hl-export">
-        <b>
-          {clips.length} 段 · {clock(total)} · WebM
-        </b>
+        <b>{msg("{0} 段 · {1} · WebM", clips.length, clock(total))}</b>
         {!busy && active.file && !active.invalid && (
           <ClipPlayer
             key={index}
@@ -243,7 +242,7 @@ export function ExportDialog({
                 <small>
                   {media.name}
                   {!ranges[i].file
-                    ? " · 未连接"
+                    ? msg(" · 未连接")
                     : ranges[i].invalid
                       ? " · " + ranges[i].invalid
                       : ""}
@@ -260,7 +259,7 @@ export function ExportDialog({
               disabled={busy}
               onChange={(e) => setSound(e.target.checked)}
             />{" "}
-            保留原声
+            {msg("保留原声")}
           </label>
           {!busy && (
             <button
@@ -272,25 +271,31 @@ export function ExportDialog({
               }}
             >
               <Play size={15} />
-              {playing ? "结束连播" : "预览全部"}
+              {playing ? msg("结束连播") : msg("预览全部")}
             </button>
           )}
         </div>
         <small>
-          {sound ? "将包含原片声音，请留意语音和隐私。" : "导出文件不含音轨。"}
-          按播放时长在本机转码，请保持页面可见。
+          {sound
+            ? msg("将包含原片声音，请留意语音和隐私。")
+            : msg("导出文件不含音轨。")}
+          {msg("按播放时长在本机转码，请保持页面可见。")}
         </small>
-        {unavailable && <p role="alert">请先重连缺失的录像并核对范围。</p>}
+        {unavailable && (
+          <p role="alert">{msg("请先重连缺失的录像并核对范围。")}</p>
+        )}
         {!exportType(sound) && (
-          <p role="alert">当前浏览器不支持此格式，请用新版 Edge 或 Chrome。</p>
+          <p role="alert">
+            {msg("当前浏览器不支持此格式，请用新版 Edge 或 Chrome。")}
+          </p>
         )}
         {error && <p role="alert">{error}</p>}
         {busy ? (
           <div className="row wrap">
-            <progress aria-label="导出进度" max="100" value={progress} />
+            <progress aria-label={msg("导出进度")} max="100" value={progress} />
             {progress}%
             <button className="btn" onClick={() => job.current?.abort()}>
-              取消导出
+              {msg("取消导出")}
             </button>
           </div>
         ) : (
@@ -300,7 +305,7 @@ export function ExportDialog({
             onClick={run}
           >
             <Download size={16} />
-            开始导出
+            {msg("开始导出")}
           </button>
         )}
       </div>

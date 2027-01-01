@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { removeReviews } from "./reviews";
 import { detachNote } from "./highlights";
 import { summary, grouped } from "../sdk/analysis";
@@ -76,18 +77,18 @@ export function genericCsv(rows: Battle[]) {
     "\ufeff" +
     [
       [
-        "开始时间（UTC）",
-        "结果",
-        "模式",
-        "场地",
-        "角色 / 配置",
-        "我方分数",
-        "对方分数",
-        "用时（秒）",
+        msg("开始时间（UTC）"),
+        msg("结果"),
+        msg("模式"),
+        msg("场地"),
+        msg("角色 / 配置"),
+        msg("我方分数"),
+        msg("对方分数"),
+        msg("用时（秒）"),
       ],
       ...rows.map((b) => [
         b.time == null ? "" : new Date(b.time).toISOString(),
-        outcomeLabels[b.result],
+        msg(outcomeLabels[b.result]),
         b.mode,
         b.stage,
         b.weapon,

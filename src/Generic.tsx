@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { ReviewList } from "./ReviewList";
 import { useState, useMemo, useRef, useEffect } from "react";
 import {
@@ -34,10 +35,10 @@ import "./generic.css";
 
 type GenericProps = Actions & {
   page: "home" | "battles" | "analysis" | "notes";
-  drilled?: { ids: Set<string>; label: string };
+  drilled?: { ids: Set<string> };
   clearDrill?: () => void;
 };
-const dimensionLabels = { stage: "场地", weapon: "角色 / 配置", mode: "模式" };
+const dimensionLabels = { stage: "场地", weapon: "角色 / 配置", mode: "模式" } as const;
 const dimensions = Object.keys(dimensionLabels) as Dimension[];
 const noFilter: Filter = { query: "", outcome: "", favorites: false };
 
@@ -108,29 +109,29 @@ function Score({ a, rows }: { a: GenericProps; rows: Battle[] }) {
         {x.count ? (
           <>
             <div className="ga-record">
-              <b>{x.wins}</b> 胜 <i>/</i> <b>{x.losses}</b> 负
+              <b>{x.wins}</b> {msg("胜|score")} <i>/</i> <b>{x.losses}</b> {msg("负|score")}
             </div>
             <p>
-              共 {x.count} 局 · {x.unsettled > 0 && x.unsettled + " 局未定 · "}
-              {x.rate == null ? "暂无胜率" : "胜率 " + x.rate + "%"}
+              {msg("共 {0} 局 ·", x.count)} {x.unsettled > 0 && msg("{0} 局未定 · ", x.unsettled)}
+              {x.rate == null ? msg("暂无胜率") : msg("胜率 {0}%", x.rate)}
               {x.timed > 0 &&
-                " · " + x.timed + " 局计时 " + duration(x.seconds)}
+                msg(" · {0} 局计时 {1}", x.timed, duration(x.seconds))}
             </p>
           </>
         ) : (
           <>
-            <strong>从第一局开始</strong>
-            <p>记下这一战，或先留一段录像。</p>
+            <strong>{msg("从第一局开始")}</strong>
+            <p>{msg("记下这一战，或先留一段录像。")}</p>
           </>
         )}
         <div className="row wrap">
           <button className="ga-start" onClick={() => a.edit()}>
             <PenLine size={17} />
-            手记一局
+            {msg("手记一局")}
           </button>
           <button className="ga-watch" onClick={() => a.openMedia()}>
             <Film size={17} />
-            打开录像
+            {msg("打开录像")}
           </button>
         </div>
       </div>
@@ -151,22 +152,22 @@ function Chart({
   return (
     <section className="panel ga-chart">
       <div className="row between">
-        <h2>每日战绩</h2>
+        <h2>{msg("每日战绩")}</h2>
         <button onClick={() => toggle(!table)}>
-          {table ? "查看图表" : "查看数据表"}
+          {table ? msg("查看图表") : msg("查看数据表")}
         </button>
       </div>
       <span className="muted">
-        最近 14 个有记录的日期 · 选择日期查看对应对局
+        {msg("最近 14 个有记录的日期 · 选择日期查看对应对局")}
       </span>
       {!days.length ? (
-        <p>尚未填写对局时间。</p>
+        <p>{msg("尚未填写对局时间。")}</p>
       ) : table ? (
         <div className="scroll">
           <table>
             <thead>
               <tr>
-                {["日期", "胜", "负", "未定", "胜率"].map((c) => (
+                {[msg("日期"), msg("胜"), msg("负"), msg("未定"), msg("胜率")].map((c) => (
                   <th key={c}>{c}</th>
                 ))}
               </tr>
@@ -191,14 +192,7 @@ function Chart({
           <div className="ga-days">
             {days.map((d) => {
               const t =
-                d.label +
-                " · " +
-                d.wins +
-                " 胜 " +
-                d.losses +
-                " 负 " +
-                d.unsettled +
-                " 未定";
+                msg("{0} · {1} 胜 {2} 负 {3} 未定", d.label, d.wins, d.losses, d.unsettled);
               return (
                 <button
                   key={d.label}
@@ -225,9 +219,9 @@ function Chart({
             })}
           </div>
           <div className="ga-legend">
-            <i className="ga-win" />胜<i className="ga-lose" />负
+            <i className="ga-win" />{msg("胜")}<i className="ga-lose" />{msg("负")}
             <i className="ga-pending" />
-            未定
+            {msg("未定")}
           </div>
         </>
       )}
@@ -283,13 +277,13 @@ function Collection(a: GenericProps) {
       {!all.length && !top && (
         <section className="panel ga-quiet">
           <Flag size={30} />
-          <h2>还没有对局记录</h2>
+          <h2>{msg("还没有对局记录")}</h2>
           <div className="row wrap">
             <button className="btn primary" onClick={() => a.edit()}>
-              手记一局
+              {msg("手记一局")}
             </button>
             <button className="btn" onClick={() => a.openMedia()}>
-              打开录像
+              {msg("打开录像")}
             </button>
           </div>
         </section>
@@ -297,27 +291,27 @@ function Collection(a: GenericProps) {
       {!all.length && top && (
         <div className="ga-intro">
           <div>
-            <b>记录比赛</b>
-            <p>模式、地图和配置自由填写。结果可以后补，未定局不计入胜率。</p>
+            <b>{msg("记录比赛")}</b>
+            <p>{msg("模式、地图和配置自由填写。结果可以后补，未定局不计入胜率。")}</p>
           </div>
           <div>
-            <b>查找变化</b>
-            <p>记录后即可按天查看战绩，比较不同场地或角色的表现。</p>
+            <b>{msg("查找变化")}</b>
+            <p>{msg("记录后即可按天查看战绩，比较不同场地或角色的表现。")}</p>
           </div>
           <div>
-            <b>回看现场</b>
-            <p>在媒体库关联录像，把关键时刻存成书签，带着问题回看。</p>
+            <b>{msg("回看现场")}</b>
+            <p>{msg("在媒体库关联录像，把关键时刻存成书签，带着问题回看。")}</p>
           </div>
         </div>
       )}
       {a.drilled && !top && page === "battles" && (
         <div className="row wrap scopeBar drillBar">
           <b>
-            {a.drilled.label} · {rows.length} 局
+            {msg("{0} · {1} 局", msg("搜索结果"), rows.length)}
           </b>
           {a.clearDrill && (
             <button type="button" className="textBtn" onClick={a.clearDrill}>
-              全部记录
+              {msg("全部记录")}
             </button>
           )}
         </div>
@@ -326,22 +320,22 @@ function Collection(a: GenericProps) {
         <div className="row wrap ga-filter">
           <input
             type="search"
-            aria-label="搜索记录"
+            aria-label={msg("搜索记录")}
             value={q.query}
-            placeholder="搜索标题、日期、场地、角色、笔记…"
+            placeholder={msg("搜索标题、日期、场地、角色、笔记…")}
             onChange={(e) => change({ query: e.target.value })}
           />
           <select
-            aria-label="对局结果"
+            aria-label={msg("对局结果")}
             value={q.outcome}
             onChange={(e) =>
               change({ outcome: e.target.value as Filter["outcome"] })
             }
           >
-            <option value="">全部结果</option>
+            <option value="">{msg("全部结果")}</option>
             {Object.entries(outcomeLabels).map(([k, v]) => (
               <option key={k} value={k}>
-                {v}
+                {msg(v)}
               </option>
             ))}
           </select>
@@ -351,12 +345,12 @@ function Collection(a: GenericProps) {
             onClick={() => change({ favorites: !q.favorites })}
           >
             <Star size={15} fill={q.favorites ? "currentColor" : "none"} />
-            仅收藏
+            {msg("仅收藏")}
           </button>
           {q.selection && (
             <button onClick={() => change({ selection: undefined })}>
-              {dimensionLabels[q.selection.key]} ·{" "}
-              {q.selection.value || "未填写"}
+              {msg(dimensionLabels[q.selection.key])} ·{" "}
+              {q.selection.value || msg("未填写")}
               <X size={15} />
             </button>
           )}
@@ -366,26 +360,26 @@ function Collection(a: GenericProps) {
               <X size={15} />
             </button>
           )}
-          {!!filterActive && <button onClick={reset}>重置</button>}
+          {!!filterActive && <button onClick={reset}>{msg("重置")}</button>}
         </div>
       )}
       {all.length > 0 && analysis && (
         <>
           <div className="panel ga-summary">
-            <b>{rows.length} 局</b>
+            <b>{msg("{0} 局", rows.length)}</b>
             <span>
-              {stats.wins} 胜 · {stats.losses} 负 · {stats.unsettled} 未定
+              {msg("{0} 胜 · {1} 负 · {2} 未定", stats.wins, stats.losses, stats.unsettled)}
             </span>
             <span>
-              胜率{" "}
+              {msg("胜率")}{" "}
               {q.outcome
-                ? "已限定结果"
+                ? msg("已限定结果")
                 : stats.rate == null
                   ? "—"
                   : stats.rate + "%"}
             </span>
             <span>
-              计时 {stats.timed} 局 ·{" "}
+              {msg("计时 {0} 局 ·", stats.timed)}{" "}
               {stats.timed ? duration(stats.seconds) : "—"}
             </span>
           </div>
@@ -399,15 +393,15 @@ function Collection(a: GenericProps) {
             />
             <section className="panel">
               <div className="row between">
-                <h2>分组战绩</h2>
+                <h2>{msg("分组战绩")}</h2>
                 <select
-                  aria-label="统计维度"
+                  aria-label={msg("统计维度")}
                   value={dim}
                   onChange={(e) => group(e.target.value as Dimension)}
                 >
                   {dimensions.map((k) => (
                     <option value={k} key={k}>
-                      {dimensionLabels[k]}
+                      {msg(dimensionLabels[k])}
                     </option>
                   ))}
                 </select>
@@ -420,14 +414,14 @@ function Collection(a: GenericProps) {
                       change({ selection: { key: dim, value: g.label } })
                     }
                   >
-                    <b>{g.label || "未填写"}</b>
+                    <b>{g.label || msg("未填写")}</b>
                     <span>
-                      {g.wins} 胜 {g.losses} 负
-                      {g.unsettled ? " · " + g.unsettled + " 未定" : ""}
+                      {msg("{0} 胜 {1} 负", g.wins, g.losses)}
+                      {g.unsettled ? msg(" · {0} 未定", g.unsettled) : ""}
                     </span>
                     <strong>
                       {q.outcome
-                        ? g.count + " 局"
+                        ? msg("{0} 局", g.count)
                         : g.rate == null
                           ? "—"
                           : g.rate + "%"}
@@ -435,7 +429,7 @@ function Collection(a: GenericProps) {
                   </button>
                 ))}
               </div>
-              <small>胜率仅统计胜负已知的对局。</small>
+              <small>{msg("胜率仅统计胜负已知的对局。")}</small>
             </section>
           </div>
         </>
@@ -445,17 +439,17 @@ function Collection(a: GenericProps) {
           <div className="row between wrap">
             <h2>
               {top
-                ? "最近对局"
+                ? msg("最近对局")
                 : analysis
-                  ? "统计明细"
+                  ? msg("统计明细")
                   : page === "notes"
-                    ? "收藏与手记"
-                    : "对局记录"}{" "}
+                    ? msg("收藏与手记")
+                    : msg("对局记录")}{" "}
               · {rows.length}
             </h2>
             {top ? (
               <button className="ga-link" onClick={() => a.goto("battles")}>
-                全部对局
+                {msg("全部对局")}
                 <ChevronRight size={15} />
               </button>
             ) : (
@@ -465,13 +459,13 @@ function Collection(a: GenericProps) {
                   disabled={!rows.length}
                   onClick={() =>
                     download(
-                      "对局明细-" + rows.length + ".csv",
+                      msg("对局明细-{0}.csv", rows.length),
                       genericCsv(rows),
                     )
                   }
                 >
                   <Download size={15} />
-                  导出 CSV
+                  {msg("导出 CSV")}
                 </button>
               )
             )}
@@ -479,8 +473,8 @@ function Collection(a: GenericProps) {
           {!rows.length && (
             <p className="muted">
               {filterActive
-                ? "没有符合这些条件的记录。"
-                : "在对局中收藏或添加笔记后，记录会出现在这里。"}
+                ? msg("没有符合这些条件的记录。")
+                : msg("在对局中收藏或添加笔记后，记录会出现在这里。")}
             </p>
           )}
           <div className="ga-list">
@@ -491,15 +485,15 @@ function Collection(a: GenericProps) {
                 onClick={() => a.detail(b.id)}
               >
                 <span className={"ga-out " + b.result}>
-                  {outcomeLabels[b.result]}
+                  {msg(outcomeLabels[b.result])}
                 </span>
                 <span className="ga-title">
-                  <b>{b.title || b.mode || b.stage || "未命名对局"}</b>
+                  <b>{b.title || b.mode || b.stage || msg("未命名对局")}</b>
                   {b.favorite && <Star size={15} fill="currentColor" />}
                   {links.has(b.id) && <Film size={16} />}
                   <small>
                     {[
-                      b.time ? day(b.time) + " " + clock(b.time) : "时间待补",
+                      b.time ? day(b.time) + " " + clock(b.time) : msg("时间待补"),
                       b.title ? b.mode : "",
                       b.mode || b.title ? b.stage : "",
                       b.weapon,
@@ -525,12 +519,12 @@ function Collection(a: GenericProps) {
           </div>
           {!top && limit < rows.length && (
             <button className="btn" onClick={() => show(limit + 30)}>
-              显示更多
+              {msg("显示更多")}
             </button>
           )}
           {!top && page !== "notes" && (
             <small>
-              导出当前筛选内全部记录的时间、模式、场地、角色、结果、分数与时长，不含标题、笔记、标签与媒体。
+              {msg("导出当前筛选内全部记录的时间、模式、场地、角色、结果、分数与时长，不含标题、笔记、标签与媒体。")}
             </small>
           )}
         </section>
@@ -538,9 +532,9 @@ function Collection(a: GenericProps) {
       {page === "notes" && (
         <section className="panel">
           <div className="row between">
-            <h2>媒体书签 · {bookmarks.length}</h2>
+            <h2>{msg("媒体书签 · {0}", bookmarks.length)}</h2>
             <button className="ga-link" onClick={() => a.openMedia()}>
-              打开媒体库
+              {msg("打开媒体库")}
               <ChevronRight size={16} />
             </button>
           </div>
@@ -560,7 +554,7 @@ function Collection(a: GenericProps) {
           ))}
           {!bookmarks.length && (
             <p className="muted">
-              在媒体库给录像打点后，可以从这里直接跳到对应时刻。
+              {msg("在媒体库给录像打点后，可以从这里直接跳到对应时刻。")}
             </p>
           )}
         </section>
@@ -594,7 +588,7 @@ export function GenericEditor(a: EditorProps) {
   const media = a.profile.media.filter((m) =>
     m.links.some((l) => l.battleId === b?.id),
   );
-  const discard = () => !dirty.current || confirm("放弃本次未保存的修改？");
+  const discard = () => !dirty.current || confirm(msg("放弃本次未保存的修改？"));
   // Modal handles Escape in React. Keep the native dialog open if the player declines.
   useEffect(() => {
     const d = form.current?.closest("dialog");
@@ -611,13 +605,13 @@ export function GenericEditor(a: EditorProps) {
       text(name) === "" ? undefined : Number(text(name));
     const sec = text("duration") ? parseClock(text("duration")) : undefined;
     if (sec != null && (!Number.isFinite(sec) || sec <= 0))
-      return fail("时长请填正数秒或分:秒，如 3:25。");
+      return fail(msg("时长请填正数秒或分:秒，如 3:25。"));
     const time = text("time") ? new Date(text("time")).getTime() : undefined;
     if (
       time != null &&
       (!Number.isSafeInteger(time) || Math.abs(time) >= 8.64e15)
     )
-      return fail("请检查开局时间。");
+      return fail(msg("请检查开局时间。"));
     if (
       result === "other" &&
       ![
@@ -632,7 +626,7 @@ export function GenericEditor(a: EditorProps) {
         "tags",
       ].some(text)
     )
-      return fail("请填写标题、比赛信息或笔记，或选择胜负。");
+      return fail(msg("请填写标题、比赛信息或笔记，或选择胜负。"));
     const row: Battle = {
       ...b,
       id: b?.id || crypto.randomUUID(),
@@ -661,13 +655,13 @@ export function GenericEditor(a: EditorProps) {
     };
     a.update(
       (p) => saveRecord(p, row),
-      () => a.notify("已保存对局"),
+      () => a.notify(msg("已保存对局")),
     );
     a.close();
   }
   return (
     <Modal
-      title={b ? "对局详情" : "手记一局"}
+      title={b ? msg("对局详情") : msg("手记一局")}
       close={() => {
         if (discard()) a.close();
       }}
@@ -695,22 +689,22 @@ export function GenericEditor(a: EditorProps) {
             }}
           >
             <Star size={17} fill={favorite ? "currentColor" : "none"} />
-            {favorite ? "已收藏" : "收藏"}
+            {favorite ? msg("已收藏") : msg("收藏")}
           </button>
         </div>
         <div className="ga-fields">
           <label>
-            标题
+            {msg("标题")}
             <input
               autoFocus
               name="title"
               data-guide="match-title"
               defaultValue={b?.title}
-              placeholder="这局最难忘的瞬间"
+              placeholder={msg("这局最难忘的瞬间")}
             />
           </label>
           <label>
-            开局时间
+            {msg("开局时间")}
             <input
               type="datetime-local"
               name="time"
@@ -719,33 +713,33 @@ export function GenericEditor(a: EditorProps) {
             />
           </label>
           <label>
-            时长（秒或分:秒）
+            {msg("时长（秒或分:秒）")}
             <input
               name="duration"
               defaultValue={b?.duration}
-              placeholder="如 05:30"
+              placeholder={msg("如 05:30")}
             />
           </label>
           <label>
-            模式
+            {msg("模式")}
             <input name="mode" defaultValue={b ? b.mode : a.defaults?.mode} />
           </label>
           <label>
-            地图 / 场地
+            {msg("地图 / 场地")}
             <input
               name="stage"
               defaultValue={b ? b.stage : a.defaults?.stage}
             />
           </label>
           <label>
-            角色 / 配置
+            {msg("角色 / 配置")}
             <input
               name="weapon"
               defaultValue={b ? b.weapon : a.defaults?.weapon}
             />
           </label>
           <label>
-            结果
+            {msg("结果")}
             <select
               name="result"
               value={result}
@@ -754,13 +748,13 @@ export function GenericEditor(a: EditorProps) {
                 outcome(e.target.value as Battle["result"]);
               }}
             >
-              <option value="other">未定</option>
-              <option value="win">胜</option>
-              <option value="lose">负</option>
+              <option value="other">{msg("未定")}</option>
+              <option value="win">{msg("胜")}</option>
+              <option value="lose">{msg("负")}</option>
             </select>
           </label>
           <label>
-            我方分数
+            {msg("我方分数")}
             <input
               name="ours"
               type="number"
@@ -771,7 +765,7 @@ export function GenericEditor(a: EditorProps) {
             />
           </label>
           <label>
-            对方分数
+            {msg("对方分数")}
             <input
               name="theirs"
               type="number"
@@ -783,20 +777,20 @@ export function GenericEditor(a: EditorProps) {
           </label>
         </div>
         <label>
-          标签
+          {msg("标签")}
           <input
             name="tags"
             defaultValue={b?.tags?.join(" ")}
-            placeholder="以空格或逗号分隔"
+            placeholder={msg("以空格或逗号分隔")}
           />
         </label>
         <label>
-          笔记
+          {msg("笔记")}
           <textarea
             rows={3}
             name="notes"
             defaultValue={b?.notes}
-            placeholder="哪些做法值得再次尝试？"
+            placeholder={msg("哪些做法值得再次尝试？")}
           />
         </label>
         {b && <HighlightNotes profile={a.profile} battleId={b.id} openHighlight={(id, clip) => {
@@ -808,7 +802,7 @@ export function GenericEditor(a: EditorProps) {
         {b && <ReviewList {...a} target="battle" id={b.id} />}
         {b && (
           <div className="row wrap">
-            <b>关联素材</b>
+            <b>{msg("关联素材")}</b>
             {media.length ? (
               media.map((m) => (
                 <button
@@ -840,7 +834,7 @@ export function GenericEditor(a: EditorProps) {
                   }
                 }}
               >
-                到媒体库关联
+                {msg("到媒体库关联")}
               </button>
             )}
           </div>
@@ -858,9 +852,7 @@ export function GenericEditor(a: EditorProps) {
               onClick={() => {
                 if (
                   confirm(
-                    "删除此对局和笔记，解除 " +
-                      media.length +
-                      " 个素材关联？原始文件和书签会保留。",
+                    msg("删除此对局和笔记，解除 {0} 个素材关联？原始文件和书签会保留。", media.length),
                   )
                 ) {
                   a.update((p) => removeRecord(p, b.id));
@@ -869,7 +861,7 @@ export function GenericEditor(a: EditorProps) {
               }}
             >
               <Trash2 size={15} />
-              删除对局
+              {msg("删除对局")}
             </button>
           )}
           <div className="spacer" />
@@ -880,10 +872,10 @@ export function GenericEditor(a: EditorProps) {
               if (discard()) a.close();
             }}
           >
-            取消
+            {msg("取消")}
           </button>
           <button type="submit" className="btn primary">
-            保存对局
+            {msg("保存对局")}
           </button>
         </div>
       </form>

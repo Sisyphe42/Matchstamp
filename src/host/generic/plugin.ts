@@ -1,3 +1,4 @@
+import { msg } from "../../i18n";
 import { dateKey, grouped, summary } from "../../../sdk/analysis";
 import {
   AdapterRuleError,
@@ -99,7 +100,7 @@ export const genericPlugin = defineGamePlugin({
     entry: "index.js",
   },
   workspace: {
-    recordKinds: [{ id: "battle", label: "对局" }],
+    recordKinds: [{ id: "battle", get label() { return msg("对局|single"); } }],
     search(profile, term, helpers) {
       const q = term.trim().toLowerCase();
       if (!q) return [];
@@ -114,7 +115,7 @@ export const genericPlugin = defineGamePlugin({
         .map((b) => ({
           id: b.id,
           kind: "battle",
-          title: b.title || b.stage || b.mode || "未命名对局",
+          title: b.title || b.stage || b.mode || msg("未命名对局"),
           subtitle: [b.stage, b.weapon].filter(Boolean).join(" · "),
           time: b.time,
           open: () => helpers.openDetail(b.id, "battle"),
@@ -122,7 +123,7 @@ export const genericPlugin = defineGamePlugin({
     },
   },
   ai: {
-    weaponLabel: "角色或装备",
+    get weaponLabel() { return msg("角色或装备"); },
     hasRichHudAnalysis: false,
     supportsKind: (k) => k === "battle",
     supportsOpenTarget: () => false,
@@ -275,7 +276,7 @@ export const genericPlugin = defineGamePlugin({
       return p.battles
         .map((b) => ({
           subject: { kind: "battle", id: b.id },
-          label: "对局 · " + (b.title || b.stage || b.mode || "手记"),
+          label: msg("对局 · ") + (b.title || b.stage || b.mode || msg("手记")),
           time: b.time,
         }))
         .sort((a, b) => (b.time ?? 0) - (a.time ?? 0))
@@ -288,22 +289,22 @@ export const genericPlugin = defineGamePlugin({
         if (value != null && value !== "")
           facts.push(name + " " + String(value));
       };
-      add("角色或装备", row.weapon);
-      add("时长（秒）", row.duration);
-      add("我方成绩", row.ours);
-      add("对手成绩", row.theirs);
-      add("纯击倒", row.kills);
-      add("助攻", row.assists);
-      add("阵亡", row.deaths);
-      add("特殊武器使用次数", row.specials);
-      add("涂地量", row.ink);
-      if (row.ko != null) add("KO", row.ko ? "是" : "否");
+      add(msg("角色或装备"), row.weapon);
+      add(msg("时长（秒）"), row.duration);
+      add(msg("我方成绩"), row.ours);
+      add(msg("对手成绩"), row.theirs);
+      add(msg("纯击倒"), row.kills);
+      add(msg("助攻"), row.assists);
+      add(msg("阵亡"), row.deaths);
+      add(msg("特殊武器使用次数"), row.specials);
+      add(msg("涂地量"), row.ink);
+      if (row.ko != null) add("KO", row.ko ? msg("是") : msg("否"));
       return facts;
     },
     recentFacts(totals) {
       return [
-        "本档案最近 " + totals.count + " 场对局",
-        "有效胜负 " + totals.wins + " 胜 " + totals.losses + " 负",
+        msg("本档案最近 {0} 场对局", String(totals.count)),
+        msg("有效胜负 {0} 胜 {1} 负", String(totals.wins), String(totals.losses)),
       ];
     },
   },

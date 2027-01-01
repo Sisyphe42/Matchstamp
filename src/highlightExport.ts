@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { ready, withVideo } from "./videoFrames";
 import { spanError } from "./mediaCore";
 
@@ -80,13 +81,13 @@ function paintUntil(
     }
     const timer = setInterval(() => {
       if (video.error || performance.now() - last > 15000)
-        finish(new Error("录像播放中断，请检查文件并保持此页可见。"));
+        finish(new Error(msg("录像播放中断，请检查文件并保持此页可见。")));
     }, 500);
     function tick() {
       if (video.currentTime >= end || video.ended) {
         finish(
           video.currentTime + 0.05 < end
-            ? new Error("录像提前结束，请核对时间范围。")
+            ? new Error(msg("录像提前结束，请核对时间范围。"))
             : undefined,
         );
         return;
@@ -118,16 +119,18 @@ export async function exportHighlights(
 ) {
   const mimeType = exportType(sound);
   if (!mimeType || !ranges.length)
-    throw new Error("浏览器不支持此导出格式，请用新版 Edge 或 Chrome。");
+    throw new Error(msg("浏览器不支持此导出格式，请用新版 Edge 或 Chrome。"));
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d", { alpha: false });
-  if (!ctx) throw new Error("无法创建视频画布。");
+  if (!ctx) throw new Error(msg("无法创建视频画布。"));
   const controller = new AbortController();
   const { signal } = controller;
   const stop = () => controller.abort(cancel.reason);
   const onVisibility = () => {
     if (document.hidden)
-      controller.abort(new Error("页面转入后台，已停止导出。请保持窗口可见。"));
+      controller.abort(
+        new Error(msg("页面转入后台，已停止导出。请保持窗口可见。")),
+      );
   };
   const audio = sound ? new AudioContext() : undefined;
   const out = audio?.createMediaStreamDestination();
@@ -169,7 +172,9 @@ export async function exportHighlights(
             if (e.data.size) parts.push(e.data);
           };
           recorder.onerror = () =>
-            controller.abort(new Error("浏览器编码失败，请缩短片段后重试。"));
+            controller.abort(
+              new Error(msg("浏览器编码失败，请缩短片段后重试。")),
+            );
         }
         const factor = Math.min(canvas.width / w, canvas.height / h);
         const source = audio?.createMediaElementSource(video);
@@ -210,10 +215,10 @@ export async function exportHighlights(
     }
     signal.throwIfAborted();
     const encoder = recorder as MediaRecorder | undefined;
-    if (!encoder) throw new Error("未生成录像。");
+    if (!encoder) throw new Error(msg("未生成录像。"));
     await new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(
-        () => reject(new Error("结束编码超时。")),
+        () => reject(new Error(msg("结束编码超时。"))),
         15000,
       );
       encoder.onstop = () => {
@@ -224,7 +229,7 @@ export async function exportHighlights(
     });
     signal.throwIfAborted();
     if (!parts.length)
-      throw new Error("未生成录像，请核对范围或使用更长的片段。");
+      throw new Error(msg("未生成录像，请核对范围或使用更长的片段。"));
     report(100);
     return finishWebM(new Blob(parts, { type: "video/webm" }), total);
   } finally {

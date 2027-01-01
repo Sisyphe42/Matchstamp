@@ -5,6 +5,11 @@ import { getLanguage, hostLabel, msg, setLanguage, subscribeLanguage } from "../
 import { pages, pageLabel } from "../src/pages";
 import { storageError } from "../src/storage";
 import { VaultOpenError } from "../src/host/vault/open";
+import { clipTitle, cueEvidence, cueTitle } from "../src/highlights";
+import { appCourse } from "../src/tourSteps";
+import { blank, backup } from "../src/core";
+import { genericCsv } from "../src/genericCore";
+import type { Highlight } from "../src/model";
 
 test("app catalogs preserve placeholders and ship with the web build", () => {
   const ignore = readFileSync(".vercelignore", "utf8").split(/\r?\n/);
@@ -88,4 +93,43 @@ test("app language follows same-origin changes and survives unavailable storage"
   dispatch(key);
   assert.equal(getLanguage(), "en");
   assert.deepEqual(changes, ["en", "zh-CN", "en", "zh-CN", "en"]);
+});
+
+test("app lessons and media cues change language without rewriting records", (t) => {
+  t.after(() => setLanguage("zh-CN"));
+  const profile = blank("我的档案");
+  const cue = {
+    kind: "cut",
+    title: "画面切换",
+    evidence: "画面变化线索，需要人工核对",
+    time: 4,
+  } as const;
+  const h: Highlight = {
+    id: "draft:1", start: 1, end: 8, title: cue.title, triggers: [cue],
+    state: "pending", source: "local",
+  };
+  profile.media.push({
+    id: "video", name: "录像", kind: "video", duration: 10,
+    marks: [], links: [], highlightSignals: [cue],
+  });
+  const before = backup(profile);
+  const steps = appCourse.map(({ id, target, scene }) => ({ id, target, scene }));
+  const first = appCourse[0];
+  assert.equal(first.title, "先打开游戏库");
+  setLanguage("en");
+  assert.equal(first.title, "Open the game library");
+  for (const step of appCourse)
+    for (const text of [step.title, step.text, step.chapter, step.next ?? ""])
+      assert.doesNotMatch(text, /\p{Script=Han}/u);
+  assert.deepEqual(appCourse.map(({ id, target, scene }) => ({ id, target, scene })), steps);
+  assert.match(genericCsv([]), /Start time \(UTC\)/);
+  assert.equal(cueTitle(cue), "Scene change");
+  assert.equal(clipTitle(h), "Scene change");
+  assert.equal(clipTitle({ ...h, state: "accepted" }), cue.title);
+  assert.equal(cueTitle({ ...cue, kind: "bookmark" }), cue.title);
+  assert.equal(cueEvidence({ ...cue, kind: "review" }), cue.evidence);
+  assert.equal(backup(profile), before);
+  setLanguage("zh-CN");
+  assert.equal(clipTitle(h), cue.title);
+  assert.equal(first.title, "先打开游戏库");
 });

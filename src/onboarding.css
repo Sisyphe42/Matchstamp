@@ -72,6 +72,26 @@
 .guideGreeting {
   padding-block: 16px;
 }
+.guideHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.languageShortcut {
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 32px;
+  min-width: 84px;
+  padding: 4px;
+}
+.languageShortcut:hover,
+.languageShortcut:focus-visible {
+  color: var(--ink);
+  background: var(--hover);
+}
 .guideGreeting h2 {
   font-size: 21px;
   letter-spacing: -0.03em;

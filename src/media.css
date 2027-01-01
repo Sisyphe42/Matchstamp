@@ -125,6 +125,14 @@
   padding: 8px 4px;
   white-space: nowrap;
 }
+@media (min-width: 961px) {
+  .ml-import {
+    flex-wrap: wrap;
+  }
+  .ml-import .btn {
+    flex: 1 0 auto;
+  }
+}
 .ml-web-help {
   grid-column: 1 / -1;
   font-size: 12px;

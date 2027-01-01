@@ -1,3 +1,5 @@
+import { msg } from "./i18n";
+import { LanguageShortcut } from "./i18n/LanguageSelect";
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { ArrowUpRight, Check, Gamepad2, Play, X } from "lucide-react";
 import type { GamePluginModule, GuideCourse } from "../sdk/v3";
@@ -24,8 +26,8 @@ type Course = {
 
 const app: Course = {
   id: "app",
-  title: titles.app,
-  summary: "档案、手记、高光与复盘",
+  get title() { return titles.app; },
+  get summary() { return msg("档案、手记、高光与复盘"); },
   steps: appCourse,
   legacySteps: ["games", "media", "backup"],
 };
@@ -65,6 +67,7 @@ type Options = {
   enter: (course: Guide, step: Lesson, sameCourse: boolean) => void;
   exit: (destination?: Destination) => void;
   closeSearch: () => void;
+  notify: (text: string) => void;
 };
 type Progress = { status: "pending" | "hidden" | "done"; step: string };
 const key = (id: Guide) => "matchreel-onboarding:" + id;
@@ -113,6 +116,7 @@ export function useOnboarding({
   enter,
   exit,
   closeSearch,
+  notify,
 }: Options) {
   const moduleCourse = activePlugin?.onboarding?.courses?.[0];
   const game = useMemo(
@@ -172,8 +176,9 @@ export function useOnboarding({
     const { status, step } = current(course);
     const index = steps.findIndex((s) => s.id === step);
     const done = status === "done" && !index;
-    const resume = id === "app" ? "继续 " : "继续";
-    const label = index ? resume + title : title;
+    const label = index
+      ? msg(id === "app" ? "继续 {0}" : "继续{0}", title)
+      : title;
     return (
       <button
         key={id}
@@ -198,7 +203,7 @@ export function useOnboarding({
             {index
               ? index + 1 + " / " + steps.length + " · " + steps[index].chapter
               : done
-                ? "已完成 · 重新练习"
+                ? msg("已完成 · 重新练习")
                 : summary}
           </small>
         </span>
@@ -207,22 +212,25 @@ export function useOnboarding({
     );
   }
   const welcome = !active && pending.length > 0 && (
-    <section className="guideWelcome" aria-label="入门指南">
+    <section className="guideWelcome" aria-label={msg("入门指南")}>
       <Filmstrip />
       <div className="guideGreeting">
-        <h2>
-          {pending.some((c) => current(c).step !== start(c))
-            ? "继续上次的练习"
-            : "选择入门练习"}
-        </h2>
-        <p>在临时档案里练习，不影响个人记录。</p>
+        <div className="guideHeading">
+          <h2>
+            {pending.some((c) => current(c).step !== start(c))
+              ? msg("继续上次的练习")
+              : msg("选择入门练习")}
+          </h2>
+          <LanguageShortcut notify={notify} />
+        </div>
+        <p>{msg("在临时档案里练习，不影响个人记录。")}</p>
       </div>
       <div className="guideChoices">{pending.map(entry)}</div>
       <button
         className="guideDismiss"
         type="button"
-        aria-label="收起入门指南"
-        title="收起后可在「资料与设置」中继续"
+        aria-label={msg("收起入门指南")}
+        title={msg("收起后可在「资料与设置」中继续")}
         onClick={() => {
           pending.forEach((c) =>
             save(c.id, { ...current(c), status: "hidden" }),
@@ -273,7 +281,7 @@ export function useOnboarding({
         actions={
           guide === "app" ? (
             <>
-              {action("backup", "查看备份与恢复")}
+              {action("backup", msg("查看备份与恢复"))}
               {game && (
                 <button
                   type="button"
@@ -297,7 +305,7 @@ export function useOnboarding({
               exit={(dest) => leave("done", dest)}
             />
           ) : (
-            action("manual", "手记一局")
+            action("manual", msg("手记一局"))
           )
         }
       />

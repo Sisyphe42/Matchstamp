@@ -1,3 +1,4 @@
+import { getLanguage, msg } from "./i18n";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { Lesson } from "./tourSteps";
 import { describe, hit, keyboardTargets, visible } from "./tourTargets";
@@ -16,6 +17,7 @@ export function useTourInput(
   menu: boolean,
   events: Events,
 ) {
+  const language = getLanguage();
   const [tip, setTip] = useState("");
   const [warning, warn] = useState("");
   const [ready, setReady] = useState(false);
@@ -122,12 +124,12 @@ export function useTourInput(
       setReady(filled && (!search || results));
       setTip(
         !filled
-          ? "在高亮输入框内输入文字"
+          ? msg("在高亮输入框内输入文字")
           : search
             ? results
-              ? "找到了匹配项，按回车继续"
-              : "没有匹配项，试试「推进」"
-            : "按回车，或直接保存到练习档案",
+              ? msg("找到了匹配项，按回车继续")
+              : msg("没有匹配项，试试「推进」")
+            : msg("按回车，或直接保存到练习档案"),
       );
     }
     function submit(e: Event) {
@@ -153,7 +155,7 @@ export function useTourInput(
       }
       if (!inCard(e.target as Element)) {
         block(e);
-        if (writing) hint("先给这条记录写个标题");
+        if (writing) hint(msg("先给这条记录写个标题"));
       }
     }
     function guard(e: Event) {
@@ -184,12 +186,12 @@ export function useTourInput(
         if (!item) return;
         if (step.action === "loss" && !item.classList.contains("lose")) {
           block(e);
-          hint("这是胜局。试试标着「负」的格子。");
+          hint(msg("这是胜局。试试标着「负」的格子。"));
         } else if (
           step.action === "wave" &&
           Number(item.dataset.delivered) >= Number(item.dataset.quota)
         ) {
-          hint("这波已经达标了。找交付量低于配额的一行。");
+          hint(msg("这波已经达标了。找交付量低于配额的一行。"));
         } else if (
           !text &&
           ![
@@ -212,8 +214,8 @@ export function useTourInput(
           reveal(anchor);
           hint(
             step.action === "finish"
-              ? "选一个入口，或点击完成"
-              : "跟着箭头，试试高亮的区域",
+              ? msg("选一个入口，或点击完成")
+              : msg("跟着箭头，试试高亮的区域"),
           );
         }
       }
@@ -228,15 +230,15 @@ export function useTourInput(
         return;
       if (step.action === "period" && e.type === "change") {
         if ((e.target as HTMLSelectElement).value === "all") advance();
-        else hint("要比较不同日期，请选「全部日期」");
+        else hint(msg("要比较不同日期，请选「全部日期」"));
       }
       if (step.action === "select" && e.type === "change") {
         if ((e.target as HTMLSelectElement).value) advance();
-        else hint("选一个默认值继续练习");
+        else hint(msg("选一个默认值继续练习"));
       }
       if (step.action === "rotation-mode" && e.type === "change") {
         if ((e.target as HTMLSelectElement).value === "event") advance();
-        else hint("选择「活动比赛」查看多场次时间轴");
+        else hint(msg("选择「活动比赛」查看多场次时间轴"));
       }
       if (text && e.type === "input") {
         if (search) setReady(false);
@@ -281,7 +283,7 @@ export function useTourInput(
         block(e);
         if (menu) return;
         if (step.id === "search") anchor?.click();
-        else hint("到搜索步骤时再试 Ctrl + K");
+        else hint(msg("到搜索步骤时再试 Ctrl + K"));
         return;
       }
       if (menu || !anchor) return;
@@ -318,7 +320,7 @@ export function useTourInput(
         )
           advance();
         else if (writing) field?.form?.requestSubmit();
-        else hint("试着输入「推进」再继续");
+        else hint(msg("试着输入「推进」再继续"));
       }
       if (step.action === "wave" && (e.key === "Enter" || e.key === " ")) {
         block(e);
@@ -377,7 +379,7 @@ export function useTourInput(
       if (description) described?.setAttribute("aria-describedby", description);
       else described?.removeAttribute("aria-describedby");
     };
-  }, [layer, anchor, step, menu, text, field, search, writing]);
+  }, [layer, anchor, step, menu, text, field, search, writing, language]);
   return {
     tip: warning || tip,
     warning: !!warning,

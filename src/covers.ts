@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import type { GameCover } from "./model";
 
 const mime = "data:image/webp;base64,";
@@ -84,7 +85,7 @@ export function isCover(value: unknown): value is GameCover {
 // Opaque canvas output in Chromium includes an sRGB profile. Store just the
 // VP8 frame in a simple WebP container with its exact length.
 function singleFrame(url: string) {
-  if (!url.startsWith(mime)) throw Error("当前浏览器不支持 WebP 封面。");
+  if (!url.startsWith(mime)) throw Error(msg("当前浏览器不支持 WebP 封面。"));
   const image = atob(url.slice(mime.length));
   const word = (i: number) =>
     image.charCodeAt(i) +
@@ -109,21 +110,22 @@ function singleFrame(url: string) {
     }
     i = next;
   }
-  throw Error(decodeError);
+  throw Error(msg(decodeError));
 }
 
 export async function readCover(file: File): Promise<GameCover> {
-  if (file.size > 10 * 1024 * 1024) throw Error("请选择 10 MB 以内的封面。");
+  if (file.size > 10 * 1024 * 1024)
+    throw Error(msg("请选择 10 MB 以内的封面。"));
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!staticImage(bytes, file.type)) throw Error(decodeError);
+  if (!staticImage(bytes, file.type)) throw Error(msg(decodeError));
   const image = await createImageBitmap(file).catch(() => {
-    throw Error(decodeError);
+    throw Error(msg(decodeError));
   });
   try {
     const { width, height } = image;
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d", { alpha: false });
-    if (!ctx) throw Error(decodeError);
+    if (!ctx) throw Error(msg(decodeError));
     const ratio = Math.min(1, maxSide / Math.max(width, height));
     for (const scale of [ratio, ratio * 0.72, ratio * 0.48]) {
       canvas.width = Math.max(1, Math.round(width * scale));
@@ -136,7 +138,7 @@ export async function readCover(file: File): Promise<GameCover> {
       const cover = { data, x: 50, y: 50 };
       if (data && isCover(cover)) return cover;
     }
-    throw Error("封面过大，请选用尺寸更小的图片。");
+    throw Error(msg("封面过大，请选用尺寸更小的图片。"));
   } finally {
     image.close();
   }

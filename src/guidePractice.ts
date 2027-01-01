@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import { blank } from "./core";
 import { gameId } from "./games";
 import { getRegisteredPlugin } from "./host/registry/builtins";
@@ -13,14 +14,14 @@ export function practiceVault(original: Profile, guide: Guide): Vault {
   if (custom?.createPracticeVault) {
     return custom.createPracticeVault(original, guide) as Vault;
   }
-  const p = blank("练习档案");
+  const p = blank(msg("练习档案"));
   p.demo = false;
   p.game = original.game && structuredClone(original.game);
   const now = Date.now();
   p.battles = [
     {
       id: "practice",
-      title: "推进时机",
+      title: msg("推进时机"),
       time: now - 3600_000,
       source: "手录",
       result: "win",
@@ -35,17 +36,17 @@ export function practiceVault(original: Profile, guide: Guide): Vault {
     {
       id: "practice-media",
       kind: "video",
-      name: "关键时刻 · 练习时间轴",
+      name: msg("关键时刻 · 练习时间轴"),
       fingerprint: "practice-video",
       duration: 240,
       position: 35,
-      notes: "拖动时间轴，标记值得复盘的时刻。",
+      notes: msg("拖动时间轴，标记值得复盘的时刻。"),
       links: [{ battleId: "practice", start: 0, end: 240 }],
       marks: [
         {
           id: "practice-mark-1",
           time: 120,
-          title: "首轮推进",
+          title: msg("首轮推进"),
           notes: "",
         },
       ],
@@ -53,19 +54,19 @@ export function practiceVault(original: Profile, guide: Guide): Vault {
         {
           kind: "cut",
           time: 140,
-          title: "关键切换",
-          evidence: "练习时间轴示例线索",
+          title: msg("关键切换"),
+          evidence: msg("练习时间轴示例线索"),
         },
       ],
     },
   ];
-  const other = { ...blank("另一份档案"), game: p.game };
+  const other = { ...blank(msg("另一份档案")), game: p.game };
   return { current: p.id, profiles: [p, other], rev: 0 };
 }
 
 export function practiceAcceptedHighlight(profile: Profile): Highlight {
   const trigger = profile.media[0]?.highlightSignals?.[0];
-  const title = trigger?.title ?? "关键切换";
+  const title = trigger?.title ?? msg("关键切换");
   return {
     id: "practice-clip-1",
     revision: "practice-rev-1",
@@ -79,7 +80,7 @@ export function practiceAcceptedHighlight(profile: Profile): Highlight {
         kind: "cut",
         time: 140,
         title,
-        evidence: "练习时间轴示例线索",
+        evidence: msg("练习时间轴示例线索"),
       },
     ],
   };

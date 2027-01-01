@@ -89,8 +89,8 @@
     padding-inline: 6px;
   }
 }
-@media (max-width: 414px) {
-  .desk .toolbar[data-page="settings"]:has(.pageHelpToggle) {
+@media (max-width: 540px) {
+  .desk .toolbar:is([data-page="settings"]:has(.pageHelpToggle), :lang(en):has(.search)) {
     display: grid;
     grid-template-columns: minmax(max-content, 1.5fr) 1fr 0.8fr;
     gap: 8px;

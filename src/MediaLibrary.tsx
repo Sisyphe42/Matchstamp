@@ -1,3 +1,4 @@
+import { getLanguage, msg } from "./i18n";
 import { countExternalMediaRefs } from "./mediaRefs";
 import { ReviewList } from "./ReviewList";
 import { removeReviews, reviewsFor } from "./reviews";
@@ -84,7 +85,7 @@ const label = (b: Battle, formatMode?: (mode: string) => string) =>
     b.title || b.stage,
     b.mode && (formatMode ? formatMode(b.mode) : b.mode),
     b.weapon,
-    b.time ? new Date(b.time).toLocaleString("zh-CN") : "",
+    b.time ? new Date(b.time).toLocaleString(getLanguage()) : "",
     b.id.slice(-5),
   ]
     .filter(Boolean)
@@ -202,10 +203,10 @@ function Library(props: Props) {
           select((previous) => additions[0]?.id ?? previous);
         }
         setCredits(credits);
-        if (failed) notify("部分演示录像无法读取，请检查本地文件");
+        if (failed) notify(msg("部分演示录像无法读取，请检查本地文件"));
       })
       .catch(() => {
-        if (!signal.aborted) notify("演示录像读取失败，请检查本地文件");
+        if (!signal.aborted) notify(msg("演示录像读取失败，请检查本地文件"));
       })
       .finally(() => {
         if (!signal.aborted) setLoadingFilms(false);
@@ -233,14 +234,14 @@ function Library(props: Props) {
       const fp = await fingerprint(file);
       if (!current || localFiles.has(key)) return;
       if (fp !== media.fingerprint) {
-        notify("原文件内容变化，请手动重连并核对时间轴");
+        notify(msg("原文件内容变化，请手动重连并核对时间轴"));
         return;
       }
       localFiles.set(key, file);
       refresh((x) => x + 1);
     };
     void restore().catch(() => {
-      if (current) notify("未找到原文件，请手动重连");
+      if (current) notify(msg("未找到原文件，请手动重连"));
     });
     return () => {
       current = false;
@@ -279,7 +280,7 @@ function Library(props: Props) {
         if (
           changed &&
           !confirm(
-            "文件大小或抽样指纹不同。继续会替换原文件引用并取消手动校时，保留书签、高光与对局区间。请逐段核查。",
+            msg("文件大小或抽样指纹不同。继续会替换原文件引用并取消手动校时，保留书签、高光与对局区间。请逐段核查。"),
           )
         )
           return;
@@ -329,13 +330,13 @@ function Library(props: Props) {
       notify(
         (first
           ? (additions.length
-              ? "新增 " + additions.length + " 份素材"
-              : "已重新连接") + (persistent ? "" : "。下次打开可能需要重选文件")
+              ? msg("新增 {0} 份素材", additions.length)
+              : msg("已重新连接")) + (persistent ? "" : msg("。下次打开可能需要重选文件"))
           : "") +
-          (skipped ? " 已跳过 " + skipped + " 个格式不符或无法读取的文件" : ""),
+          (skipped ? msg(" 已跳过 {0} 个格式不符或无法读取的文件", skipped) : ""),
       );
     } catch {
-      notify("读取失败，请检查文件是否可访问，再重试");
+      notify(msg("读取失败，请检查文件是否可访问，再重试"));
     } finally {
       if (active.current) setBusy(false);
     }
@@ -354,7 +355,7 @@ function Library(props: Props) {
         multiple: !old,
         types: [
           {
-            description: "录像与截图",
+            description: msg("录像与截图"),
             accept: {
               "video/*": [".mp4", ".m4v", ".mov", ".webm", ".mkv"],
               "image/*": [
@@ -428,7 +429,7 @@ function Library(props: Props) {
   if (loadingFilms)
     return (
       <div className="panel" role="status">
-        正在读取本地录像…
+        {msg("正在读取本地录像…")}
       </div>
     );
   return (
@@ -459,9 +460,9 @@ function Library(props: Props) {
             );
         }}
       />
-      <div className="hl-switch" role="group" aria-label="媒体视图">
-        <button aria-pressed={!highlights} onClick={() => showHighlights(undefined)}><Film size={16}/>素材库</button>
-        <button data-guide="highlights" aria-pressed={!!highlights} onClick={() => showHighlights({})}><Clapperboard size={16}/>高光片段</button>
+      <div className="hl-switch" role="group" aria-label={msg("媒体视图")}>
+        <button aria-pressed={!highlights} onClick={() => showHighlights(undefined)}><Film size={16}/>{msg("素材库")}</button>
+        <button data-guide="highlights" aria-pressed={!!highlights} onClick={() => showHighlights({})}><Clapperboard size={16}/>{msg("高光片段")}</button>
       </div>
       {highlights ? <Highlights
         {...props}
@@ -473,20 +474,20 @@ function Library(props: Props) {
       /> : <div className="ml-grid">
         <div className="panel ml-browser">
           <div className="ml-collection">
-            <h3>素材库</h3>
+            <h3>{msg("素材库")}</h3>
             <label className="ml-filter">
               <ListFilter size={16} aria-hidden />
               <select
-                aria-label="筛选媒体"
+                aria-label={msg("筛选媒体")}
                 value={kind}
                 onChange={(e) => setKind(e.target.value)}
               >
-                <option value="all">全部素材 · {p.media.length}</option>
-                <option value="video">录像</option>
-                <option value="image">截图</option>
-                <option value="code">回放码</option>
-                <option value="loose">待关联</option>
-                <option value="offline">未连接</option>
+                <option value="all">{msg("全部素材 · {0}", p.media.length)}</option>
+                <option value="video">{msg("录像")}</option>
+                <option value="image">{msg("截图")}</option>
+                <option value="code">{msg("回放码")}</option>
+                <option value="loose">{msg("待关联")}</option>
+                <option value="offline">{msg("未连接")}</option>
               </select>
             </label>
           </div>
@@ -494,8 +495,8 @@ function Library(props: Props) {
             <Search aria-hidden size={15} />
             <input
               type="search"
-              placeholder="搜索素材"
-              aria-label="搜索素材"
+              placeholder={msg("搜索素材")}
+              aria-label={msg("搜索素材")}
               value={search}
               onChange={(e) => filter(e.target.value)}
             />
@@ -505,33 +506,33 @@ function Library(props: Props) {
               className="btn primary"
               disabled={busy}
               onClick={() => choose()}
-              aria-label={busy ? "正在读取…" : "打开录像或截图"}
-              title="打开录像或截图"
+              aria-label={busy ? msg("正在读取…") : msg("打开录像或截图")}
+              title={msg("打开录像或截图")}
             >
               <FolderOpen />
-              <span>{busy ? "正在读取…" : "打开素材"}</span>
+              <span>{busy ? msg("正在读取…") : msg("打开素材")}</span>
             </button>
             <button
               className="btn"
               onClick={() => setCode("")}
-              aria-label="记回放码"
-              title="记回放码"
+              aria-label={msg("记回放码")}
+              title={msg("记回放码")}
             >
               <Ticket />
-              <span>记回放码</span>
+              <span>{msg("记回放码")}</span>
             </button>
           </div>
           {import.meta.env.MODE === "web" && !props.practice && (
             <details className="ml-web-help">
-              <summary>视频在本机解析，原片不会上传</summary>
+              <summary>{msg("视频在本机解析，原片不会上传")}</summary>
               <p>
-                点「打开素材」选择录像，或直接拖入文件。浏览器需要文件授权，不能只填磁盘路径。
+                {msg("点「打开素材」选择录像，或直接拖入文件。浏览器需要文件授权，不能只填磁盘路径。")}
               </p>
               <p>
-                在播放器中点「解析视频」。离开媒体页或刷新后需重新解析。书签和对局关联会保留，备份不含原片。
+                {msg("在播放器中点「解析视频」。离开媒体页或刷新后需重新解析。书签和对局关联会保留，备份不含原片。")}
               </p>
               <p>
-                浏览器保留授权时会尝试自动连接。若显示「未连接」，请重新授权或点「重连原文件」。
+                {msg("浏览器保留授权时会尝试自动连接。若显示「未连接」，请重新授权或点「重连原文件」。")}
               </p>
             </details>
           )}
@@ -550,7 +551,7 @@ function Library(props: Props) {
                       id,
                       kind: "code",
                       code: v,
-                      name: "主机回放 " + v.slice(-4),
+                      name: msg("主机回放 {0}", v.slice(-4)),
                       marks: [],
                       links: [],
                     });
@@ -565,25 +566,25 @@ function Library(props: Props) {
                 autoFocus
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                aria-label="回放码"
-                placeholder="输入回放码，在主机内查看"
+                aria-label={msg("回放码")}
+                placeholder={msg("输入回放码，在主机内查看")}
                 maxLength={80}
               />
               <button className="btn primary" disabled={!code.trim()}>
-                保存回放码
+                {msg("保存回放码")}
               </button>
               <button
                 type="button"
                 className="btn"
                 onClick={() => setCode(null)}
               >
-                取消
+                {msg("取消")}
               </button>
             </form>
           )}
           {p.media.length > 0 && (
-            <nav className="ml-list" aria-label="素材列表">
-              {!visible.length && <p>没有匹配的素材</p>}
+            <nav className="ml-list" aria-label={msg("素材列表")}>
+              {!visible.length && <p>{msg("没有匹配的素材")}</p>}
               {visible.slice(0, limit).map((m) => {
                 const Icon = icons[m.kind];
                 return (
@@ -598,24 +599,27 @@ function Library(props: Props) {
                       <b>{m.name}</b>
                       <small>
                         {m.kind === "code"
-                          ? "仅索引"
+                          ? msg("仅索引")
                           : mediaStatus(p.id, m.id) === "error"
-                            ? "读取失败"
+                            ? msg("读取失败")
                             : localFiles.has(mediaKey(p.id, m.id))
                               ? m.duration
                                 ? clock(Math.floor(m.duration))
-                                : "已连接"
-                              : "未连接"}{" "}
-                        · {new Set(m.links.map((l) => l.battleId)).size +
-                          (linkedByMedia.get(m.id)?.length ?? 0)} 局 ·{" "}
-                        {m.marks.length} 标记
+                                : msg("已连接")
+                              : msg("未连接")}{" "}
+                        {msg(
+                          "· {0} 局 · {1} 标记",
+                          new Set(m.links.map((l) => l.battleId)).size +
+                            (linkedByMedia.get(m.id)?.length ?? 0),
+                          m.marks.length,
+                        )}
                       </small>
                     </span>
                   </button>
                 );
               })}
               {visible.length > limit && (
-                <button onClick={() => more(limit + 60)}>更多素材</button>
+                <button onClick={() => more(limit + 60)}>{msg("更多素材")}</button>
               )}
             </nav>
           )}
@@ -623,13 +627,13 @@ function Library(props: Props) {
         {p.media.length === 0 ? (
           <div className="panel ml-empty">
             <Film size={38} />
-            <h3>把录像或截图拖到这里</h3>
+            <h3>{msg("把录像或截图拖到这里")}</h3>
             <p>
               {import.meta.env.MODE === "web"
-                ? "选好录像后，点播放器里的「解析视频」查看时间轴事件。"
-                : "打开素材后，可在时间轴上打书签、截取片段或关联对局。"}
+                ? msg("选好录像后，点播放器里的「解析视频」查看时间轴事件。")
+                : msg("打开素材后，可在时间轴上打书签、截取片段或关联对局。")}
             </p>
-            <p className="muted">仅在本机引用原文件，推荐 MP4 / H.264。</p>
+            <p className="muted">{msg("仅在本机引用原文件，推荐 MP4 / H.264。")}</p>
           </div>
         ) : media && key && visible.some((m) => m.id === selected) ? (
           <Editor
@@ -653,9 +657,9 @@ function Library(props: Props) {
                           [{ file: await handle.getFile(), handle }],
                           media,
                         );
-                      else notify("尚未授权，可手动重连");
+                      else notify(msg("尚未授权，可手动重连"));
                     } catch {
-                      notify("文件不可访问，请手动重连");
+                      notify(msg("文件不可访问，请手动重连"));
                     }
                   }
                 : undefined
@@ -664,22 +668,20 @@ function Library(props: Props) {
               const externalRefs = countExternalMediaRefs(p, media.id);
               if (externalRefs > 0 && !linker?.detachMedia) {
                 notify(
-                  "当前游戏插件缺少关联解除能力，暂不可移除仍被扩展记录引用的素材",
+                  msg("当前游戏插件缺少关联解除能力，暂不可移除仍被扩展记录引用的素材"),
                 );
                 return;
               }
               const warning = linker?.detachWarning?.(p, media.id) ?? "";
               if (
                 !confirm(
-                  "从本档案移除该素材、" +
-                    media.marks.length +
-                    " 条标记、" +
-                    (media.highlights?.length ?? 0) +
-                    " 条高光及 " +
-                    (media.links.length + linkedItems.length) +
-                    " 处关联？" +
-                    warning +
-                    "保留外部原片和对局。",
+                  msg(
+                    "从本档案移除该素材、{0} 条标记、{1} 条高光及 {2} 处关联？{3}保留外部原片和对局。",
+                    media.marks.length,
+                    media.highlights?.length ?? 0,
+                    media.links.length + linkedItems.length,
+                    warning,
+                  ),
                 )
               )
                 return;
@@ -700,11 +702,11 @@ function Library(props: Props) {
                 },
                 () => {
                   if (blocked) {
-                    notify("关联记录解除失败，已保留该素材以防破坏档案");
+                    notify(msg("关联记录解除失败，已保留该素材以防破坏档案"));
                     return;
                   }
                   void forgetMedia(p.id, media.id).catch(() =>
-                    notify("本机的文件授权缓存清理失败"),
+                    notify(msg("本机的文件授权缓存清理失败")),
                   );
                 },
               );
@@ -714,7 +716,7 @@ function Library(props: Props) {
             }}
           />
         ) : (
-          <div className="panel ml-empty">请选择一份素材</div>
+          <div className="panel ml-empty">{msg("请选择一份素材")}</div>
         )}
       </div>}
     </div>
@@ -772,6 +774,7 @@ function Editor({
   const analysis =
     url && file && isVideo ? resolveAnalysis(file, currentGameId) : undefined;
   const scan = useScan(analysis)?.result;
+  const language = getLanguage();
   const cues = useMemo(
     () =>
       collectCues(
@@ -779,7 +782,7 @@ function Editor({
         scan,
         (id) => {
           const battle = byId.get(id);
-          return battle ? label(battle, formatMode) : "关联记录已移除";
+          return battle ? label(battle, formatMode) : msg("关联记录已移除");
         },
         linkedItems.flatMap((item) =>
           item.time == null
@@ -789,6 +792,7 @@ function Editor({
         reviewsFor(p, "media", m.id),
       ),
     [
+      language,
       m.duration,
       m.links,
       m.marks,
@@ -859,7 +863,7 @@ function Editor({
   function startPlayback(v: HTMLVideoElement) {
     void v.play().catch((error) => {
       if (v === video.current && error.name !== "AbortError")
-        notify("浏览器未能开始播放，请点击播放器继续");
+        notify(msg("浏览器未能开始播放，请点击播放器继续"));
     });
   }
   function seek(t: number, play = false) {
@@ -869,7 +873,7 @@ function Editor({
       t < 0 ||
       (m.duration != null && t > m.duration + 0.001)
     ) {
-      notify("时间超出视频范围，请核对校时");
+      notify(msg("时间超出视频范围，请核对校时"));
       return;
     }
     if (!v || v.readyState === 0) {
@@ -933,7 +937,7 @@ function Editor({
     if (!mark) return;
     const previous = m.marks.find(x => x.id === mark.id);
     if (mark.id && (!previous || (previous.revision ?? "") !== mark.revision)) {
-      notify("标记已变化，请取消后重新打开核对");
+      notify(msg("标记已变化，请取消后重新打开核对"));
       return;
     }
     const time = parseClock(mark.start),
@@ -953,10 +957,10 @@ function Editor({
       title:
         mark.title.trim() ||
         (m.kind === "image"
-          ? "截图笔记"
+          ? msg("截图笔记")
           : end != null
-            ? "片段 " + clock(time)
-            : "书签 " + clock(time)),
+            ? msg("片段 {0}", clock(time))
+            : msg("书签 {0}", clock(time))),
       time,
       end,
       notes: mark.notes.trim(),
@@ -968,7 +972,7 @@ function Editor({
     setMark(undefined);
     setSearch("");
     repeat("");
-    notify("已保存标记");
+    notify(msg("已保存标记"));
   }
   function linkDraft(index = -1) {
     const old = m.links[index];
@@ -998,7 +1002,7 @@ function Editor({
       return;
     }
     if (battleId && !byId.has(battleId)) {
-      notify("该对局已移除，请重新选择");
+      notify(msg("该对局已移除，请重新选择"));
       return;
     }
     update((d) => {
@@ -1023,17 +1027,17 @@ function Editor({
     });
     setOptions([]);
     setLink(undefined);
-    notify(battleId ? "已保存关联" : "已建待确认对局，未计入胜率");
+    notify(battleId ? msg("已保存关联") : msg("已建待确认对局，未计入胜率"));
   }
   function jumpGame(battleId: string) {
     const t = parseClock(jump);
     if (!Number.isFinite(t)) {
-      notify("请先输入局内已过时间");
+      notify(msg("请先输入局内已过时间"));
       return;
     }
     const times = videoTimes(m.links, battleId, t);
     if (!times.length) {
-      notify("该局内时间不在已校准区间");
+      notify(msg("该局内时间不在已校准区间"));
       setOptions([]);
       return;
     }
@@ -1049,7 +1053,7 @@ function Editor({
         clipError({ start: x.time, end: x.end }, m.links, m.duration),
       )
     ) {
-      notify("请先修正超出边界的标记");
+      notify(msg("请先修正超出边界的标记"));
       return;
     }
     const a = document.createElement("a");
@@ -1058,7 +1062,7 @@ function Editor({
         type: "application/json",
       }),
     );
-    a.download = "标记清单.json";
+    a.download = msg("标记清单.json");
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
@@ -1080,7 +1084,7 @@ function Editor({
       if (rows.length >= 100) break;
     }
     return rows;
-  }, [findBattle, link?.battleId, p.battles, Boolean(link), formatMode]);
+  }, [findBattle, link?.battleId, p.battles, Boolean(link), formatMode, language]);
   const filteredMarks = m.marks.filter((x) =>
     [x.title, x.notes, ...(x.tags ?? [])]
       .join(" ")
@@ -1093,35 +1097,35 @@ function Editor({
         <div className="ml-actions ml-file">
           <div className="ml-file-title">
             <h3>{m.name}</h3>
-            {source && <small>来源 · {source}</small>}
-            {m.via === "external" && <small>来源 · 外部 AI</small>}
+            {source && <small>{msg("来源 · {0}", source)}</small>}
+            {m.via === "external" && <small>{msg("来源 · 外部 AI")}</small>}
           </div>
           <button
             className="btn"
-            aria-label="资料"
-            title="资料"
+            aria-label={msg("资料")}
+            title={msg("资料")}
             aria-expanded={meta}
             onClick={() => showMeta(!meta)}
           >
             <Pencil />
-            <span>资料</span>
+            <span>{msg("资料")}</span>
           </button>
           {m.kind !== "code" && (
             <button
               className="btn"
-              aria-label="重连原文件"
-              title="重连原文件"
+              aria-label={msg("重连原文件")}
+              title={msg("重连原文件")}
               onClick={choose}
             >
               <FileSymlink />
-              <span>重连原文件</span>
+              <span>{msg("重连原文件")}</span>
             </button>
           )}
           <button
             className="btn"
             onClick={remove}
-            aria-label="移除素材"
-            title="移除素材"
+            aria-label={msg("移除素材")}
+            title={msg("移除素材")}
           >
             <Trash2 />
           </button>
@@ -1139,7 +1143,7 @@ function Editor({
             }}
           >
             <label>
-              素材名称
+              {msg("素材名称")}
               <input
                 required
                 value={markTitle}
@@ -1147,16 +1151,16 @@ function Editor({
               />
             </label>
             <label>
-              私人备注
+              {msg("私人备注")}
               <textarea value={notes} onChange={(e) => note(e.target.value)} />
             </label>
-            <button className="btn primary">保存资料</button>
+            <button className="btn primary">{msg("保存资料")}</button>
           </form>
         )}
         {practice && !url && m.duration != null ? (
           <div className="ml-screen guidePlayback">
             <div className="row between">
-              <b>练习时间轴</b>
+              <b>{msg("练习时间轴")}</b>
               <span>{clock(pos)} / {clock(m.duration ?? 0)}</span>
             </div>
             <Timeline cues={cues} gameId={currentGameId} duration={m.duration ?? 0} position={pos}
@@ -1166,20 +1170,20 @@ function Editor({
           <div className="ml-empty ml-code">
             <Ticket />
             <strong>{m.code}</strong>
-            <p>在主机回放中输入此码，按局内时间复查。</p>
+            <p>{msg("在主机回放中输入此码，按局内时间复查。")}</p>
           </div>
         ) : broken || !url ? (
           <div className="ml-empty ml-lost">
             <Unlink />
-            <strong>{broken ? "无法读取这份素材" : "未连接本地文件"}</strong>
+            <strong>{broken ? msg("无法读取这份素材") : msg("未连接本地文件")}</strong>
             <p>
               {broken
-                ? "请确认文件位置与格式，录像建议 MP4 / H.264。"
-                : "重新选择原文件，继续使用已保存的标记。"}
+                ? msg("请确认文件位置与格式，录像建议 MP4 / H.264。")
+                : msg("重新选择原文件，继续使用已保存的标记。")}
             </p>
             {authorize && (
               <button className="btn primary" onClick={authorize}>
-                重新授权
+                {msg("重新授权")}
               </button>
             )}
           </div>
@@ -1249,7 +1253,7 @@ function Editor({
                   m.duration != null &&
                   Math.abs(m.duration - v.duration) > 0.1
                 ) {
-                  if (!confirm("文件时长有变化，是否继续并清除旧校时？")) {
+                  if (!confirm(msg("文件时长有变化，是否继续并清除旧校时？"))) {
                     fail();
                     return;
                   }
@@ -1297,17 +1301,21 @@ function Editor({
         {isVideo && (
           <div className="ml-actions hl-original">
             <button className="btn" onClick={() => showHighlights({media:m.id})}>
-              <Clapperboard/>本片高光 · {clipsFor(p, m, scan).filter(row => row.highlight.state !== "ignored").length}
+              <Clapperboard />
+              {msg(
+                "本片高光 · {0}",
+                clipsFor(p, m, scan).filter((row) => row.highlight.state !== "ignored").length,
+              )}
             </button>
             {ready && !!m.duration && <button className="btn" onClick={() => {
               const time = Math.min(video.current?.currentTime ?? pos, m.duration! - 0.001);
               showHighlights({media:m.id, draft:{
                 id:"draft:manual", state:"pending", source:"manual",
                 ...suggestClip(time, m.links, m.duration!),
-                title:"高光 " + clock(time),
+                title: msg("高光 {0}", clock(time)),
                 triggers:[{kind:"manual", time, title:"手动选取", evidence:"播放器位置"}],
               }});
-            }}><Plus/>新建高光</button>}
+            }}><Plus/>{msg("新建高光")}</button>}
           </div>
         )}
         <ReviewList
@@ -1319,26 +1327,26 @@ function Editor({
             video.current?.pause();
             return video.current?.currentTime ?? pos;
           } : undefined}
-          jump={time => url ? jumpTo(time) : notify("请先重新连接原文件")}
+          jump={time => url ? jumpTo(time) : notify(msg("请先重新连接原文件"))}
         />
       </div>
 
       <div className="panel">
         <div className="ml-actions">
-          <h3>标记与片段 · {m.marks.length}</h3>
+          <h3>{msg("标记与片段 · {0}", m.marks.length)}</h3>
           <button className="btn primary" data-guide="mark" onClick={() => markNow()}>
             <BookmarkPlus />
-            {m.kind === "image" ? "写笔记" : "添加书签"}
+            {m.kind === "image" ? msg("写笔记") : msg("添加书签")}
           </button>
           {ready && (
             <button className="btn" onClick={() => markNow(true)}>
-              截取前 8 后 5 秒
+              {msg("截取前 8 后 5 秒")}
             </button>
           )}
           {m.marks.length > 0 && (
             <button className="btn" onClick={exportList}>
               <Download />
-              导出清单
+              {msg("导出清单")}
             </button>
           )}
         </div>
@@ -1352,10 +1360,10 @@ function Editor({
             }}
           >
             <label>
-              标题
+              {msg("标题")}
               <input
                 autoFocus
-                placeholder="例如，推进前等队友"
+                placeholder={msg("例如，推进前等队友")}
                 data-guide="mark-title"
                 value={mark.title}
                 onChange={(e) => setMark({ ...mark, title: e.target.value })}
@@ -1364,7 +1372,7 @@ function Editor({
             {m.kind !== "image" && (
               <div className="ml-actions">
                 <label>
-                  {isVideo ? "视频" : "局内"}起点
+                  {isVideo ? msg("视频") : msg("局内")}{msg("起点")}
                   <input
                     value={mark.start}
                     onChange={(e) =>
@@ -1378,14 +1386,14 @@ function Editor({
                     className="btn"
                     onClick={() => setMark({ ...mark, start: clock(pos) })}
                   >
-                    设为入点
+                    {msg("设为入点")}
                   </button>
                 )}
                 <label>
-                  结束（选填）
+                  {msg("结束（选填）")}
                   <input
                     value={mark.end}
-                    placeholder="分:秒"
+                    placeholder={msg("分:秒")}
                     onChange={(e) => setMark({ ...mark, end: e.target.value })}
                   />
                 </label>
@@ -1395,34 +1403,34 @@ function Editor({
                     className="btn"
                     onClick={() => setMark({ ...mark, end: clock(pos) })}
                   >
-                    设为出点
+                    {msg("设为出点")}
                   </button>
                 )}
               </div>
             )}
             <label>
-              标签
+              {msg("标签")}
               <input
-                placeholder="用逗号或空格分隔"
+                placeholder={msg("用逗号或空格分隔")}
                 value={mark.tags}
                 onChange={(e) => setMark({ ...mark, tags: e.target.value })}
               />
             </label>
             <label>
-              私人笔记
+              {msg("私人笔记")}
               <textarea
                 value={mark.notes}
                 onChange={(e) => setMark({ ...mark, notes: e.target.value })}
               />
             </label>
             <div className="ml-actions">
-              <button className="btn primary">保存标记</button>
+              <button className="btn primary">{msg("保存标记")}</button>
               <button
                 type="button"
                 className="btn"
                 onClick={() => setMark(undefined)}
               >
-                取消
+                {msg("取消")}
               </button>
             </div>
           </form>
@@ -1430,8 +1438,8 @@ function Editor({
         {!m.marks.length && !mark && (
           <p className="muted">
             {ready
-              ? "聚焦播放器后按 M 设书签，方向键跳 5 秒，空格播放或暂停。"
-              : "留下观察和疑问，随时查回。"}
+              ? msg("聚焦播放器后按 M 设书签，方向键跳 5 秒，空格播放或暂停。")
+              : msg("留下观察和疑问，随时查回。")}
           </p>
         )}
         {m.marks.length > 0 && (
@@ -1440,12 +1448,12 @@ function Editor({
               <input
                 type="search"
                 value={markSearch}
-                placeholder="筛选标记、标签和笔记"
+                placeholder={msg("筛选标记、标签和笔记")}
                 onChange={(e) => setSearch(e.target.value)}
               />
-              <small>仅导出时间、标题和标签，不含私人笔记。</small>
+              <small>{msg("仅导出时间、标题和标签，不含私人笔记。")}</small>
             </div>
-            {!filteredMarks.length && <p>没有匹配的标记</p>}
+            {!filteredMarks.length && <p>{msg("没有匹配的标记")}</p>}
           </>
         )}
         {filteredMarks.map((x) => {
@@ -1485,12 +1493,12 @@ function Editor({
                     }}
                   >
                     <Repeat />
-                    {loop === x.id ? "停止" : "循环"}
+                    {loop === x.id ? msg("停止") : msg("循环")}
                   </button>
                 )}
                 <button
                   className="btn"
-                  aria-label={"编辑标记 " + x.title}
+                  aria-label={msg("编辑标记 {0}", x.title)}
                   onClick={() =>
                     setMark({
                       id: x.id,
@@ -1507,9 +1515,9 @@ function Editor({
                 </button>
                 <button
                   className="btn"
-                  aria-label={"删除标记 " + x.title}
+                  aria-label={msg("删除标记 {0}", x.title)}
                   onClick={() => {
-                    if (confirm("删除标记和附带的笔记？")) {
+                    if (confirm(msg("删除标记和附带的笔记？"))) {
                       modify((item) => {
                         item.marks = item.marks.filter((y) => y.id !== x.id);
                       });
@@ -1523,7 +1531,7 @@ function Editor({
               </div>
               {error && <p role="alert">{error}</p>}
               {game !== undefined && !error && (
-                <small>局内 {clock(game)}</small>
+                <small>{msg("局内 {0}", clock(game))}</small>
               )}
               {x.tags?.length ? (
                 <small>{x.tags.map((t) => "#" + t).join(" ")}</small>
@@ -1536,11 +1544,11 @@ function Editor({
 
       <div className="panel">
         <div className="ml-actions">
-          <h3>对局与校时</h3>
+          <h3>{msg("对局与校时")}</h3>
           {(isVideo || !m.links.length) && (
             <button className="btn" onClick={() => linkDraft()}>
               <Plus />
-              关联对局
+              {msg("关联对局")}
             </button>
           )}
         </div>
@@ -1553,17 +1561,17 @@ function Editor({
             }}
           >
             <input
-              placeholder="搜索当前档案中的对局"
+              placeholder={msg("搜索当前档案中的对局")}
               value={findBattle}
               onChange={(e) => setFindBattle(e.target.value)}
             />
             <label>
-              选择对局
+              {msg("选择对局")}
               <select
                 value={link.battleId}
                 onChange={(e) => setLink({ ...link, battleId: e.target.value })}
               >
-                <option value="">新建待确认对局</option>
+                <option value="">{msg("新建待确认对局")}</option>
                 {filteredBattles.map((b) => (
                   <option key={b.id} value={b.id}>
                     {label(b, formatMode)}
@@ -1573,9 +1581,9 @@ function Editor({
             </label>
             {!link.battleId && (
               <label>
-                新对局名称
+                {msg("新对局名称")}
                 <input
-                  placeholder="默认使用素材名与起点"
+                  placeholder={msg("默认使用素材名与起点")}
                   value={link.title}
                   onChange={(e) => setLink({ ...link, title: e.target.value })}
                 />
@@ -1585,7 +1593,7 @@ function Editor({
               <>
                 <div className="ml-actions">
                   <label>
-                    视频起点
+                    {msg("视频起点")}
                     <input
                       value={link.start}
                       onChange={(e) =>
@@ -1599,14 +1607,14 @@ function Editor({
                       className="btn"
                       onClick={() => setLink({ ...link, start: clock(pos) })}
                     >
-                      使用当前起点
+                      {msg("使用当前起点")}
                     </button>
                   )}
                   <label>
-                    视频终点
+                    {msg("视频终点")}
                     <input
                       value={link.end}
-                      placeholder="默认到片尾"
+                      placeholder={msg("默认到片尾")}
                       onChange={(e) =>
                         setLink({ ...link, end: e.target.value })
                       }
@@ -1618,14 +1626,14 @@ function Editor({
                       className="btn"
                       onClick={() => setLink({ ...link, end: clock(pos) })}
                     >
-                      使用当前终点
+                      {msg("使用当前终点")}
                     </button>
                   )}
                 </div>
                 <label>
-                  视频起点对应的局内已过时间
+                  {msg("视频起点对应的局内已过时间")}
                   <input
-                    placeholder="开局填 00:00，留空不校时"
+                    placeholder={msg("开局填 00:00，留空不校时")}
                     value={link.offset}
                     onChange={(e) =>
                       setLink({ ...link, offset: e.target.value })
@@ -1633,14 +1641,14 @@ function Editor({
                   />
                 </label>
                 <small>
-                  使用分:秒或秒数。只校准原速连续画面，暂停、倒带或跳剪后请另建区间。
+                  {msg("使用分:秒或秒数。只校准原速连续画面，暂停、倒带或跳剪后请另建区间。")}
                 </small>
               </>
             )}
             <div className="ml-actions">
               <button className="btn primary">
                 <Link2 />
-                保存关联
+                {msg("保存关联")}
               </button>
               <button
                 type="button"
@@ -1648,7 +1656,7 @@ function Editor({
                 onClick={() => setLink(undefined)}
               >
                 <X />
-                取消
+                {msg("取消")}
               </button>
             </div>
           </form>
@@ -1673,7 +1681,7 @@ function Editor({
         ))}
         {!m.links.length && !linkedItems.length && !link && (
           <p className="muted">
-            可关联已有对局，或创建一条不计入胜率的待确认记录。
+            {msg("可关联已有对局，或创建一条不计入胜率的待确认记录。")}
           </p>
         )}
         {ready && m.links.some((x) => x.offset != null) && (
@@ -1684,11 +1692,11 @@ function Editor({
                 setJump(e.target.value);
                 setOptions([]);
               }}
-              placeholder="局内已过时间，输入后选择下方对局"
+              placeholder={msg("局内已过时间，输入后选择下方对局")}
             />
             {options.length > 1 && (
               <>
-                多处匹配
+                {msg("多处匹配")}
                 {options.map((t) => (
                   <button className="btn" key={t} onClick={() => jumpTo(t)}>
                     {clock(t)}
@@ -1708,25 +1716,25 @@ function Editor({
                   disabled={!b}
                   onClick={() => detail(l.battleId)}
                 >
-                  {b ? label(b, formatMode) : "关联记录已移除"}
+                  {b ? label(b, formatMode) : msg("关联记录已移除")}
                 </button>
                 {ready && l.offset != null && (
                   <button className="btn" onClick={() => jumpGame(l.battleId)}>
-                    按局内时间跳转
+                    {msg("按局内时间跳转")}
                   </button>
                 )}
                 <button
                   className="btn"
-                  aria-label="编辑关联"
+                  aria-label={msg("编辑关联")}
                   onClick={() => linkDraft(i)}
                 >
                   <Pencil />
                 </button>
                 <button
                   className="btn"
-                  aria-label="解除关联"
+                  aria-label={msg("解除关联")}
                   onClick={() => {
-                    if (confirm("只解除该区间的关联，保留对局和标记？")) {
+                    if (confirm(msg("只解除该区间的关联，保留对局和标记？"))) {
                       modify((item) => {
                         item.links.splice(i, 1);
                       });
@@ -1744,15 +1752,15 @@ function Editor({
                   disabled={!ready}
                   onClick={() => jumpTo(l.start)}
                 >
-                  {clock(l.start)} – {l.end == null ? "片尾" : clock(l.end)} ·{" "}
-                  {l.offset == null ? "未校时" : "对应局内 " + clock(l.offset)}
+                  {clock(l.start)} – {l.end == null ? msg("片尾") : clock(l.end)} ·{" "}
+                  {l.offset == null ? msg("未校时") : msg("对应局内 {0}", clock(l.offset))}
                 </button>
               )}
               {isVideo &&
                 m.duration != null &&
                 (l.start >= m.duration ||
                   (l.end ?? 0) > m.duration + 0.0005) && (
-                  <p role="alert">区间超出录像时长，请重新校时。</p>
+                  <p role="alert">{msg("区间超出录像时长，请重新校时。")}</p>
                 )}
             </div>
           );

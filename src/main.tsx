@@ -744,7 +744,6 @@ function App({
   const [genericEditor, setGenericEditor] = useState<Battle | true>();
   const [genericDrill, setGenericDrill] = useState<{
     ids: Set<string>;
-    label: string;
   }>();
   const [workspaceRoute, setWorkspaceRoute] = useState<GameWorkspaceRouteState>(
     {},
@@ -1202,6 +1201,7 @@ function App({
     plugin,
     activePlugin: getRegisteredPlugin(gameId(original), { removedBuiltins }),
     online: online || webSyncAvailable(),
+    notify,
     enter: enterPractice,
     exit: exitPractice,
     closeSearch: () => searchOpen(false),
@@ -2386,7 +2386,6 @@ function App({
                   } else {
                     setGenericDrill({
                       ids: new Set(battleHits.map((h) => h.id)),
-                      label: msg("搜索结果"),
                     });
                     navigateLocal("battles");
                   }

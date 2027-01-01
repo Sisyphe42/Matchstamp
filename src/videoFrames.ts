@@ -1,3 +1,4 @@
+import { msg } from "./i18n";
 import type { VideoOverlaySampler } from "../sdk/v3";
 import type { Sample } from "./videoSignals";
 
@@ -18,7 +19,7 @@ export function ready(
 ) {
   return new Promise<void>((resolve, reject) => {
     const timer = window.setTimeout(
-      () => finish(new Error("读取视频帧超时，请检查本地文件或转码后重试。")),
+      () => finish(new Error(msg("读取视频帧超时，请检查本地文件或转码后重试。"))),
       15000,
     );
     function finish(error?: unknown) {
@@ -30,8 +31,8 @@ export function ready(
       else resolve();
     }
     const failed = () =>
-      finish(new Error("无法解码录像，请检查原文件或使用 H.264 编码的 MP4。"));
-    const cancel = () => finish(new DOMException("已取消解析", "AbortError"));
+      finish(new Error(msg("无法解码录像，请检查原文件或使用 H.264 编码的 MP4。")));
+    const cancel = () => finish(new DOMException(msg("已取消解析"), "AbortError"));
     const frame = () => {
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) failed();
       else finish();
@@ -57,7 +58,7 @@ function canvas(width: number, height: number) {
     willReadFrequently: true,
     alpha: false,
   });
-  if (!ctx) throw new Error("浏览器无法读取视频画面，请关闭其他标签页后重试。");
+  if (!ctx) throw new Error(msg("浏览器无法读取视频画面，请关闭其他标签页后重试。"));
   return ctx;
 }
 
@@ -79,7 +80,7 @@ export async function withVideo<T>(
     const { duration, videoWidth: width, videoHeight: height } = video;
     if (!Number.isFinite(duration) || duration <= 0 || !width || !height)
       throw new Error(
-        "无法读取视频时长或画面尺寸，请选择包含视频轨的完整录像。",
+        msg("无法读取视频时长或画面尺寸，请选择包含视频轨的完整录像。"),
       );
 
     return await use(video);
@@ -145,7 +146,7 @@ export async function sampleVideo(
         small.drawImage(video, 0, 0, 96, 54);
         samples[i] = { time, pixels: small.getImageData(0, 0, 96, 54).data };
       } catch {
-        throw new Error("无法读取录像画面，请检查原文件并重新解析。");
+        throw new Error(msg("无法读取录像画面，请检查原文件并重新解析。"));
       }
       progress(i + 1, total);
     }
@@ -163,7 +164,7 @@ function preview(source: CanvasImageSource, width: number, height: number) {
   out.drawImage(source, 0, 0, out.canvas.width, out.canvas.height);
   const encoded = out.canvas.toDataURL("image/jpeg", 0.82);
   if (!encoded.startsWith("data:image/jpeg;base64,"))
-    throw new Error("无法编码预览。");
+    throw new Error(msg("无法编码预览。"));
   return encoded.slice(encoded.indexOf(",") + 1);
 }
 
@@ -188,7 +189,7 @@ export async function videoPreviews(
       !Number.isFinite(video.duration) ||
       times.some((t) => !Number.isFinite(t) || t < 0 || t >= video.duration)
     ) {
-      throw new Error("请指定在录像时长内的时间点。");
+      throw new Error(msg("请指定在录像时长内的时间点。"));
     }
     const frames: string[] = [];
     for (const time of times) {
