@@ -49,7 +49,7 @@ import type {
   SearchHit,
 } from "../sdk/v3";
 import { samePluginCompatibility, sha256Hex, unpackPluginPackage } from "../sdk/v3";
-import { checkHostCompatibility } from "./host/registry/compatibility";
+import { checkHostCompatibility, samePluginAccess } from "./host/registry/compatibility";
 import { AiLauncher, type LaunchReview } from "./ai/context";
 import { AppSettings, type RailMode } from "./AppSettings";
 import { upgradePluginProfiles, upgradeVault } from "./host/vault/upgrade";
@@ -407,6 +407,8 @@ function App({
         }
         if (!samePluginCompatibility(rec.manifest, unpacked.manifest))
           throw new Error(msg("插件的接口或兼容范围与安装记录不一致。"));
+        if (!samePluginAccess(rec.manifest, unpacked.manifest))
+          throw new Error(msg("插件权限或联网声明与安装记录不一致。"));
         checkHostCompatibility(unpacked.manifest, current.current);
         if (
           existingEntry &&

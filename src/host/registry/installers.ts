@@ -12,7 +12,7 @@ import {
 } from "../../../sdk/v3";
 import type { GamePlugin } from "../../plugins/api";
 import { isBuiltinModuleId } from "./builtins";
-import { checkHostCompatibility } from "./compatibility";
+import { accessSignature, checkHostCompatibility } from "./compatibility";
 import { hasNewerRelease } from "../../updateVersion";
 import { catalog, catalogPath, verifyCatalogEntry, type CatalogEntry } from "./catalog";
 import {
@@ -38,23 +38,17 @@ export function sanitizeSourceUrl(raw?: string): string | undefined {
   }
 }
 
-export function approvalSignature(preview: {
-  id: string;
-  runtime: "module" | "sandbox";
-  permissions: readonly string[];
-  networkDomains: readonly string[];
-  compatibility?: GamePluginManifestV3["compatibility"];
-  dirIdentity?: string;
-}): string {
+export function approvalSignature(
+  manifest: InstallPreview["manifest"],
+  dirIdentity: string,
+): string {
   return JSON.stringify({
-    id: preview.id,
-    runtime: preview.runtime,
-    permissions: [...preview.permissions].sort(),
-    networkDomains: [...preview.networkDomains].sort(),
-    compatibility: preview.compatibility,
-    ...(preview.dirIdentity !== undefined
-      ? { dirIdentity: preview.dirIdentity }
-      : {}),
+    id: manifest.id,
+    api: manifest.apiVersion,
+    runtime: manifest.apiVersion === 3 ? manifest.runtime : "sandbox",
+    access: accessSignature(manifest),
+    compatibility: manifest.compatibility,
+    dirIdentity,
   });
 }
 
@@ -78,6 +72,7 @@ export type InstallPreview = UnpackedPluginPackage & {
   permissions: string[];
   networkDomains: string[];
   highPrivilege: boolean;
+  verification: "release" | "catalog" | "integrity";
   mtimeHash?: string;
   update?: {
     previous: PluginRevision;
@@ -86,6 +81,19 @@ export type InstallPreview = UnpackedPluginPackage & {
     addedDomains: string[];
   };
 };
+
+export function requiresSourceTrust(preview: InstallPreview) {
+  return preview.highPrivilege && preview.verification === "integrity";
+}
+
+function matchesCatalogManifest(
+  manifest: InstallPreview["manifest"],
+  entry: CatalogEntry,
+) {
+  return manifest.apiVersion === 3 && manifest.runtime === "module" &&
+    manifest.builtin === true && manifest.id === entry.id &&
+    manifest.name === entry.name && manifest.version === entry.version;
+}
 
 function isLoopbackHost(hostname: string): boolean {
   return (
@@ -203,6 +211,10 @@ export async function previewPackageBytes(
     permissions,
     networkDomains: collectNetworkDomains(manifest),
     highPrivilege: runtime === "module",
+    verification: (source === "upload" || source === "url") && catalog.some(
+      (entry) => entry.bytes === bytes.byteLength && entry.sha256 === unpacked.sha256 &&
+        matchesCatalogManifest(manifest, entry),
+    ) ? "catalog" : "integrity",
     mtimeHash,
   };
 }
@@ -402,18 +414,9 @@ export async function previewFromCatalog(
   const bytes = await readBoundedStream(response);
   const preview = await previewPackageBytes(bytes, "catalog");
   verifyCatalogEntry(entry, bytes.byteLength, preview.sha256);
-  const { manifest } = preview;
-  if (
-    manifest.apiVersion !== 3 ||
-    manifest.runtime !== "module" ||
-    !manifest.builtin ||
-    manifest.id !== entry.id ||
-    manifest.name !== entry.name ||
-    manifest.version !== entry.version
-  ) {
+  if (!matchesCatalogManifest(preview.manifest, entry))
     throw new Error(msg("插件信息与发行清单不符。"));
-  }
-  return preview;
+  return { ...preview, verification: update ? "release" : "catalog" };
 }
 
 export async function previewFromUrl(
@@ -498,10 +501,13 @@ export async function commitInstall(
     localServer: boolean;
     getVault: () => Vault;
     preservePermissions: boolean;
+    sourceTrusted: boolean;
     onInstalled: (prepared: PreparedInstall) => Promise<void> | void;
     onRollback?: () => Promise<void> | void;
   },
 ): Promise<InstalledPluginRecord> {
+  if (requiresSourceTrust(preview) && !options.sourceTrusted)
+    throw new Error(msg("请先确认是否信任此插件来源。"));
   if (
     preview.runtime !== "module" &&
     (isBuiltinModuleId(preview.manifest.id) ||

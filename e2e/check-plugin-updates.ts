@@ -398,8 +398,8 @@ try {
     release = candidate;
     await download();
     await expect(review).toContainText("新增联网域名", { timeout: 30_000 });
-    await expect(confirm).toBeDisabled();
-    await review.getByRole("checkbox").check();
+    await expect(confirm).toBeEnabled();
+    await expect(review.getByRole("checkbox")).toHaveCount(0);
     await confirm.click();
     await expect(review).toContainText(message, { timeout: 30_000 });
     await expect(style).toHaveCount(1);
@@ -420,7 +420,7 @@ try {
   await expect(review).toContainText(
     "v" + item.version + " → v" + newer.version,
   );
-  await expect(confirm).toBeDisabled();
+  await expect(confirm).toBeEnabled();
   assert.deepEqual(await inspect(page), before);
   assert.equal(
     await page.evaluate(() =>
@@ -433,7 +433,7 @@ try {
   await review.getByRole("button", { name: "取消" }).click();
   assert.deepEqual(await check.boundingBox(), bounds);
   await download();
-  await review.getByRole("checkbox").check();
+  await expect(review.getByRole("checkbox")).toHaveCount(0);
   await confirm.click();
   await expect(review).toHaveCount(0, { timeout: 30_000 });
   await expect(row).toContainText("v" + newer.version);
@@ -489,7 +489,8 @@ try {
   urlPackage = await sandbox("1.2.0");
   await update.click();
   await expect(review).toContainText("新增权限");
-  await expect(review).toContainText("records:read");
+  await expect(review).toContainText("读取对局");
+  await expect(review.locator("details")).toContainText("records:read");
   await expect(confirm).toBeEnabled();
   await page.evaluate(async () => {
     const open = indexedDB.open("matchstamp-plugins");
@@ -599,7 +600,7 @@ try {
   assert.deepEqual(blocked.state, after.state);
   await page.locator("[data-catalog-entry] button").first().click();
   await expect(upload).toContainText("兼容范围");
-  await upload.getByRole("checkbox").check();
+  await expect(upload.getByRole("checkbox")).toHaveCount(0);
   await upload.getByRole("button", { name: "确认安装" }).click();
   await expect(button("日程")).toBeVisible({ timeout: 30_000 });
   assert.equal((await inspect(page)).sha, before.sha);

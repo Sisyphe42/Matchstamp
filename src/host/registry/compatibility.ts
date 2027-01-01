@@ -32,3 +32,21 @@ export function checkHostCompatibility(
       );
   }
 }
+
+export function accessSignature(manifest: SupportedPlugin) {
+  const network = manifest.apiVersion === 3 ? manifest.network : undefined;
+  return JSON.stringify([
+    [...(manifest.permissions ?? [])].sort(),
+    [...(network?.direct ?? [])].sort(),
+    (network?.proxy ?? []).map(({ id, method, path, upstream }) =>
+      JSON.stringify([id, method, path, upstream]),
+    ).sort(),
+    (network?.credentials ?? []).map(({ id, origin, kind }) =>
+      JSON.stringify([id, origin, kind]),
+    ).sort(),
+  ]);
+}
+
+export function samePluginAccess(saved: SupportedPlugin, actual: SupportedPlugin) {
+  return accessSignature(saved) === accessSignature(actual);
+}

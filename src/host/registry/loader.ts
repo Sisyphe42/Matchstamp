@@ -13,7 +13,7 @@ import {
   type UnpackedPluginPackage,
 } from "../../../sdk/v3";
 import { adaptV2Plugin } from "../sandbox/adaptV2Plugin";
-import { checkHostCompatibility } from "./compatibility";
+import { checkHostCompatibility, samePluginAccess } from "./compatibility";
 
 export type HostRuntimeEnv = Readonly<{
   MODE: string;
@@ -172,6 +172,8 @@ function validateLoadedModule(
   if (candidate.manifest.runtime !== expected.runtime ||
       !sdkV3.samePluginCompatibility(candidate.manifest, expected))
     throw new Error(msg("模块导出的运行模式、接口或兼容范围与插件包不一致。"));
+  if (!samePluginAccess(expected, candidate.manifest))
+    throw new Error(msg("模块导出的权限或联网声明与插件包不一致。"));
   return candidate;
 }
 
@@ -235,6 +237,7 @@ export async function loadUnpackedPlugin(
       manifest.entry.split("/").map(encodeURIComponent).join("/");
     try {
       loaded = await import(/* @vite-ignore */ url);
+      return { module: validateLoadedModule(loaded, manifest) };
     } catch (error) {
       await unstageBundleOnLocalServer(manifest.id);
       throw error;

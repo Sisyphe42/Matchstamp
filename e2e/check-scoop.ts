@@ -261,7 +261,7 @@ try {
   await oldPage.getByRole("button", { name: "前往插件管理安装" }).click();
   await oldPage.locator("[data-catalog-entry] button").first().click();
   const install = oldPage.getByRole("dialog", { name: "审查并安装插件" });
-  await install.getByRole("checkbox").check();
+  await expect(install.getByRole("checkbox")).toHaveCount(0);
   await install.getByRole("button", { name: "确认安装" }).click();
   await expect(
     oldPage.getByRole("button", { name: "日程", exact: true }),

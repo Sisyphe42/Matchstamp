@@ -98,6 +98,8 @@ try {
   await page.getByLabel("选择 .mspkg 插件包").setInputFiles(file);
   const review = page.getByRole("dialog", { name: "审查并安装插件" });
   await expect(review).toContainText(name, { timeout: 30000 });
+  await expect(review).toContainText("无法验证发布者身份");
+  await expect(review).not.toContainText("我已核对");
   await expect(button("确认安装")).toBeDisabled();
   await review.getByRole("checkbox").check();
   await button("确认安装").click();

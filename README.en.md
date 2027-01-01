@@ -70,7 +70,7 @@ To upgrade, stop the service, run `scoop update matchstamp`, then run `matchstam
 
 On the desktop start screen, choose **Download and install** next to a game. You can also use **Upload plugin package** with a `.mspkg` file.
 
-Review the source, version, permissions and SHA-256 digest. Module plugins can access your local profiles. Select the trust checkbox only if you trust the source and have verified the digest. Then select **Confirm installation**.
+Matchstamp verifies the package and checks compatibility automatically. Review the source and permissions, then select **Confirm installation**. Modules can access your local profiles. If the package cannot be matched to the catalog, a module also requires your explicit trust.
 
 Open **Settings** → **App settings**.
 

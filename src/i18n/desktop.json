@@ -41,7 +41,6 @@
   "局域网": "LAN",
   "浏览器和桌面窗口分别保存档案。使用内置 AI 或 MCP 时，请在桌面窗口恢复备份并授权。": "The browser and desktop app have separate profiles. To use built-in AI or MCP, restore a backup and grant access in the desktop app.",
   "插件和档案保存在桌面窗口中。要找回旧版档案，请从上方的「浏览器访问」复制本机链接，在原浏览器打开。": "This app stores its own profiles and plugins. To recover older profiles, open Browser access above and copy the local link into your original browser.",
-  "已核对发行清单和 SHA-256。插件将安装到当前桌面窗口。": "Release manifest and SHA-256 verified. This plugin will be installed in the desktop app.",
   "浏览器访问": "Browser access",
   "在浏览器中打开 Matchstamp": "Open Matchstamp in a browser",
   "未能恢复访问，请检查端口或网络。": "Could not restore access. Check the port and network.",

@@ -75,9 +75,29 @@
 .pluginManagerNotice [role="alert"] {
   color: var(--danger);
 }
-.catalogVerified {
-  color: var(--success);
+.pluginIntegrity,
+.catalogVerified,
+.pluginAccess,
+.pluginReviewDetails {
   font-size: 13px;
+  margin: 0;
+}
+.catalogVerified {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--success);
+}
+.catalogVerified svg {
+  flex: none;
+}
+.pluginReviewDetails summary {
+  cursor: pointer;
+  color: var(--muted);
+  width: fit-content;
+}
+.pluginReviewDetails[open] summary {
+  margin-bottom: 8px;
 }
 @media (max-width: 520px) {
   .pluginManagerCard .catalogItem {

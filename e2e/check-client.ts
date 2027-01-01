@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium, expect, type Page } from "@playwright/test";
 import { catalogPath, type CatalogEntry } from "../src/host/registry/catalog";
+import { packPluginPackage, unpackPluginPackage } from "../sdk/v3";
 import { desktop, installClientPlugin, waitForWorkspace } from "./test-host";
 
 const work = await mkdtemp(join(tmpdir(), "matchstamp-client-"));
@@ -86,9 +87,40 @@ try {
   await copyFile(original, local);
   await download.click();
   await expect(review).toBeVisible();
+  await expect(review).toContainText("与软件内置清单一致");
   await expect(review).toContainText(item.sha256);
-  await expect(button("确认安装")).toBeDisabled();
+  await expect(button("确认安装")).toBeEnabled();
+  await expect(review).toContainText("读取对局");
+  await expect(review.getByText(/records:read/)).toBeHidden();
+  await review.getByText("校验详情").click();
+  await expect(review.getByText(item.sha256)).toBeVisible();
   await checkWidth(page);
+  await button("取消").click();
+  const upload = page.getByLabel("选择 .mspkg 插件包");
+  await upload.setInputFiles(original);
+  await expect(review).toContainText("与软件内置清单一致", { timeout: 30_000 });
+  await expect(review.getByRole("checkbox")).toHaveCount(0);
+  await button("取消").click();
+
+  const { manifest } = await unpackPluginPackage(await readFile(original));
+  assert.ok(manifest.apiVersion === 3 && manifest.runtime === "module");
+  const replacement = await packPluginPackage(
+    { ...manifest, permissions: [] },
+    { [manifest.entry]: new TextEncoder().encode(
+      "export default {manifest:" + JSON.stringify(manifest) + "}",
+    ) },
+  );
+  await upload.setInputFiles({
+    name: item.file,
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(replacement.bytes),
+  });
+  await expect(review).toContainText("无法验证发布者身份");
+  await expect(button("确认安装")).toBeDisabled();
+  await review.getByRole("checkbox").check();
+  await button("确认安装").click();
+  await expect(review).toContainText("权限或联网声明与插件包不一致");
+  await expect(style).toHaveCount(0);
   await button("取消").click();
   await page.reload();
   await expect(download).toBeVisible();
@@ -104,7 +136,7 @@ try {
     };
   });
   await download.click();
-  await review.getByRole("checkbox").check();
+  await expect(review.getByRole("checkbox")).toHaveCount(0);
   const cleanup = page.waitForResponse(
     (res) =>
       res.request().method() === "DELETE" &&
@@ -168,7 +200,7 @@ try {
   await expect(button("开启 MCP")).toHaveCount(0);
   await copyFile(original, local);
   await download.click();
-  await review.getByRole("checkbox").check();
+  await expect(review.getByRole("checkbox")).toHaveCount(0);
   await button("确认安装").click();
   await expect(button("日程")).toBeVisible({ timeout: 30_000 });
   await expect(profile).toContainText("我的档案");

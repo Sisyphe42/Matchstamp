@@ -9,6 +9,7 @@ import {
   Puzzle,
   RefreshCw,
   ShieldAlert,
+  ShieldCheck,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import {
   previewFromDirectoryHandle,
   previewFromFile,
   previewFromUrl,
+  requiresSourceTrust,
   syncFromLocalDir,
   type DirectoryHandleLike,
   type InstallPreview,
@@ -52,6 +54,23 @@ const SOURCE_LABELS: Record<PluginInstallSource, Message> = {
   "dev-sync": "目录同步",
   url: "URL 下载",
 };
+
+const permissionNames = new Map<string, Message>([
+  ["records:read", "读取对局"],
+  ["records:write", "写入对局"],
+  ["collections", "管理记录集"],
+  ["video:scan", "扫描录像"],
+  ["network", "访问网络"],
+  ["credentials", "使用凭证"],
+  ["state:write", "保存插件设置"],
+]);
+
+function describePermissions(permissions: string[]) {
+  return permissions.map((id) => {
+    const name = permissionNames.get(id);
+    return name ? msg(name) : id;
+  }).join(listSeparator());
+}
 
 type Props = {
   getVault: () => Vault;
@@ -91,6 +110,7 @@ export function PluginManager({
   const [message, setMessage] = useState<{ text: string; error?: boolean }>();
   const [preview, setPreview] = useState<InstallPreview>();
   const [riskAccepted, setRiskAccepted] = useState(false);
+  const needsTrust = preview && requiresSourceTrust(preview);
   const [localDir, setLocalDir] = useState("");
   const [pluginUrl, setPluginUrl] = useState("");
   const [dirHandle, setDirHandle] = useState<DirectoryHandleLike>();
@@ -139,11 +159,13 @@ export function PluginManager({
   const installWithRollback = (
     candidate: InstallPreview,
     preservePermissions: boolean,
+    sourceTrusted: boolean,
   ) =>
     commitInstall(candidate, mutateVault, {
       getVault,
       localServer,
       preservePermissions,
+      sourceTrusted,
       onInstalled,
       onRollback,
     });
@@ -180,14 +202,7 @@ export function PluginManager({
         if (!candidate || cancelled || gen !== watchGenRef.current) return;
         checkHostCompatibility(candidate.manifest, getVault());
         const approved = approvedDevRef.current;
-        const sig = approvalSignature({
-          id: candidate.manifest.id,
-          runtime: candidate.runtime,
-          permissions: candidate.permissions,
-          networkDomains: candidate.networkDomains,
-          compatibility: candidate.manifest.compatibility,
-          dirIdentity: dirId,
-        });
+        const sig = approvalSignature(candidate.manifest, dirId);
         const handleMatches = !dirHandle || approved?.dirHandle === dirHandle;
         if (
           !approved ||
@@ -195,7 +210,7 @@ export function PluginManager({
           approved.dirIdentity !== dirId ||
           sig !== approved.signature
         ) {
-          setRiskAccepted(!candidate.highPrivilege);
+          setRiskAccepted(false);
           setPreview(candidate);
           setMessage({
             text: msg("插件目录、权限、兼容范围、运行模式或标识已变更，请重新审查并确认安装"),
@@ -203,7 +218,7 @@ export function PluginManager({
           return;
         }
         lastStamp.current = nextStamp;
-        await installWithRollback(candidate, true);
+        await installWithRollback(candidate, true, true);
         if (!cancelled && gen === watchGenRef.current) {
           setMessage({ text: msg("已热更新 {0}", candidate.manifest.name) });
         }
@@ -232,7 +247,7 @@ export function PluginManager({
     try {
       const result = await task();
       checkHostCompatibility(result.manifest, getVault());
-      setRiskAccepted(!result.highPrivilege);
+      setRiskAccepted(false);
       setPreview(result);
     } catch (error) {
       setMessage({
@@ -247,24 +262,17 @@ export function PluginManager({
 
   async function handleConfirmInstall() {
     if (!preview) return;
-    if (preview.highPrivilege && !riskAccepted) return;
+    if (needsTrust && !riskAccepted) return;
     setBusy(true);
     try {
       const dirId =
         preview.source === "dev-sync" ? currentDirIdentity() : undefined;
-      const record = await installWithRollback(preview, false);
+      const record = await installWithRollback(preview, false, riskAccepted);
       if (preview.source === "url") setPluginUrl("");
       if (preview.source === "dev-sync" && dirId) {
         approvedDevRef.current = {
           pluginId: record.id,
-          signature: approvalSignature({
-            id: preview.manifest.id,
-            runtime: preview.runtime,
-            permissions: preview.permissions,
-            networkDomains: preview.networkDomains,
-            compatibility: preview.manifest.compatibility,
-            dirIdentity: dirId,
-          }),
+          signature: approvalSignature(preview.manifest, dirId),
           dirIdentity: dirId,
           ...(dirHandle ? { dirHandle } : {}),
         };
@@ -447,7 +455,7 @@ export function PluginManager({
                       setBusy={setBusy}
                       onReview={(next) => {
                         checkHostCompatibility(next.manifest, getVault());
-                        setRiskAccepted(!next.highPrivilege);
+                        setRiskAccepted(false);
                         setPreview(next);
                       }}
                       onNotice={(text, error) => {
@@ -476,7 +484,7 @@ export function PluginManager({
             <b>{onCreateGame ? msg("已有 .mspkg 文件") : msg("本地上传 .mspkg")}</b>
             {!onCreateGame && (
               <small>
-                {msg("从本机选择经过校验的插件包安装，兼容 v2 沙箱与 v3 模块插件。")}
+                {msg("选择 .mspkg 后自动校验包内文件和兼容性。")}
               </small>
             )}
           </div>
@@ -606,7 +614,7 @@ export function PluginManager({
                 <b>{msg("URL 网络下载")}</b>
                 <small>
                   {onlineDownload
-                    ? msg("仅支持 HTTPS 插件包直链；下载后需核对权限与 SHA-256 再安装，不发送 Cookie。")
+                    ? msg("仅支持 HTTPS 插件包直链。下载时不发送 Cookie，完成后自动校验。")
                     : msg("离线单文件版已禁用网络下载，请使用本地上传 .mspkg。")}
                 </small>
               </div>
@@ -656,18 +664,21 @@ export function PluginManager({
           }}
         >
           <div className="pluginReviewBox">
-            {preview.source === "catalog" && (
+            {preview.verification === "integrity" ? (
+              <p className="pluginIntegrity">
+                {msg("文件完整性和兼容性检查通过。无法验证发布者身份。")}
+              </p>
+            ) : (
               <p className="catalogVerified">
-                {import.meta.env.MODE === "client" && document.documentElement.dataset.desktop
-                  ? msg("已核对发行清单和 SHA-256。插件将安装到当前桌面窗口。")
-                  : msg("已核对发行清单和 SHA-256。安装后仅在当前浏览器的这个地址可用。")}
+                <ShieldCheck size={16} aria-hidden="true" />
+                {preview.verification === "release"
+                  ? msg("已核对正式发行包，完整性和兼容性已验证。")
+                  : msg("与软件内置清单一致，完整性和兼容性已验证。")}
               </p>
             )}
             <dl className="pluginReviewMeta">
               <dt>{msg("名称")}</dt>
               <dd>{preview.manifest.name}</dd>
-              <dt>ID</dt>
-              <dd>{preview.manifest.id}</dd>
               <dt>{msg("版本")}</dt>
               <dd>
                 {preview.update && `v${preview.update.version} → v`}
@@ -705,7 +716,7 @@ export function PluginManager({
               <dt>{msg("权限")}</dt>
               <dd>
                 {preview.permissions.length
-                  ? preview.permissions.join(", ")
+                  ? describePermissions(preview.permissions)
                   : msg("无额外权限")}
               </dd>
               <dt>{msg("联网域名")}</dt>
@@ -714,23 +725,32 @@ export function PluginManager({
                   ? preview.networkDomains.join(", ")
                   : msg("无")}
               </dd>
-              <dt>{msg("文件 / 大小")}</dt>
-              <dd>
-                {msg(
-                  "{0} 个文件 · {1}",
-                  preview.fileCount,
-                  formatBytes(preview.totalBytes),
-                )}
-              </dd>
-              <dt>SHA-256</dt>
-              <dd>{preview.sha256}</dd>
             </dl>
+            <details className="pluginReviewDetails">
+              <summary>{msg("校验详情")}</summary>
+              <dl className="pluginReviewMeta">
+                <dt>ID</dt>
+                <dd>{preview.manifest.id}</dd>
+                <dt>{msg("文件 / 大小")}</dt>
+                <dd>
+                  {msg("{0} 个文件 · {1}", preview.fileCount, formatBytes(preview.totalBytes))}
+                </dd>
+                {!!preview.permissions.length && (
+                  <>
+                    <dt>{msg("权限标识")}</dt>
+                    <dd>{preview.permissions.join(", ")}</dd>
+                  </>
+                )}
+                <dt>SHA-256</dt>
+                <dd>{preview.sha256}</dd>
+              </dl>
+            </details>
 
             {entries.some((e) => e.id === preview.manifest.id) && (
               <div className="pluginReviewWarn" role="status">
                 {!!preview.update?.addedPermissions.length && (
                   <div>
-                    {msg("新增权限　{0}", preview.update.addedPermissions.join(listSeparator()))}
+                    {msg("新增权限　{0}", describePermissions(preview.update.addedPermissions))}
                   </div>
                 )}
                 {!!preview.update?.addedDomains.length && (
@@ -747,19 +767,21 @@ export function PluginManager({
             )}
 
             {preview.highPrivilege && (
-              <div className="pluginReviewWarn" role="alert">
+              <div className={needsTrust ? "pluginReviewWarn" : "pluginAccess"} role="note">
                 <div>
-                  <ShieldAlert size={15} aria-hidden="true" />{" "}
-                  {msg("模块级插件可完全访问宿主页面与本地档案，仅在你完全信任来源时安装。")}
+                  {needsTrust && <ShieldAlert size={15} aria-hidden="true" />}
+                  {msg("模块级插件可访问整个应用和本地档案。")}
                 </div>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={riskAccepted}
-                    onChange={(e) => setRiskAccepted(e.target.checked)}
-                  />
-                  {msg("我已核对来源与 SHA-256，信任此模块级插件")}
-                </label>
+                {needsTrust && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={riskAccepted}
+                      onChange={(e) => setRiskAccepted(e.target.checked)}
+                    />
+                    {msg("我信任此来源并允许访问本地档案")}
+                  </label>
+                )}
               </div>
             )}
 
@@ -775,7 +797,7 @@ export function PluginManager({
               <button
                 type="button"
                 className="btn primary"
-                disabled={busy || (preview.highPrivilege && !riskAccepted)}
+                disabled={busy || (needsTrust && !riskAccepted)}
                 onClick={() => void handleConfirmInstall()}
               >
                 {preview.update

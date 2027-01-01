@@ -21,7 +21,9 @@ import {
   type CatalogEntry,
 } from "../src/host/registry/catalog";
 import {
+  commitInstall,
   previewFromCatalog,
+  requiresSourceTrust,
   previewPackageBytes,
   reviewPluginUpdate,
 } from "../src/host/registry/installers";
@@ -29,6 +31,7 @@ import {
   requireRevision,
   type InstalledPluginRecord,
 } from "../src/host/registry/store";
+import { samePluginAccess } from "../src/host/registry/compatibility";
 import { originFor } from "../src/runtime/address";
 
 const manifest: GamePluginManifestV3 = {
@@ -209,11 +212,16 @@ test("the local catalog accepts only a same-origin POST for a pinned ID", async 
   assert.equal(external, 0);
 });
 
-test("the browser checks catalog bytes and metadata before asking for trust", async (t) => {
+test("the browser checks catalog bytes and metadata before granting catalog status", async (t) => {
   t.mock.method(globalThis, "fetch", async () => raw());
   const preview = await previewFromCatalog(entry);
   assert.equal(preview.source, "catalog");
   assert.equal(preview.highPrivilege, true);
+  assert.equal(preview.verification, "catalog");
+  assert.equal(requiresSourceTrust(preview), false);
+  const published = await previewFromCatalog(entry, true);
+  assert.equal(published.verification, "release");
+  assert.equal(requiresSourceTrust(published), false);
   assert.deepEqual(preview.permissions, ["records:read"]);
   assert.equal(preview.sourceUrl, undefined);
   for (const changed of [
@@ -225,6 +233,29 @@ test("the browser checks catalog bytes and metadata before asking for trust", as
   ]) {
     await assert.rejects(previewFromCatalog({ ...entry, ...changed }), /清单/);
   }
+});
+
+test("a self-declared builtin or a source tag cannot grant module trust", async () => {
+  for (const source of ["upload", "url", "catalog", "dev-sync"] as const) {
+    const preview = await previewPackageBytes(bytes, source);
+    assert.equal(preview.verification, "integrity");
+    assert.equal(requiresSourceTrust(preview), true);
+    await assert.rejects(commitInstall(preview, () => assert.fail(), {
+      localServer: false,
+      preservePermissions: false,
+      sourceTrusted: false,
+      getVault: () => assert.fail(),
+      onInstalled: () => assert.fail(),
+    }), /信任此插件来源/);
+  }
+});
+
+test("a changed permissions or network record is rejected on reload", () => {
+  assert.equal(samePluginAccess(manifest, structuredClone(manifest)), true);
+  assert.equal(samePluginAccess(manifest, { ...manifest, permissions: [] }), false);
+  assert.equal(samePluginAccess(manifest, {
+    ...manifest, network: { direct: [originFor(7654)] },
+  }), false);
 });
 
 const prefix = pluginTagPrefix(entry.id);

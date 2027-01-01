@@ -84,8 +84,9 @@ export async function installClientPlugin(
     await expect(review).toBeVisible({ timeout: 30_000 });
   }
   const submit = review.getByRole("button", { name: "确认安装" });
-  await expect(submit).toBeDisabled();
-  await review.getByRole("checkbox").check();
+  await expect(review).toContainText(online ? "已核对正式发行包" : /已核对正式发行包|与软件内置清单一致/);
+  await expect(review.getByRole("checkbox")).toHaveCount(0);
+  await expect(submit).toBeEnabled();
   await submit.click();
   await expect(page.locator(".shell .profile")).toBeVisible({
     timeout: 30_000,

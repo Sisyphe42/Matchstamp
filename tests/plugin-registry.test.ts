@@ -243,35 +243,11 @@ test("pluginServer enforces loopback same-origin, supports dev-sync, fetch and b
   assert.equal(afterDelete.status, 404);
 });
 
-test("sanitizeSourceUrl strips query/fragment, approvalSignature changes on permission shift, and revokePluginReadAccess clears grants", () => {
+test("sanitizeSourceUrl strips query/fragment and revokePluginReadAccess clears grants", () => {
   const raw = ["https:", "example.invalid", "plugins", "a.mspkg"].join("//") + "?token=secret#frag";
   assert.equal(
     sanitizeSourceUrl(raw),
     ["https:", "example.invalid", "plugins", "a.mspkg"].join("//"),
-  );
-  const base = approvalSignature({
-    id: "p",
-    runtime: "sandbox",
-    permissions: ["records:read"],
-    networkDomains: [],
-  });
-  assert.notEqual(
-    base,
-    approvalSignature({
-      id: "p",
-      runtime: "module",
-      permissions: ["records:read"],
-      networkDomains: [],
-    }),
-  );
-  assert.notEqual(
-    base,
-    approvalSignature({
-      id: "p",
-      runtime: "sandbox",
-      permissions: ["records:read", "state:write"],
-      networkDomains: [],
-    }),
   );
   const db: Vault = {
     current: "p1",
@@ -293,21 +269,37 @@ test("sanitizeSourceUrl strips query/fragment, approvalSignature changes on perm
   revokePluginReadAccess(db, "club");
   assert.equal(db.plugins?.g1.saved.club.personal?.p1.read, undefined);
   assert.equal(db.plugins?.g1.saved.club.personal?.p1.state, '{"ok":1}');
+});
 
-  // H4: approvalSignature must change when dirIdentity changes.
-  const dirA = approvalSignature({
-    id: "p",
+test("directory consent includes routes and credential use even on the same domain", () => {
+  const origin = ["https:", "example.invalid"].join("//");
+  const proxy = { id: "feed", method: "GET" as const, path: "/feed", upstream: origin + "/feed" };
+  const site = { id: "account", label: "Account", origin, kind: "token" as const };
+  const manifest: GamePluginManifestV3 = {
+    apiVersion: 3,
+    id: "sample",
+    name: "Sample",
     runtime: "module",
-    permissions: [],
-    networkDomains: [],
-    dirIdentity: "path:D:/dev/a",
-  });
-  const dirB = approvalSignature({
-    id: "p",
-    runtime: "module",
-    permissions: [],
-    networkDomains: [],
-    dirIdentity: "path:D:/dev/b",
-  });
-  assert.notEqual(dirA, dirB);
+    version: "1.0.0",
+    entry: "index.js",
+    permissions: ["network", "credentials"],
+    network: { direct: [origin + "/v1/"], proxy: [proxy], credentials: [site] },
+  };
+  const dir = "path:D:/dev/a";
+  const base = approvalSignature(manifest, dir);
+  assert.notEqual(base, approvalSignature(manifest, "path:D:/dev/b"));
+  assert.equal(base, approvalSignature({
+    ...manifest, version: "1.0.1", permissions: ["credentials", "network"],
+    network: { ...manifest.network, credentials: [{ ...site, label: "账号" }] },
+  }, dir));
+  for (const change of [
+    { id: "another" },
+    { runtime: "sandbox" },
+    { permissions: ["network", "credentials", "state:write"] },
+    { network: { ...manifest.network, direct: [origin + "/v2/"] } },
+    { network: { ...manifest.network, proxy: [{ ...proxy, method: "POST" }] } },
+    { network: { ...manifest.network, proxy: [{ ...proxy, upstream: origin + "/other" }] } },
+    { network: { ...manifest.network, credentials: [{ ...site, kind: "api-key" }] } },
+  ] satisfies Partial<GamePluginManifestV3>[])
+    assert.notEqual(base, approvalSignature({ ...manifest, ...change }, dir));
 });

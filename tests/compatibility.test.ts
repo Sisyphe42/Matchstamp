@@ -290,15 +290,10 @@ test("an incompatible package cannot be previewed or staged for import", async (
     loadUnpackedPlugin(pkg, { localServer: false }),
     /请先更新软件/,
   );
-  const signature = {
-    id: legacy.id,
-    runtime: legacy.runtime,
-    permissions: [],
-    networkDomains: [],
-  };
+  const directory = "path:development";
   assert.notEqual(
-    approvalSignature(signature),
-    approvalSignature({ ...signature, compatibility: range }),
+    approvalSignature(legacy, directory),
+    approvalSignature({ ...legacy, compatibility: range }, directory),
   );
 });
 
